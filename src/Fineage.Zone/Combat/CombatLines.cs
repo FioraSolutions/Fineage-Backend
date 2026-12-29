@@ -53,4 +53,14 @@ public static class CombatLines
 
     /// <summary>Mobius <c>YOUR_SHIELD_DEFENSE_HAS_SUCCEEDED</c> (111): defender whose shield blocked (Formulas.calcShldUse).</summary>
     public static SystemMessageMsg ShieldDefense() => new() { Id = CombatProtocol.ShieldDefenseSucceeded, Key = "combat.shield", Params = [], Text = "Your shield defense has succeeded." };
+
+    /// <summary>aCis <c>GIVEN_S1_DAMAGE_TO_YOUR_TARGET_AND_S2_DAMAGE_TO_SERVITOR</c> (1130): playable attacker, transfer pain active.</summary>
+    public static SystemMessageMsg GivenTargetAndServitorDamage(int targetDamage, int servitorDamage) =>
+        new()
+        {
+            Id = CombatProtocol.GivenTargetAndServitorDamage,
+            Key = "combat.given_target_servitor",
+            Params = [targetDamage.ToString(), servitorDamage.ToString()],
+            Text = $"You have given {targetDamage} damage to your target and {servitorDamage} damage to the servitor."
+        };
 }

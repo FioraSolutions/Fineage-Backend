@@ -95,6 +95,13 @@ public sealed partial class ZoneWorld
     }
 
     static readonly System.Collections.Concurrent.ConcurrentDictionary<int, byte> MissingBlockSlots = new();
+    static readonly System.Collections.Concurrent.ConcurrentDictionary<int, byte> MissingDebuffLandMetadata = new();
+
+    static void NoteMissingDebuffLandMetadata(int skillId, string detail)
+    {
+        if (MissingDebuffLandMetadata.TryAdd(skillId, 0))
+            ZoneLog.Error($"[debuff-land] {detail}");
+    }
 
     /// <summary>
     /// A live abnormal whose skill carries <c>BlockBuffSlot</c> names the abnormal types that cannot land.
@@ -166,8 +173,17 @@ public sealed partial class ZoneWorld
         chance = 100d;
         if (!template.IsDebuff)
             return true;
-        if (template.ActivateRate < 0 || string.IsNullOrWhiteSpace(template.BasicProperty))
+        int activateRate = template.ActivateRateAt(levelData.Level);
+        if (DebuffLandMetadata.IsGuaranteedLand(template.ActivateRate)
+            || DebuffLandMetadata.IsGuaranteedLand(activateRate))
             return true;
+
+        if (DebuffLandMetadata.ValidateLandRateFields(template) is { } missing)
+        {
+            NoteMissingDebuffLandMetadata(template.SkillId, missing);
+            chance = 0d;
+            return false;
+        }
 
         double traitMod = ZoneCombat.GeneralResistanceBonus(
             attackTraits: null,
@@ -178,11 +194,8 @@ public sealed partial class ZoneWorld
         if (template.MagicType == 1 && attacker != null)
             mAtkMod = DebuffMAtkMod(attacker, target);
 
-        if (levelData.MagicLevel <= 0)
-            throw new InvalidOperationException(
-                $"skill {template.SkillId} lv{levelData.Level} missing magicLevel for calcEffectSuccess");
         chance = ZoneCombat.DebuffLandChance(
-            template.ActivateRate,
+            activateRate,
             template.BasicProperty,
             levelData.MagicLevel,
             template.LvlBonusRate,
@@ -193,7 +206,7 @@ public sealed partial class ZoneWorld
 
         bool landed = ZoneCombat.RollDebuffLand(Rng(_combatRandom, target), chance);
         ZoneHotPathLogs.DebuffLand(
-            template.SkillId, levelData.Level, levelData.MagicLevel, template.ActivateRate, template.Trait,
+            template.SkillId, levelData.Level, levelData.MagicLevel, activateRate, template.Trait,
             traitMod, mAtkMod, chance, landed, attacker?.ObjectId ?? 0, target.ObjectId);
         if (!landed)
         {
@@ -229,7 +242,7 @@ public sealed partial class ZoneWorld
         };
     }
 
-    /// <summary>Mobius calcEffectSuccess mAtkMod for magic debuffs: sqrt(mAtk)/mDef·11 (no BSS yet).</summary>
+    /// <summary>aCis magic debuff land rate: BSS (charge 2) multiplies mAtk inside sqrt; SPS does not.</summary>
     double DebuffMAtkMod(ZoneEntity attacker, ZoneEntity target)
     {
         double mAtk = attacker.Kind == ZoneEntityKind.Player
@@ -238,7 +251,8 @@ public sealed partial class ZoneWorld
         double mDef = target.Kind == ZoneEntityKind.Player
             ? PlayerStats(target).MDef
             : Math.Max(1d, target.MDef > 0 ? target.MDef : target.Level * 30d);
-        return Math.Sqrt(Math.Max(0, mAtk)) / Math.Max(1d, mDef) * 11d;
+        int spirit = attacker.EffectSpiritshotCharge;
+        return ZoneCombat.DebuffMagicAtkLandMod(mAtk, mDef, bssOnlyCharge2: true, spirit);
     }
 
     void ApplyAbnormalPlaytest(

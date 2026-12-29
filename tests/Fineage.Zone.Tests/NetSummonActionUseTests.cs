@@ -7,6 +7,7 @@ using Fineage.Zone.Geo;
 using Fineage.Zone.Net;
 using Fineage.Zone.Siege;
 using Fineage.Zone.Spawns;
+using Fineage.Zone.Tests.Support;
 using Fineage.Zone.World;
 using Xunit;
 
@@ -870,13 +871,6 @@ public sealed class NetSummonActionUseTests
             new SummonCommandNetMsg { Kind = SummonCommandKind.Attack, TargetObjectId = mob.ObjectId }, Ct));
         Assert.Equal(0, passive.Summon!.TargetId);
     }
-}
-
-/// <summary>Every combat roll succeeds so activate-rate debuffs (Wild Stun) always land in tests.</summary>
-sealed class AlwaysLandCombatRandom : Random
-{
-    public override int Next(int maxValue) => 0;
-    public override int Next(int minValue, int maxValue) => minValue;
 }
 
 /// <summary>Test access to Sin Eater chat lines for assertion.</summary>

@@ -188,8 +188,8 @@ public sealed partial class ZoneWorld
                 AddHate(entity, caster, DamageHate(damage, entity.Level));
                 if (entity.CurHp <= 0 && RemoveDeadNpc(entity, killer: caster))
                     GrantKillReward(caster, entity);
+                QueueAttackerDamageLine(caster, entity, damage);
             }
-            QueueAttackerDamageLine(caster, entity, damage);
         }
     }
 

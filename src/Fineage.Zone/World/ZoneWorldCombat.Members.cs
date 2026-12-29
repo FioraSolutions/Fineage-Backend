@@ -256,6 +256,32 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>
+    /// Mobius/aCis hit-time chat after redirects: victim sees owner damage after transfer pain; a playable attacker in PvP
+    /// with transfer pain gets <c>GIVEN_S1_DAMAGE_TO_YOUR_TARGET_AND_S2_DAMAGE_TO_SERVITOR</c> (1130).
+    /// </summary>
+    void FanoutPlayableHitMessages(ZoneEntity attacker, ZoneEntity victim, TargetDamageOutcome outcome, byte flags = 0)
+    {
+        if (victim.Kind != ZoneEntityKind.Player || victim.Session == null)
+            return;
+
+        int ownerDamage = outcome.OwnerDamageAfterRedirects;
+        SendVictimHitLines(attacker, victim, ownerDamage, flags);
+
+        if (outcome.TransferPainToServitor <= 0 || ownerDamage <= 0 || NetBridge == null)
+            return;
+        if (!AttackerAbsorbsCp(attacker, victim))
+            return;
+
+        // aCis: 1130 is additive to the normal attacker damage line (QueueAttackerDamageLine), not a replacement.
+        var attackerPc = CreditOf(attacker);
+        if (attackerPc.Session == null)
+            return;
+        NetBridge.FanoutSystemMessage(
+            [attackerPc.ObjectId],
+            Localize(attackerPc, CombatLines.GivenTargetAndServitorDamage(ownerDamage, outcome.TransferPainToServitor)));
+    }
+
+    /// <summary>
     /// Victim side of a melee / skill hit (Mobius PlayerStatus.reduceHp S1_HIT_YOU_FOR_S2_DAMAGE,
     /// Creature.sendDamageMessage YOU_HAVE_AVOIDED_S1_S_ATTACK, Formulas.calcShldUse shield line). Victim only.
     /// </summary>

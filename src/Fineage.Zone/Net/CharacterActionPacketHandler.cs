@@ -58,8 +58,8 @@ public sealed class CharacterActionPacketHandler
             ct).ConfigureAwait(false);
         if (error != null)
         {
-            await _reject(conn, error, $"Bypass '{bypass.Command}' to npc {bypass.NpcObjectId} refused: {error}.", ct)
-                .ConfigureAwait(false);
+            ZoneGameplayIngressRefusal.LogBypassRefused(zoneSession, bypass.NpcObjectId, bypass.Command, error);
+            return;
         }
 
         // A teleport bypass relocates; Relocate already fanned the AOI diff to the jumper and its peers.

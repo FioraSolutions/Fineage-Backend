@@ -119,22 +119,19 @@ public sealed partial class ZoneWorld
             ? RollSkillDamage(player, target, hit.Combat, hit.Level, share: share)
             : new SkillHitRoll(hit.Damage, 0);
         int damage = roll.Damage;
-        if (share != null && share.ShotsCaptured && (share.Soulshot || share.Spiritshot > 0))
-            RechargeAutoShots(player);
+        if (share != null && share.ShotsCaptured)
+            DischargeCastShots(player, share.Soulshot, share.Spiritshot);
         if (hit.Combat != null)
         {
             FanoutSkillHitLaunched(player, hit.Combat.SkillId, hit.Level, target, damage, roll.Flags);
             ApplyFocusEnergyAfterCombatHit(player, hit.Combat.SkillId, hit.Level);
             ZoneHotPathLogs.MobSkillHit(hit.Combat.SkillId, hit.Level, target.ObjectId, damage);
-            // Mobius Player.sendDamageMessage after a damage skill: the caster sees its own number.
-            if (damage > 0)
-                QueueAttackerDamageLine(player, target, damage);
         }
 
         // The target may be owned by another region: HP, hate, death and rewards travel as region messages and land
         // at the stage barrier (outside a body, Post applies them at once).
         Post(new SkillDamageMessage(player.ObjectId, target.ObjectId, damage, hit.Combat?.SkillId ?? 0, hit.Level, now,
-            roll.Lethal));
+            roll.Lethal, roll.Flags));
 
         // Debuff-nukes (Aura Flare, Fire Vortex, …): the abnormal lands with the damage at hitTime. Mobius applies
         // it to a playable only when the hit dealt damage; a monster takes it either way.
@@ -142,7 +139,8 @@ public sealed partial class ZoneWorld
             _game.Skills.Find(hit.Combat.SkillId) is { AppliesAbnormal: true } nuke &&
             nuke.TryLevelData(hit.Level, out _))
         {
-            Post(new AbnormalApplyMessage(player.ObjectId, target.ObjectId, hit.Combat.SkillId, hit.Level, now));
+            Post(new AbnormalApplyMessage(player.ObjectId, target.ObjectId, hit.Combat.SkillId, hit.Level, now,
+                share?.Spiritshot ?? 0));
         }
     }
 
@@ -151,7 +149,7 @@ public sealed partial class ZoneWorld
     /// Runs where the target may be written: at the stage barrier (<see cref="SkillDamageMessage"/>) or anywhere a
     /// region body is not running.
     /// </summary>
-    void ApplyPlayerSkillDamage(ZoneEntity player, ZoneEntity target, int damage, int skillId, int level, long now)
+    void ApplyPlayerSkillDamage(ZoneEntity player, ZoneEntity target, int damage, int skillId, int level, long now, byte flags = 0)
     {
         // Two pending hits due in the same tick both reach the barrier before either is applied; the first one's
         // death flag makes the second a no-op instead of a second death/drop/reward roll.
@@ -167,9 +165,9 @@ public sealed partial class ZoneWorld
         }
         if (target.Kind == ZoneEntityKind.Player)
         {
-            var playerLoss = ApplySkillDamageToPlayer(player, target, damage, now);
-            if (skillId > 0 && playerLoss.HpLoss > 0)
-                ApplyHpDrainAfterDamage(player, target, playerLoss.HpLoss, skillId);
+            var playerLoss = ApplySkillDamageToPlayer(player, target, damage, now, flags);
+            if (skillId > 0 && playerLoss.Split.HpLoss > 0)
+                ApplyHpDrainAfterDamage(player, target, playerLoss.Split.HpLoss, skillId);
             return;
         }
         if (SiegeNpcHit(player, target, damage, now))
@@ -191,8 +189,8 @@ public sealed partial class ZoneWorld
         TrySetOverhitValues(target, player, damage);
         var npcLoss = ApplyTargetDamage(target, player, damage);
         FanoutVitals(target, StatusFor(target));
-        if (skillId > 0 && npcLoss.HpLoss > 0)
-            ApplyHpDrainAfterDamage(player, target, npcLoss.HpLoss, skillId);
+        if (skillId > 0 && npcLoss.Split.HpLoss > 0)
+            ApplyHpDrainAfterDamage(player, target, npcLoss.Split.HpLoss, skillId);
         RecordDamage(target, player, damage);
         ApplyQuestAttack(player, target);
         AddHate(target, player, DamageHate(damage, target.Level));
@@ -203,7 +201,7 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>Offensive skill landing on a player: CP/HP, purple name, cast break, death. Same gate as a melee hit.</summary>
-    DamageSplit ApplySkillDamageToPlayer(ZoneEntity attacker, ZoneEntity target, int damage, long now)
+    TargetDamageOutcome ApplySkillDamageToPlayer(ZoneEntity attacker, ZoneEntity target, int damage, long now, byte flags = 0)
     {
         // Mobius callSkill: an offensive skill on a playable flags the caster whether it landed for damage or not.
         if (attacker.Kind == ZoneEntityKind.Player)
@@ -212,13 +210,13 @@ public sealed partial class ZoneWorld
         {
             attacker.CombatUntilUnixMs = now + ClanProtocol.CombatStanceMillis;
             target.CombatUntilUnixMs = now + ClanProtocol.CombatStanceMillis;
-            return DamageSplit.None;
+            return TargetDamageOutcome.None;
         }
 
         if (DuelBlocksHit(attacker, target))
-            return DamageSplit.None;
+            return TargetDamageOutcome.None;
         if (target.Invulnerable)
-            return DamageSplit.None;
+            return TargetDamageOutcome.None;
         // Mobius CreatureAI.checkTargetLostOrDead with Config.FAKE_DEATH_DAMAGE_STAND=true (CT0 default): a hit on a
         // playing-dead pawn stands it up (stopFakeDeath(true)) instead of killing the corpse.
         if (target.FakeDeath)
@@ -227,7 +225,9 @@ public sealed partial class ZoneWorld
         ApplyReflectAndAbsorb(attacker, target, damage);
         target.CombatUntilUnixMs = now + ClanProtocol.CombatStanceMillis;
         FanoutVitals(target, PlayerVitalsStatus(target));
-        SendVictimHitLines(attacker, target, damage, 0);
+        if (attacker.Kind == ZoneEntityKind.Player && damage > 0)
+            QueueAttackerDamageLine(attacker, target, dealt.OwnerDamageAfterRedirects, flags);
+        FanoutPlayableHitMessages(attacker, target, dealt, flags);
         // Mobius onCreatureDamageReceived → TriggerSkillByDamage (Mirage 445).
         RunDamageTriggers(target, attacker, damage);
         if (target.CurHp > 0)

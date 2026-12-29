@@ -22,7 +22,8 @@ internal sealed record HateMessage(int NpcObjectId, int AttackerObjectId, long H
 /// </summary>
 internal sealed record SkillDamageMessage(
     int AttackerObjectId, int TargetObjectId, int Damage, int SkillId, int Level, long NowUnixMs,
-    Fineage.Zone.Combat.ZoneCombat.LethalOutcome Lethal = Fineage.Zone.Combat.ZoneCombat.LethalOutcome.None)
+    Fineage.Zone.Combat.ZoneCombat.LethalOutcome Lethal = Fineage.Zone.Combat.ZoneCombat.LethalOutcome.None,
+    byte Flags = 0)
     : ZoneRegionMessage(TargetObjectId);
 
 /// <summary>
@@ -30,7 +31,7 @@ internal sealed record SkillDamageMessage(
 /// template applies one; the barrier runs the land roll and the application on the target.
 /// </summary>
 internal sealed record AbnormalApplyMessage(
-    int AttackerObjectId, int TargetObjectId, int SkillId, int Level, long NowUnixMs)
+    int AttackerObjectId, int TargetObjectId, int SkillId, int Level, long NowUnixMs, int SpiritshotAtEffect = 0)
     : ZoneRegionMessage(TargetObjectId);
 
 /// <summary>
@@ -102,7 +103,7 @@ public sealed partial class ZoneWorld
                         ApplyAbnormalFromSkill(debuffTemplate, debuffLevel, target, hit.NowUnixMs, attacker: hitter);
                 }
                 else
-                    ApplyPlayerSkillDamage(hitter, target, hit.Damage, hit.SkillId, hit.Level, hit.NowUnixMs);
+                    ApplyPlayerSkillDamage(hitter, target, hit.Damage, hit.SkillId, hit.Level, hit.NowUnixMs, hit.Flags);
                 // Mobius writes a damage skill's Lethal on the victim after notifyDamageReceived, whatever the victim
                 // kind: a player takes CP/HP, a monster or summon HP. The row travelled beside the damage
                 // (`hit.Lethal`), never inside it, so it is applied here — the one place where every kind of victim
@@ -136,7 +137,16 @@ public sealed partial class ZoneWorld
                     ZoneLog.Info($"[region] abnormal {apply.SkillId} lv{apply.Level} from {apply.AttackerObjectId} on {apply.TargetObjectId} dropped: target died with the hit");
                     break;
                 }
-                ApplyAbnormalFromSkill(abnormalTemplate, abnormalLevel, target, apply.NowUnixMs, attacker: caster);
+                caster.EffectSpiritshotCharge = apply.SpiritshotAtEffect;
+                try
+                {
+                    ApplyAbnormalFromSkill(abnormalTemplate, abnormalLevel, target, apply.NowUnixMs, attacker: caster);
+                }
+                finally
+                {
+                    if (caster.Status != null)
+                        caster.EffectSpiritshotCharge = 0;
+                }
                 break;
             case SkillEffectMessage effect:
                 if (!_byId.TryGetValue(effect.HolderObjectId, out var holder))
@@ -146,8 +156,22 @@ public sealed partial class ZoneWorld
                 }
                 if (effect.Hit.Apply is not { } applyDelegate)
                     throw new InvalidOperationException($"skill effect message for holder {effect.HolderObjectId} carries no Apply delegate");
-                // DeferredEffect (player) and Action<ZoneEntity,long> (NPC support) share the (target, now) shape.
-                applyDelegate.DynamicInvoke(target, effect.NowUnixMs);
+                int spiritAtEffect = effect.Hit.SpiritshotAtEffect;
+                if (spiritAtEffect > 0)
+                    holder.EffectSpiritshotCharge = spiritAtEffect;
+                try
+                {
+                    applyDelegate.DynamicInvoke(target, effect.NowUnixMs);
+                }
+                finally
+                {
+                    if (spiritAtEffect > 0 &&
+                        _game.Skills.Find(effect.Hit.SkillId) is { } effectTemplate &&
+                        ConsumesSpiritshotOnEffect(effectTemplate))
+                        DischargeCastShots(holder, soulshot: false, spiritAtEffect);
+                    if (holder.Status != null)
+                        holder.EffectSpiritshotCharge = 0;
+                }
                 break;
             default:
                 throw new InvalidOperationException($"region message {message.GetType().Name} has no handler");

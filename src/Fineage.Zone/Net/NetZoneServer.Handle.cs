@@ -523,7 +523,7 @@ public sealed partial class NetZoneServer
                     await RejectAsync(
                             conn,
                             "ingress_refused",
-                            ex.Reason,
+                            "Command was not applied.",
                             ct,
                             zoneSession.Bound ? zoneSession.Account : null)
                         .ConfigureAwait(false);

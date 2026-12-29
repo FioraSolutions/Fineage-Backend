@@ -30,4 +30,9 @@ public sealed record PendingSkillHit(int TargetId, int Damage, long DueUnixMs, S
     /// When set, <c>onMagicHitTimer</c> may charge launch <c>mpConsume</c>.
     /// </summary>
     public bool ChargeLaunchMp { get; init; }
+
+    /// <summary>
+    /// Spirit charge read at effect resolution (0 = none charged). −1 = this path does not spend spiritshots.
+    /// </summary>
+    public int SpiritshotAtEffect { get; init; } = -1;
 }

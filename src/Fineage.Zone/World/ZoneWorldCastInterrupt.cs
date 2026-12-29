@@ -169,8 +169,12 @@ public sealed partial class ZoneWorld
         PayCastHpAtHit(player, hit);
         ZoneHotPathLogs.SkillEffect(hit.SkillId, hit.Level, target!.ObjectId);
         FanoutSkillLaunched(player, hit.SkillId, hit.Level, target);
-        // The effect (heal, buff, quest effect) may write a target another region owns: it lands at the barrier.
-        Post(new SkillEffectMessage(player.ObjectId, hit, now));
+        var effectTemplate = _game.Skills.Require(hit.SkillId);
+        int spiritAtEffect = -1;
+        if (ConsumesSpiritshotOnEffect(effectTemplate))
+            spiritAtEffect = player.SpiritshotCharge;
+        var resolved = hit with { SpiritshotAtEffect = spiritAtEffect };
+        Post(new SkillEffectMessage(player.ObjectId, resolved, now));
     }
 
     /// <summary>Test: land the caster's in-flight skill now (as if hitTime passed) and flush the caster's frames.</summary>

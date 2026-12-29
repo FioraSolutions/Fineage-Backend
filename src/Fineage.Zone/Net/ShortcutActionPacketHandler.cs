@@ -46,7 +46,7 @@ public sealed class ShortcutActionPacketHandler
             or ActionProtocol.Attack or ActionProtocol.NextTarget or ActionProtocol.RideMount)
             && !ActionProtocol.IsPanelSocial(use.ActionId))
         {
-            await _reject(conn, ActionProtocol.Unsupported, $"action {use.ActionId} not on Net yet", ct).ConfigureAwait(false);
+            ZoneGameplayIngressRefusal.LogActionRefused(zoneSession, use.ActionId, ActionProtocol.Unsupported);
             return;
         }
 

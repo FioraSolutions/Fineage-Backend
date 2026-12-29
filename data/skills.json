@@ -4508,7 +4508,8 @@
         -6452,
         -6499,
         -6542
-      ]
+      ],
+      "activateRate": -1
     },
     {
       "skillId": 19,
@@ -6188,7 +6189,8 @@
         -6499,
         -6542
       ],
-      "effectRange": 900
+      "effectRange": 900,
+      "activateRate": -1
     },
     {
       "skillId": 29,
@@ -52877,7 +52879,21 @@
       "effectRange": 900,
       "abnormalType": "PARALYZE",
       "trait": "PARALYZE",
-      "activateRate": 40,
+      "activateRate": [
+        20,
+        20,
+        25,
+        25,
+        25,
+        25,
+        25,
+        25,
+        25,
+        25,
+        25,
+        25,
+        25
+      ],
       "lvlBonusRate": 2,
       "basicProperty": "MEN",
       "effectPoint": [
@@ -59208,7 +59224,8 @@
         -517,
         -520,
         -524
-      ]
+      ],
+      "activateRate": -1
     },
     {
       "skillId": 1232,
@@ -65259,7 +65276,8 @@
         "op": "player",
         "elementSeed": "FIRE",
         "elementSeedCount": 2
-      }
+      },
+      "activateRate": -1
     },
     {
       "skillId": 1290,
@@ -65296,7 +65314,6 @@
       "abnormalType": "SPEED_DOWN",
       "activateRate": 40,
       "lvlBonusRate": 1,
-      "basicProperty": "MEN",
       "effectPoint": [
         -4200
       ],
@@ -65304,7 +65321,8 @@
         "op": "player",
         "elementSeed": "WATER",
         "elementSeedCount": 2
-      }
+      },
+      "basicProperty": "MEN"
     },
     {
       "skillId": 1291,
@@ -65346,7 +65364,8 @@
         "op": "player",
         "elementSeed": "WIND",
         "elementSeedCount": 2
-      }
+      },
+      "activateRate": -1
     },
     {
       "skillId": 1292,
@@ -69772,7 +69791,8 @@
           "itemConsumeId": 3031,
           "itemConsumeCount": 80,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 80
         }
       ],
       "abnormalTimeSeconds": 30,
@@ -69782,7 +69802,11 @@
         -676
       ],
       "canBeDispeled": false,
-      "magicType": 1
+      "magicType": 1,
+      "activateRate": 80,
+      "basicProperty": "MEN",
+      "lvlBonusRate": 1,
+      "trait": "DERANGEMENT"
     },
     {
       "skillId": 1376,
@@ -69803,7 +69827,8 @@
           "itemConsumeId": 3031,
           "itemConsumeCount": 80,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 80
         }
       ],
       "abnormalTimeSeconds": 15,
@@ -69813,7 +69838,11 @@
         -676
       ],
       "canBeDispeled": false,
-      "magicType": 1
+      "magicType": 1,
+      "activateRate": 80,
+      "basicProperty": "MEN",
+      "lvlBonusRate": 2,
+      "trait": "DERANGEMENT"
     },
     {
       "skillId": 1380,
@@ -71404,7 +71433,7 @@
       "magicType": 1,
       "effectRange": 1100,
       "abnormalType": "MP_COST_UP",
-      "activateRate": 80,
+      "activateRate": -1,
       "lvlBonusRate": 2,
       "effectPoint": [
         -227,
@@ -77008,7 +77037,8 @@
       ],
       "effectPoint": [
         -100
-      ]
+      ],
+      "activateRate": -1
     },
     {
       "skillId": 2248,
@@ -84595,12 +84625,16 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 500,
-          "hitTimeMs": 1700
+          "hitTimeMs": 1700,
+          "magicLevel": 40
         }
       ],
       "abnormalTimeSeconds": 60,
       "isDebuff": true,
-      "abnormalType": "SPEED_DOWN"
+      "abnormalType": "SPEED_DOWN",
+      "activateRate": 40,
+      "basicProperty": "MEN",
+      "lvlBonusRate": 3
     },
     {
       "skillId": 4025,
@@ -85289,7 +85323,8 @@
         -100,
         -100,
         -100
-      ]
+      ],
+      "lvlBonusRate": 1
     },
     {
       "skillId": 4037,
@@ -85307,7 +85342,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 1500
+          "hitTimeMs": 1500,
+          "magicLevel": 20
         },
         {
           "level": 2,
@@ -85315,7 +85351,8 @@
           "power": 0,
           "abnormalLevel": 2,
           "coolTimeMs": 0,
-          "hitTimeMs": 1500
+          "hitTimeMs": 1500,
+          "magicLevel": 40
         },
         {
           "level": 3,
@@ -85323,13 +85360,17 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 1500
+          "hitTimeMs": 1500,
+          "magicLevel": 70
         }
       ],
       "abnormalTimeSeconds": 30,
       "isDebuff": true,
       "abnormalType": "PA_DOWN",
-      "magicType": 1
+      "magicType": 1,
+      "activateRate": 70,
+      "basicProperty": "MEN",
+      "lvlBonusRate": 1
     },
     {
       "skillId": 4038,
@@ -85347,7 +85388,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 1500
+          "hitTimeMs": 1500,
+          "magicLevel": 10
         },
         {
           "level": 2,
@@ -85355,7 +85397,8 @@
           "power": 0,
           "abnormalLevel": 2,
           "coolTimeMs": 0,
-          "hitTimeMs": 1500
+          "hitTimeMs": 1500,
+          "magicLevel": 20
         },
         {
           "level": 3,
@@ -85363,7 +85406,8 @@
           "power": 0,
           "abnormalLevel": 2,
           "coolTimeMs": 0,
-          "hitTimeMs": 1500
+          "hitTimeMs": 1500,
+          "magicLevel": 30
         },
         {
           "level": 4,
@@ -85371,7 +85415,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 1500
+          "hitTimeMs": 1500,
+          "magicLevel": 50
         },
         {
           "level": 5,
@@ -85379,13 +85424,17 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 1500
+          "hitTimeMs": 1500,
+          "magicLevel": 70
         }
       ],
       "abnormalTimeSeconds": 30,
       "isDebuff": true,
       "abnormalType": "ATTACK_TIME_UP",
-      "magicType": 1
+      "magicType": 1,
+      "activateRate": 80,
+      "basicProperty": "MEN",
+      "lvlBonusRate": 1
     },
     {
       "skillId": 4040,
@@ -85611,7 +85660,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 10
         },
         {
           "level": 2,
@@ -85619,7 +85669,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 20
         },
         {
           "level": 3,
@@ -85627,7 +85678,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 30
         },
         {
           "level": 4,
@@ -85635,7 +85687,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 40
         },
         {
           "level": 5,
@@ -85643,7 +85696,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 50
         },
         {
           "level": 6,
@@ -85651,7 +85705,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 60
         },
         {
           "level": 7,
@@ -85659,7 +85714,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 70
         },
         {
           "level": 8,
@@ -85667,7 +85723,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 75
         },
         {
           "level": 9,
@@ -85675,7 +85732,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 80
         },
         {
           "level": 10,
@@ -85683,7 +85741,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 85
         },
         {
           "level": 11,
@@ -85691,7 +85750,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 90
         },
         {
           "level": 12,
@@ -85699,13 +85759,18 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 95
         }
       ],
       "abnormalTimeSeconds": 30,
       "isDebuff": true,
       "abnormalType": "SLEEP",
-      "magicType": 1
+      "magicType": 1,
+      "activateRate": 80,
+      "basicProperty": "WIT",
+      "lvlBonusRate": 2,
+      "trait": "SLEEP"
     },
     {
       "skillId": 4047,
@@ -85723,7 +85788,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 10
         },
         {
           "level": 2,
@@ -85731,7 +85797,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 20
         },
         {
           "level": 3,
@@ -85739,7 +85806,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 30
         },
         {
           "level": 4,
@@ -85747,7 +85815,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 40
         },
         {
           "level": 5,
@@ -85755,7 +85824,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 50
         },
         {
           "level": 6,
@@ -85763,7 +85833,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 60
         },
         {
           "level": 7,
@@ -85771,7 +85842,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 70
         },
         {
           "level": 8,
@@ -85779,7 +85851,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 75
         },
         {
           "level": 9,
@@ -85787,7 +85860,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 80
         },
         {
           "level": 10,
@@ -85795,7 +85869,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 85
         },
         {
           "level": 11,
@@ -85803,7 +85878,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 90
         },
         {
           "level": 12,
@@ -85811,13 +85887,18 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 95
         }
       ],
       "abnormalTimeSeconds": 30,
       "isDebuff": true,
       "abnormalType": "ROOT_MAGICALLY",
-      "magicType": 1
+      "magicType": 1,
+      "activateRate": 80,
+      "basicProperty": "WIT",
+      "lvlBonusRate": 2,
+      "trait": "HOLD"
     },
     {
       "skillId": 4049,
@@ -85913,7 +85994,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 0
+          "hitTimeMs": 0,
+          "magicLevel": 40
         },
         {
           "level": 2,
@@ -85921,7 +86003,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 0
+          "hitTimeMs": 0,
+          "magicLevel": 46
         },
         {
           "level": 3,
@@ -85929,7 +86012,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 0
+          "hitTimeMs": 0,
+          "magicLevel": 52
         },
         {
           "level": 4,
@@ -85937,7 +86021,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 0
+          "hitTimeMs": 0,
+          "magicLevel": 58
         },
         {
           "level": 5,
@@ -85945,7 +86030,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 0
+          "hitTimeMs": 0,
+          "magicLevel": 62
         },
         {
           "level": 6,
@@ -85953,7 +86039,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 0
+          "hitTimeMs": 0,
+          "magicLevel": 66
         },
         {
           "level": 7,
@@ -85961,7 +86048,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 0
+          "hitTimeMs": 0,
+          "magicLevel": 70
         },
         {
           "level": 8,
@@ -85969,13 +86057,17 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 0
+          "hitTimeMs": 0,
+          "magicLevel": 74
         }
       ],
       "abnormalTimeSeconds": 120,
       "isDebuff": true,
       "abnormalType": "PD_DOWN",
-      "magicType": 1
+      "magicType": 1,
+      "activateRate": 80,
+      "basicProperty": "MEN",
+      "lvlBonusRate": 2
     },
     {
       "skillId": 4063,
@@ -86024,12 +86116,16 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 50
         }
       ],
       "abnormalTimeSeconds": 120,
       "isDebuff": true,
-      "abnormalType": "PARALYZE"
+      "abnormalType": "PARALYZE",
+      "activateRate": 30,
+      "basicProperty": "MEN",
+      "trait": "PARALYZE"
     },
     {
       "skillId": 4065,
@@ -86774,7 +86870,8 @@
         -100,
         -100
       ],
-      "affectRange": 150
+      "affectRange": 150,
+      "lvlBonusRate": 1
     },
     {
       "skillId": 4073,
@@ -86916,7 +87013,8 @@
         -100,
         -100,
         -100
-      ]
+      ],
+      "lvlBonusRate": 1
     },
     {
       "skillId": 4074,
@@ -86965,7 +87063,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 800,
-          "hitTimeMs": 1000
+          "hitTimeMs": 1000,
+          "magicLevel": 10
         },
         {
           "level": 2,
@@ -86973,7 +87072,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 800,
-          "hitTimeMs": 1000
+          "hitTimeMs": 1000,
+          "magicLevel": 20
         },
         {
           "level": 3,
@@ -86981,7 +87081,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 800,
-          "hitTimeMs": 1000
+          "hitTimeMs": 1000,
+          "magicLevel": 30
         },
         {
           "level": 4,
@@ -86989,7 +87090,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 800,
-          "hitTimeMs": 1000
+          "hitTimeMs": 1000,
+          "magicLevel": 40
         },
         {
           "level": 5,
@@ -86997,7 +87099,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 800,
-          "hitTimeMs": 1000
+          "hitTimeMs": 1000,
+          "magicLevel": 50
         },
         {
           "level": 6,
@@ -87005,7 +87108,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 800,
-          "hitTimeMs": 1000
+          "hitTimeMs": 1000,
+          "magicLevel": 60
         },
         {
           "level": 7,
@@ -87013,7 +87117,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 800,
-          "hitTimeMs": 1000
+          "hitTimeMs": 1000,
+          "magicLevel": 70
         },
         {
           "level": 8,
@@ -87021,7 +87126,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 800,
-          "hitTimeMs": 1000
+          "hitTimeMs": 1000,
+          "magicLevel": 75
         },
         {
           "level": 9,
@@ -87029,7 +87135,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 800,
-          "hitTimeMs": 1000
+          "hitTimeMs": 1000,
+          "magicLevel": 80
         },
         {
           "level": 10,
@@ -87037,7 +87144,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 800,
-          "hitTimeMs": 1000
+          "hitTimeMs": 1000,
+          "magicLevel": 85
         },
         {
           "level": 11,
@@ -87045,7 +87153,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 800,
-          "hitTimeMs": 1000
+          "hitTimeMs": 1000,
+          "magicLevel": 90
         },
         {
           "level": 12,
@@ -87053,12 +87162,17 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 800,
-          "hitTimeMs": 1000
+          "hitTimeMs": 1000,
+          "magicLevel": 95
         }
       ],
       "abnormalTimeSeconds": 9,
       "isDebuff": true,
-      "abnormalType": "STUN"
+      "abnormalType": "STUN",
+      "activateRate": 80,
+      "basicProperty": "CON",
+      "lvlBonusRate": 2,
+      "trait": "SHOCK"
     },
     {
       "skillId": 4076,
@@ -87076,7 +87190,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2000
+          "hitTimeMs": 2000,
+          "magicLevel": 20
         },
         {
           "level": 2,
@@ -87084,7 +87199,8 @@
           "power": 0,
           "abnormalLevel": 2,
           "coolTimeMs": 0,
-          "hitTimeMs": 2000
+          "hitTimeMs": 2000,
+          "magicLevel": 40
         },
         {
           "level": 3,
@@ -87092,13 +87208,17 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 2000
+          "hitTimeMs": 2000,
+          "magicLevel": 70
         }
       ],
       "abnormalTimeSeconds": 60,
       "isDebuff": true,
       "abnormalType": "SPEED_DOWN",
-      "magicType": 1
+      "magicType": 1,
+      "activateRate": 80,
+      "basicProperty": "MEN",
+      "lvlBonusRate": 2
     },
     {
       "skillId": 4077,
@@ -87686,7 +87806,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2000
+          "hitTimeMs": 2000,
+          "magicLevel": 10
         },
         {
           "level": 2,
@@ -87694,7 +87815,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2000
+          "hitTimeMs": 2000,
+          "magicLevel": 20
         },
         {
           "level": 3,
@@ -87702,7 +87824,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2000
+          "hitTimeMs": 2000,
+          "magicLevel": 30
         },
         {
           "level": 4,
@@ -87710,7 +87833,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2000
+          "hitTimeMs": 2000,
+          "magicLevel": 40
         },
         {
           "level": 5,
@@ -87718,7 +87842,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2000
+          "hitTimeMs": 2000,
+          "magicLevel": 50
         },
         {
           "level": 6,
@@ -87726,7 +87851,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2000
+          "hitTimeMs": 2000,
+          "magicLevel": 60
         },
         {
           "level": 7,
@@ -87734,7 +87860,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2000
+          "hitTimeMs": 2000,
+          "magicLevel": 70
         },
         {
           "level": 8,
@@ -87742,7 +87869,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2000
+          "hitTimeMs": 2000,
+          "magicLevel": 75
         },
         {
           "level": 9,
@@ -87750,7 +87878,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2000
+          "hitTimeMs": 2000,
+          "magicLevel": 80
         },
         {
           "level": 10,
@@ -87758,7 +87887,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2000
+          "hitTimeMs": 2000,
+          "magicLevel": 85
         },
         {
           "level": 11,
@@ -87766,7 +87896,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2000
+          "hitTimeMs": 2000,
+          "magicLevel": 90
         },
         {
           "level": 12,
@@ -87774,13 +87905,18 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2000
+          "hitTimeMs": 2000,
+          "magicLevel": 95
         }
       ],
       "abnormalTimeSeconds": 30,
       "isDebuff": true,
       "abnormalType": "SILENCE",
-      "magicType": 1
+      "magicType": 1,
+      "activateRate": 80,
+      "basicProperty": "WIT",
+      "lvlBonusRate": 2,
+      "trait": "DERANGEMENT"
     },
     {
       "skillId": 4099,
@@ -88241,7 +88377,8 @@
       "effectPoint": [
         -100
       ],
-      "affectRange": 1100
+      "affectRange": 1100,
+      "activateRate": -1
     },
     {
       "skillId": 4107,
@@ -88270,7 +88407,8 @@
       "effectPoint": [
         -100
       ],
-      "affectRange": 1500
+      "affectRange": 1500,
+      "activateRate": -1
     },
     {
       "skillId": 4109,
@@ -88288,12 +88426,17 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 1200,
-          "hitTimeMs": 2800
+          "hitTimeMs": 2800,
+          "magicLevel": 85
         }
       ],
       "abnormalTimeSeconds": 120,
       "isDebuff": true,
-      "abnormalType": "ANTARAS_DEBUFF"
+      "abnormalType": "ANTARAS_DEBUFF",
+      "activateRate": 90,
+      "basicProperty": "MEN",
+      "lvlBonusRate": 1,
+      "trait": "DERANGEMENT"
     },
     {
       "skillId": 4110,
@@ -88356,7 +88499,8 @@
       "effectPoint": [
         -100
       ],
-      "affectRange": 700
+      "affectRange": 700,
+      "lvlBonusRate": 1
     },
     {
       "skillId": 4112,
@@ -88448,7 +88592,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 6000
+          "hitTimeMs": 6000,
+          "magicLevel": 10
         },
         {
           "level": 2,
@@ -88456,7 +88601,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 6000
+          "hitTimeMs": 6000,
+          "magicLevel": 20
         },
         {
           "level": 3,
@@ -88464,7 +88610,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 6000
+          "hitTimeMs": 6000,
+          "magicLevel": 30
         },
         {
           "level": 4,
@@ -88472,7 +88619,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 6000
+          "hitTimeMs": 6000,
+          "magicLevel": 40
         },
         {
           "level": 5,
@@ -88480,7 +88628,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 6000
+          "hitTimeMs": 6000,
+          "magicLevel": 50
         },
         {
           "level": 6,
@@ -88488,7 +88637,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 6000
+          "hitTimeMs": 6000,
+          "magicLevel": 60
         },
         {
           "level": 7,
@@ -88496,7 +88646,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 6000
+          "hitTimeMs": 6000,
+          "magicLevel": 70
         },
         {
           "level": 8,
@@ -88504,7 +88655,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 6000
+          "hitTimeMs": 6000,
+          "magicLevel": 75
         },
         {
           "level": 9,
@@ -88512,7 +88664,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 6000
+          "hitTimeMs": 6000,
+          "magicLevel": 80
         },
         {
           "level": 10,
@@ -88520,7 +88673,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 6000
+          "hitTimeMs": 6000,
+          "magicLevel": 85
         },
         {
           "level": 11,
@@ -88528,7 +88682,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 6000
+          "hitTimeMs": 6000,
+          "magicLevel": 90
         },
         {
           "level": 12,
@@ -88536,13 +88691,18 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 6000
+          "hitTimeMs": 6000,
+          "magicLevel": 95
         }
       ],
       "abnormalTimeSeconds": 30,
       "isDebuff": true,
       "abnormalType": "PARALYZE",
-      "magicType": 1
+      "magicType": 1,
+      "activateRate": 40,
+      "basicProperty": "MEN",
+      "lvlBonusRate": 1,
+      "trait": "PARALYZE"
     },
     {
       "skillId": 4118,
@@ -88560,7 +88720,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 6000
+          "hitTimeMs": 6000,
+          "magicLevel": 10
         },
         {
           "level": 2,
@@ -88568,7 +88729,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 6000
+          "hitTimeMs": 6000,
+          "magicLevel": 20
         },
         {
           "level": 3,
@@ -88576,7 +88738,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 6000
+          "hitTimeMs": 6000,
+          "magicLevel": 30
         },
         {
           "level": 4,
@@ -88584,7 +88747,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 6000
+          "hitTimeMs": 6000,
+          "magicLevel": 40
         },
         {
           "level": 5,
@@ -88592,7 +88756,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 6000
+          "hitTimeMs": 6000,
+          "magicLevel": 50
         },
         {
           "level": 6,
@@ -88600,7 +88765,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 6000
+          "hitTimeMs": 6000,
+          "magicLevel": 60
         },
         {
           "level": 7,
@@ -88608,7 +88774,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 6000
+          "hitTimeMs": 6000,
+          "magicLevel": 70
         },
         {
           "level": 8,
@@ -88616,7 +88783,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 6000
+          "hitTimeMs": 6000,
+          "magicLevel": 75
         },
         {
           "level": 9,
@@ -88624,7 +88792,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 6000
+          "hitTimeMs": 6000,
+          "magicLevel": 80
         },
         {
           "level": 10,
@@ -88632,7 +88801,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 6000
+          "hitTimeMs": 6000,
+          "magicLevel": 85
         },
         {
           "level": 11,
@@ -88640,7 +88810,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 6000
+          "hitTimeMs": 6000,
+          "magicLevel": 90
         },
         {
           "level": 12,
@@ -88648,13 +88819,18 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 6000
+          "hitTimeMs": 6000,
+          "magicLevel": 95
         }
       ],
       "abnormalTimeSeconds": 30,
       "isDebuff": true,
       "abnormalType": "PARALYZE",
-      "magicType": 1
+      "magicType": 1,
+      "activateRate": 20,
+      "basicProperty": "MEN",
+      "lvlBonusRate": 1,
+      "trait": "PARALYZE"
     },
     {
       "skillId": 4119,
@@ -88672,7 +88848,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2000
+          "hitTimeMs": 2000,
+          "magicLevel": 20
         },
         {
           "level": 2,
@@ -88680,7 +88857,8 @@
           "power": 0,
           "abnormalLevel": 2,
           "coolTimeMs": 0,
-          "hitTimeMs": 2000
+          "hitTimeMs": 2000,
+          "magicLevel": 40
         },
         {
           "level": 3,
@@ -88688,13 +88866,17 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 2000
+          "hitTimeMs": 2000,
+          "magicLevel": 70
         }
       ],
       "abnormalTimeSeconds": 30,
       "isDebuff": true,
       "abnormalType": "HIT_DOWN",
-      "magicType": 1
+      "magicType": 1,
+      "activateRate": 80,
+      "basicProperty": "MEN",
+      "lvlBonusRate": 2
     },
     {
       "skillId": 4120,
@@ -88839,7 +89021,8 @@
         -100,
         -100,
         -100
-      ]
+      ],
+      "lvlBonusRate": 1
     },
     {
       "skillId": 4124,
@@ -89477,7 +89660,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "hitTimeMs": 0,
-          "coolTimeMs": 0
+          "coolTimeMs": 0,
+          "magicLevel": 10
         },
         {
           "level": 2,
@@ -89485,7 +89669,8 @@
           "power": 0,
           "abnormalLevel": 2,
           "hitTimeMs": 0,
-          "coolTimeMs": 0
+          "coolTimeMs": 0,
+          "magicLevel": 20
         },
         {
           "level": 3,
@@ -89493,7 +89678,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "hitTimeMs": 0,
-          "coolTimeMs": 0
+          "coolTimeMs": 0,
+          "magicLevel": 30
         },
         {
           "level": 4,
@@ -89501,7 +89687,8 @@
           "power": 0,
           "abnormalLevel": 4,
           "hitTimeMs": 0,
-          "coolTimeMs": 0
+          "coolTimeMs": 0,
+          "magicLevel": 40
         },
         {
           "level": 5,
@@ -89509,7 +89696,8 @@
           "power": 0,
           "abnormalLevel": 5,
           "hitTimeMs": 0,
-          "coolTimeMs": 0
+          "coolTimeMs": 0,
+          "magicLevel": 50
         },
         {
           "level": 6,
@@ -89517,7 +89705,8 @@
           "power": 0,
           "abnormalLevel": 6,
           "hitTimeMs": 0,
-          "coolTimeMs": 0
+          "coolTimeMs": 0,
+          "magicLevel": 60
         },
         {
           "level": 7,
@@ -89525,7 +89714,8 @@
           "power": 0,
           "abnormalLevel": 7,
           "hitTimeMs": 0,
-          "coolTimeMs": 0
+          "coolTimeMs": 0,
+          "magicLevel": 70
         },
         {
           "level": 8,
@@ -89533,7 +89723,8 @@
           "power": 0,
           "abnormalLevel": 7,
           "hitTimeMs": 0,
-          "coolTimeMs": 0
+          "coolTimeMs": 0,
+          "magicLevel": 75
         },
         {
           "level": 9,
@@ -89541,7 +89732,8 @@
           "power": 0,
           "abnormalLevel": 8,
           "hitTimeMs": 0,
-          "coolTimeMs": 0
+          "coolTimeMs": 0,
+          "magicLevel": 80
         },
         {
           "level": 10,
@@ -89549,7 +89741,8 @@
           "power": 0,
           "abnormalLevel": 8,
           "hitTimeMs": 0,
-          "coolTimeMs": 0
+          "coolTimeMs": 0,
+          "magicLevel": 85
         },
         {
           "level": 11,
@@ -89557,7 +89750,8 @@
           "power": 0,
           "abnormalLevel": 9,
           "hitTimeMs": 0,
-          "coolTimeMs": 0
+          "coolTimeMs": 0,
+          "magicLevel": 90
         },
         {
           "level": 12,
@@ -89565,13 +89759,15 @@
           "power": 0,
           "abnormalLevel": 9,
           "hitTimeMs": 0,
-          "coolTimeMs": 0
+          "coolTimeMs": 0,
+          "magicLevel": 95
         }
       ],
       "abnormalTimeSeconds": 60,
       "isDebuff": true,
       "abnormalType": "DOT_MP",
-      "magicType": 2
+      "magicType": 2,
+      "activateRate": -1
     },
     {
       "skillId": 4141,
@@ -90797,7 +90993,8 @@
         -100,
         -100,
         -100
-      ]
+      ],
+      "lvlBonusRate": 1
     },
     {
       "skillId": 4155,
@@ -93066,7 +93263,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 14
         },
         {
           "level": 2,
@@ -93074,7 +93272,8 @@
           "power": 0,
           "abnormalLevel": 2,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 24
         },
         {
           "level": 3,
@@ -93082,7 +93281,8 @@
           "power": 0,
           "abnormalLevel": 2,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 34
         },
         {
           "level": 4,
@@ -93090,7 +93290,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 44
         },
         {
           "level": 5,
@@ -93098,7 +93299,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 54
         },
         {
           "level": 6,
@@ -93106,7 +93308,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 64
         },
         {
           "level": 7,
@@ -93114,7 +93317,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 74
         },
         {
           "level": 8,
@@ -93122,7 +93326,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 79
         },
         {
           "level": 9,
@@ -93130,7 +93335,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 84
         },
         {
           "level": 10,
@@ -93138,7 +93344,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 89
         },
         {
           "level": 11,
@@ -93146,7 +93353,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 94
         },
         {
           "level": 12,
@@ -93154,12 +93362,15 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 99
         }
       ],
       "abnormalTimeSeconds": 30,
       "isDebuff": true,
-      "abnormalType": "PA_DOWN"
+      "abnormalType": "PA_DOWN",
+      "activateRate": 90,
+      "basicProperty": "MEN"
     },
     {
       "skillId": 4184,
@@ -93177,7 +93388,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 14
         },
         {
           "level": 2,
@@ -93185,7 +93397,8 @@
           "power": 0,
           "abnormalLevel": 2,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 24
         },
         {
           "level": 3,
@@ -93193,7 +93406,8 @@
           "power": 0,
           "abnormalLevel": 2,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 34
         },
         {
           "level": 4,
@@ -93201,7 +93415,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 44
         },
         {
           "level": 5,
@@ -93209,7 +93424,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 54
         },
         {
           "level": 6,
@@ -93217,7 +93433,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 64
         },
         {
           "level": 7,
@@ -93225,7 +93442,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 74
         },
         {
           "level": 8,
@@ -93233,7 +93451,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 79
         },
         {
           "level": 9,
@@ -93241,7 +93460,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 84
         },
         {
           "level": 10,
@@ -93249,7 +93469,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 89
         },
         {
           "level": 11,
@@ -93257,7 +93478,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 94
         },
         {
           "level": 12,
@@ -93265,12 +93487,15 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 99
         }
       ],
       "abnormalTimeSeconds": 30,
       "isDebuff": true,
-      "abnormalType": "ATTACK_TIME_UP"
+      "abnormalType": "ATTACK_TIME_UP",
+      "activateRate": 90,
+      "basicProperty": "MEN"
     },
     {
       "skillId": 4185,
@@ -93288,7 +93513,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 14
         },
         {
           "level": 2,
@@ -93296,7 +93522,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 24
         },
         {
           "level": 3,
@@ -93304,7 +93531,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 34
         },
         {
           "level": 4,
@@ -93312,7 +93540,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 44
         },
         {
           "level": 5,
@@ -93320,7 +93549,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 54
         },
         {
           "level": 6,
@@ -93328,7 +93558,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 64
         },
         {
           "level": 7,
@@ -93336,7 +93567,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 74
         },
         {
           "level": 8,
@@ -93344,7 +93576,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 79
         },
         {
           "level": 9,
@@ -93352,7 +93585,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 84
         },
         {
           "level": 10,
@@ -93360,7 +93594,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 89
         },
         {
           "level": 11,
@@ -93368,7 +93603,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 94
         },
         {
           "level": 12,
@@ -93376,12 +93612,16 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 99
         }
       ],
       "abnormalTimeSeconds": 30,
       "isDebuff": true,
-      "abnormalType": "SLEEP"
+      "abnormalType": "SLEEP",
+      "activateRate": 70,
+      "basicProperty": "MEN",
+      "trait": "SLEEP"
     },
     {
       "skillId": 4186,
@@ -93399,7 +93639,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 14
         },
         {
           "level": 2,
@@ -93407,7 +93648,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 24
         },
         {
           "level": 3,
@@ -93415,7 +93657,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 34
         },
         {
           "level": 4,
@@ -93423,7 +93666,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 44
         },
         {
           "level": 5,
@@ -93431,7 +93675,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 54
         },
         {
           "level": 6,
@@ -93439,7 +93684,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 64
         },
         {
           "level": 7,
@@ -93447,7 +93693,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 74
         },
         {
           "level": 8,
@@ -93455,7 +93702,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 79
         },
         {
           "level": 9,
@@ -93463,7 +93711,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 84
         },
         {
           "level": 10,
@@ -93471,7 +93720,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 89
         },
         {
           "level": 11,
@@ -93479,7 +93729,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 94
         },
         {
           "level": 12,
@@ -93487,12 +93738,16 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 99
         }
       ],
       "abnormalTimeSeconds": 30,
       "isDebuff": true,
-      "abnormalType": "ROOT_MAGICALLY"
+      "abnormalType": "ROOT_MAGICALLY",
+      "activateRate": 70,
+      "basicProperty": "MEN",
+      "trait": "HOLD"
     },
     {
       "skillId": 4187,
@@ -93510,7 +93765,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 14
         },
         {
           "level": 2,
@@ -93518,7 +93774,8 @@
           "power": 0,
           "abnormalLevel": 2,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 24
         },
         {
           "level": 3,
@@ -93526,7 +93783,8 @@
           "power": 0,
           "abnormalLevel": 2,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 34
         },
         {
           "level": 4,
@@ -93534,7 +93792,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 44
         },
         {
           "level": 5,
@@ -93542,7 +93801,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 54
         },
         {
           "level": 6,
@@ -93550,7 +93810,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 64
         },
         {
           "level": 7,
@@ -93558,7 +93819,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 74
         },
         {
           "level": 8,
@@ -93566,7 +93828,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 79
         },
         {
           "level": 9,
@@ -93574,7 +93837,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 84
         },
         {
           "level": 10,
@@ -93582,7 +93846,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 89
         },
         {
           "level": 11,
@@ -93590,7 +93855,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 94
         },
         {
           "level": 12,
@@ -93598,12 +93864,15 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 99
         }
       ],
       "abnormalTimeSeconds": 60,
       "isDebuff": true,
-      "abnormalType": "SPEED_DOWN"
+      "abnormalType": "SPEED_DOWN",
+      "activateRate": 50,
+      "basicProperty": "MEN"
     },
     {
       "skillId": 4189,
@@ -93621,7 +93890,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 14
         },
         {
           "level": 2,
@@ -93629,7 +93899,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 24
         },
         {
           "level": 3,
@@ -93637,7 +93908,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 34
         },
         {
           "level": 4,
@@ -93645,7 +93917,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 44
         },
         {
           "level": 5,
@@ -93653,7 +93926,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 54
         },
         {
           "level": 6,
@@ -93661,7 +93935,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 64
         },
         {
           "level": 7,
@@ -93669,7 +93944,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 74
         },
         {
           "level": 8,
@@ -93677,7 +93953,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 79
         },
         {
           "level": 9,
@@ -93685,7 +93962,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 84
         },
         {
           "level": 10,
@@ -93693,7 +93971,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 89
         },
         {
           "level": 11,
@@ -93701,7 +93980,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 94
         },
         {
           "level": 12,
@@ -93709,12 +93989,16 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 99
         }
       ],
       "abnormalTimeSeconds": 30,
       "isDebuff": true,
-      "abnormalType": "PARALYZE"
+      "abnormalType": "PARALYZE",
+      "activateRate": 20,
+      "basicProperty": "MEN",
+      "trait": "PARALYZE"
     },
     {
       "skillId": 4191,
@@ -94241,7 +94525,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 14
         },
         {
           "level": 2,
@@ -94249,7 +94534,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 24
         },
         {
           "level": 3,
@@ -94257,7 +94543,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 34
         },
         {
           "level": 4,
@@ -94265,7 +94552,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 44
         },
         {
           "level": 5,
@@ -94273,7 +94561,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 54
         },
         {
           "level": 6,
@@ -94281,7 +94570,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 64
         },
         {
           "level": 7,
@@ -94289,7 +94579,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 74
         },
         {
           "level": 8,
@@ -94297,7 +94588,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 79
         },
         {
           "level": 9,
@@ -94305,7 +94597,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 84
         },
         {
           "level": 10,
@@ -94313,7 +94606,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 89
         },
         {
           "level": 11,
@@ -94321,7 +94615,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 94
         },
         {
           "level": 12,
@@ -94329,12 +94624,16 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 99
         }
       ],
       "abnormalTimeSeconds": 30,
       "isDebuff": true,
-      "abnormalType": "ROOT_MAGICALLY"
+      "abnormalType": "ROOT_MAGICALLY",
+      "activateRate": 70,
+      "basicProperty": "MEN",
+      "trait": "HOLD"
     },
     {
       "skillId": 4199,
@@ -94352,7 +94651,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 14
         },
         {
           "level": 2,
@@ -94360,7 +94660,8 @@
           "power": 0,
           "abnormalLevel": 2,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 24
         },
         {
           "level": 3,
@@ -94368,7 +94669,8 @@
           "power": 0,
           "abnormalLevel": 2,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 34
         },
         {
           "level": 4,
@@ -94376,7 +94678,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 44
         },
         {
           "level": 5,
@@ -94384,7 +94687,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 54
         },
         {
           "level": 6,
@@ -94392,7 +94696,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 64
         },
         {
           "level": 7,
@@ -94400,7 +94705,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 74
         },
         {
           "level": 8,
@@ -94408,7 +94714,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 79
         },
         {
           "level": 9,
@@ -94416,7 +94723,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 84
         },
         {
           "level": 10,
@@ -94424,7 +94732,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 89
         },
         {
           "level": 11,
@@ -94432,7 +94741,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 94
         },
         {
           "level": 12,
@@ -94440,12 +94750,15 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 99
         }
       ],
       "abnormalTimeSeconds": 30,
       "isDebuff": true,
-      "abnormalType": "PA_DOWN"
+      "abnormalType": "PA_DOWN",
+      "activateRate": 90,
+      "basicProperty": "MEN"
     },
     {
       "skillId": 4200,
@@ -94463,7 +94776,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 14
         },
         {
           "level": 2,
@@ -94471,7 +94785,8 @@
           "power": 0,
           "abnormalLevel": 2,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 24
         },
         {
           "level": 3,
@@ -94479,7 +94794,8 @@
           "power": 0,
           "abnormalLevel": 2,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 34
         },
         {
           "level": 4,
@@ -94487,7 +94803,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 44
         },
         {
           "level": 5,
@@ -94495,7 +94812,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 54
         },
         {
           "level": 6,
@@ -94503,7 +94821,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 64
         },
         {
           "level": 7,
@@ -94511,7 +94830,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 74
         },
         {
           "level": 8,
@@ -94519,7 +94839,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 79
         },
         {
           "level": 9,
@@ -94527,7 +94848,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 84
         },
         {
           "level": 10,
@@ -94535,7 +94857,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 89
         },
         {
           "level": 11,
@@ -94543,7 +94866,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 94
         },
         {
           "level": 12,
@@ -94551,12 +94875,15 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 99
         }
       ],
       "abnormalTimeSeconds": 30,
       "isDebuff": true,
-      "abnormalType": "ATTACK_TIME_UP"
+      "abnormalType": "ATTACK_TIME_UP",
+      "activateRate": 90,
+      "basicProperty": "MEN"
     },
     {
       "skillId": 4201,
@@ -94574,7 +94901,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 14
         },
         {
           "level": 2,
@@ -94582,7 +94910,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 24
         },
         {
           "level": 3,
@@ -94590,7 +94919,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 34
         },
         {
           "level": 4,
@@ -94598,7 +94928,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 44
         },
         {
           "level": 5,
@@ -94606,7 +94937,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 54
         },
         {
           "level": 6,
@@ -94614,7 +94946,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 64
         },
         {
           "level": 7,
@@ -94622,7 +94955,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 74
         },
         {
           "level": 8,
@@ -94630,7 +94964,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 79
         },
         {
           "level": 9,
@@ -94638,7 +94973,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 84
         },
         {
           "level": 10,
@@ -94646,7 +94982,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 89
         },
         {
           "level": 11,
@@ -94654,7 +94991,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 94
         },
         {
           "level": 12,
@@ -94662,12 +95000,16 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 99
         }
       ],
       "abnormalTimeSeconds": 30,
       "isDebuff": true,
-      "abnormalType": "SLEEP"
+      "abnormalType": "SLEEP",
+      "activateRate": 70,
+      "basicProperty": "MEN",
+      "trait": "SLEEP"
     },
     {
       "skillId": 4202,
@@ -94685,7 +95027,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 14
         },
         {
           "level": 2,
@@ -94693,7 +95036,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 24
         },
         {
           "level": 3,
@@ -94701,7 +95045,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 34
         },
         {
           "level": 4,
@@ -94709,7 +95054,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 44
         },
         {
           "level": 5,
@@ -94717,7 +95063,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 54
         },
         {
           "level": 6,
@@ -94725,7 +95072,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 64
         },
         {
           "level": 7,
@@ -94733,7 +95081,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 74
         },
         {
           "level": 8,
@@ -94741,7 +95090,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 79
         },
         {
           "level": 9,
@@ -94749,7 +95099,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 84
         },
         {
           "level": 10,
@@ -94757,7 +95108,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 89
         },
         {
           "level": 11,
@@ -94765,7 +95117,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 94
         },
         {
           "level": 12,
@@ -94773,12 +95126,16 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 99
         }
       ],
       "abnormalTimeSeconds": 30,
       "isDebuff": true,
-      "abnormalType": "ROOT_MAGICALLY"
+      "abnormalType": "ROOT_MAGICALLY",
+      "activateRate": 70,
+      "basicProperty": "MEN",
+      "trait": "HOLD"
     },
     {
       "skillId": 4203,
@@ -94796,7 +95153,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 14
         },
         {
           "level": 2,
@@ -94804,7 +95162,8 @@
           "power": 0,
           "abnormalLevel": 2,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 24
         },
         {
           "level": 3,
@@ -94812,7 +95171,8 @@
           "power": 0,
           "abnormalLevel": 2,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 34
         },
         {
           "level": 4,
@@ -94820,7 +95180,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 44
         },
         {
           "level": 5,
@@ -94828,7 +95189,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 54
         },
         {
           "level": 6,
@@ -94836,7 +95198,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 64
         },
         {
           "level": 7,
@@ -94844,7 +95207,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 74
         },
         {
           "level": 8,
@@ -94852,7 +95216,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 79
         },
         {
           "level": 9,
@@ -94860,7 +95225,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 84
         },
         {
           "level": 10,
@@ -94868,7 +95234,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 89
         },
         {
           "level": 11,
@@ -94876,7 +95243,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 94
         },
         {
           "level": 12,
@@ -94884,12 +95252,15 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 99
         }
       ],
       "abnormalTimeSeconds": 60,
       "isDebuff": true,
-      "abnormalType": "SPEED_DOWN"
+      "abnormalType": "SPEED_DOWN",
+      "activateRate": 50,
+      "basicProperty": "MEN"
     },
     {
       "skillId": 4205,
@@ -94907,7 +95278,8 @@
           "power": 40,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 14
         },
         {
           "level": 2,
@@ -94915,7 +95287,8 @@
           "power": 40,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 24
         },
         {
           "level": 3,
@@ -94923,7 +95296,8 @@
           "power": 40,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 34
         },
         {
           "level": 4,
@@ -94931,7 +95305,8 @@
           "power": 40,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 44
         },
         {
           "level": 5,
@@ -94939,7 +95314,8 @@
           "power": 40,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 54
         },
         {
           "level": 6,
@@ -94947,7 +95323,8 @@
           "power": 40,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 64
         },
         {
           "level": 7,
@@ -94955,7 +95332,8 @@
           "power": 40,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 74
         },
         {
           "level": 8,
@@ -94963,7 +95341,8 @@
           "power": 40,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 79
         },
         {
           "level": 9,
@@ -94971,7 +95350,8 @@
           "power": 40,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 84
         },
         {
           "level": 10,
@@ -94979,7 +95359,8 @@
           "power": 40,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 89
         },
         {
           "level": 11,
@@ -94987,7 +95368,8 @@
           "power": 40,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 94
         },
         {
           "level": 12,
@@ -94995,12 +95377,16 @@
           "power": 40,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 99
         }
       ],
       "abnormalTimeSeconds": 30,
       "isDebuff": true,
-      "abnormalType": "PARALYZE"
+      "abnormalType": "PARALYZE",
+      "activateRate": 40,
+      "basicProperty": "MEN",
+      "trait": "PARALYZE"
     },
     {
       "skillId": 4207,
@@ -95720,7 +96106,7 @@
           "mpConsume": 0,
           "power": 100,
           "abnormalLevel": 99,
-          "magicLevel": -1,
+          "magicLevel": 0,
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
@@ -96886,7 +97272,8 @@
         -100,
         -100,
         -100
-      ]
+      ],
+      "lvlBonusRate": 1
     },
     {
       "skillId": 4250,
@@ -97774,7 +98161,8 @@
           "power": 0,
           "abnormalLevel": 2,
           "hitTimeMs": 2000,
-          "coolTimeMs": 0
+          "coolTimeMs": 0,
+          "magicLevel": 10
         },
         {
           "level": 2,
@@ -97782,7 +98170,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "hitTimeMs": 2000,
-          "coolTimeMs": 0
+          "coolTimeMs": 0,
+          "magicLevel": 20
         },
         {
           "level": 3,
@@ -97790,7 +98179,8 @@
           "power": 0,
           "abnormalLevel": 4,
           "hitTimeMs": 2000,
-          "coolTimeMs": 0
+          "coolTimeMs": 0,
+          "magicLevel": 30
         },
         {
           "level": 4,
@@ -97798,7 +98188,8 @@
           "power": 0,
           "abnormalLevel": 5,
           "hitTimeMs": 2000,
-          "coolTimeMs": 0
+          "coolTimeMs": 0,
+          "magicLevel": 40
         },
         {
           "level": 5,
@@ -97806,7 +98197,8 @@
           "power": 0,
           "abnormalLevel": 6,
           "hitTimeMs": 2000,
-          "coolTimeMs": 0
+          "coolTimeMs": 0,
+          "magicLevel": 50
         },
         {
           "level": 6,
@@ -97814,7 +98206,8 @@
           "power": 0,
           "abnormalLevel": 7,
           "hitTimeMs": 2000,
-          "coolTimeMs": 0
+          "coolTimeMs": 0,
+          "magicLevel": 60
         },
         {
           "level": 7,
@@ -97822,7 +98215,8 @@
           "power": 0,
           "abnormalLevel": 8,
           "hitTimeMs": 2000,
-          "coolTimeMs": 0
+          "coolTimeMs": 0,
+          "magicLevel": 70
         },
         {
           "level": 8,
@@ -97830,7 +98224,8 @@
           "power": 0,
           "abnormalLevel": 8,
           "hitTimeMs": 2000,
-          "coolTimeMs": 0
+          "coolTimeMs": 0,
+          "magicLevel": 75
         },
         {
           "level": 9,
@@ -97838,7 +98233,8 @@
           "power": 0,
           "abnormalLevel": 9,
           "hitTimeMs": 2000,
-          "coolTimeMs": 0
+          "coolTimeMs": 0,
+          "magicLevel": 80
         },
         {
           "level": 10,
@@ -97846,7 +98242,8 @@
           "power": 0,
           "abnormalLevel": 9,
           "hitTimeMs": 2000,
-          "coolTimeMs": 0
+          "coolTimeMs": 0,
+          "magicLevel": 85
         },
         {
           "level": 11,
@@ -97854,7 +98251,8 @@
           "power": 0,
           "abnormalLevel": 10,
           "hitTimeMs": 2000,
-          "coolTimeMs": 0
+          "coolTimeMs": 0,
+          "magicLevel": 90
         },
         {
           "level": 12,
@@ -97862,13 +98260,18 @@
           "power": 0,
           "abnormalLevel": 10,
           "hitTimeMs": 2000,
-          "coolTimeMs": 0
+          "coolTimeMs": 0,
+          "magicLevel": 95
         }
       ],
       "abnormalTimeSeconds": 30,
       "isDebuff": true,
       "abnormalType": "POISON",
-      "magicType": 1
+      "magicType": 1,
+      "activateRate": 35,
+      "basicProperty": "CON",
+      "lvlBonusRate": 1,
+      "trait": "POISON"
     },
     {
       "skillId": 4260,
@@ -99235,7 +99638,7 @@
       "isDebuff": true,
       "abnormalType": "BIG_HEAD",
       "abnormalVisualEffect": "BIG_HEAD",
-      "activateRate": 80,
+      "activateRate": -1,
       "abnormalTimeSeconds": 300,
       "effectPoint": [
         -100,
@@ -99626,7 +100029,8 @@
         -100,
         -100,
         -100
-      ]
+      ],
+      "lvlBonusRate": 1
     },
     {
       "skillId": 4477,
@@ -99806,7 +100210,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 10
         },
         {
           "level": 2,
@@ -99814,7 +100219,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 20
         },
         {
           "level": 3,
@@ -99822,7 +100228,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 30
         },
         {
           "level": 4,
@@ -99830,7 +100237,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 40
         },
         {
           "level": 5,
@@ -99838,7 +100246,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 50
         },
         {
           "level": 6,
@@ -99846,7 +100255,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 60
         },
         {
           "level": 7,
@@ -99854,7 +100264,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 70
         },
         {
           "level": 8,
@@ -99862,7 +100273,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 75
         },
         {
           "level": 9,
@@ -99870,7 +100282,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 80
         },
         {
           "level": 10,
@@ -99878,7 +100291,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 85
         },
         {
           "level": 11,
@@ -99886,7 +100300,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 90
         },
         {
           "level": 12,
@@ -99894,12 +100309,16 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 3300
+          "hitTimeMs": 3300,
+          "magicLevel": 95
         }
       ],
       "abnormalTimeSeconds": 30,
       "isDebuff": true,
-      "abnormalType": "ROOT_MAGICALLY"
+      "abnormalType": "ROOT_MAGICALLY",
+      "activateRate": 40,
+      "basicProperty": "MEN",
+      "trait": "HOLD"
     },
     {
       "skillId": 4486,
@@ -99917,7 +100336,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 1200
+          "hitTimeMs": 1200,
+          "magicLevel": 10
         },
         {
           "level": 2,
@@ -99925,7 +100345,8 @@
           "power": 0,
           "abnormalLevel": 2,
           "coolTimeMs": 0,
-          "hitTimeMs": 1200
+          "hitTimeMs": 1200,
+          "magicLevel": 20
         },
         {
           "level": 3,
@@ -99933,7 +100354,8 @@
           "power": 0,
           "abnormalLevel": 2,
           "coolTimeMs": 0,
-          "hitTimeMs": 1200
+          "hitTimeMs": 1200,
+          "magicLevel": 30
         },
         {
           "level": 4,
@@ -99941,7 +100363,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 1200
+          "hitTimeMs": 1200,
+          "magicLevel": 40
         },
         {
           "level": 5,
@@ -99949,7 +100372,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 1200
+          "hitTimeMs": 1200,
+          "magicLevel": 50
         },
         {
           "level": 6,
@@ -99957,7 +100381,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 1200
+          "hitTimeMs": 1200,
+          "magicLevel": 60
         },
         {
           "level": 7,
@@ -99965,7 +100390,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 1200
+          "hitTimeMs": 1200,
+          "magicLevel": 70
         },
         {
           "level": 8,
@@ -99973,7 +100399,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 1200
+          "hitTimeMs": 1200,
+          "magicLevel": 75
         },
         {
           "level": 9,
@@ -99981,7 +100408,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 1200
+          "hitTimeMs": 1200,
+          "magicLevel": 80
         },
         {
           "level": 10,
@@ -99989,7 +100417,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 1200
+          "hitTimeMs": 1200,
+          "magicLevel": 85
         },
         {
           "level": 11,
@@ -99997,7 +100426,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 1200
+          "hitTimeMs": 1200,
+          "magicLevel": 90
         },
         {
           "level": 12,
@@ -100005,13 +100435,17 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 1200
+          "hitTimeMs": 1200,
+          "magicLevel": 95
         }
       ],
       "abnormalTimeSeconds": 30,
       "isDebuff": true,
       "abnormalType": "PD_DOWN",
-      "magicType": 1
+      "magicType": 1,
+      "activateRate": 40,
+      "basicProperty": "MEN",
+      "lvlBonusRate": 1
     },
     {
       "skillId": 4488,
@@ -100029,7 +100463,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 0
+          "hitTimeMs": 0,
+          "magicLevel": 10
         },
         {
           "level": 2,
@@ -100037,7 +100472,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 0
+          "hitTimeMs": 0,
+          "magicLevel": 20
         },
         {
           "level": 3,
@@ -100045,7 +100481,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 0
+          "hitTimeMs": 0,
+          "magicLevel": 30
         },
         {
           "level": 4,
@@ -100053,7 +100490,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 0
+          "hitTimeMs": 0,
+          "magicLevel": 40
         },
         {
           "level": 5,
@@ -100061,7 +100499,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 0
+          "hitTimeMs": 0,
+          "magicLevel": 50
         },
         {
           "level": 6,
@@ -100069,7 +100508,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 0
+          "hitTimeMs": 0,
+          "magicLevel": 60
         },
         {
           "level": 7,
@@ -100077,7 +100517,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 0
+          "hitTimeMs": 0,
+          "magicLevel": 70
         },
         {
           "level": 8,
@@ -100085,7 +100526,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 0
+          "hitTimeMs": 0,
+          "magicLevel": 75
         },
         {
           "level": 9,
@@ -100093,7 +100535,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 0
+          "hitTimeMs": 0,
+          "magicLevel": 80
         },
         {
           "level": 10,
@@ -100101,7 +100544,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 0
+          "hitTimeMs": 0,
+          "magicLevel": 85
         },
         {
           "level": 11,
@@ -100109,7 +100553,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 0
+          "hitTimeMs": 0,
+          "magicLevel": 90
         },
         {
           "level": 12,
@@ -100117,12 +100562,16 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 0
+          "hitTimeMs": 0,
+          "magicLevel": 95
         }
       ],
       "abnormalTimeSeconds": 30,
       "isDebuff": true,
-      "abnormalType": "ROOT_MAGICALLY"
+      "abnormalType": "ROOT_MAGICALLY",
+      "activateRate": 40,
+      "basicProperty": "MEN",
+      "lvlBonusRate": 1
     },
     {
       "skillId": 4490,
@@ -100512,7 +100961,7 @@
       "isDebuff": true,
       "abnormalType": "BIG_HEAD",
       "abnormalVisualEffect": "BIG_HEAD",
-      "activateRate": 80,
+      "activateRate": -1,
       "lvlBonusRate": 2,
       "abnormalTimeSeconds": 300,
       "effectPoint": [
@@ -100811,7 +101260,7 @@
           "mpConsume": 0,
           "power": 0,
           "abnormalLevel": 99,
-          "magicLevel": -1,
+          "magicLevel": 0,
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
@@ -100932,12 +101381,14 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 1500
+          "hitTimeMs": 1500,
+          "magicLevel": 76
         }
       ],
       "abnormalTimeSeconds": 600,
       "isDebuff": true,
-      "abnormalType": "DANCE_OF_INSPIRATION"
+      "abnormalType": "DANCE_OF_INSPIRATION",
+      "activateRate": -1
     },
     {
       "skillId": 4534,
@@ -100955,12 +101406,14 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 1500
+          "hitTimeMs": 1500,
+          "magicLevel": 76
         }
       ],
       "abnormalTimeSeconds": 600,
       "isDebuff": true,
-      "abnormalType": "DANCE_OF_FURY"
+      "abnormalType": "DANCE_OF_FURY",
+      "activateRate": -1
     },
     {
       "skillId": 4535,
@@ -100978,12 +101431,14 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 1500
+          "hitTimeMs": 1500,
+          "magicLevel": 76
         }
       ],
       "abnormalTimeSeconds": 600,
       "isDebuff": true,
-      "abnormalType": "DANCE_OF_VAMPIRE"
+      "abnormalType": "DANCE_OF_VAMPIRE",
+      "activateRate": -1
     },
     {
       "skillId": 4536,
@@ -101001,12 +101456,14 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 1500
+          "hitTimeMs": 1500,
+          "magicLevel": 76
         }
       ],
       "abnormalTimeSeconds": 600,
       "isDebuff": true,
-      "abnormalType": "SONG_OF_WIND"
+      "abnormalType": "SONG_OF_WIND",
+      "activateRate": -1
     },
     {
       "skillId": 4537,
@@ -101024,12 +101481,14 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 1500
+          "hitTimeMs": 1500,
+          "magicLevel": 76
         }
       ],
       "abnormalTimeSeconds": 600,
       "isDebuff": true,
-      "abnormalType": "SONG_OF_WATER"
+      "abnormalType": "SONG_OF_WATER",
+      "activateRate": -1
     },
     {
       "skillId": 4538,
@@ -101047,12 +101506,14 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 1500
+          "hitTimeMs": 1500,
+          "magicLevel": 76
         }
       ],
       "abnormalTimeSeconds": 600,
       "isDebuff": true,
-      "abnormalType": "SONG_OF_VENGEANCE"
+      "abnormalType": "SONG_OF_VENGEANCE",
+      "activateRate": -1
     },
     {
       "skillId": 4539,
@@ -101070,13 +101531,15 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 76
         }
       ],
       "abnormalTimeSeconds": 600,
       "isDebuff": true,
       "abnormalType": "HIT_UP",
-      "magicType": 1
+      "magicType": 1,
+      "activateRate": -1
     },
     {
       "skillId": 4540,
@@ -101094,13 +101557,15 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 76
         }
       ],
       "abnormalTimeSeconds": 600,
       "isDebuff": true,
       "abnormalType": "PD_UP",
-      "magicType": 1
+      "magicType": 1,
+      "activateRate": -1
     },
     {
       "skillId": 4541,
@@ -101118,13 +101583,15 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 76
         }
       ],
       "abnormalTimeSeconds": 600,
       "isDebuff": true,
       "abnormalType": "PA_UP",
-      "magicType": 1
+      "magicType": 1,
+      "activateRate": -1
     },
     {
       "skillId": 4544,
@@ -103148,7 +103615,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 1500
+          "hitTimeMs": 1500,
+          "magicLevel": 10
         },
         {
           "level": 2,
@@ -103156,7 +103624,8 @@
           "power": 0,
           "abnormalLevel": 2,
           "coolTimeMs": 0,
-          "hitTimeMs": 1500
+          "hitTimeMs": 1500,
+          "magicLevel": 20
         },
         {
           "level": 3,
@@ -103164,7 +103633,8 @@
           "power": 0,
           "abnormalLevel": 2,
           "coolTimeMs": 0,
-          "hitTimeMs": 1500
+          "hitTimeMs": 1500,
+          "magicLevel": 30
         },
         {
           "level": 4,
@@ -103172,7 +103642,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 1500
+          "hitTimeMs": 1500,
+          "magicLevel": 40
         },
         {
           "level": 5,
@@ -103180,7 +103651,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 1500
+          "hitTimeMs": 1500,
+          "magicLevel": 50
         },
         {
           "level": 6,
@@ -103188,7 +103660,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 1500
+          "hitTimeMs": 1500,
+          "magicLevel": 60
         },
         {
           "level": 7,
@@ -103196,7 +103669,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 1500
+          "hitTimeMs": 1500,
+          "magicLevel": 70
         },
         {
           "level": 8,
@@ -103204,7 +103678,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 1500
+          "hitTimeMs": 1500,
+          "magicLevel": 75
         },
         {
           "level": 9,
@@ -103212,7 +103687,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 1500
+          "hitTimeMs": 1500,
+          "magicLevel": 80
         },
         {
           "level": 10,
@@ -103220,7 +103696,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 1500
+          "hitTimeMs": 1500,
+          "magicLevel": 85
         },
         {
           "level": 11,
@@ -103228,7 +103705,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 1500
+          "hitTimeMs": 1500,
+          "magicLevel": 90
         },
         {
           "level": 12,
@@ -103236,13 +103714,17 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 1500
+          "hitTimeMs": 1500,
+          "magicLevel": 95
         }
       ],
       "abnormalTimeSeconds": 30,
       "isDebuff": true,
       "abnormalType": "HIT_DOWN",
-      "magicType": 1
+      "magicType": 1,
+      "activateRate": 40,
+      "basicProperty": "MEN",
+      "lvlBonusRate": 1
     },
     {
       "skillId": 4579,
@@ -103403,7 +103885,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 1800
+          "hitTimeMs": 1800,
+          "magicLevel": 10
         },
         {
           "level": 2,
@@ -103411,7 +103894,8 @@
           "power": 0,
           "abnormalLevel": 2,
           "coolTimeMs": 0,
-          "hitTimeMs": 1800
+          "hitTimeMs": 1800,
+          "magicLevel": 20
         },
         {
           "level": 3,
@@ -103419,7 +103903,8 @@
           "power": 0,
           "abnormalLevel": 2,
           "coolTimeMs": 0,
-          "hitTimeMs": 1800
+          "hitTimeMs": 1800,
+          "magicLevel": 30
         },
         {
           "level": 4,
@@ -103427,7 +103912,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 1800
+          "hitTimeMs": 1800,
+          "magicLevel": 40
         },
         {
           "level": 5,
@@ -103435,7 +103921,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 1800
+          "hitTimeMs": 1800,
+          "magicLevel": 50
         },
         {
           "level": 6,
@@ -103443,7 +103930,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 1800
+          "hitTimeMs": 1800,
+          "magicLevel": 60
         },
         {
           "level": 7,
@@ -103451,7 +103939,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 1800
+          "hitTimeMs": 1800,
+          "magicLevel": 70
         },
         {
           "level": 8,
@@ -103459,7 +103948,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 1800
+          "hitTimeMs": 1800,
+          "magicLevel": 75
         },
         {
           "level": 9,
@@ -103467,7 +103957,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 1800
+          "hitTimeMs": 1800,
+          "magicLevel": 80
         },
         {
           "level": 10,
@@ -103475,7 +103966,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 1800
+          "hitTimeMs": 1800,
+          "magicLevel": 85
         },
         {
           "level": 11,
@@ -103483,7 +103975,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 1800
+          "hitTimeMs": 1800,
+          "magicLevel": 90
         },
         {
           "level": 12,
@@ -103491,12 +103984,16 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 1800
+          "hitTimeMs": 1800,
+          "magicLevel": 95
         }
       ],
       "abnormalTimeSeconds": 30,
       "isDebuff": true,
-      "abnormalType": "PA_DOWN"
+      "abnormalType": "PA_DOWN",
+      "activateRate": 80,
+      "basicProperty": "MEN",
+      "lvlBonusRate": 2
     },
     {
       "skillId": 4581,
@@ -103514,7 +104011,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 1800
+          "hitTimeMs": 1800,
+          "magicLevel": 10
         },
         {
           "level": 2,
@@ -103522,7 +104020,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 1800
+          "hitTimeMs": 1800,
+          "magicLevel": 20
         },
         {
           "level": 3,
@@ -103530,7 +104029,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 1800
+          "hitTimeMs": 1800,
+          "magicLevel": 30
         },
         {
           "level": 4,
@@ -103538,7 +104038,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 1800
+          "hitTimeMs": 1800,
+          "magicLevel": 40
         },
         {
           "level": 5,
@@ -103546,7 +104047,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 1800
+          "hitTimeMs": 1800,
+          "magicLevel": 50
         },
         {
           "level": 6,
@@ -103554,7 +104056,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 1800
+          "hitTimeMs": 1800,
+          "magicLevel": 60
         },
         {
           "level": 7,
@@ -103562,7 +104065,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 1800
+          "hitTimeMs": 1800,
+          "magicLevel": 70
         },
         {
           "level": 8,
@@ -103570,7 +104074,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 1800
+          "hitTimeMs": 1800,
+          "magicLevel": 75
         },
         {
           "level": 9,
@@ -103578,7 +104083,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 1800
+          "hitTimeMs": 1800,
+          "magicLevel": 80
         },
         {
           "level": 10,
@@ -103586,7 +104092,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 1800
+          "hitTimeMs": 1800,
+          "magicLevel": 85
         },
         {
           "level": 11,
@@ -103594,7 +104101,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 1800
+          "hitTimeMs": 1800,
+          "magicLevel": 90
         },
         {
           "level": 12,
@@ -103602,12 +104110,17 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 1800
+          "hitTimeMs": 1800,
+          "magicLevel": 95
         }
       ],
       "abnormalTimeSeconds": 30,
       "isDebuff": true,
-      "abnormalType": "ROOT_MAGICALLY"
+      "abnormalType": "ROOT_MAGICALLY",
+      "activateRate": 80,
+      "basicProperty": "MEN",
+      "lvlBonusRate": 2,
+      "trait": "HOLD"
     },
     {
       "skillId": 4584,
@@ -103795,7 +104308,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 1500
+          "hitTimeMs": 1500,
+          "magicLevel": 10
         },
         {
           "level": 2,
@@ -103803,7 +104317,8 @@
           "power": 0,
           "abnormalLevel": 2,
           "coolTimeMs": 0,
-          "hitTimeMs": 1500
+          "hitTimeMs": 1500,
+          "magicLevel": 20
         },
         {
           "level": 3,
@@ -103811,7 +104326,8 @@
           "power": 0,
           "abnormalLevel": 2,
           "coolTimeMs": 0,
-          "hitTimeMs": 1500
+          "hitTimeMs": 1500,
+          "magicLevel": 30
         },
         {
           "level": 4,
@@ -103819,7 +104335,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 1500
+          "hitTimeMs": 1500,
+          "magicLevel": 40
         },
         {
           "level": 5,
@@ -103827,7 +104344,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 1500
+          "hitTimeMs": 1500,
+          "magicLevel": 50
         },
         {
           "level": 6,
@@ -103835,7 +104353,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 1500
+          "hitTimeMs": 1500,
+          "magicLevel": 60
         },
         {
           "level": 7,
@@ -103843,7 +104362,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 1500
+          "hitTimeMs": 1500,
+          "magicLevel": 70
         },
         {
           "level": 8,
@@ -103851,7 +104371,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 1500
+          "hitTimeMs": 1500,
+          "magicLevel": 75
         },
         {
           "level": 9,
@@ -103859,7 +104380,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 1500
+          "hitTimeMs": 1500,
+          "magicLevel": 80
         },
         {
           "level": 10,
@@ -103867,7 +104389,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 1500
+          "hitTimeMs": 1500,
+          "magicLevel": 85
         },
         {
           "level": 11,
@@ -103875,7 +104398,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 1500
+          "hitTimeMs": 1500,
+          "magicLevel": 90
         },
         {
           "level": 12,
@@ -103883,13 +104407,17 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 1500
+          "hitTimeMs": 1500,
+          "magicLevel": 95
         }
       ],
       "abnormalTimeSeconds": 30,
       "isDebuff": true,
       "abnormalType": "AVOID_DOWN",
-      "magicType": 1
+      "magicType": 1,
+      "activateRate": 80,
+      "basicProperty": "MEN",
+      "lvlBonusRate": 2
     },
     {
       "skillId": 4587,
@@ -103907,7 +104435,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 1500
+          "hitTimeMs": 1500,
+          "magicLevel": 10
         },
         {
           "level": 2,
@@ -103915,7 +104444,8 @@
           "power": 0,
           "abnormalLevel": 2,
           "coolTimeMs": 0,
-          "hitTimeMs": 1500
+          "hitTimeMs": 1500,
+          "magicLevel": 20
         },
         {
           "level": 3,
@@ -103923,7 +104453,8 @@
           "power": 0,
           "abnormalLevel": 2,
           "coolTimeMs": 0,
-          "hitTimeMs": 1500
+          "hitTimeMs": 1500,
+          "magicLevel": 30
         },
         {
           "level": 4,
@@ -103931,7 +104462,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 1500
+          "hitTimeMs": 1500,
+          "magicLevel": 40
         },
         {
           "level": 5,
@@ -103939,7 +104471,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 1500
+          "hitTimeMs": 1500,
+          "magicLevel": 50
         },
         {
           "level": 6,
@@ -103947,7 +104480,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 1500
+          "hitTimeMs": 1500,
+          "magicLevel": 60
         },
         {
           "level": 7,
@@ -103955,7 +104489,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 1500
+          "hitTimeMs": 1500,
+          "magicLevel": 70
         },
         {
           "level": 8,
@@ -103963,7 +104498,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 1500
+          "hitTimeMs": 1500,
+          "magicLevel": 75
         },
         {
           "level": 9,
@@ -103971,7 +104507,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 1500
+          "hitTimeMs": 1500,
+          "magicLevel": 80
         },
         {
           "level": 10,
@@ -103979,7 +104516,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 1500
+          "hitTimeMs": 1500,
+          "magicLevel": 85
         },
         {
           "level": 11,
@@ -103987,7 +104525,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 1500
+          "hitTimeMs": 1500,
+          "magicLevel": 90
         },
         {
           "level": 12,
@@ -103995,13 +104534,17 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 1500
+          "hitTimeMs": 1500,
+          "magicLevel": 95
         }
       ],
       "abnormalTimeSeconds": 30,
       "isDebuff": true,
       "abnormalType": "PA_DOWN",
-      "magicType": 1
+      "magicType": 1,
+      "activateRate": 40,
+      "basicProperty": "MEN",
+      "lvlBonusRate": 1
     },
     {
       "skillId": 4589,
@@ -104019,7 +104562,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 10
         },
         {
           "level": 2,
@@ -104027,7 +104571,8 @@
           "power": 0,
           "abnormalLevel": 2,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 20
         },
         {
           "level": 3,
@@ -104035,7 +104580,8 @@
           "power": 0,
           "abnormalLevel": 2,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 30
         },
         {
           "level": 4,
@@ -104043,7 +104589,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 40
         },
         {
           "level": 5,
@@ -104051,7 +104598,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 50
         },
         {
           "level": 6,
@@ -104059,7 +104607,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 60
         },
         {
           "level": 7,
@@ -104067,7 +104616,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 70
         },
         {
           "level": 8,
@@ -104075,7 +104625,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 75
         },
         {
           "level": 9,
@@ -104083,7 +104634,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 80
         },
         {
           "level": 10,
@@ -104091,7 +104643,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 85
         },
         {
           "level": 11,
@@ -104099,7 +104652,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 90
         },
         {
           "level": 12,
@@ -104107,13 +104661,17 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 95
         }
       ],
       "abnormalTimeSeconds": 60,
       "isDebuff": true,
       "abnormalType": "SPEED_DOWN",
-      "magicType": 1
+      "magicType": 1,
+      "activateRate": 40,
+      "basicProperty": "MEN",
+      "lvlBonusRate": 1
     },
     {
       "skillId": 4590,
@@ -104131,7 +104689,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 10
         },
         {
           "level": 2,
@@ -104139,7 +104698,8 @@
           "power": 0,
           "abnormalLevel": 2,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 20
         },
         {
           "level": 3,
@@ -104147,7 +104707,8 @@
           "power": 0,
           "abnormalLevel": 2,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 30
         },
         {
           "level": 4,
@@ -104155,7 +104716,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 40
         },
         {
           "level": 5,
@@ -104163,7 +104725,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 50
         },
         {
           "level": 6,
@@ -104171,7 +104734,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 60
         },
         {
           "level": 7,
@@ -104179,7 +104743,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 70
         },
         {
           "level": 8,
@@ -104187,7 +104752,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 75
         },
         {
           "level": 9,
@@ -104195,7 +104761,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 80
         },
         {
           "level": 10,
@@ -104203,7 +104770,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 85
         },
         {
           "level": 11,
@@ -104211,7 +104779,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 90
         },
         {
           "level": 12,
@@ -104219,13 +104788,17 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 95
         }
       ],
       "abnormalTimeSeconds": 60,
       "isDebuff": true,
       "abnormalType": "SPEED_DOWN",
-      "magicType": 1
+      "magicType": 1,
+      "activateRate": 40,
+      "basicProperty": "MEN",
+      "lvlBonusRate": 1
     },
     {
       "skillId": 4591,
@@ -104243,7 +104816,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2000
+          "hitTimeMs": 2000,
+          "magicLevel": 10
         },
         {
           "level": 2,
@@ -104251,7 +104825,8 @@
           "power": 0,
           "abnormalLevel": 2,
           "coolTimeMs": 0,
-          "hitTimeMs": 2000
+          "hitTimeMs": 2000,
+          "magicLevel": 20
         },
         {
           "level": 3,
@@ -104259,7 +104834,8 @@
           "power": 0,
           "abnormalLevel": 2,
           "coolTimeMs": 0,
-          "hitTimeMs": 2000
+          "hitTimeMs": 2000,
+          "magicLevel": 30
         },
         {
           "level": 4,
@@ -104267,7 +104843,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 2000
+          "hitTimeMs": 2000,
+          "magicLevel": 40
         },
         {
           "level": 5,
@@ -104275,7 +104852,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 2000
+          "hitTimeMs": 2000,
+          "magicLevel": 50
         },
         {
           "level": 6,
@@ -104283,7 +104861,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 2000
+          "hitTimeMs": 2000,
+          "magicLevel": 60
         },
         {
           "level": 7,
@@ -104291,7 +104870,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 2000
+          "hitTimeMs": 2000,
+          "magicLevel": 70
         },
         {
           "level": 8,
@@ -104299,7 +104879,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 2000
+          "hitTimeMs": 2000,
+          "magicLevel": 75
         },
         {
           "level": 9,
@@ -104307,7 +104888,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 2000
+          "hitTimeMs": 2000,
+          "magicLevel": 80
         },
         {
           "level": 10,
@@ -104315,7 +104897,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 2000
+          "hitTimeMs": 2000,
+          "magicLevel": 85
         },
         {
           "level": 11,
@@ -104323,7 +104906,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 2000
+          "hitTimeMs": 2000,
+          "magicLevel": 90
         },
         {
           "level": 12,
@@ -104331,13 +104915,17 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 2000
+          "hitTimeMs": 2000,
+          "magicLevel": 95
         }
       ],
       "abnormalTimeSeconds": 60,
       "isDebuff": true,
       "abnormalType": "SPEED_DOWN",
-      "magicType": 1
+      "magicType": 1,
+      "activateRate": 40,
+      "basicProperty": "MEN",
+      "lvlBonusRate": 1
     },
     {
       "skillId": 4592,
@@ -104355,7 +104943,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 10
         },
         {
           "level": 2,
@@ -104363,7 +104952,8 @@
           "power": 0,
           "abnormalLevel": 2,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 20
         },
         {
           "level": 3,
@@ -104371,7 +104961,8 @@
           "power": 0,
           "abnormalLevel": 2,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 30
         },
         {
           "level": 4,
@@ -104379,7 +104970,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 40
         },
         {
           "level": 5,
@@ -104387,7 +104979,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 50
         },
         {
           "level": 6,
@@ -104395,7 +104988,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 60
         },
         {
           "level": 7,
@@ -104403,7 +104997,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 70
         },
         {
           "level": 8,
@@ -104411,7 +105006,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 75
         },
         {
           "level": 9,
@@ -104419,7 +105015,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 80
         },
         {
           "level": 10,
@@ -104427,7 +105024,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 85
         },
         {
           "level": 11,
@@ -104435,7 +105033,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 90
         },
         {
           "level": 12,
@@ -104443,13 +105042,17 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 95
         }
       ],
       "abnormalTimeSeconds": 30,
       "isDebuff": true,
       "abnormalType": "PD_DOWN",
-      "magicType": 1
+      "magicType": 1,
+      "activateRate": 80,
+      "basicProperty": "MEN",
+      "lvlBonusRate": 2
     },
     {
       "skillId": 4593,
@@ -104467,7 +105070,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 10
         },
         {
           "level": 2,
@@ -104475,7 +105079,8 @@
           "power": 0,
           "abnormalLevel": 2,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 20
         },
         {
           "level": 3,
@@ -104483,7 +105088,8 @@
           "power": 0,
           "abnormalLevel": 2,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 30
         },
         {
           "level": 4,
@@ -104491,7 +105097,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 40
         },
         {
           "level": 5,
@@ -104499,7 +105106,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 50
         },
         {
           "level": 6,
@@ -104507,7 +105115,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 60
         },
         {
           "level": 7,
@@ -104515,7 +105124,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 70
         },
         {
           "level": 8,
@@ -104523,7 +105133,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 75
         },
         {
           "level": 9,
@@ -104531,7 +105142,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 80
         },
         {
           "level": 10,
@@ -104539,7 +105151,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 85
         },
         {
           "level": 11,
@@ -104547,7 +105160,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 90
         },
         {
           "level": 12,
@@ -104555,13 +105169,17 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 95
         }
       ],
       "abnormalTimeSeconds": 30,
       "isDebuff": true,
       "abnormalType": "PD_DOWN",
-      "magicType": 1
+      "magicType": 1,
+      "activateRate": 80,
+      "basicProperty": "MEN",
+      "lvlBonusRate": 2
     },
     {
       "skillId": 4594,
@@ -104579,7 +105197,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2000
+          "hitTimeMs": 2000,
+          "magicLevel": 10
         },
         {
           "level": 2,
@@ -104587,7 +105206,8 @@
           "power": 0,
           "abnormalLevel": 2,
           "coolTimeMs": 0,
-          "hitTimeMs": 2000
+          "hitTimeMs": 2000,
+          "magicLevel": 20
         },
         {
           "level": 3,
@@ -104595,7 +105215,8 @@
           "power": 0,
           "abnormalLevel": 2,
           "coolTimeMs": 0,
-          "hitTimeMs": 2000
+          "hitTimeMs": 2000,
+          "magicLevel": 30
         },
         {
           "level": 4,
@@ -104603,7 +105224,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 2000
+          "hitTimeMs": 2000,
+          "magicLevel": 40
         },
         {
           "level": 5,
@@ -104611,7 +105233,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 2000
+          "hitTimeMs": 2000,
+          "magicLevel": 50
         },
         {
           "level": 6,
@@ -104619,7 +105242,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 2000
+          "hitTimeMs": 2000,
+          "magicLevel": 60
         },
         {
           "level": 7,
@@ -104627,7 +105251,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 2000
+          "hitTimeMs": 2000,
+          "magicLevel": 70
         },
         {
           "level": 8,
@@ -104635,7 +105260,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 2000
+          "hitTimeMs": 2000,
+          "magicLevel": 75
         },
         {
           "level": 9,
@@ -104643,7 +105269,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 2000
+          "hitTimeMs": 2000,
+          "magicLevel": 80
         },
         {
           "level": 10,
@@ -104651,7 +105278,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 2000
+          "hitTimeMs": 2000,
+          "magicLevel": 85
         },
         {
           "level": 11,
@@ -104659,7 +105287,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 2000
+          "hitTimeMs": 2000,
+          "magicLevel": 90
         },
         {
           "level": 12,
@@ -104667,13 +105296,17 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 2000
+          "hitTimeMs": 2000,
+          "magicLevel": 95
         }
       ],
       "abnormalTimeSeconds": 30,
       "isDebuff": true,
       "abnormalType": "PD_DOWN",
-      "magicType": 1
+      "magicType": 1,
+      "activateRate": 80,
+      "basicProperty": "MEN",
+      "lvlBonusRate": 2
     },
     {
       "skillId": 4595,
@@ -104730,7 +105363,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 1800
+          "hitTimeMs": 1800,
+          "magicLevel": 10
         },
         {
           "level": 2,
@@ -104738,7 +105372,8 @@
           "power": 0,
           "abnormalLevel": 2,
           "coolTimeMs": 0,
-          "hitTimeMs": 1800
+          "hitTimeMs": 1800,
+          "magicLevel": 20
         },
         {
           "level": 3,
@@ -104746,7 +105381,8 @@
           "power": 0,
           "abnormalLevel": 2,
           "coolTimeMs": 0,
-          "hitTimeMs": 1800
+          "hitTimeMs": 1800,
+          "magicLevel": 30
         },
         {
           "level": 4,
@@ -104754,7 +105390,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 1800
+          "hitTimeMs": 1800,
+          "magicLevel": 40
         },
         {
           "level": 5,
@@ -104762,7 +105399,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 1800
+          "hitTimeMs": 1800,
+          "magicLevel": 50
         },
         {
           "level": 6,
@@ -104770,7 +105408,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 1800
+          "hitTimeMs": 1800,
+          "magicLevel": 60
         },
         {
           "level": 7,
@@ -104778,7 +105417,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 1800
+          "hitTimeMs": 1800,
+          "magicLevel": 70
         },
         {
           "level": 8,
@@ -104786,7 +105426,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 1800
+          "hitTimeMs": 1800,
+          "magicLevel": 75
         },
         {
           "level": 9,
@@ -104794,7 +105435,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 1800
+          "hitTimeMs": 1800,
+          "magicLevel": 80
         },
         {
           "level": 10,
@@ -104802,7 +105444,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 1800
+          "hitTimeMs": 1800,
+          "magicLevel": 85
         },
         {
           "level": 11,
@@ -104810,7 +105453,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 1800
+          "hitTimeMs": 1800,
+          "magicLevel": 90
         },
         {
           "level": 12,
@@ -104818,12 +105462,16 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 1800
+          "hitTimeMs": 1800,
+          "magicLevel": 95
         }
       ],
       "abnormalTimeSeconds": 60,
       "isDebuff": true,
-      "abnormalType": "SPEED_DOWN"
+      "abnormalType": "SPEED_DOWN",
+      "activateRate": 40,
+      "basicProperty": "MEN",
+      "lvlBonusRate": 1
     },
     {
       "skillId": 4600,
@@ -104965,7 +105613,8 @@
         -100,
         -100
       ],
-      "affectRange": 150
+      "affectRange": 150,
+      "lvlBonusRate": 1
     },
     {
       "skillId": 4601,
@@ -105175,7 +105824,8 @@
           "power": 18,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 10
         },
         {
           "level": 2,
@@ -105183,7 +105833,8 @@
           "power": 26,
           "abnormalLevel": 2,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 20
         },
         {
           "level": 3,
@@ -105191,7 +105842,8 @@
           "power": 38,
           "abnormalLevel": 2,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 30
         },
         {
           "level": 4,
@@ -105199,7 +105851,8 @@
           "power": 52,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 40
         },
         {
           "level": 5,
@@ -105207,7 +105860,8 @@
           "power": 68,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 50
         },
         {
           "level": 6,
@@ -105215,7 +105869,8 @@
           "power": 85,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 60
         },
         {
           "level": 7,
@@ -105223,7 +105878,8 @@
           "power": 102,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 70
         },
         {
           "level": 8,
@@ -105231,7 +105887,8 @@
           "power": 110,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 75
         },
         {
           "level": 9,
@@ -105239,7 +105896,8 @@
           "power": 116,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 80
         },
         {
           "level": 10,
@@ -105247,7 +105905,8 @@
           "power": 122,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 85
         },
         {
           "level": 11,
@@ -105255,7 +105914,8 @@
           "power": 126,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 90
         },
         {
           "level": 12,
@@ -105263,12 +105923,16 @@
           "power": 129,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 95
         }
       ],
       "isDebuff": true,
       "abnormalType": "PA_DOWN",
-      "magicType": 1
+      "magicType": 1,
+      "activateRate": 80,
+      "basicProperty": "WIT",
+      "lvlBonusRate": 2
     },
     {
       "skillId": 4604,
@@ -105705,7 +106369,8 @@
         -100,
         -100,
         -100
-      ]
+      ],
+      "lvlBonusRate": 1
     },
     {
       "skillId": 4607,
@@ -106087,7 +106752,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 6000
+          "hitTimeMs": 6000,
+          "magicLevel": 10
         },
         {
           "level": 2,
@@ -106095,7 +106761,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 6000
+          "hitTimeMs": 6000,
+          "magicLevel": 20
         },
         {
           "level": 3,
@@ -106103,7 +106770,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 6000
+          "hitTimeMs": 6000,
+          "magicLevel": 30
         },
         {
           "level": 4,
@@ -106111,7 +106779,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 6000
+          "hitTimeMs": 6000,
+          "magicLevel": 40
         },
         {
           "level": 5,
@@ -106119,7 +106788,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 6000
+          "hitTimeMs": 6000,
+          "magicLevel": 50
         },
         {
           "level": 6,
@@ -106127,7 +106797,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 6000
+          "hitTimeMs": 6000,
+          "magicLevel": 60
         },
         {
           "level": 7,
@@ -106135,7 +106806,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 6000
+          "hitTimeMs": 6000,
+          "magicLevel": 70
         },
         {
           "level": 8,
@@ -106143,7 +106815,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 6000
+          "hitTimeMs": 6000,
+          "magicLevel": 75
         },
         {
           "level": 9,
@@ -106151,7 +106824,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 6000
+          "hitTimeMs": 6000,
+          "magicLevel": 80
         },
         {
           "level": 10,
@@ -106159,7 +106833,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 6000
+          "hitTimeMs": 6000,
+          "magicLevel": 85
         },
         {
           "level": 11,
@@ -106167,7 +106842,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 6000
+          "hitTimeMs": 6000,
+          "magicLevel": 90
         },
         {
           "level": 12,
@@ -106175,13 +106851,18 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 6000
+          "hitTimeMs": 6000,
+          "magicLevel": 95
         }
       ],
       "abnormalTimeSeconds": 30,
       "isDebuff": true,
       "abnormalType": "PARALYZE",
-      "magicType": 1
+      "magicType": 1,
+      "activateRate": 50,
+      "basicProperty": "WIT",
+      "lvlBonusRate": 1,
+      "trait": "PARALYZE"
     },
     {
       "skillId": 4630,
@@ -106686,7 +107367,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 10
         },
         {
           "level": 2,
@@ -106694,7 +107376,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 20
         },
         {
           "level": 3,
@@ -106702,7 +107385,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 30
         },
         {
           "level": 4,
@@ -106710,7 +107394,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 40
         },
         {
           "level": 5,
@@ -106718,7 +107403,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 50
         },
         {
           "level": 6,
@@ -106726,7 +107412,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 60
         },
         {
           "level": 7,
@@ -106734,7 +107421,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 70
         },
         {
           "level": 8,
@@ -106742,7 +107430,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 75
         },
         {
           "level": 9,
@@ -106750,7 +107439,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 80
         },
         {
           "level": 10,
@@ -106758,7 +107448,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 85
         },
         {
           "level": 11,
@@ -106766,7 +107457,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 90
         },
         {
           "level": 12,
@@ -106774,13 +107466,18 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 95
         }
       ],
       "abnormalTimeSeconds": 30,
       "isDebuff": true,
       "abnormalType": "SLEEP",
-      "magicType": 1
+      "magicType": 1,
+      "activateRate": 40,
+      "basicProperty": "WIT",
+      "lvlBonusRate": 1,
+      "trait": "SLEEP"
     },
     {
       "skillId": 4641,
@@ -107043,7 +107740,8 @@
         -100,
         -100,
         -100
-      ]
+      ],
+      "lvlBonusRate": 1
     },
     {
       "skillId": 4657,
@@ -107061,7 +107759,8 @@
           "power": 18,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 10
         },
         {
           "level": 2,
@@ -107069,7 +107768,8 @@
           "power": 26,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 20
         },
         {
           "level": 3,
@@ -107077,7 +107777,8 @@
           "power": 38,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 30
         },
         {
           "level": 4,
@@ -107085,7 +107786,8 @@
           "power": 52,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 40
         },
         {
           "level": 5,
@@ -107093,7 +107795,8 @@
           "power": 68,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 50
         },
         {
           "level": 6,
@@ -107101,7 +107804,8 @@
           "power": 85,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 60
         },
         {
           "level": 7,
@@ -107109,7 +107813,8 @@
           "power": 102,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 70
         },
         {
           "level": 8,
@@ -107117,7 +107822,8 @@
           "power": 110,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 75
         },
         {
           "level": 9,
@@ -107125,7 +107831,8 @@
           "power": 116,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 80
         },
         {
           "level": 10,
@@ -107133,7 +107840,8 @@
           "power": 122,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 85
         },
         {
           "level": 11,
@@ -107141,7 +107849,8 @@
           "power": 126,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 90
         },
         {
           "level": 12,
@@ -107149,13 +107858,18 @@
           "power": 129,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 95
         }
       ],
       "abnormalTimeSeconds": 30,
       "isDebuff": true,
       "abnormalType": "ROOT_MAGICALLY",
-      "magicType": 1
+      "magicType": 1,
+      "activateRate": 80,
+      "basicProperty": "MEN",
+      "lvlBonusRate": 2,
+      "trait": "HOLD"
     },
     {
       "skillId": 4658,
@@ -107173,7 +107887,8 @@
           "power": 18,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 10
         },
         {
           "level": 2,
@@ -107181,7 +107896,8 @@
           "power": 26,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 20
         },
         {
           "level": 3,
@@ -107189,7 +107905,8 @@
           "power": 38,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 30
         },
         {
           "level": 4,
@@ -107197,7 +107914,8 @@
           "power": 52,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 40
         },
         {
           "level": 5,
@@ -107205,7 +107923,8 @@
           "power": 68,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 50
         },
         {
           "level": 6,
@@ -107213,7 +107932,8 @@
           "power": 85,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 60
         },
         {
           "level": 7,
@@ -107221,7 +107941,8 @@
           "power": 102,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 70
         },
         {
           "level": 8,
@@ -107229,7 +107950,8 @@
           "power": 110,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 75
         },
         {
           "level": 9,
@@ -107237,7 +107959,8 @@
           "power": 116,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 80
         },
         {
           "level": 10,
@@ -107245,7 +107968,8 @@
           "power": 122,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 85
         },
         {
           "level": 11,
@@ -107253,7 +107977,8 @@
           "power": 126,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 90
         },
         {
           "level": 12,
@@ -107261,13 +107986,18 @@
           "power": 129,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 95
         }
       ],
       "abnormalTimeSeconds": 30,
       "isDebuff": true,
       "abnormalType": "ROOT_MAGICALLY",
-      "magicType": 1
+      "magicType": 1,
+      "activateRate": 80,
+      "basicProperty": "MEN",
+      "lvlBonusRate": 2,
+      "trait": "HOLD"
     },
     {
       "skillId": 4681,
@@ -107455,7 +108185,8 @@
       "effectPoint": [
         -100
       ],
-      "affectRange": 250
+      "affectRange": 250,
+      "lvlBonusRate": 1
     },
     {
       "skillId": 4690,
@@ -107496,12 +108227,14 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 0
+          "hitTimeMs": 0,
+          "magicLevel": 60
         }
       ],
       "abnormalTimeSeconds": 30,
       "isDebuff": true,
-      "abnormalType": "ULTIMATE_DEBUFF"
+      "abnormalType": "ULTIMATE_DEBUFF",
+      "activateRate": -1
     },
     {
       "skillId": 4695,
@@ -107519,12 +108252,14 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 0
+          "hitTimeMs": 0,
+          "magicLevel": 60
         }
       ],
       "abnormalTimeSeconds": 30,
       "isDebuff": true,
-      "abnormalType": "ULTIMATE_DEBUFF"
+      "abnormalType": "ULTIMATE_DEBUFF",
+      "activateRate": -1
     },
     {
       "skillId": 4696,
@@ -107542,12 +108277,14 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 0
+          "hitTimeMs": 0,
+          "magicLevel": 60
         }
       ],
       "abnormalTimeSeconds": 30,
       "isDebuff": true,
-      "abnormalType": "ULTIMATE_DEBUFF"
+      "abnormalType": "ULTIMATE_DEBUFF",
+      "activateRate": -1
     },
     {
       "skillId": 4699,
@@ -108272,7 +109009,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "hitTimeMs": 2000,
-          "coolTimeMs": 0
+          "coolTimeMs": 0,
+          "magicLevel": 57
         },
         {
           "level": 2,
@@ -108280,7 +109018,8 @@
           "power": 0,
           "abnormalLevel": 2,
           "hitTimeMs": 2000,
-          "coolTimeMs": 0
+          "coolTimeMs": 0,
+          "magicLevel": 66
         },
         {
           "level": 3,
@@ -108288,7 +109027,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "hitTimeMs": 2000,
-          "coolTimeMs": 0
+          "coolTimeMs": 0,
+          "magicLevel": 75
         },
         {
           "level": 4,
@@ -108296,7 +109036,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "hitTimeMs": 2000,
-          "coolTimeMs": 0
+          "coolTimeMs": 0,
+          "magicLevel": 77
         },
         {
           "level": 5,
@@ -108304,7 +109045,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "hitTimeMs": 2000,
-          "coolTimeMs": 0
+          "coolTimeMs": 0,
+          "magicLevel": 78
         },
         {
           "level": 6,
@@ -108312,7 +109054,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "hitTimeMs": 2000,
-          "coolTimeMs": 0
+          "coolTimeMs": 0,
+          "magicLevel": 79
         },
         {
           "level": 7,
@@ -108320,7 +109063,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "hitTimeMs": 2000,
-          "coolTimeMs": 0
+          "coolTimeMs": 0,
+          "magicLevel": 80
         },
         {
           "level": 8,
@@ -108328,7 +109072,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "hitTimeMs": 2000,
-          "coolTimeMs": 0
+          "coolTimeMs": 0,
+          "magicLevel": 81
         },
         {
           "level": 9,
@@ -108336,7 +109081,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "hitTimeMs": 2000,
-          "coolTimeMs": 0
+          "coolTimeMs": 0,
+          "magicLevel": 82
         },
         {
           "level": 10,
@@ -108344,7 +109090,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "hitTimeMs": 2000,
-          "coolTimeMs": 0
+          "coolTimeMs": 0,
+          "magicLevel": 83
         },
         {
           "level": 11,
@@ -108352,7 +109099,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "hitTimeMs": 2000,
-          "coolTimeMs": 0
+          "coolTimeMs": 0,
+          "magicLevel": 84
         },
         {
           "level": 12,
@@ -108360,7 +109108,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "hitTimeMs": 2000,
-          "coolTimeMs": 0
+          "coolTimeMs": 0,
+          "magicLevel": 85
         },
         {
           "level": 13,
@@ -108368,13 +109117,31 @@
           "power": 0,
           "abnormalLevel": 3,
           "hitTimeMs": 2000,
-          "coolTimeMs": 0
+          "coolTimeMs": 0,
+          "magicLevel": 86
         }
       ],
       "abnormalTimeSeconds": 30,
       "isDebuff": true,
       "abnormalType": "DEBUFF_NIGHTSHADE",
-      "magicType": 1
+      "magicType": 1,
+      "activateRate": [
+        40,
+        40,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "basicProperty": "MEN",
+      "lvlBonusRate": 1
     },
     {
       "skillId": 4706,
@@ -108392,7 +109159,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "hitTimeMs": 2000,
-          "coolTimeMs": 0
+          "coolTimeMs": 0,
+          "magicLevel": 57
         },
         {
           "level": 2,
@@ -108400,7 +109168,8 @@
           "power": 0,
           "abnormalLevel": 2,
           "hitTimeMs": 2000,
-          "coolTimeMs": 0
+          "coolTimeMs": 0,
+          "magicLevel": 66
         },
         {
           "level": 3,
@@ -108408,7 +109177,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "hitTimeMs": 2000,
-          "coolTimeMs": 0
+          "coolTimeMs": 0,
+          "magicLevel": 75
         },
         {
           "level": 4,
@@ -108416,7 +109186,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "hitTimeMs": 2000,
-          "coolTimeMs": 0
+          "coolTimeMs": 0,
+          "magicLevel": 77
         },
         {
           "level": 5,
@@ -108424,7 +109195,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "hitTimeMs": 2000,
-          "coolTimeMs": 0
+          "coolTimeMs": 0,
+          "magicLevel": 78
         },
         {
           "level": 6,
@@ -108432,7 +109204,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "hitTimeMs": 2000,
-          "coolTimeMs": 0
+          "coolTimeMs": 0,
+          "magicLevel": 79
         },
         {
           "level": 7,
@@ -108440,7 +109213,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "hitTimeMs": 2000,
-          "coolTimeMs": 0
+          "coolTimeMs": 0,
+          "magicLevel": 80
         },
         {
           "level": 8,
@@ -108448,7 +109222,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "hitTimeMs": 2000,
-          "coolTimeMs": 0
+          "coolTimeMs": 0,
+          "magicLevel": 81
         },
         {
           "level": 9,
@@ -108456,7 +109231,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "hitTimeMs": 2000,
-          "coolTimeMs": 0
+          "coolTimeMs": 0,
+          "magicLevel": 82
         },
         {
           "level": 10,
@@ -108464,7 +109240,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "hitTimeMs": 2000,
-          "coolTimeMs": 0
+          "coolTimeMs": 0,
+          "magicLevel": 83
         },
         {
           "level": 11,
@@ -108472,7 +109249,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "hitTimeMs": 2000,
-          "coolTimeMs": 0
+          "coolTimeMs": 0,
+          "magicLevel": 84
         },
         {
           "level": 12,
@@ -108480,7 +109258,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "hitTimeMs": 2000,
-          "coolTimeMs": 0
+          "coolTimeMs": 0,
+          "magicLevel": 85
         },
         {
           "level": 13,
@@ -108488,13 +109267,31 @@
           "power": 0,
           "abnormalLevel": 3,
           "hitTimeMs": 2000,
-          "coolTimeMs": 0
+          "coolTimeMs": 0,
+          "magicLevel": 86
         }
       ],
       "abnormalTimeSeconds": 30,
       "isDebuff": true,
       "abnormalType": "DEBUFF_NIGHTSHADE",
-      "magicType": 1
+      "magicType": 1,
+      "activateRate": [
+        40,
+        40,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "basicProperty": "MEN",
+      "lvlBonusRate": 1
     },
     {
       "skillId": 4707,
@@ -108733,7 +109530,8 @@
         -340,
         -341,
         -342
-      ]
+      ],
+      "lvlBonusRate": 1
     },
     {
       "skillId": 4709,
@@ -108980,7 +109778,8 @@
         -243,
         -246,
         -248
-      ]
+      ],
+      "lvlBonusRate": 1
     },
     {
       "skillId": 4711,
@@ -117905,12 +118704,15 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 0
+          "hitTimeMs": 0,
+          "magicLevel": 1
         }
       ],
       "abnormalTimeSeconds": 9,
       "isDebuff": true,
-      "abnormalType": "STUN"
+      "abnormalType": "STUN",
+      "activateRate": -1,
+      "trait": "SHOCK"
     },
     {
       "skillId": 4993,
@@ -118031,7 +118833,7 @@
       ],
       "isDebuff": true,
       "abnormalType": "FLY_AWAY",
-      "activateRate": 80,
+      "activateRate": -1,
       "abnormalTimeSeconds": 15,
       "affectRange": 300
     },
@@ -119572,7 +120374,7 @@
       "isDebuff": true,
       "abnormalType": "SILENCE_PHYSICAL",
       "abnormalVisualEffect": "SILENCE",
-      "activateRate": 0,
+      "activateRate": -1,
       "abnormalTimeSeconds": 15,
       "effectPoint": [
         -100,
@@ -119692,7 +120494,8 @@
         -100,
         -100,
         -100
-      ]
+      ],
+      "lvlBonusRate": 1
     },
     {
       "skillId": 5084,
@@ -120028,7 +120831,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 800,
-          "hitTimeMs": 1000
+          "hitTimeMs": 1000,
+          "magicLevel": 10
         },
         {
           "level": 2,
@@ -120036,7 +120840,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 800,
-          "hitTimeMs": 1000
+          "hitTimeMs": 1000,
+          "magicLevel": 20
         },
         {
           "level": 3,
@@ -120044,7 +120849,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 800,
-          "hitTimeMs": 1000
+          "hitTimeMs": 1000,
+          "magicLevel": 30
         },
         {
           "level": 4,
@@ -120052,7 +120858,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 800,
-          "hitTimeMs": 1000
+          "hitTimeMs": 1000,
+          "magicLevel": 40
         },
         {
           "level": 5,
@@ -120060,7 +120867,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 800,
-          "hitTimeMs": 1000
+          "hitTimeMs": 1000,
+          "magicLevel": 50
         },
         {
           "level": 6,
@@ -120068,7 +120876,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 800,
-          "hitTimeMs": 1000
+          "hitTimeMs": 1000,
+          "magicLevel": 60
         },
         {
           "level": 7,
@@ -120076,7 +120885,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 800,
-          "hitTimeMs": 1000
+          "hitTimeMs": 1000,
+          "magicLevel": 70
         },
         {
           "level": 8,
@@ -120084,7 +120894,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 800,
-          "hitTimeMs": 1000
+          "hitTimeMs": 1000,
+          "magicLevel": 75
         },
         {
           "level": 9,
@@ -120092,7 +120903,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 800,
-          "hitTimeMs": 1000
+          "hitTimeMs": 1000,
+          "magicLevel": 80
         },
         {
           "level": 10,
@@ -120100,7 +120912,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 800,
-          "hitTimeMs": 1000
+          "hitTimeMs": 1000,
+          "magicLevel": 80
         },
         {
           "level": 11,
@@ -120108,7 +120921,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 800,
-          "hitTimeMs": 1000
+          "hitTimeMs": 1000,
+          "magicLevel": 90
         },
         {
           "level": 12,
@@ -120116,12 +120930,17 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 800,
-          "hitTimeMs": 1000
+          "hitTimeMs": 1000,
+          "magicLevel": 95
         }
       ],
       "abnormalTimeSeconds": 9,
       "isDebuff": true,
-      "abnormalType": "STUN"
+      "abnormalType": "STUN",
+      "activateRate": 30,
+      "basicProperty": "CON",
+      "lvlBonusRate": 1,
+      "trait": "SHOCK"
     },
     {
       "skillId": 5114,
@@ -120139,7 +120958,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 10
         },
         {
           "level": 2,
@@ -120147,7 +120967,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 20
         },
         {
           "level": 3,
@@ -120155,7 +120976,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 30
         },
         {
           "level": 4,
@@ -120163,7 +120985,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 40
         },
         {
           "level": 5,
@@ -120171,7 +120994,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 50
         },
         {
           "level": 6,
@@ -120179,7 +121003,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 60
         },
         {
           "level": 7,
@@ -120187,7 +121012,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 70
         },
         {
           "level": 8,
@@ -120195,7 +121021,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 75
         },
         {
           "level": 9,
@@ -120203,7 +121030,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 80
         },
         {
           "level": 10,
@@ -120211,7 +121039,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 85
         },
         {
           "level": 11,
@@ -120219,7 +121048,8 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 90
         },
         {
           "level": 12,
@@ -120227,13 +121057,18 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 2500
+          "hitTimeMs": 2500,
+          "magicLevel": 95
         }
       ],
       "abnormalTimeSeconds": 30,
       "isDebuff": true,
       "abnormalType": "ROOT_MAGICALLY",
-      "magicType": 1
+      "magicType": 1,
+      "activateRate": 80,
+      "basicProperty": "MEN",
+      "lvlBonusRate": 2,
+      "trait": "HOLD"
     },
     {
       "skillId": 5117,
@@ -120266,7 +121101,8 @@
       "effectPoint": [
         -100
       ],
-      "affectRange": 300
+      "affectRange": 300,
+      "lvlBonusRate": 1
     },
     {
       "skillId": 5119,
@@ -120323,7 +121159,8 @@
       "abnormalTimeSeconds": 3,
       "effectPoint": [
         -100
-      ]
+      ],
+      "lvlBonusRate": 1
     },
     {
       "skillId": 5122,
@@ -120587,13 +121424,18 @@
           "power": 0,
           "abnormalLevel": 1,
           "hitTimeMs": 4000,
-          "coolTimeMs": 0
+          "coolTimeMs": 0,
+          "magicLevel": 80
         }
       ],
       "abnormalTimeSeconds": 30,
       "isDebuff": true,
       "abnormalType": "ROOT_MAGICALLY",
-      "magicType": 1
+      "magicType": 1,
+      "activateRate": 61,
+      "basicProperty": "MEN",
+      "lvlBonusRate": 2,
+      "trait": "HOLD"
     },
     {
       "skillId": 5138,
@@ -120625,7 +121467,8 @@
       "abnormalTimeSeconds": 9,
       "effectPoint": [
         -100
-      ]
+      ],
+      "lvlBonusRate": 1
     },
     {
       "skillId": 5139,
@@ -120670,13 +121513,17 @@
           "power": 0,
           "abnormalLevel": 3,
           "hitTimeMs": 1500,
-          "coolTimeMs": 0
+          "coolTimeMs": 0,
+          "magicLevel": 80
         }
       ],
       "abnormalTimeSeconds": 30,
       "isDebuff": true,
       "abnormalType": "ATTACK_TIME_UP",
-      "magicType": 1
+      "magicType": 1,
+      "activateRate": 60,
+      "basicProperty": "MEN",
+      "lvlBonusRate": 1
     },
     {
       "skillId": 5141,
@@ -120769,13 +121616,15 @@
           "power": 0,
           "abnormalLevel": 1,
           "coolTimeMs": 0,
-          "hitTimeMs": 0
+          "hitTimeMs": 0,
+          "magicLevel": 80
         }
       ],
       "abnormalTimeSeconds": 120,
       "isDebuff": true,
       "abnormalType": "MULTI_DEBUFF",
-      "magicType": 2
+      "magicType": 2,
+      "activateRate": -1
     },
     {
       "skillId": 5178,
@@ -121018,7 +121867,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 1500
+          "hitTimeMs": 1500,
+          "magicLevel": 64
         },
         {
           "level": 2,
@@ -121026,7 +121876,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 1500
+          "hitTimeMs": 1500,
+          "magicLevel": 66
         },
         {
           "level": 3,
@@ -121034,13 +121885,17 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 1500
+          "hitTimeMs": 1500,
+          "magicLevel": 68
         }
       ],
       "abnormalTimeSeconds": 30,
       "isDebuff": true,
       "abnormalType": "ATTACK_TIME_UP",
-      "magicType": 1
+      "magicType": 1,
+      "activateRate": 80,
+      "basicProperty": "MEN",
+      "lvlBonusRate": 2
     },
     {
       "skillId": 5197,
@@ -121058,7 +121913,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 1200
+          "hitTimeMs": 1200,
+          "magicLevel": 64
         },
         {
           "level": 2,
@@ -121066,7 +121922,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 1200
+          "hitTimeMs": 1200,
+          "magicLevel": 66
         },
         {
           "level": 3,
@@ -121074,13 +121931,17 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 1200
+          "hitTimeMs": 1200,
+          "magicLevel": 68
         }
       ],
       "abnormalTimeSeconds": 30,
       "isDebuff": true,
       "abnormalType": "PD_DOWN",
-      "magicType": 1
+      "magicType": 1,
+      "activateRate": 80,
+      "basicProperty": "MEN",
+      "lvlBonusRate": 2
     },
     {
       "skillId": 5198,
@@ -121098,7 +121959,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 64
         },
         {
           "level": 2,
@@ -121106,7 +121968,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 66
         },
         {
           "level": 3,
@@ -121114,13 +121977,17 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "magicLevel": 68
         }
       ],
       "abnormalTimeSeconds": 60,
       "isDebuff": true,
       "abnormalType": "SPEED_DOWN",
-      "magicType": 1
+      "magicType": 1,
+      "activateRate": 80,
+      "basicProperty": "MEN",
+      "lvlBonusRate": 2
     },
     {
       "skillId": 5199,
@@ -121138,7 +122005,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 1500
+          "hitTimeMs": 1500,
+          "magicLevel": 64
         },
         {
           "level": 2,
@@ -121146,7 +122014,8 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 1500
+          "hitTimeMs": 1500,
+          "magicLevel": 66
         },
         {
           "level": 3,
@@ -121154,13 +122023,17 @@
           "power": 0,
           "abnormalLevel": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 1500
+          "hitTimeMs": 1500,
+          "magicLevel": 68
         }
       ],
       "abnormalTimeSeconds": 30,
       "isDebuff": true,
       "abnormalType": "MD_DOWN",
-      "magicType": 1
+      "magicType": 1,
+      "activateRate": 80,
+      "basicProperty": "MEN",
+      "lvlBonusRate": 2
     },
     {
       "skillId": 7029,

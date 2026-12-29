@@ -1,4 +1,5 @@
 using Fineage.Game;
+using Fineage.Net.Contract;
 using Fineage.Zone.Combat;
 
 namespace Fineage.Zone.World;
@@ -12,13 +13,19 @@ public sealed partial class ZoneWorld
         return baseSpeed <= 0 ? 0f : FoldSpeed(entity, baseSpeed, mods, runSpeedBoost);
     }
 
+    /// <summary>Players and servitors fold DEX in <see cref="FoldSpeed"/>; monsters and pets do not in this PR.</summary>
+    static bool UsesDexMoveSpeed(ZoneEntity entity) =>
+        entity.Kind == ZoneEntityKind.Player
+        || entity.Summon is { Kind: SummonKindNet.Servitor };
+
     /// <summary>
-    /// One <c>Stat.MOVE_SPEED</c> evaluation in Mobius order:
+    /// aCis <c>Creature.addFuncsToNewCharacter</c> registers <c>FuncMoveSpeed</c> on every creature; Mobius
+    /// <c>Formulas.getStdNPCCalculators</c> omits it on NPC templates. Monsters and pets stay Mobius-style until
+    /// <c>#1511</c> follow-up (Nikita sign-off on monster +10% kiting). One <c>Stat.MOVE_SPEED</c> evaluation in Mobius order:
     /// <list type="number">
     /// <item><c>FuncMoveSpeed</c> × DEX bonus — order 1, so it runs before every XML func
-    /// (<c>FuncMoveSpeed.java:34-45</c>). Registered only for players and summons
-    /// (<c>Formulas.java:206,234</c>); an NPC's calculator set has no <c>MOVE_SPEED</c> entry
-    /// (<c>Formulas.getStdNPCCalculators</c>), so NPC bases are never DEX-scaled.</item>
+    /// (<c>FuncMoveSpeed.java:34-45</c>). Registered for players and summons on aCis; Fineage applies it to players
+    /// and servitors here (Mobius behaviour for now; aCis applies DEX to all creatures).</item>
     /// <item>XML funcs by <c>order</c>: <c>SET</c> 0 → <c>DIV</c>/<c>MUL</c> 20 → <c>ADD</c>/<c>SUB</c> 30
     /// (<c>StatFunction.java:24-31</c>).</item>
     /// <item>Players only: <c>+Config.RUN_SPD_BOOST</c> then the <c>MaxRunSpeed</c> cap
@@ -30,8 +37,10 @@ public sealed partial class ZoneWorld
     float FoldSpeed(ZoneEntity entity, float baseSpeed, CombatStatMods mods, int runSpeedBoost)
     {
         bool player = entity.Kind == ZoneEntityKind.Player;
-        double speed = player
-            ? baseSpeed * EffectiveAttributes(entity).DexBonus
+        double speed = UsesDexMoveSpeed(entity)
+            ? baseSpeed * (player
+                ? EffectiveAttributes(entity).DexBonus
+                : StatBonus(PlayerClasses.StatBonuses, StatSlot.Dex, entity.Dex))
             : baseSpeed;
         speed = mods.Apply(CombatStat.RunSpd, speed);
         // Mobius CreatureStat.getRunSpeed folds the //gmspeed multiplier after the stat funcs.
