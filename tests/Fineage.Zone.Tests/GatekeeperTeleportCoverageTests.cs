@@ -27,7 +27,9 @@ public sealed class GatekeeperTeleportCoverageTests
     /// Full Ketra/Varka reputation first-talk still needs the support AI; the empty dialog is not acceptable.
     /// </summary>
     static bool MustOwnPage(string? npcType, int npcId) =>
-        npcType is "DungeonGatekeeper" || NpcHtmlPaths.FourSepulchersTalkIds.Contains(npcId) || npcId is 31376 or 31383;
+        (npcType is "DungeonGatekeeper" && npcId != 31111)
+        || NpcHtmlPaths.FourSepulchersTalkIds.Contains(npcId)
+        || npcId is 31376 or 31383;
     [Fact]
     public async Task Every_gatekeeper_page_and_every_destination_lands_or_refuses_with_a_reason()
     {

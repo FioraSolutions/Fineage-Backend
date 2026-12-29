@@ -44,7 +44,7 @@ public static class NpcHtmlPaths
             "Merchant" => "merchant",
             "Fisherman" => "fisherman",
             "Warehouse" => "warehouse",
-            "Teleporter" or "DungeonGatekeeper" => "teleporter",
+            "Teleporter" or "Gatekeeper" or "CastleGatekeeper" or "DungeonGatekeeper" => "teleporter",
             "SepulcherNpc" => "SepulcherNpc",
             "Guard" => "guard",
             "Trainer" => "trainer",
@@ -113,7 +113,7 @@ public static class NpcHtmlPaths
             return LinkPage.Rejected();
 
         if (relative.StartsWith("teleporter/", StringComparison.OrdinalIgnoreCase) &&
-            !string.Equals(npcType, "Teleporter", StringComparison.Ordinal))
+            !IsTeleporterNpcType(npcType))
             return LinkPage.Body(NpcHtmlText.NothingToSay);
 
         if (catalog.TryGet(relative, out var html))
@@ -121,6 +121,9 @@ public static class NpcHtmlPaths
 
         return LinkPage.Body("<html><body>My Text is missing:<br>" + relative + "</body></html>");
     }
+
+    internal static bool IsTeleporterNpcType(string? npcType) =>
+        npcType is "Teleporter" or "Gatekeeper" or "CastleGatekeeper" or "DungeonGatekeeper";
 
     public static bool TryRelative(string command, out string relative)
     {

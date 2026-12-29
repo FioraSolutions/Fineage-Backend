@@ -13,8 +13,8 @@ namespace Fineage.Zone.World;
 public sealed partial class ZoneWorld
 {
     static bool IsMonsterType(string npcType) =>
-        npcType is "Monster" or "RiftInvader" or "SepulcherMonster" or "FestivalMonster" or "FeedableBeast" or "Chest"
-            or "RaidBoss" or "GrandBoss";
+        npcType is "Monster" or "PenaltyMonster" or "RiftInvader" or "SepulcherMonster" or "FestivalMonster"
+            or "FeedableBeast" or "Chest" or "RaidBoss" or "GrandBoss";
 
     bool SameOrPartyIds(ZoneEntity player, out List<int> ids)
     {

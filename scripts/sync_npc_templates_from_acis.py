@@ -124,6 +124,26 @@ EFFECT_POINT_IDS: frozenset[int] = frozenset(
 
 EXCLUDED_IDS: frozenset[int] = NOT_IN_ACIS_IDS | EFFECT_POINT_IDS | CUSTOM_NPC_IDS
 
+# aCis NpcTemplate: only combatant-like types are attackable (service NPCs are not).
+ACIS_ATTACKABLE_TYPES = frozenset(
+    {
+        "Monster",
+        "RaidBoss",
+        "GrandBoss",
+        "FestivalMonster",
+        "PenaltyMonster",
+        "RiftInvader",
+        "Chest",
+        "HalishaChest",
+        "SiegeGuard",
+        "FeedableBeast",
+        "FriendlyMonster",
+        "GoldenRamMercenary",
+        "SiegeNpc",
+        "SiegeSummon",
+    }
+)
+
 # Fields transcribed from aCis XML (Mobius-only fields such as accuracy stay on the row)
 ACIS_OWNED_FIELDS = frozenset(
     {
@@ -250,7 +270,7 @@ def parse_acis_npc(node: ET.Element) -> dict:
         "level": i("level", 1),
         "collisionRadius": max(0.1, f("radius", 0.1)),
         "collisionHeight": max(0.1, f("height", 0.1)),
-        "attackable": npc_type not in ("Folk", "Merchant", "Teleporter", "Warehouse", "Trainer", "SchemeBuffer"),
+        "attackable": npc_type in ACIS_ATTACKABLE_TYPES,
         "aggressive": aggressive,
         "hp": f("hp", 1.0),
         "mp": f("mp", 1.0),
@@ -373,6 +393,26 @@ def compare_transcription(rows: list[dict], acis: dict[int, dict]) -> list[str]:
     return problems
 
 
+def write_npcs_catalog(data: dict) -> None:
+    """Match tools/import_npc_templates.write_templates formatting for CI byte-stable regen."""
+    lines = [
+        "{",
+        '  "source": ' + json.dumps(data["source"]) + ",",
+        '  "npcs": [',
+    ]
+    npcs = data["npcs"]
+    for index, row in enumerate(npcs):
+        comma = "," if index + 1 < len(npcs) else ""
+        lines.append(
+            "    "
+            + json.dumps(row, ensure_ascii=False, separators=(", ", ": "), sort_keys=True)
+            + comma
+        )
+    lines.append("  ]")
+    lines.append("}")
+    NPCS_JSON.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
 def main() -> int:
     check = "--check" in sys.argv
     diff_report = None
@@ -411,7 +451,7 @@ def main() -> int:
         "Mobius CT0 Interlude pipeline (tools/regen_npcs.py) with aCis Interlude C6 wholesale stats "
         f"(ref/acis-382-stable/data/xml/npcs, {len(acis)} templates)"
     )
-    NPCS_JSON.write_text(json.dumps(data, indent=4) + "\n", encoding="utf-8")
+    write_npcs_catalog(data)
     print(f"wrote {NPCS_JSON} ({len(changes)} rows updated from aCis)")
     return 0
 

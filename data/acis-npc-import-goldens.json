@@ -148,7 +148,7 @@
         "level": 15,
         "collisionRadius": 13.0,
         "collisionHeight": 11.5,
-        "attackable": true,
+        "attackable": false,
         "aggressive": false,
         "hp": 246.95422,
         "mp": 149.2,
