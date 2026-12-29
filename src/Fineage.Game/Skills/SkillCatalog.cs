@@ -176,6 +176,7 @@ public sealed class SkillCatalog
                 BasicProperty = (row.BasicProperty ?? "").Trim().ToUpperInvariant(),
                 LevelDepend = row.LevelDepend,
                 IgnoreResists = row.IgnoreResists,
+                Element = (row.Element ?? "").Trim().ToUpperInvariant(),
                 EffectType = (row.EffectType ?? "").Trim().ToUpperInvariant(),
                 EffectPower = effectScalar,
                 EffectPowerLevels = effectLevels,
@@ -314,6 +315,8 @@ public sealed class SkillCatalog
         public string? BasicProperty { get; set; }
         public int? LevelDepend { get; set; }
         public bool IgnoreResists { get; set; }
+        /// <summary>aCis <c>L2Skill.getElement()</c> name (WIND, WATER, …).</summary>
+        public string? Element { get; set; }
         public string? EffectType { get; set; }
         public JsonElement EffectPower { get; set; }
         public List<LandEffectTemplateDto>? LandEffectTemplates { get; set; }

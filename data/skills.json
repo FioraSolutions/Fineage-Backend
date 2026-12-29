@@ -56004,6 +56004,7 @@
       "effectType": "DEBUFF",
       "levelDepend": 2,
       "ignoreResists": false,
+      "element": "WIND",
       "landEffectTemplates": [
         {
           "name": "Debuff",

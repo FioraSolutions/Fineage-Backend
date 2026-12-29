@@ -157,6 +157,9 @@ public sealed class SkillDefinition
     /// <summary>aCis <c>ignoreResists</c> on <c>L2Skill</c> (PR B2).</summary>
     public bool IgnoreResists { get; init; }
 
+    /// <summary>aCis <c>L2Skill.getElement()</c> name (FIRE, WATER, WIND, …). Empty when non-elemental.</summary>
+    public string Element { get; init; } = "";
+
     /// <summary>Resolved aCis <c>getEffectType()</c> (PR B2 land-rate stat/vuln switch).</summary>
     public string EffectType { get; init; } = "";
 

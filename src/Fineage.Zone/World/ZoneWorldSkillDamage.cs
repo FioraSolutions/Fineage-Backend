@@ -106,7 +106,7 @@ public sealed partial class ZoneWorld
         int Damage,
         byte Flags,
         ZoneCombat.LethalOutcome Lethal = ZoneCombat.LethalOutcome.None,
-        byte AcisShieldDefense = ZoneCombat.AcisShieldFailed);
+        byte? AcisShieldDefense = null);
 
     /// <summary>One AoE cast: mpConsume and soulshot/spiritshot are captured on the first victim and reused for the rest.</summary>
     sealed class SkillCastResourceShare

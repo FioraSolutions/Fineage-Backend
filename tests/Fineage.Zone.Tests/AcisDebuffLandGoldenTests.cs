@@ -21,8 +21,6 @@ public sealed class AcisDebuffLandGoldenTests
         foreach (var c in cases.EnumerateArray())
         {
             string name = c.GetProperty("name").GetString()!;
-            if (name == "npc_spirit_mAtk_x2_no_bss")
-                continue;
             double expected = c.GetProperty("expectedChance").GetDouble();
             string path = c.TryGetProperty("path", out var pathEl) ? pathEl.GetString() ?? "skill" : "skill";
             double actual = ChanceFromInputs(c.GetProperty("inputs"), path);

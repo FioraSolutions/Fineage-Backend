@@ -512,10 +512,12 @@ public sealed partial class ZoneWorld
             BasicProperty = action.BasicProperty.Equals("NONE", StringComparison.OrdinalIgnoreCase) ? "" : action.BasicProperty,
             Trait = action.Trait,
             LvlBonusRate = action.LvlBonusRate,
-            // aCis calcCubicSkillSuccess: baseChance = getEffectPower(), type = getEffectType().
-            EffectPower = Math.Max(1, action.ActivateRate),
+            EffectPower = action.ActivateRate > 0
+                ? action.ActivateRate
+                : throw new InvalidDataException(
+                    $"cubic action {action.SkillId} ({action.Name}) missing activateRate for aCis effectPower"),
             EffectType = CubicAcisEffectType(action),
-            LevelDepend = 0,
+            LevelDepend = action.LvlBonusRate,
             MagicType = 1
         };
         _cubicActionSkills[action.SkillId] = def;
@@ -544,6 +546,8 @@ public sealed partial class ZoneWorld
     /// <summary>Test hook: offensive cubic actions participate in M.Atk debuff land rolls.</summary>
     internal bool CubicActionUsesMagicAtk(int skillId) =>
         Cubics.Action(skillId) is { } action && CubicActionSkill(action).MagicType == 1;
+
+    internal SkillDefinition TestCubicActionSkill(CubicAction action) => CubicActionSkill(action);
 
     /// <summary>
     /// Mobius <c>CubicHeal.run</c>: the most hurt (by HP %) living party member or party summon within 900, or the

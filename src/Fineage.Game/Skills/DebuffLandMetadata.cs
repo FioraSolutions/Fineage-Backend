@@ -24,9 +24,10 @@ public static class DebuffLandMetadata
             bool any = false;
             foreach (var tpl in skill.LandEffectTemplates)
             {
-                // Non-rolling <effect> rows (e.g. Bluff on 358) omit land attrs; runtime skips them in RollDebuffLand.
-                if (tpl.ResolvedEffectPower is not > 0 || string.IsNullOrWhiteSpace(tpl.ResolvedEffectType))
+                if (tpl.ResolvedEffectPower is not > 0 && string.IsNullOrWhiteSpace(tpl.ResolvedEffectType))
                     continue;
+                if (tpl.ResolvedEffectPower is not > 0 || string.IsNullOrWhiteSpace(tpl.ResolvedEffectType))
+                    return $"skill {skill.SkillId} per-effect debuff has incomplete landEffectTemplates row";
                 any = true;
             }
             if (!any)

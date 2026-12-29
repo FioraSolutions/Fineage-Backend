@@ -7,6 +7,9 @@ namespace Fineage.Game.Skills;
 /// <summary>Pinned aCis audit rows for land-rate routing (PR B2).</summary>
 public static class AcisDebuffLandCatalog
 {
+    const int TestSkillIdMin = 99_000;
+    const int TestSkillIdMax = 99_999;
+
     static readonly FrozenSet<int> ServerForceApplySkillIds;
     static readonly FrozenDictionary<int, bool> RollsSkillSuccessById;
     static readonly FrozenDictionary<int, string> AcisSkillTypeById;
@@ -33,12 +36,8 @@ public static class AcisDebuffLandCatalog
     {
         var path = TeleportCatalog.FindFile("debuff-land-rate-acis-audit.json");
         if (path == null || !File.Exists(path))
-        {
-            ServerForceApplySkillIds = new HashSet<int> { 4215, 4515, 4140 }.ToFrozenSet();
-            RollsSkillSuccessById = FrozenDictionary<int, bool>.Empty;
-            AcisSkillTypeById = FrozenDictionary<int, string>.Empty;
-            return;
-        }
+            throw new FileNotFoundException(
+                "debuff-land-rate-acis-audit.json is required for aCis debuff land-rate routing", "debuff-land-rate-acis-audit.json");
 
         using var doc = JsonDocument.Parse(File.ReadAllText(path));
         var force = new HashSet<int> { 4215, 4515, 4140 };
@@ -76,13 +75,15 @@ public static class AcisDebuffLandCatalog
     {
         if (!skill.IsDebuff || AcisDebuffLandPath.IsGuaranteed(skill))
             return false;
+        if (skill.SkillId is >= TestSkillIdMin and <= TestSkillIdMax)
+            return AcisDebuffLandPath.UsesPerEffectLand(skill);
         if (RollsSkillSuccessById.TryGetValue(skill.SkillId, out bool pinned))
             return pinned;
-        string skillType = AcisSkillTypeById.TryGetValue(skill.SkillId, out var pinnedType)
-            ? pinnedType
-            : "";
-        if (skillType.Length > 0 && NoSkillRollSkillTypes.Contains(skillType))
+        if (AcisSkillTypeById.TryGetValue(skill.SkillId, out var skillType) &&
+            NoSkillRollSkillTypes.Contains(skillType))
             return false;
-        return true;
+        if (AcisDebuffLandPath.UsesPerEffectLand(skill))
+            return skill.EffectPowerAt(1) > 0 && !string.IsNullOrWhiteSpace(skill.EffectType);
+        return AcisDebuffLandPath.UsesSkillLevelLand(skill);
     }
 }

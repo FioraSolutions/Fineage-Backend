@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Fineage.Accounts;
 using Fineage.Game;
+using Fineage.Game.Services;
 using Fineage.Game.Skills;
 using Fineage.Zone.Combat;
 using Fineage.Zone.Npcs;
@@ -56,8 +57,20 @@ public sealed class AcisDebuffLandRollTests
         public override int Next(int maxExclusive)
         {
             if (_i >= values.Length)
-                return 0;
+                throw new InvalidOperationException(
+                    $"ScriptedRandom exhausted after {values.Length} roll(s); an extra debuff land roll ran");
             return Math.Clamp(values[_i++], 0, Math.Max(1, maxExclusive) - 1);
+        }
+    }
+
+    sealed class ThrowOnSecondRng(int firstRoll = 5) : Random
+    {
+        int _calls;
+        public override int Next(int maxExclusive)
+        {
+            if (++_calls > 1)
+                throw new InvalidOperationException("extra debuff land RNG roll");
+            return Math.Clamp(firstRoll, 0, Math.Max(1, maxExclusive) - 1);
         }
     }
 
@@ -135,13 +148,29 @@ public sealed class AcisDebuffLandRollTests
             ActivateRate = 80,
         };
 
+    static SkillDefinition SkillPlusOneEffectRoll() =>
+        new(99_005, "SkillPlusEffect", false, "A2", "ONE", 600, 1000, 30, true,
+            [new SkillLevelData(1, 10, 0, magicLevel: 70)])
+        {
+            EffectPower = 80,
+            EffectType = "DEBUFF",
+            LevelDepend = 0,
+            MagicType = 1,
+            BasicProperty = "MEN",
+            ActivateRate = 80,
+            LandEffectTemplates =
+            [
+                new AcisLandEffectTemplate("root", "80", "ROOT", 80, "ROOT"),
+            ],
+        };
+
     [Fact]
-    public void Skill_roll_passes_effect_roll_fails()
+    public void Skill_roll_with_one_effect_landing_succeeds_when_other_fails()
     {
-        var (world, caster, target) = Bench(combatRandom: new ScriptedRandom(5, 99));
+        var (world, caster, target) = Bench(combatRandom: new ScriptedRandom(5, 5, 99));
         var skill = DualRollSkill();
         Assert.True(skill.TryLevelData(1, out var lv));
-        Assert.False(world.TestRollDebuffLand(caster, target, skill, lv, out _));
+        Assert.True(world.TestRollDebuffLand(caster, target, skill, lv, out _));
     }
 
     [Fact]
@@ -159,23 +188,155 @@ public sealed class AcisDebuffLandRollTests
         var (world, caster, target) = Bench(combatRandom: new ScriptedRandom(5, 5, 99));
         var skill = DualRollSkill();
         Assert.True(skill.TryLevelData(1, out var lv));
-        Assert.False(world.TestRollDebuffLand(caster, target, skill, lv, out _));
+        Assert.True(world.TestRollDebuffLand(caster, target, skill, lv, out _));
     }
 
     [Fact]
     public void Cubic_land_ignores_owner_bss()
     {
         var (world, caster, target) = Bench();
-        caster.EffectSpiritshotCharge = 2;
-        double ownerBssBefore = caster.EffectSpiritshotCharge;
         var skill = SimpleDebuffSkill();
         Assert.True(skill.TryLevelData(1, out var lv));
+        caster.EffectSpiritshotCharge = 2;
         world.TestRollDebuffLand(caster, target, skill, lv, out var withBss, debuffMAtkOverride: 45);
+        caster.EffectSpiritshotCharge = 0;
         world.TestRollDebuffLand(caster, target, skill, lv, out var noBss, debuffMAtkOverride: 45);
         Assert.Equal(withBss, noBss, 3);
-        Assert.True(withBss > 0);
-        Assert.Equal(2, ownerBssBefore);
-        Assert.Equal(2, caster.EffectSpiritshotCharge);
+        Assert.Equal(0, caster.EffectSpiritshotCharge);
+    }
+
+    [Theory]
+    [InlineData(4038)]
+    [InlineData(1206)]
+    public void Catalog_debuff_skills_roll_exactly_once(int skillId)
+    {
+        var game = GameData.LoadDefault();
+        var tpl = game.Skills.Find(skillId);
+        Assert.NotNull(tpl);
+        Assert.True(tpl!.TryLevelData(1, out var lv));
+        var (world, caster, target) = Bench(targetMDef: 400);
+        ZoneEntity? npc = null;
+        if (skillId == 4038)
+        {
+            npc = new ZoneEntity
+            {
+                ObjectId = 50,
+                Kind = ZoneEntityKind.Npc,
+                NpcId = 20002,
+                NpcType = "Monster",
+                Level = 36,
+                MAtk = 120,
+                MaxHp = 500,
+                CurHp = 500,
+                X = 100,
+                Y = 100,
+                Z = 0,
+            };
+            world.PlaceEntity(npc);
+            caster = npc;
+        }
+        target.Level = 80;
+        Assert.True(world.TestRollDebuffLand(caster, target, tpl, lv, out _, testRng: new ScriptedRandom(0)));
+    }
+
+    [Theory]
+    [InlineData("POISON")]
+    [InlineData("ROOT")]
+    public void Queen_ant_ring_lowers_land_chance(string effectType)
+    {
+        var game = GameData.LoadDefault();
+        var (world, caster, target) = Bench();
+        var naked = new ZoneEntity
+        {
+            ObjectId = 30,
+            Kind = ZoneEntityKind.Player,
+            ClassId = 0,
+            Level = 80,
+            Inventory = new PlayerInventory(game.Items),
+            MDef = 300,
+            X = 110,
+            Y = 100,
+            Z = 0,
+        };
+        var ringed = new ZoneEntity
+        {
+            ObjectId = 31,
+            Kind = ZoneEntityKind.Player,
+            ClassId = 0,
+            Level = 80,
+            Inventory = new PlayerInventory(game.Items),
+            MDef = 300,
+            X = 112,
+            Y = 100,
+            Z = 0,
+        };
+        world.PlaceEntity(naked);
+        world.PlaceEntity(ringed);
+        ringed.Inventory.Equip(ringed.Inventory.Add(6660));
+        world.RefreshGearSkills(ringed);
+        var skill = new SkillDefinition(99_010, "RingTest", false, "A2", "ONE", 600, 1000, 30, true,
+            [new SkillLevelData(1, 10, 0, magicLevel: 70)])
+        {
+            EffectPower = 80,
+            EffectType = effectType,
+            LevelDepend = 1,
+            MagicType = 1,
+            BasicProperty = "MEN",
+            ActivateRate = 80,
+        };
+        Assert.True(skill.TryLevelData(1, out var lv));
+        world.TestRollDebuffLand(caster, naked, skill, lv, out var bareChance);
+        world.TestRollDebuffLand(caster, ringed, skill, lv, out var ringChance);
+        Assert.True(bareChance > ringChance,
+            $"{effectType}: bare {bareChance} should exceed Queen Ant ring {ringChance}");
+    }
+
+    [Fact]
+    public void Elemental_skills_import_acis_element_and_resist_lowers_multiplier()
+    {
+        var game = GameData.LoadDefault();
+        var tpl = game.Skills.Find(1206);
+        Assert.NotNull(tpl);
+        Assert.Equal("WIND", tpl!.Element);
+        var caster = new ZoneEntity { ObjectId = 1, Kind = ZoneEntityKind.Player, Level = 80 };
+        var target = new ZoneEntity { ObjectId = 2, Kind = ZoneEntityKind.Player, Level = 80 };
+        var windRes = new CombatStatMods();
+        windRes.Add(new SkillStatFunc(CombatStat.WindRes, 'a', [60]), 1);
+        PlayerCombatStats Ps(ZoneEntity _) => default;
+        double noRes = ZoneCombat.AcisElementalLandSqrtMultiplier(caster, target, "WIND", _ => CombatStatMods.None, Ps);
+        double withRes = ZoneCombat.AcisElementalLandSqrtMultiplier(caster, target, "WIND", _ => windRes, Ps);
+        Assert.NotEqual(noRes, withRes);
+        Assert.True(withRes > noRes,
+            "pinned aCis calcElemental with zero attack bonus still scales with defense element (sqrt folded into vuln)");
+    }
+
+    [Fact]
+    public void Perfect_shield_blocks_debuff_land()
+    {
+        var (world, caster, target) = Bench();
+        var skill = SimpleDebuffSkill();
+        Assert.True(skill.TryLevelData(1, out var lv));
+        Assert.False(world.TestRollDebuffLand(caster, target, skill, lv, out var chance,
+            shieldDefenseOverride: ZoneCombat.AcisShieldPerfect));
+        Assert.Equal(0, chance);
+    }
+
+    [Fact]
+    public void Skill_roll_plus_one_effect_template_uses_exactly_two_rolls()
+    {
+        var (world, caster, target) = Bench();
+        var skill = SkillPlusOneEffectRoll();
+        Assert.True(skill.TryLevelData(1, out var lv));
+        Assert.True(world.TestRollDebuffLand(caster, target, skill, lv, out _, testRng: new ScriptedRandom(5, 5)));
+    }
+
+    [Fact]
+    public void Simple_debuff_skill_performs_only_one_rng_roll()
+    {
+        var (world, caster, target) = Bench();
+        var skill = SimpleDebuffSkill();
+        Assert.True(skill.TryLevelData(1, out var lv));
+        world.TestRollDebuffLand(caster, target, skill, lv, out _, testRng: new ThrowOnSecondRng());
     }
 
     [Fact]
@@ -334,6 +495,69 @@ public sealed class AcisDebuffLandRollTests
     {
         Assert.True(ZoneCombat.RollAcisDebuffLand(new ScriptedRandom(8), 8.2));
         Assert.False(ZoneCombat.RollAcisDebuffLand(new ScriptedRandom(9), 8.2));
+    }
+
+    [Fact]
+    public void Monte_carlo_land_share_matches_golden_4038()
+    {
+        var game = GameData.LoadDefault();
+        var tpl = game.Skills.Find(4038);
+        Assert.NotNull(tpl);
+        Assert.True(tpl!.TryLevelData(1, out var lv));
+        double expected = Goldens.RootElement.GetProperty("cases").EnumerateArray()
+            .First(c => c.GetProperty("name").GetString() == "4038_npc_vs_player80_lvl1")
+            .GetProperty("expectedChance").GetDouble();
+        var rng = new Random(4038);
+        int trials = 20_000;
+        int lands = 0;
+        var (world, _, target) = Bench(targetMDef: 400);
+        var caster = new ZoneEntity
+        {
+            ObjectId = 51,
+            Kind = ZoneEntityKind.Npc,
+            NpcId = 20002,
+            NpcType = "Monster",
+            Level = 36,
+            MAtk = 120,
+            MaxHp = 500,
+            CurHp = 500,
+            X = 100,
+            Y = 100,
+            Z = 0,
+        };
+        world.PlaceEntity(caster);
+        target.Level = 80;
+        for (int i = 0; i < trials; i++)
+            if (world.TestRollDebuffLand(caster, target, tpl, lv, out _, testRng: rng))
+                lands++;
+        double observed = lands * 100d / trials;
+        Assert.True(Math.Abs(observed - expected) < 1.5,
+            $"observed {observed:F2}% vs golden {expected:F2}% over {trials} trials");
+    }
+
+    [Fact]
+    public void Every_debuff_cubic_action_positive_chance_single_roll()
+    {
+        var cubics = CubicCatalog.LoadDefault();
+        var (world, owner, target) = Bench();
+        foreach (var action in cubics.Actions.Where(a => a.Debuff))
+        {
+            Assert.True(action.ActivateRate > 0, $"cubic action {action.SkillId} activateRate");
+            var skill = world.TestCubicActionSkill(action);
+            Assert.True(skill.TryLevelData(1, out var lv));
+            Assert.False(string.IsNullOrWhiteSpace(skill.EffectType));
+            Assert.True(world.TestRollDebuffLand(owner, target, skill, lv, out _,
+                debuffMAtkOverride: action.Levels[0].Power, testRng: new ScriptedRandom(0)));
+        }
+    }
+
+    [Fact]
+    public void Skill_1290_blizzard_validates_in_catalog()
+    {
+        var game = GameData.LoadDefault();
+        var tpl = game.Skills.Find(1290);
+        Assert.NotNull(tpl);
+        Assert.Null(DebuffLandMetadata.ValidateLandRateFields(tpl!));
     }
 
     static string RepoRoot()

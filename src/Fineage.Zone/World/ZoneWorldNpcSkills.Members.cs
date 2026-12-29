@@ -278,6 +278,7 @@ public sealed partial class ZoneWorld
         npc.CurMp = Math.Max(0, npc.CurMp - combat.MpAt(level));
         double power = combat.PowerAt(level);
         bool ownedSummon = npc.Summon != null;
+        var defence = DefenceAgainst(npc, target);
         if (!combat.IsPhysical)
         {
             double mDef = target.Kind == ZoneEntityKind.Player
@@ -288,12 +289,29 @@ public sealed partial class ZoneWorld
             int magicLevel = combat.MagicLevelAt(level);
             if (magicLevel <= 0)
                 magicLevel = npc.Level;
+            byte? acisShield = null;
+            if (target.Kind == ZoneEntityKind.Player)
+            {
+                var magicShield = ZoneCombat.RollShield(Rng(_combatRandom, npc), defence.ShieldRate, attackerBow: false);
+                acisShield = ZoneCombat.AcisShieldFromRoll(magicShield);
+                if (magicShield == ZoneCombat.ShieldResult.Perfect)
+                {
+                    if (dischargeShots)
+                        DischargeAndRechargeNpcSkillShots(npc, physical: false);
+                    return new SkillHitRoll(1, ZoneCombat.HitFlagShield, AcisShieldDefense: acisShield);
+                }
+                if (magicShield == ZoneCombat.ShieldResult.Block)
+                    mDef += defence.ShieldDef;
+            }
             // NPC mCritRate table not imported — use unarmed base 10‰ (Mobius default).
             var (damage, _) = ZoneCombat.RollMagicDamage(Rng(_combatRandom, npc), mAtk, mDef, power,
                 npc.Level, magicLevel, target.Level, mCritRate: 10, casterIsPlayer: false);
             if (dischargeShots)
                 DischargeAndRechargeNpcSkillShots(npc, physical: false);
-            return new SkillHitRoll(damage, 0);
+            byte flags = target.Kind == ZoneEntityKind.Player && acisShield == ZoneCombat.AcisShieldSucceed
+                ? ZoneCombat.HitFlagShield
+                : (byte)0;
+            return new SkillHitRoll(damage, flags, AcisShieldDefense: acisShield);
         }
 
         bool ss = soulshotCaptured ?? (ownedSummon ? npc.SoulshotCharged : npc.NpcSoulshotCharged);
@@ -307,12 +325,27 @@ public sealed partial class ZoneWorld
             return blowRoll;
         }
         // Mobius PhysicalAttack (no blow effect): calcPhysicalSkillEvasion then calcPhysDam.
-        var defence = DefenceAgainst(npc, target);
         if (ZoneCombat.RollPhysicalSkillEvasion(Rng(_combatRandom, npc), defence.PSkillEvasion))
         {
             if (dischargeShots)
                 DischargeAndRechargeNpcSkillShots(npc, physical: true);
             return new SkillHitRoll(0, (byte)(ZoneCombat.HitFlagMiss | (ss ? ZoneCombat.HitFlagSoulshot : 0)));
+        }
+        byte? acisPhysShield = null;
+        double pDef = defence.PDef;
+        if (target.Kind == ZoneEntityKind.Player)
+        {
+            var shield = ZoneCombat.RollShield(Rng(_combatRandom, npc), defence.ShieldRate, attackerBow: false);
+            acisPhysShield = ZoneCombat.AcisShieldFromRoll(shield);
+            if (shield == ZoneCombat.ShieldResult.Perfect)
+            {
+                if (dischargeShots)
+                    DischargeAndRechargeNpcSkillShots(npc, physical: true);
+                return new SkillHitRoll(1, (byte)(ZoneCombat.HitFlagShield | (ss ? ZoneCombat.HitFlagSoulshot : 0)),
+                    AcisShieldDefense: acisPhysShield);
+            }
+            if (shield == ZoneCombat.ShieldResult.Block)
+                pDef += defence.ShieldDef;
         }
         var (front, behind) = (ZoneCombat.IsInFrontOf(npc.X, npc.Y, target.X, target.Y, target.Heading),
             ZoneCombat.IsBehind(npc.X, npc.Y, target.X, target.Y, target.Heading));
@@ -321,12 +354,14 @@ public sealed partial class ZoneWorld
             defence.Mods.Apply(CombatStat.DefCritRate, 1d),
             defence.Mods.Apply(CombatStat.DefCritRateAdd, 0d));
         int physical = ZoneCombat.PhysicalSkillDamage(
-            StatMods(npc).Apply(CombatStat.PAtk, npc.PAtk), defence.PDef, power, ss, crit,
+            StatMods(npc).Apply(CombatStat.PAtk, npc.PAtk), pDef, power, ss, crit,
             StatMods(npc).Apply(CombatStat.CritDmg, 1d), proximity: ZoneCombat.ProximityBonus(front, behind));
         if (dischargeShots)
             DischargeAndRechargeNpcSkillShots(npc, physical: true);
         return new SkillHitRoll(physical, (byte)((ss ? ZoneCombat.HitFlagSoulshot : 0)
-            | (crit ? ZoneCombat.HitFlagCrit : 0)));
+            | (crit ? ZoneCombat.HitFlagCrit : 0)
+            | (acisPhysShield == ZoneCombat.AcisShieldSucceed ? ZoneCombat.HitFlagShield : 0)),
+            AcisShieldDefense: acisPhysShield);
     }
 
     /// <summary>
