@@ -1,4 +1,5 @@
 using Fineage.Game;
+using Fineage.Net.Contract;
 using Fineage.Protocol;
 using Fineage.Security.Gameplay;
 using Fineage.Zone.Combat;
@@ -106,10 +107,12 @@ public sealed partial class ZoneWorld
         }
 
         bool wasCasting = player.CastingUntilMs > now0;
+        int attackTargetId = targetObjectId > 0 ? targetObjectId : session.SelectedTargetId;
         var outcome = TryAttack(session, targetObjectId, forced, checkForceGate: true);
         switch (outcome.Kind)
         {
             case AttackOutcomeKind.Refused:
+                PublishAttackRefused(session, player, attackTargetId, forced);
                 return outcome.Error;
             case AttackOutcomeKind.Approaching:
                 intent.QueuedMove = null;
@@ -256,6 +259,18 @@ public sealed partial class ZoneWorld
         }
         session.SelectedTargetId = target.ObjectId;
         PublishTargetSelection(session, player, target);
+    }
+
+    void PublishAttackRefused(ZoneSession session, ZoneEntity player, int targetObjectId, bool forced)
+    {
+        if (targetObjectId <= 0 || NetBridge == null)
+            return;
+        NetBridge.FanoutAttackRefused([player.ObjectId], new AttackRefusedNetMsg
+        {
+            TargetObjectId = targetObjectId,
+            Forced = (byte)(forced ? 1 : 0),
+            AttackActive = (byte)(player.Intent.AutoAttackTargetId == targetObjectId ? 1 : 0)
+        });
     }
 
     /// <summary>AOI watchers of <paramref name="subjectId"/> excluding the subject (Mobius toKnownPlayers).</summary>
