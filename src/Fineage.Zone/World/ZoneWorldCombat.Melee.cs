@@ -35,6 +35,9 @@ public sealed partial class ZoneWorld
                 ("dist", (int)Math.Sqrt(Math.Pow(attacker.X - (double)target.X, 2) + Math.Pow(attacker.Y - (double)target.Y, 2))));
             return;
         }
+        // Mobius onHitTimer -> sendDamageMessage: attacker lines at hit time on mobs/servitors use the rolled amount.
+        if (hit.AttackerLine && target.Kind != ZoneEntityKind.Player)
+            QueueAttackerDamageLine(attacker, target, hit.Damage, hit.Flags);
         if (CombatTrace.Enabled)
             CombatTrace.Write("combat.hit",
                 ("t", now), ("atk", hit.AttackerId), ("tgt", hit.TargetId), ("dmg", hit.Damage), ("flags", hit.Flags),
@@ -53,7 +56,10 @@ public sealed partial class ZoneWorld
         if (hit.Damage <= 0)
         {
             if (hit.AttackerLine)
-                QueueAttackerDamageLine(attacker, target, hit.Damage, hit.Flags);
+            {
+                if (target.Kind == ZoneEntityKind.Player)
+                    QueueAttackerDamageLine(attacker, target, hit.Damage, hit.Flags);
+            }
             SendVictimHitLines(attacker, target, hit.Damage, victimFlags);
             // Miss (Attack carried HitFlagMiss): no HP change / StatusUpdate. Mobius onHitTimer on a miss only sends
             // EVT_EVADED to the target AI (a no-op in CreatureAI/AttackableAI, Creature.java:4842-4848); EVT_ATTACKED,
@@ -87,7 +93,9 @@ public sealed partial class ZoneWorld
         if (target.FakeDeath)
             WakeUpFromFakeDeath(target, "damage");
         var outcome = ApplyTargetDamage(target, attacker, hit.Damage);
-        if (hit.AttackerLine || target.Kind == ZoneEntityKind.Player)
+        if (hit.AttackerLine)
+            QueueAttackerDamageLine(attacker, target, outcome.OwnerDamageAfterRedirects, hit.Flags);
+        if (target.Kind == ZoneEntityKind.Player)
             FanoutPlayableHitMessages(attacker, target, outcome, hit.Flags);
         ApplyReflectAndAbsorb(attacker, target, hit.Damage);
         if (_olympiadArena.Contains(attacker.ObjectId))

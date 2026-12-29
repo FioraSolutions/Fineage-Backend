@@ -212,7 +212,7 @@ public sealed partial class ZoneWorld
 
         var loss = ApplyTargetDamage(target, npc, damage);
         FanoutVitals(target, PlayerVitalsStatus(target));
-        SendVictimHitLines(npc, target, damage, 0);
+        FanoutPlayableHitMessages(npc, target, loss, 0);
         target.CombatUntilUnixMs = now + ClanProtocol.CombatStanceMillis;
         // Mobius onCreatureDamageReceived → TriggerSkillByDamage (Mirage 445).
         RunDamageTriggers(target, npc, damage);

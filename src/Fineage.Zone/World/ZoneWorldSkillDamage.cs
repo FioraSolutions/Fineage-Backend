@@ -320,10 +320,10 @@ public sealed partial class ZoneWorld
             var roll = RollSkillDamage(player, victim, combat, hit.Level, consumeResources, share);
             consumeResources = false;
             rows[i] = new SkillHitRow(victim.ObjectId, roll.Damage, roll.Flags);
-            if (roll.Damage > 0)
-                QueueAttackerDamageLine(player, victim, roll.Damage);
+            if (roll.Damage > 0 && victim.Kind != ZoneEntityKind.Player)
+                QueueAttackerDamageLine(player, victim, roll.Damage, roll.Flags);
             Post(new SkillDamageMessage(player.ObjectId, victim.ObjectId, roll.Damage, combat.SkillId, hit.Level, now,
-                roll.Lethal));
+                roll.Lethal, roll.Flags));
             if (victim.Summon == null && (roll.Damage > 0 || victim.Kind == ZoneEntityKind.Npc) &&
                 template.AppliesAbnormal && template.TryLevelData(hit.Level, out _))
                 Post(new AbnormalApplyMessage(player.ObjectId, victim.ObjectId, combat.SkillId, hit.Level, now));

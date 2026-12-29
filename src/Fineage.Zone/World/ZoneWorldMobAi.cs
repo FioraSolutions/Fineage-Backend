@@ -126,15 +126,12 @@ public sealed partial class ZoneWorld
             FanoutSkillHitLaunched(player, hit.Combat.SkillId, hit.Level, target, damage, roll.Flags);
             ApplyFocusEnergyAfterCombatHit(player, hit.Combat.SkillId, hit.Level);
             ZoneHotPathLogs.MobSkillHit(hit.Combat.SkillId, hit.Level, target.ObjectId, damage);
-            // Mobius Player.sendDamageMessage after a damage skill: the caster sees its own number.
-            if (damage > 0)
-                QueueAttackerDamageLine(player, target, damage);
         }
 
         // The target may be owned by another region: HP, hate, death and rewards travel as region messages and land
         // at the stage barrier (outside a body, Post applies them at once).
         Post(new SkillDamageMessage(player.ObjectId, target.ObjectId, damage, hit.Combat?.SkillId ?? 0, hit.Level, now,
-            roll.Lethal));
+            roll.Lethal, roll.Flags));
 
         // Debuff-nukes (Aura Flare, Fire Vortex, …): the abnormal lands with the damage at hitTime. Mobius applies
         // it to a playable only when the hit dealt damage; a monster takes it either way.
@@ -151,7 +148,7 @@ public sealed partial class ZoneWorld
     /// Runs where the target may be written: at the stage barrier (<see cref="SkillDamageMessage"/>) or anywhere a
     /// region body is not running.
     /// </summary>
-    void ApplyPlayerSkillDamage(ZoneEntity player, ZoneEntity target, int damage, int skillId, int level, long now)
+    void ApplyPlayerSkillDamage(ZoneEntity player, ZoneEntity target, int damage, int skillId, int level, long now, byte flags = 0)
     {
         // Two pending hits due in the same tick both reach the barrier before either is applied; the first one's
         // death flag makes the second a no-op instead of a second death/drop/reward roll.
@@ -167,7 +164,7 @@ public sealed partial class ZoneWorld
         }
         if (target.Kind == ZoneEntityKind.Player)
         {
-            var playerLoss = ApplySkillDamageToPlayer(player, target, damage, now);
+            var playerLoss = ApplySkillDamageToPlayer(player, target, damage, now, flags);
             if (skillId > 0 && playerLoss.Split.HpLoss > 0)
                 ApplyHpDrainAfterDamage(player, target, playerLoss.Split.HpLoss, skillId);
             return;
@@ -203,7 +200,7 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>Offensive skill landing on a player: CP/HP, purple name, cast break, death. Same gate as a melee hit.</summary>
-    TargetDamageOutcome ApplySkillDamageToPlayer(ZoneEntity attacker, ZoneEntity target, int damage, long now)
+    TargetDamageOutcome ApplySkillDamageToPlayer(ZoneEntity attacker, ZoneEntity target, int damage, long now, byte flags = 0)
     {
         // Mobius callSkill: an offensive skill on a playable flags the caster whether it landed for damage or not.
         if (attacker.Kind == ZoneEntityKind.Player)
@@ -227,7 +224,9 @@ public sealed partial class ZoneWorld
         ApplyReflectAndAbsorb(attacker, target, damage);
         target.CombatUntilUnixMs = now + ClanProtocol.CombatStanceMillis;
         FanoutVitals(target, PlayerVitalsStatus(target));
-        FanoutPlayableHitMessages(attacker, target, dealt, 0);
+        if (attacker.Kind == ZoneEntityKind.Player && damage > 0)
+            QueueAttackerDamageLine(attacker, target, dealt.OwnerDamageAfterRedirects, flags);
+        FanoutPlayableHitMessages(attacker, target, dealt, flags);
         // Mobius onCreatureDamageReceived → TriggerSkillByDamage (Mirage 445).
         RunDamageTriggers(target, attacker, damage);
         if (target.CurHp > 0)

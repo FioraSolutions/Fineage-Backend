@@ -22,7 +22,8 @@ internal sealed record HateMessage(int NpcObjectId, int AttackerObjectId, long H
 /// </summary>
 internal sealed record SkillDamageMessage(
     int AttackerObjectId, int TargetObjectId, int Damage, int SkillId, int Level, long NowUnixMs,
-    Fineage.Zone.Combat.ZoneCombat.LethalOutcome Lethal = Fineage.Zone.Combat.ZoneCombat.LethalOutcome.None)
+    Fineage.Zone.Combat.ZoneCombat.LethalOutcome Lethal = Fineage.Zone.Combat.ZoneCombat.LethalOutcome.None,
+    byte Flags = 0)
     : ZoneRegionMessage(TargetObjectId);
 
 /// <summary>
@@ -102,7 +103,7 @@ public sealed partial class ZoneWorld
                         ApplyAbnormalFromSkill(debuffTemplate, debuffLevel, target, hit.NowUnixMs, attacker: hitter);
                 }
                 else
-                    ApplyPlayerSkillDamage(hitter, target, hit.Damage, hit.SkillId, hit.Level, hit.NowUnixMs);
+                    ApplyPlayerSkillDamage(hitter, target, hit.Damage, hit.SkillId, hit.Level, hit.NowUnixMs, hit.Flags);
                 // Mobius writes a damage skill's Lethal on the victim after notifyDamageReceived, whatever the victim
                 // kind: a player takes CP/HP, a monster or summon HP. The row travelled beside the damage
                 // (`hit.Lethal`), never inside it, so it is applied here — the one place where every kind of victim

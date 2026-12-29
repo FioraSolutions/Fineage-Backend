@@ -267,32 +267,18 @@ public sealed partial class ZoneWorld
         int ownerDamage = outcome.OwnerDamageAfterRedirects;
         SendVictimHitLines(attacker, victim, ownerDamage, flags);
 
-        if (attacker.Session == null || NetBridge == null)
+        if (outcome.TransferPainToServitor <= 0 || ownerDamage <= 0 || NetBridge == null)
             return;
-        if ((flags & ZoneCombat.HitFlagMiss) != 0)
-        {
-            NetBridge.FanoutSystemMessage([attacker.ObjectId], Localize(attacker, CombatLines.Missed()));
-            return;
-        }
-        if ((flags & ZoneCombat.HitFlagCrit) != 0)
-            NetBridge.FanoutSystemMessage([attacker.ObjectId], Localize(attacker, CombatLines.CriticalHit()));
-        if (ownerDamage <= 0 && outcome.TransferPainToServitor <= 0)
+        if (!AttackerAbsorbsCp(attacker, victim))
             return;
 
-        if (outcome.TransferPainToServitor > 0 &&
-            AttackerAbsorbsCp(attacker, victim) &&
-            ownerDamage > 0)
-        {
-            NetBridge.FanoutSystemMessage(
-                [attacker.ObjectId],
-                Localize(attacker, CombatLines.GivenTargetAndServitorDamage(ownerDamage, outcome.TransferPainToServitor)));
+        // aCis: 1130 is additive to the normal attacker damage line (QueueAttackerDamageLine), not a replacement.
+        var attackerPc = CreditOf(attacker);
+        if (attackerPc.Session == null)
             return;
-        }
-
-        if (ownerDamage > 0)
-            NetBridge.FanoutSystemMessage(
-                [attacker.ObjectId],
-                Localize(attacker, CombatLines.HitTarget(victim.Name, ownerDamage)));
+        NetBridge.FanoutSystemMessage(
+            [attackerPc.ObjectId],
+            Localize(attackerPc, CombatLines.GivenTargetAndServitorDamage(ownerDamage, outcome.TransferPainToServitor)));
     }
 
     /// <summary>

@@ -218,8 +218,13 @@ public sealed partial class ZoneWorld
     internal TargetDamageOutcome ApplyTargetDamageOnStep(ZoneEntity target, ZoneEntity? attacker, int damage, bool ignoreCp = false) =>
         ApplyTargetDamage(target, attacker, damage, ignoreCp);
 
-    internal TargetDamageOutcome ApplySkillDamageToPlayerOnStep(ZoneEntity attacker, ZoneEntity target, int damage, long now) =>
-        ApplySkillDamageToPlayer(attacker, target, damage, now);
+    internal TargetDamageOutcome ApplySkillDamageToPlayerOnStep(ZoneEntity attacker, ZoneEntity target, int damage, long now, byte flags = 0) =>
+        ApplySkillDamageToPlayer(attacker, target, damage, now, flags);
+
+    internal void ApplyNpcSkillDamageOnStep(ZoneEntity npc, ZoneEntity target, int damage, long now, int skillId = 0) =>
+        ApplyNpcSkillDamage(npc, target, damage, now, skillId);
+
+    internal void ResolveMeleeHitOnStep(PendingMeleeHit hit, long now) => ResolveMeleeHit(hit, now);
 
     internal static int ReduceCpOnTarget(ZoneEntity target, int value) => ReduceCp(target, value);
 }
