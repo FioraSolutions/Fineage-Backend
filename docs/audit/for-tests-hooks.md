@@ -89,8 +89,8 @@ cover them.
 | `SpawnFolkNpc` | `src/Fineage.Zone/World/ZoneWorldMammon.cs:39` | <summary>Test hook: a talkable (non-attackable) template NPC at a point.</summary> |
 | `SpawnMonsterAt` | `src/Fineage.Zone/World/ZoneWorldManor.Sow.cs:218` | <summary>Test hook: spawn a template monster at a point (no respawn bookkeeping beyond the normal spawn).</summary> |
 | `LeashReset` | `src/Fineage.Zone/World/ZoneWorldNpcMovement.cs:340` | <summary>Test seam: run the leash check with explicit ini values and no outbound buffer.</summary> |
-| `CastNpcSupport` | `src/Fineage.Zone/World/ZoneWorldNpcSkills.Members.cs:327` | <summary>Test hook: force a support cast (heal/buff/debuff) ignoring AI chance gates.</summary> |
-| `CastNpcSuicide` | `src/Fineage.Zone/World/ZoneWorldNpcSkills.Members.cs:345` | <summary>Test hook: force Death Bomb (AoE + self-die) ignoring HP%/chance gates.</summary> |
+| `CastNpcSupport` | `src/Fineage.Zone/World/ZoneWorldNpcSkills.Members.cs:370` | <summary>Test hook: force a support cast (heal/buff/debuff) ignoring AI chance gates.</summary> |
+| `CastNpcSuicide` | `src/Fineage.Zone/World/ZoneWorldNpcSkills.Members.cs:388` | <summary>Test hook: force Death Bomb (AoE + self-die) ignoring HP%/chance gates.</summary> |
 | `SetPlayerHp` | `src/Fineage.Zone/World/ZoneWorldParty.cs:195` | <summary>Test hook: set a player's HP through the normal vitals fanout (party bars included).</summary> |
 | `TryAcceptPetitionAsync` | `src/Fineage.Zone/World/ZoneWorldPetitions.cs:113` | <summary>GM accepts a pending petition into consultation (admin / test seam).</summary> |
 | `AdvancePetFeed` | `src/Fineage.Zone/World/ZoneWorldPets.cs:926` | test hooks |
@@ -114,7 +114,7 @@ cover them.
 | `ApplyQuestAttackHit` | `src/Fineage.Zone/World/ZoneWorldQuests.cs:277` | <summary>Test hook: one landed hit by <paramref name="attacker"/> on <paramref name="npc"/>.</summary> |
 | `PendingRequests` | `src/Fineage.Zone/World/ZoneWorldRequests.cs:109` | <summary>Test hook: the pending asks on the board, ascending target order.</summary> |
 | `AdvanceSevenSignsAsync` | `src/Fineage.Zone/World/ZoneWorldSevenSigns.cs:32` | <summary>Admin and test hook: runs the Seven Signs actor now; true when the period moved on.</summary> |
-| `DischargeSoulshot` | `src/Fineage.Zone/World/ZoneWorldShots.cs:268` | <summary>Test seam: fire the soulshot charge as a swing would, then run the auto recharge.</summary> |
+| `DischargeSoulshot` | `src/Fineage.Zone/World/ZoneWorldShots.cs:281` | <summary>Test seam: fire the soulshot charge as a swing would, then run the auto recharge.</summary> |
 | `AdvanceSieges` | `src/Fineage.Zone/World/ZoneWorldSiege.Battle.cs:576` | <summary>Test hook: one simulation pass of the siege timers.</summary> |
 | `SpawnSiegeArtifact` | `src/Fineage.Zone/World/ZoneWorldSiege.Structures.cs:587` | <summary>Test hook: place the holy artifact of <paramref name="castleId"/> next to the given point.</summary> |
 | `LoadCastleDoorsFromTable` | `src/Fineage.Zone/World/ZoneWorldSiege.Structures.cs:603` | <summary>Test hook: worlds with injected geo start without doors; give them a door table and spawn the gates.</summary> |
@@ -129,7 +129,7 @@ cover them.
 | `DespawnNpcNow` | `src/Fineage.Zone/World/ZoneWorldSpawns.cs:171` | <summary>Test hook: despawn an NPC (corpse decay path) so its respawn timer starts.</summary> |
 | `AdvanceSpawnSystem` | `src/Fineage.Zone/World/ZoneWorldSpawns.cs:178` | <summary>Test hook: advance respawn timers without waiting on the simulation loop.</summary> |
 | `LivingAttackableNpcs` | `src/Fineage.Zone/World/ZoneWorldSpoil.Members.cs:200` | <summary>Test hook: up to <paramref name="take"/> living attackable NPCs.</summary> |
-| `SummonOfOnStep` | `src/Fineage.Zone/World/ZoneWorldSummons.cs:1201` | test hooks |
+| `SummonOfOnStep` | `src/Fineage.Zone/World/ZoneWorldSummons.cs:1241` | test hooks |
 
 ### Settable state members that only tests assign
 

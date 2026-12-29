@@ -18,6 +18,8 @@ public sealed partial class ZoneWorld
         // Mobius onHitTimer: recharge auto shots at hit time — also when the target died or left reach meanwhile.
         if (hit.RechargeShots && attacker.Kind == ZoneEntityKind.Player)
             RechargeAutoShots(attacker);
+        else if (hit.RechargeShots && attacker.Summon != null && OwnerOf(attacker) is { } beastOwner)
+            RechargeBeastShots(beastOwner, physical: true, magic: false);
         else if (hit.RechargeShots && attacker.Kind == ZoneEntityKind.Npc && attacker.Summon == null)
             NpcRechargeShots(attacker, physical: true, magic: false);
         if (!_byId.TryGetValue(hit.TargetId, out var target) || target.CurHp <= 0 || target.Dead)

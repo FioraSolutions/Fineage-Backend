@@ -46,6 +46,8 @@ public sealed partial class ZoneWorld
     /// </summary>
     ZoneCombat.SkillCastTimes NpcCastTimes(ZoneEntity npc, int skillId, int level)
     {
+        if (npc.Summon != null)
+            return SummonSkillCastTimes(npc, skillId, level);
         var template = _game.Skills.Require(skillId);
         return ZoneCombat.NpcSkillCastTimes(
             template.MagicType,

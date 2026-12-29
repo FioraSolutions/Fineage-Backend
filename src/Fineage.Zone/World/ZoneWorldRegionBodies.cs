@@ -23,7 +23,8 @@ internal sealed record HateMessage(int NpcObjectId, int AttackerObjectId, long H
 internal sealed record SkillDamageMessage(
     int AttackerObjectId, int TargetObjectId, int Damage, int SkillId, int Level, long NowUnixMs,
     Fineage.Zone.Combat.ZoneCombat.LethalOutcome Lethal = Fineage.Zone.Combat.ZoneCombat.LethalOutcome.None,
-    byte Flags = 0)
+    byte Flags = 0,
+    int SpiritshotAtEffect = 0)
     : ZoneRegionMessage(TargetObjectId);
 
 /// <summary>
@@ -96,11 +97,26 @@ public sealed partial class ZoneWorld
                 }
                 if (hitter.Kind == ZoneEntityKind.Npc)
                 {
-                    ApplyNpcSkillDamage(hitter, target, hit.Damage, hit.NowUnixMs, hit.SkillId);
+                    ApplyNpcSkillDamage(hitter, target, hit.Damage, hit.NowUnixMs, hit.SkillId, hit.Flags);
                     if (hitter.Summon != null && hit.SkillId > 0 &&
                         _game.Skills.Find(hit.SkillId) is { IsDebuffSkill: true } debuffTemplate &&
                         debuffTemplate.TryLevelData(hit.Level, out var debuffLevel))
-                        ApplyAbnormalFromSkill(debuffTemplate, debuffLevel, target, hit.NowUnixMs, attacker: hitter);
+                    {
+                        int prevSpirit = hitter.EffectSpiritshotCharge;
+                        if (hit.SpiritshotAtEffect > 0)
+                            hitter.EffectSpiritshotCharge = hit.SpiritshotAtEffect;
+                        try
+                        {
+                            ApplyAbnormalFromSkill(debuffTemplate, debuffLevel, target, hit.NowUnixMs, attacker: hitter);
+                        }
+                        finally
+                        {
+                            if (hitter.Status != null)
+                                hitter.EffectSpiritshotCharge = 0;
+                            else
+                                hitter.EffectSpiritshotCharge = prevSpirit;
+                        }
+                    }
                 }
                 else
                     ApplyPlayerSkillDamage(hitter, target, hit.Damage, hit.SkillId, hit.Level, hit.NowUnixMs, hit.Flags);
@@ -165,7 +181,8 @@ public sealed partial class ZoneWorld
                 }
                 finally
                 {
-                    if (spiritAtEffect > 0 &&
+                    if (holder.Summon == null &&
+                        spiritAtEffect > 0 &&
                         _game.Skills.Find(effect.Hit.SkillId) is { } effectTemplate &&
                         ConsumesSpiritshotOnEffect(effectTemplate))
                         DischargeCastShots(holder, soulshot: false, spiritAtEffect);

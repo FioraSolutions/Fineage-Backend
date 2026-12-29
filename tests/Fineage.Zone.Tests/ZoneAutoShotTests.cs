@@ -110,17 +110,20 @@ public sealed class ZoneAutoShotTests
     [Fact]
     public async Task Beast_shot_auto_requires_a_summon_and_does_not_charge_the_player()
     {
+        const int SummonKat = 1111;
         var (world, session, player) = await Enter();
         player.Inventory!.Add(6645, 100);
         Assert.Equal(ShotRules.NoSummon, await world.TryAutoSoulShotAsync(session, 6645, true, CancellationToken.None));
         Assert.DoesNotContain(6645, player.AutoShots);
 
-        player.SummonObjectId = 1;
+        player.KnownSkills[SummonKat] = 1;
+        var kat = world.SpawnServitor(player, SummonKat, 1)!;
         Assert.Null(await world.TryAutoSoulShotAsync(session, 6645, true, CancellationToken.None));
         Assert.Contains(6645, player.AutoShots);
         Assert.False(player.SoulshotCharged);
         Assert.Equal(0, player.SpiritshotCharge);
-        Assert.Equal(100, player.Inventory.FindByItemId(6645)!.Count);
+        Assert.True(kat.SoulshotCharged);
+        Assert.Equal(99, player.Inventory.FindByItemId(6645)!.Count);
     }
 
     [Fact]
