@@ -77,7 +77,7 @@ sealed partial class NetWorldEventPublisher
     void IWorldEventPublisher.FanoutAttackRefused(IReadOnlyList<int> watcherObjectIds, AttackRefusedNetMsg refused)
     {
         var payload = NetCodec.EncodeAttackRefused(refused);
-        _presence.TryBroadcastCombat(watcherObjectIds, NetOpcode.AttackRefused, payload, objectId: 0, allRecipientsReliable: true);
+        _presence.TryBroadcastCombat(watcherObjectIds, NetOpcode.AttackRefused, payload, actorObjectId: 0, allRecipientsReliable: true);
     }
 
     void IWorldEventPublisher.FanoutTargetUnselected(IReadOnlyList<int> watcherObjectIds, int targetObjectId, int selectorObjectId)
