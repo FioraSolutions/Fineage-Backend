@@ -122170,7 +122170,7 @@
       ],
       "isDebuff": true,
       "abnormalType": "FLY_AWAY",
-      "activateRate": 100,
+      "activateRate": 80,
       "abnormalTimeSeconds": 15,
       "affectRange": 300,
       "effectPower": 100,
@@ -123732,7 +123732,7 @@
       "isDebuff": true,
       "abnormalType": "SILENCE_PHYSICAL",
       "abnormalVisualEffect": "SILENCE",
-      "activateRate": 40,
+      "activateRate": 0,
       "abnormalTimeSeconds": 15,
       "effectPoint": [
         -100,
