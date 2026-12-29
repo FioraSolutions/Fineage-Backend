@@ -164,6 +164,7 @@ public sealed partial class ZoneWorld
         entity.MerchantCastleId = TaxCastleAt(def.X, def.Y, def.Z) is var zoned && zoned > 0 ? zoned : tax.CastleId;
         entity.MerchantTown = MerchantTowns.TownName(mapId);
         entity.MerchantBaseTaxPercent = tax.BaseTaxPercent;
+        RefreshRunSpeed(entity);
         RegisterNpcPawn(entity);
         NoteNpcSpawned();
         AttachWalkingRoute(entity);
