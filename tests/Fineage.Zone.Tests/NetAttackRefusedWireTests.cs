@@ -22,8 +22,6 @@ public sealed class NetAttackRefusedWireTests
     const int SquiresSword = 2369;
     const int SummonKat = 1111;
     const int FieldX = 0, FieldY = 0, FieldZ = 0;
-    // Mobius Talking Island town interior (see <see cref="PeaceZoneTests.Talking_island_town_contains_its_interior_and_not_the_origin"/>).
-    const int PeaceX = -84_309, PeaceY = 242_995, PeaceZ = -3_700;
 
     static CancellationToken Ct => CancellationToken.None;
 
@@ -188,12 +186,13 @@ public sealed class NetAttackRefusedWireTests
 
         AssertSingleRefused(await SendAttackAsync(caster, MobId, forced: true, selectFirst: false), MobId);
 
-        await using var peaceRig = await NetMoveVisibilityRig.StartAsync(Ct, SpawnCatalog.LoadDefault(), SpawnCatalog.DefaultMapId,
+        // Elven Village spawn tile is inside a peace poly (see <see cref="ProvokeSkillTests.Players_in_a_peace_zone_are_not_forced_to_attack"/>).
+        await using var peaceRig = await NetMoveVisibilityRig.StartAsync(Ct, SpawnCatalog.LoadDefault(), "elven_starting",
             combatRandom: new AlwaysLandCombatRandom());
-        var peaceA = await peaceRig.JoinAsync(PeaceX, PeaceY, PeaceZ);
-        var peaceB = await peaceRig.JoinAsync(PeaceX + 40, PeaceY, PeaceZ);
+        var peaceA = await peaceRig.JoinAsync(NetTestKit.ElfX, NetTestKit.ElfY, NetTestKit.ElfZ);
+        var peaceB = await peaceRig.JoinAsync(NetTestKit.ElfX + 40, NetTestKit.ElfY, NetTestKit.ElfZ);
         peaceA.Entity.Inventory!.Equip(peaceA.Entity.Inventory.Add(SquiresSword));
-        Assert.True(peaceRig.World.Peace.Contains(peaceA.Entity.X, peaceA.Entity.Y, peaceA.Entity.Z));
+        Assert.True(peaceRig.World.Peace.Contains(NetTestKit.ElfX, NetTestKit.ElfY, NetTestKit.ElfZ));
         AssertSingleRefused(await SendAttackAsync(peaceA, peaceB.ObjectId, forced: true), peaceB.ObjectId);
 
         var losGeo = NetPlayerLosTestsFixture.GeoWithWall();
