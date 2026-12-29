@@ -294,6 +294,9 @@ public sealed partial class ZoneWorld
         uint despawnGeneration = RequireWireGeneration(npc);
         _signets.Remove(objectId);
 
+        if ((npc.ActiveSets & ActiveSets.Thinking) != 0)
+            DequeueThink(npc);
+
         _aoi.Leave(objectId);
         NoteNpcDespawned();
         npc.DropNetWatcherAudience();
