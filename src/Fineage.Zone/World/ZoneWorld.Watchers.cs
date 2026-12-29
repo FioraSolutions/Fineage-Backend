@@ -263,6 +263,7 @@ public sealed partial class ZoneWorld
             player.X = x;
             player.Y = y;
             player.Z = z;
+            player.ClearMoveGeoHeightCache();
             session.X = x;
             session.Y = y;
             session.Z = z;
@@ -280,6 +281,7 @@ public sealed partial class ZoneWorld
             player.X = x;
             player.Y = y;
             player.Z = z;
+            player.ClearMoveGeoHeightCache();
             session.X = x;
             session.Y = y;
             session.Z = z;

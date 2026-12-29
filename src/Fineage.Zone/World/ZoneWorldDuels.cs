@@ -690,6 +690,7 @@ public sealed partial class ZoneWorld
             entity.X = saved.X;
             entity.Y = saved.Y;
             entity.Z = saved.Z;
+            entity.ClearMoveGeoHeightCache();
             entity.InstanceId = saved.Inst;
             if (entity.Session != null)
             {

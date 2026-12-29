@@ -13,7 +13,7 @@ public sealed class StopTimedMoveGroundSnapTests
 {
     const int Ground = 96;
 
-    static GeoEngine BlockGeo(int bx, int by, Func<int, int, (short H, byte Nswe)> cell, short flat = Ground)
+    internal static GeoEngine BlockGeo(int bx, int by, Func<int, int, (short H, byte Nswe)> cell, short flat = Ground)
     {
         var region = GeoEngine.Region.Flat1(flat);
         region.SetComplexBlock(bx, by, cell);
@@ -23,7 +23,7 @@ public sealed class StopTimedMoveGroundSnapTests
     }
 
     /// <summary>Hill (cx 0-2), downslope (3-5), flat low ground (6+).</summary>
-    static GeoEngine SlopeGeo() => BlockGeo(0, 0, (cx, _) =>
+    internal static GeoEngine SlopeGeo() => BlockGeo(0, 0, (cx, _) =>
     {
         short h = cx switch
         {
@@ -36,7 +36,7 @@ public sealed class StopTimedMoveGroundSnapTests
         return (h, GeoEngine.All);
     });
 
-    static GeoEngine MultiGeo()
+    internal static GeoEngine MultiGeo()
     {
         static short PackL2j(int h) => (short)(((h << 1) & 0xFFF0) | (GeoEngine.All & 0x0F));
         using var ms = new MemoryStream();

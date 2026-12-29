@@ -162,6 +162,7 @@ public sealed partial class ZoneWorld
         int spawnZ = _geo.ResolveSpawnZ(def.X, def.Y, def.Z);
         entity.Z = spawnZ;
         entity.HomeZ = spawnZ;
+        entity.ClearMoveGeoHeightCache();
         entity.MerchantCastleId = TaxCastleAt(def.X, def.Y, def.Z) is var zoned && zoned > 0 ? zoned : tax.CastleId;
         entity.MerchantTown = MerchantTowns.TownName(mapId);
         entity.MerchantBaseTaxPercent = tax.BaseTaxPercent;

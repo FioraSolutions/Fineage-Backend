@@ -149,6 +149,7 @@ public sealed partial class ZoneWorld
         AbortAttack(entity, "teleport");
         SetMoveActive(entity, false);
         entity.MovePath.Clear();
+        entity.ClearMoveGeoHeightCache();
 
         int previous = session.SelectedTargetId;
         session.SelectedTargetId = 0;
