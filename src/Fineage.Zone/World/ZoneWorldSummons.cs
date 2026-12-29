@@ -309,6 +309,8 @@ public sealed partial class ZoneWorld
         summon.SpiritshotCharge = 0;
         if (OwnerOf(summon) is { } shotOwner)
             DisableAllBeastAutoShots(shotOwner);
+        summon.CombatUntilUnixMs = 0;
+        StopSummonAttackStanceDisplay(summon);
         SendSummonInfo(summon);
     }
 
@@ -316,8 +318,9 @@ public sealed partial class ZoneWorld
     DamageSplit DamageSummon(ZoneEntity attacker, ZoneEntity summon, int damage, long now)
     {
         DuelNoteOutsideHit(attacker, summon);
-        attacker.CombatUntilUnixMs = now + ClanProtocol.CombatStanceMillis;
-        summon.CombatUntilUnixMs = now + ClanProtocol.CombatStanceMillis;
+        RefreshCombatStanceActor(attacker, now);
+        if (OwnerOf(summon) is { } dmgOwner)
+            RefreshSharedOwnerCombatStance(dmgOwner, now);
         if (damage <= 0 || summon.Dead)
             return DamageSplit.None;
         var dealt = ApplyTargetDamage(summon, attacker, damage);
@@ -358,7 +361,6 @@ public sealed partial class ZoneWorld
         SetMoveActive(summon, false);
         summon.MovePath.Clear();
         summon.Abnormals.Clear();
-        summon.CombatUntilUnixMs = 0;
     }
 
     /// <summary>Mobius <c>Player.teleToLocation</c> takes the summon along.</summary>
@@ -651,7 +653,8 @@ public sealed partial class ZoneWorld
         bool hadSoulshot = s.SoulshotCharged;
         var (damage, flags) = NpcMeleeRoll(s, target);
         bool rechargeBeast = hadSoulshot && !s.SoulshotCharged;
-        s.CombatUntilUnixMs = now + ClanProtocol.CombatStanceMillis;
+        if (OwnerOf(s) is { } owner)
+            RefreshSharedOwnerCombatStance(owner, now);
         var attack = new AttackMsg
         {
             AttackerObjectId = s.ObjectId,
@@ -727,7 +730,7 @@ public sealed partial class ZoneWorld
             if (CastSummonCombatSkill(s, owner, target, skillId, level, combat, forced, now))
             {
                 st.NextAttackMs = s.CastingUntilMs;
-                s.CombatUntilUnixMs = now + ClanProtocol.CombatStanceMillis;
+                RefreshSharedOwnerCombatStance(owner, now);
             }
             return;
         }
@@ -809,15 +812,12 @@ public sealed partial class ZoneWorld
             s.CastingUntilMs = now + castTime;
             s.NextMobAttackMs = s.CastingUntilMs;
             BeginSummonCastShots(s);
-            int spiritAtEffect = -1;
-            if (ConsumesSpiritshotOnEffect(areaTemplate) && s.SpiritshotCharge > 0)
-                spiritAtEffect = s.SpiritshotCharge;
             SetPendingHit(s, new PendingSkillHit(primary.ObjectId, 0, now + hitTime, combat, level)
             {
                 SkillId = skillId,
                 EscapeRange = 0,
                 TargetIsNpc = true,
-                SpiritshotAtEffect = spiritAtEffect,
+                SpiritshotAtEffect = -1,
                 Apply = (Action<ZoneEntity, long>)((_, at) =>
                 {
                     s.CurMp = Math.Max(0, s.CurMp - mp);
@@ -854,27 +854,27 @@ public sealed partial class ZoneWorld
     {
         int affectRange = ResolveAffectRange(template, level);
         var victims = HostileAffectTargets(s, primary, template, level);
-        var hit = new HashSet<int>();
+        CaptureSummonEffectShots(s);
         var st = s.Summon!;
-        bool? soulCap = combat.IsPhysical ? st.CastSoulshot : null;
-        int? spiritCap = st.CastSpiritshot > 0 ? st.CastSpiritshot : null;
+        bool soulCap = combat.IsPhysical && st.EffectSoulshot;
+        int spiritCap = st.EffectSpiritshot;
+        var hit = new HashSet<int>();
         foreach (var victim in victims)
         {
             hit.Add(victim.ObjectId);
             ApplySummonCombatSkillHit(s, owner, victim, combat, level, skillId, forced, now, soulCap, spiritCap);
         }
 
-        if (primary.Dead || primary.CurHp <= 0 || hit.Contains(primary.ObjectId))
-            return;
-        if (!IsAttackable(s, primary) || RefusedHostileSkillVictim(s, primary, primary))
-            return;
-        if (primary.InstanceId != s.InstanceId)
-            return;
-        int cx = IsAuraTarget(template) || IsFrontAuraTarget(template) ? s.X : primary.X;
-        int cy = IsAuraTarget(template) || IsFrontAuraTarget(template) ? s.Y : primary.Y;
-        if (!ZoneCombat.InCastRange(cx, cy, primary.X, primary.Y, affectRange))
-            return;
-        ApplySummonCombatSkillHit(s, owner, primary, combat, level, skillId, forced, now, soulCap, spiritCap);
+        if (!primary.Dead && primary.CurHp > 0 && !hit.Contains(primary.ObjectId) &&
+            IsAttackable(s, primary) && !RefusedHostileSkillVictim(s, primary, primary) &&
+            primary.InstanceId == s.InstanceId)
+        {
+            int cx = IsAuraTarget(template) || IsFrontAuraTarget(template) ? s.X : primary.X;
+            int cy = IsAuraTarget(template) || IsFrontAuraTarget(template) ? s.Y : primary.Y;
+            if (ZoneCombat.InCastRange(cx, cy, primary.X, primary.Y, affectRange))
+                ApplySummonCombatSkillHit(s, owner, primary, combat, level, skillId, forced, now, soulCap, spiritCap);
+        }
+
         CommitSummonCastShots(s, combat);
     }
 
@@ -887,13 +887,16 @@ public sealed partial class ZoneWorld
         int skillId,
         bool forced,
         long now,
-        bool? soulshotCaptured = null,
-        int? spiritshotCaptured = null)
+        bool soulshotCaptured = false,
+        int spiritshotCaptured = 0)
     {
         if (owner.Session is { } session &&
             !SummonTargetAllowed(session, owner, s, target, forced))
             return;
-        var roll = RollNpcSkillDamage(s, target, combat, level, soulshotCaptured, spiritshotCaptured, dischargeShots: false);
+        var roll = RollNpcSkillDamage(s, target, combat, level,
+            combat.IsPhysical ? soulshotCaptured : null,
+            spiritshotCaptured > 0 ? spiritshotCaptured : null,
+            dischargeShots: false);
         if (roll.Damage <= 0)
             return;
         var targetPc = CreditOf(target);
@@ -903,7 +906,19 @@ public sealed partial class ZoneWorld
         FanoutSkillHitLaunched(s, skillId, level, target, roll.Damage, roll.Flags);
         if (_game.Skills.Find(skillId) is { IsDebuffSkill: true } debuffTemplate &&
             debuffTemplate.TryLevelData(level, out var debuffLevel))
-            ApplyAbnormalFromSkill(debuffTemplate, debuffLevel, target, now, attacker: s);
+        {
+            int prev = s.EffectSpiritshotCharge;
+            if (spiritshotCaptured > 0)
+                s.EffectSpiritshotCharge = spiritshotCaptured;
+            try
+            {
+                ApplyAbnormalFromSkill(debuffTemplate, debuffLevel, target, now, attacker: s);
+            }
+            finally
+            {
+                s.EffectSpiritshotCharge = prev;
+            }
+        }
     }
 
     static void ClearSummonPendingSkill(SummonState st)
@@ -970,20 +985,21 @@ public sealed partial class ZoneWorld
         s.NextMobAttackMs = s.CastingUntilMs;
         int mpStep = skill.Mp;
         int hpStep = levelData.HpConsume;
-        int spiritAtEffect = ConsumesSpiritshotOnEffect(template) && s.SpiritshotCharge > 0 ? s.SpiritshotCharge : -1;
         SetPendingHit(s, new PendingSkillHit(target.ObjectId, 0, now + hitTime, null, skill.Level)
         {
             SkillId = skill.SkillId,
             EscapeRange = ReferenceEquals(s, target) ? 0 : Math.Max(template.EffectRange, 600),
             TargetIsNpc = target.Kind == ZoneEntityKind.Npc,
-            SpiritshotAtEffect = spiritAtEffect,
+            SpiritshotAtEffect = -1,
             Apply = (Action<ZoneEntity, long>)((_, at) =>
             {
+                CaptureSummonEffectShots(s);
                 s.CurMp = Math.Max(0, s.CurMp - mpStep);
                 if (hpStep > 0)
                     s.CurHp = Math.Max(1, s.CurHp - hpStep); // hp-write: summon skill HP cost (Mobius reduceHp isHPConsumption)
                 foreach (var recipient in CollectSummonSupportRecipients(s, owner, target, template, level))
                     ApplySummonSupportEffect(s, owner, recipient, template, levelData, level, skill, kind, forced, at);
+                CommitSummonCastShots(s, spiritTemplate: template);
             })
         });
         if (hitTime == 0)
@@ -1036,7 +1052,8 @@ public sealed partial class ZoneWorld
             UpdatePvPStatus(owner, targetPc, now);
         else if (!template.IsDebuffSkill && kind != NpcSupportKind.Debuff)
             FlagForcedSupport(owner, target, forced, now);
-        caster.CombatUntilUnixMs = now + ClanProtocol.CombatStanceMillis;
+        if (OwnerOf(caster) is { } supportOwner && SummonSupportRefreshesOwnerCombat(template, kind))
+            RefreshSharedOwnerCombatStance(supportOwner, now);
         if (HasRecoveryAmount(template, levelData, level))
             ApplyRecoveryEffects(caster, target, template, levelData, level);
         if (_skillEffects.TryGet(template.SkillId, out var rows))
@@ -1062,6 +1079,10 @@ public sealed partial class ZoneWorld
         else if (kind == NpcSupportKind.Heal && !HasRecoveryAmount(template, levelData, level) && skill.Amount > 0)
             ApplyNpcSupportEffect(caster, target, skill, NpcSupportKind.Heal, now);
     }
+
+    static bool SummonSupportRefreshesOwnerCombat(SkillDefinition template, NpcSupportKind kind) =>
+        template.IsDebuffSkill || kind == NpcSupportKind.Debuff
+        || (kind != NpcSupportKind.Heal && kind != NpcSupportKind.Buff && !template.IsBuffSkill);
 
     // ---------------------------------------------------------------- commands
 

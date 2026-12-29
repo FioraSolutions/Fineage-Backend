@@ -50,9 +50,11 @@ sealed class SummonState
     /// <summary>Dead summon: when the corpse goes away.</summary>
     public long DecayAtMs { get; set; }
 
-    /// <summary>Soul/spirit charges captured at summon cast start (one spend per cast, including AoE).</summary>
-    public bool CastSoulshot;
+    /// <summary>Spirit charge at cast start (×0.70 cast-speed only).</summary>
     public int CastSpiritshot;
+    /// <summary>Soul/spirit at effect time (damage, spend); captured once per cast.</summary>
+    public bool EffectSoulshot;
+    public int EffectSpiritshot;
     public bool CastShotsSpent;
 
     /// <summary>Pet only (Kind = Pet): collar, level table, exp, meal meter and the pet's own bag.</summary>

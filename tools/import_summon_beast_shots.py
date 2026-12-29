@@ -6,6 +6,7 @@ Pets: <set name="soulshot_count" /> / spiritshot_count on each <stat level> -> d
 
 Usage:
   python3 tools/import_summon_beast_shots.py /path/to/L2J_Mobius/repo/root
+  python3 tools/import_summon_beast_shots.py --self-test
 """
 from __future__ import annotations
 
@@ -19,35 +20,73 @@ ROOT = Path(__file__).resolve().parent.parent
 CHRONICLE = "L2J_Mobius_CT_0_Interlude"
 
 
-def parse_pet_level_shots(mobius_root: Path) -> dict[int, dict[int, tuple[int, int]]]:
+def parse_pet_level_shots(pet_dir: Path) -> dict[int, dict[int, tuple[int, int]]]:
     """npcId -> level -> (ss, sps)."""
-    pet_dir = mobius_root / CHRONICLE / "dist/game/data/stats/pets"
     out: dict[int, dict[int, tuple[int, int]]] = {}
     for path in sorted(pet_dir.glob("*.xml")):
-        text = path.read_text(encoding="utf-8")
-        m = re.search(r'<pet id="(\d+)"', text)
-        if not m:
+        root = ET.parse(path).getroot()
+        pet_el = root.find("pet")
+        if pet_el is None:
             continue
-        npc_id = int(m.group(1))
+        npc_id = int(pet_el.get("id", "0"))
         levels: dict[int, tuple[int, int]] = {}
-        for lm in re.finditer(r'<stat level="(\d+)">(.*?)</stat>', text, re.S):
-            level = int(lm.group(1))
-            body = lm.group(2)
-            ss_m = re.search(r'<set name="soulshot_count" val="(\d+)"', body)
-            sps_m = re.search(r'<set name="spiritshot_count" val="(\d+)"', body)
-            if ss_m and sps_m:
-                levels[level] = (int(ss_m.group(1)), int(sps_m.group(1)))
+        for stat in pet_el.iter("stat"):
+            level_attr = stat.get("level")
+            if not level_attr:
+                continue
+            level = int(level_attr)
+            ss = sps = None
+            for child in stat:
+                if child.tag != "set":
+                    continue
+                name = child.get("name")
+                val = child.get("val")
+                if name == "soulshot_count" and val is not None:
+                    ss = int(val)
+                elif name == "spiritshot_count" and val is not None:
+                    sps = int(val)
+            if ss is not None and sps is not None:
+                levels[level] = (ss, sps)
         if levels:
             out[npc_id] = levels
     return out
 
 
+def self_test() -> None:
+    import tempfile
+
+    sample = """<?xml version="1.0" encoding="UTF-8"?>
+<pets>
+  <pet id="12077">
+    <stat level="1">
+      <set name="soulshot_count" val="1"/>
+      <set name="spiritshot_count" val="1"/>
+    </stat>
+    <stat level="2">
+      <set name="spiritshot_count" val="2"/>
+      <set name="soulshot_count" val="2"/>
+    </stat>
+  </pet>
+</pets>"""
+    with tempfile.TemporaryDirectory() as tmp:
+        d = Path(tmp)
+        (d / "w.xml").write_text(sample, encoding="utf-8")
+        got = parse_pet_level_shots(d)
+        assert got[12077][1] == (1, 1)
+        assert got[12077][2] == (2, 2)
+    print("self-test ok: import_summon_beast_shots pet parse")
+
+
 def main() -> int:
+    if "--self-test" in sys.argv:
+        self_test()
+        return 0
     if len(sys.argv) != 2:
         print("usage: import_summon_beast_shots.py MOBIUS_REPO_ROOT", file=sys.stderr)
         return 2
     mobius_root = Path(sys.argv[1])
-    pet_shots = parse_pet_level_shots(mobius_root)
+    pet_dir = mobius_root / CHRONICLE / "dist/game/data/stats/pets"
+    pet_shots = parse_pet_level_shots(pet_dir)
 
     pets_path = ROOT / "data/pets.json"
     pets_doc = json.loads(pets_path.read_text(encoding="utf-8"))

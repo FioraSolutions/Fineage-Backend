@@ -165,7 +165,8 @@ public sealed partial class ZoneWorld
                 }
                 finally
                 {
-                    if (spiritAtEffect > 0 &&
+                    if (holder.Summon == null &&
+                        spiritAtEffect > 0 &&
                         _game.Skills.Find(effect.Hit.SkillId) is { } effectTemplate &&
                         ConsumesSpiritshotOnEffect(effectTemplate))
                         DischargeCastShots(holder, soulshot: false, spiritAtEffect);

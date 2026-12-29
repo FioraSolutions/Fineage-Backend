@@ -117,13 +117,9 @@ public sealed partial class ZoneWorld
         bool ownedSummon = npc.Summon != null;
         if (ownedSummon)
             BeginSummonCastShots(npc);
-        var castTemplate = _game.Skills.Find(ai.SkillId);
-        int spiritAtEffect = -1;
-        if (ownedSummon && castTemplate != null && ConsumesSpiritshotOnEffect(castTemplate) && npc.SpiritshotCharge > 0)
-            spiritAtEffect = npc.SpiritshotCharge;
         SetPendingHit(npc, new PendingSkillHit(player.ObjectId, 0, now + hitTime, combat, level)
         {
-            SpiritshotAtEffect = spiritAtEffect
+            SpiritshotAtEffect = -1
         });
         npc.NextMobAttackMs = npc.CastingUntilMs;
         ZoneHotPathLogs.NpcSkillCast(ai.SkillId, level, npc.NpcId, player.ObjectId, hitTime);
@@ -157,8 +153,13 @@ public sealed partial class ZoneWorld
             if (!ReferenceEquals(npc, target) && !CanSeeTarget(npc, target))
                 return;
             FanoutSkillLaunched(npc, hit.SkillId, hit.Level, target);
-            // The effect may write a target another region owns: it runs at the stage barrier.
-            Post(new SkillEffectMessage(npc.ObjectId, hit, now));
+            if (npc.Summon != null)
+                CaptureSummonEffectShots(npc);
+            int spiritAtEffect = -1;
+            if (npc.Summon != null && _game.Skills.Find(hit.SkillId) is { } shotTpl &&
+                ConsumesSpiritshotOnEffect(shotTpl))
+                spiritAtEffect = npc.SpiritshotCharge;
+            Post(new SkillEffectMessage(npc.ObjectId, hit with { SpiritshotAtEffect = spiritAtEffect }, now));
             return;
         }
 
@@ -181,11 +182,11 @@ public sealed partial class ZoneWorld
         SkillHitRoll roll;
         if (ownedSummon && npc.Summon is { } st)
         {
-            bool? soulCap = hit.Combat.IsPhysical ? st.CastSoulshot : null;
-            int? spiritCap = st.CastSpiritshot > 0 ? st.CastSpiritshot : null;
+            CaptureSummonEffectShots(npc);
+            bool soulCap = hit.Combat.IsPhysical && st.EffectSoulshot;
+            int spiritCap = st.EffectSpiritshot;
             roll = RollNpcSkillDamage(npc, target, hit.Combat, hit.Level, soulCap, spiritCap, dischargeShots: false);
-            bool physMiss = hit.Combat.IsPhysical && roll.Damage <= 0 && (roll.Flags & ZoneCombat.HitFlagMiss) != 0;
-            CommitSummonCastShots(npc, hit.Combat, physMiss);
+            CommitSummonCastShots(npc, hit.Combat);
         }
         else
             roll = RollNpcSkillDamage(npc, target, hit.Combat, hit.Level);
@@ -304,8 +305,8 @@ public sealed partial class ZoneWorld
         if (ZoneCombat.RollPhysicalSkillEvasion(Rng(_combatRandom, npc), defence.PSkillEvasion))
         {
             if (dischargeShots)
-                DischargeAndRechargeNpcSkillShots(npc, physical: true, physicalMiss: true);
-            return new SkillHitRoll(0, ZoneCombat.HitFlagMiss);
+                DischargeAndRechargeNpcSkillShots(npc, physical: true);
+            return new SkillHitRoll(0, (byte)(ZoneCombat.HitFlagMiss | (ss ? ZoneCombat.HitFlagSoulshot : 0)));
         }
         var (front, behind) = (ZoneCombat.IsInFrontOf(npc.X, npc.Y, target.X, target.Y, target.Heading),
             ZoneCombat.IsBehind(npc.X, npc.Y, target.X, target.Y, target.Heading));
@@ -326,18 +327,15 @@ public sealed partial class ZoneWorld
     /// Mobius skill shot cycle: <c>Skill.activateSkill</c> discharges the skill's shot kind after its effects (hit or
     /// miss), then <c>Creature.onMagicHitTimer</c> calls <c>rechargeShots(useSoulShot, useSpiritShot)</c>.
     /// </summary>
-    void DischargeAndRechargeNpcSkillShots(ZoneEntity npc, bool physical, bool physicalMiss = false)
+    void DischargeAndRechargeNpcSkillShots(ZoneEntity npc, bool physical)
     {
         if (npc.Summon != null)
         {
             if (physical)
-            {
-                if (!physicalMiss)
-                    npc.SoulshotCharged = false;
-            }
+                npc.SoulshotCharged = false;
             else
                 npc.SpiritshotCharge = 0;
-            if (OwnerOf(npc) is { } owner && (!physical || !physicalMiss))
+            if (OwnerOf(npc) is { } owner)
                 RechargeBeastShots(owner, physical: physical, magic: !physical);
             return;
         }

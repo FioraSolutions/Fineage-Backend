@@ -200,6 +200,11 @@ public sealed partial class ZoneWorld
                 player.SummonObjectId > 0) is { } autoError)
             return autoError;
         var liveStack = stack!;
+        if (IsBeastShot(itemId))
+        {
+            if (ValidateBeastAutoEnable(session, player, liveStack) is { } beastEnableError)
+                return beastEnableError;
+        }
         // Mobius: one auto slot per shot kind; switching grades (or the other beast shot of that kind) replaces the old one.
         foreach (int other in player.AutoShots.ToList())
         {
@@ -213,7 +218,7 @@ public sealed partial class ZoneWorld
         player.AutoShots.Add(itemId);
         SendAutoShotState(session, player, itemId, liveStack.Template.Name, true);
         if (IsBeastShot(itemId))
-            TryChargeBeastShot(session, player, liveStack, quiet: false, manualEnableAuto: true);
+            TryChargeBeastShot(session, player, liveStack, quiet: false, manualEnableAuto: false);
         else
             TryChargeShot(session, player, liveStack, quiet: false);
         return null;
@@ -243,9 +248,8 @@ public sealed partial class ZoneWorld
                 continue;
             }
             if (IsBeastShot(itemId))
-                TryChargeBeastShot(player.Session, player, stack, quiet: true, manualEnableAuto: false);
-            else
-                TryChargeShot(player.Session, player, stack, quiet: true);
+                continue;
+            TryChargeShot(player.Session, player, stack, quiet: true);
         }
     }
 

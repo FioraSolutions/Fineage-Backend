@@ -1,6 +1,7 @@
 using Fineage.Game;
 using Fineage.Game.Economy;
 using Fineage.Game.Services;
+using Fineage.Game.Skills;
 using Fineage.Net.Contract;
 using Fineage.Protocol;
 using Fineage.Zone.Combat;
@@ -110,7 +111,7 @@ public sealed partial class ZoneWorld
 
         int have = owner.Inventory!.FindByItemId(shot.ItemId)?.Count ?? 0;
         if (have < need)
-            return HandleBeastShotShortage(session, owner, shot, soul, quiet, manualEnableAuto);
+            return HandleBeastShotShortage(session, owner, shot, soul, quiet);
 
         ItemInstance? stack = null;
         bool removed = false;
@@ -126,32 +127,23 @@ public sealed partial class ZoneWorld
             },
             id => id);
         if (!charged || stack == null)
-            return HandleBeastShotShortage(session, owner, shot, soul, quiet, manualEnableAuto);
+            return HandleBeastShotShortage(session, owner, shot, soul, quiet);
 
         if (soul)
             summon.SoulshotCharged = true;
         else
             summon.SpiritshotCharge = blessed ? BlessedSpiritCharge : SpiritCharge;
 
-        if (!quiet || manualEnableAuto)
-            ShotNotice(session, SysMsgPetUsesItem, $"Pet uses {t.Name}.");
+        ShotNotice(session, SysMsgPetUsesItem, $"Pet uses {t.Name}.");
         FanoutBeastShotVfx(summon, soul, blessed);
         SaveInventory(session, owner.Inventory);
         return true;
     }
 
-    bool HandleBeastShotShortage(ZoneSession session, ZoneEntity owner, ItemInstance shot, bool soul, bool quiet, bool turningAutoOn)
+    bool HandleBeastShotShortage(ZoneSession session, ZoneEntity owner, ItemInstance shot, bool soul, bool quiet)
     {
         int itemId = shot.ItemId;
         bool autoOn = owner.AutoShots.Contains(itemId);
-        if (turningAutoOn)
-        {
-            ShotNotice(session, soul ? SysMsgNotEnoughSoulshotsForPet : SysMsgNotEnoughSpiritshotsForPet,
-                soul ? "You do not have enough soulshots needed for a pet/servitor." : "You do not have enough spiritshots needed for a pet/servitor.");
-            if (owner.AutoShots.Remove(itemId))
-                NetBridge?.FanoutAutoSoulShot([owner.ObjectId], itemId, false);
-            return false;
-        }
         if (!quiet && !autoOn)
         {
             ShotNotice(session, soul ? SysMsgNotEnoughSoulshotsForPet : SysMsgNotEnoughSpiritshotsForPet,
@@ -239,20 +231,33 @@ public sealed partial class ZoneWorld
     {
         if (summon.Summon is not { } st)
             return;
-        st.CastSoulshot = summon.SoulshotCharged;
         st.CastSpiritshot = summon.SpiritshotCharge;
+        st.EffectSoulshot = false;
+        st.EffectSpiritshot = 0;
         st.CastShotsSpent = false;
     }
 
-    internal void CommitSummonCastShots(ZoneEntity summon, SkillCombatData combat, bool physicalSkillMiss = false)
+    internal void CaptureSummonEffectShots(ZoneEntity summon)
+    {
+        if (summon.Summon is not { } st)
+            return;
+        if (st.CastShotsSpent)
+            return;
+        st.EffectSoulshot = summon.SoulshotCharged;
+        st.EffectSpiritshot = summon.SpiritshotCharge;
+    }
+
+    internal void CommitSummonCastShots(ZoneEntity summon, SkillCombatData? combat = null, SkillDefinition? spiritTemplate = null)
     {
         if (summon.Summon is not { } st || st.CastShotsSpent)
             return;
-        bool soul = combat.IsPhysical && st.CastSoulshot && !physicalSkillMiss;
-        bool spirit = false;
-        var template = _game.Skills.Find(combat.SkillId);
-        if (template != null && ConsumesSpiritshotOnEffect(template) && st.CastSpiritshot > 0)
-            spirit = true;
+        SkillDefinition? template = spiritTemplate;
+        if (template == null && combat != null)
+            template = _game.Skills.Find(combat.SkillId);
+        bool soul = combat?.IsPhysical == true && st.EffectSoulshot;
+        bool spirit = st.EffectSpiritshot > 0 && (
+            (combat != null && !combat.IsPhysical) ||
+            (template != null && ConsumesSpiritshotOnEffect(template)));
         if (!soul && !spirit)
             return;
         st.CastShotsSpent = true;
@@ -264,41 +269,53 @@ public sealed partial class ZoneWorld
             RechargeBeastShots(owner, physical: soul, magic: spirit);
     }
 
-    internal void CommitSummonCastShotsSupport(ZoneEntity summon, Fineage.Game.Skills.SkillDefinition template)
-    {
-        if (summon.Summon is not { } st || st.CastShotsSpent)
-            return;
-        if (!ConsumesSpiritshotOnEffect(template) || st.CastSpiritshot <= 0)
-            return;
-        st.CastShotsSpent = true;
-        summon.SpiritshotCharge = 0;
-        if (OwnerOf(summon) is { } owner)
-            RechargeBeastShots(owner, physical: false, magic: true);
-    }
-
     ZoneCombat.SkillCastTimes SummonSkillCastTimes(ZoneEntity summon, int skillId, int level)
     {
         var template = _game.Skills.Require(skillId);
         if (template.MagicType == 2)
             return ZoneCombat.UnscaledSkillCast(template.HitTimeMsAt(level), template.CoolTimeMsAt(level));
-        bool spiritAtStart = summon.SpiritshotCharge > 0 && template.MagicType == 1;
-        if (spiritAtStart)
-        {
-            return ZoneCombat.AcisPlayerSkillCastTimes(
-                template.HitTimeMsAt(level),
-                template.CoolTimeMsAt(level),
-                magic: true,
-                NpcMAtkSpd(summon),
-                NpcPAtkSpd(summon),
-                spiritshotChargedAtCastStart: true,
-                staticHitTime: template.StaticHitTime,
-                effectWhileCasting: false);
-        }
-        return ZoneCombat.NpcSkillCastTimes(
-            template.MagicType,
+        bool magic = template.MagicType == 1;
+        bool spiritAtStart = magic && summon.Summon is { } st && st.CastSpiritshot > 0;
+        return ZoneCombat.AcisPlayerSkillCastTimes(
             template.HitTimeMsAt(level),
             template.CoolTimeMsAt(level),
+            magic,
             NpcMAtkSpd(summon),
-            NpcPAtkSpd(summon));
+            NpcPAtkSpd(summon),
+            spiritshotChargedAtCastStart: spiritAtStart,
+            staticHitTime: template.StaticHitTime,
+            effectWhileCasting: false);
+    }
+
+    /// <summary>Validate beast auto-enable before AutoShots.Add / ExAutoSoulShot. Returns a user-facing error or null.</summary>
+    string? ValidateBeastAutoEnable(ZoneSession session, ZoneEntity owner, ItemInstance stack)
+    {
+        bool soul = IsBeastSoulshot(stack.ItemId);
+        if (!soul && IsBlessedBeastSpiritshot(stack.ItemId) &&
+            _olympiadArena.Contains(owner.ObjectId) && _olympiadDisableBlessedSpiritshots)
+        {
+            ShotNotice(session, OlympiadUseItemMessage, "You cannot use that item in a Grand Olympiad Games match.");
+            return "olympiad";
+        }
+        var summon = SummonOf(owner);
+        if (summon == null)
+        {
+            ShotNotice(session, SysMsgPetsUnavailable, "Pets and servitors are not available at this time.");
+            return "no-summon";
+        }
+        if (!TryResolveSummonShotNeed(summon, soul, out int need, out _))
+        {
+            ShotNotice(session, soul ? SysMsgNotEnoughSoulshotsForPet : SysMsgNotEnoughSpiritshotsForPet,
+                soul ? "You do not have enough soulshots needed for a pet/servitor." : "You do not have enough spiritshots needed for a pet/servitor.");
+            return "short";
+        }
+        int have = owner.Inventory!.FindByItemId(stack.ItemId)?.Count ?? 0;
+        if (have < need)
+        {
+            ShotNotice(session, soul ? SysMsgNotEnoughSoulshotsForPet : SysMsgNotEnoughSpiritshotsForPet,
+                soul ? "You do not have enough soulshots needed for a pet/servitor." : "You do not have enough spiritshots needed for a pet/servitor.");
+            return "short";
+        }
+        return null;
     }
 }

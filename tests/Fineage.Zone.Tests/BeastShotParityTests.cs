@@ -63,7 +63,14 @@ public sealed class BeastShotParityTests
             clock.Now = clock.Now.AddMilliseconds(200);
             await bench.World.RunCombatTickAsync(Ct);
             if (summon.Summon!.PendingSkillId == 0 && summon.CastingUntilMs <= Now() && summon.PendingHit == null)
+            {
+                for (int flush = 0; flush < 40; flush++)
+                {
+                    clock.Now = clock.Now.AddMilliseconds(200);
+                    await bench.World.RunCombatTickAsync(Ct);
+                }
                 return;
+            }
         }
 
         Assert.Fail($"summon did not finish skill (pending={summon.Summon!.PendingSkillId})");
@@ -133,7 +140,7 @@ public sealed class BeastShotParityTests
     {
         var (bench, _, owner) = await BenchAsync();
         owner.Player.KnownSkills[SummonBigBoom] = 1;
-        var boom = bench.World.SpawnServitor(owner.Player, SummonBigBoom, 1)!;
+        var boom = bench.World.SpawnServitor(owner.Player, SummonBigBoom, 1)!; // npc 14702: no ssCount in data
         owner.Player.Inventory!.Add(BeastSoul, 5);
         int before = owner.Player.Inventory.FindByItemId(BeastSoul)!.Count;
         Assert.Null(await bench.World.TryUseItemAsync(owner.Session, ShotObj(owner, BeastSoul), Ct));
@@ -142,27 +149,21 @@ public sealed class BeastShotParityTests
     }
 
     [Fact]
-    public async Task BeastShot_aura_skill_spends_one_beast_soulshot_per_cast()
+    public async Task BeastShot_magic_skill_auto_spends_one_beast_spirit_per_cast()
     {
         var (bench, clock, owner) = await BenchAsync();
-        owner.Player.KnownSkills[SummonBigBoom] = 1;
-        var boom = bench.World.SpawnServitor(owner.Player, SummonBigBoom, 1)!;
-        boom.X = X;
-        boom.Y = Y;
-        boom.Z = Z;
-        boom.CurMp = boom.MaxMp;
-        var mob1 = bench.World.SpawnMonsterAt(Gremlin, X + 30, Y, Z);
-        bench.World.SpawnMonsterAt(Gremlin, X + 35, Y, Z);
-        bench.World.SpawnMonsterAt(Gremlin, X + 25, Y, Z);
+        owner.Player.KnownSkills[SummonNightshade] = 1;
+        var shade = bench.World.SpawnServitor(owner.Player, SummonNightshade, 2)!;
+        shade.CurMp = shade.MaxMp;
+        shade.CurHp = Math.Max(1, shade.MaxHp / 2);
         owner.Player.Inventory!.Add(BeastSpirit, 5);
-        Assert.Null(await bench.World.TryUseItemAsync(owner.Session, ShotObj(owner, BeastSpirit), Ct));
+        Assert.Null(await bench.World.TryAutoSoulShotAsync(owner.Session, BeastSpirit, true, Ct));
         int stack = owner.Player.Inventory.FindByItemId(BeastSpirit)!.Count;
-        owner.Session.SelectedTargetId = mob1.ObjectId;
-        Assert.Null(await bench.World.TrySummonCommandAsync(owner.Session,
-            new SummonCommandNetMsg { Kind = SummonCommandKind.UseSkill, SkillId = BoomAttack, TargetObjectId = mob1.ObjectId }, Ct));
-        await RunUntilSummonIdleAsync(bench, clock, boom);
-        Assert.Equal(stack, owner.Player.Inventory.FindByItemId(BeastSpirit)!.Count);
-        Assert.Equal(0, boom.SpiritshotCharge);
+        owner.Session.SelectedTargetId = shade.ObjectId;
+        Assert.Null(await bench.World.TrySummonActionUseAsync(owner.Session, 1015, false, false, Ct));
+        await RunUntilSummonIdleAsync(bench, clock, shade);
+        Assert.True(owner.Player.Inventory.FindByItemId(BeastSpirit)!.Count < stack);
+        Assert.Contains(BeastSpirit, owner.Player.AutoShots);
     }
 
     [Fact]
@@ -236,10 +237,11 @@ public sealed class BeastShotParityTests
         Assert.Null(await bench.World.TryAutoSoulShotAsync(owner.Session, BeastSoul, true, Ct));
         Assert.True(wolf.SoulshotCharged);
         Assert.Equal(1, owner.Player.Inventory.FindByItemId(BeastSoul)!.Count);
-        wolf.SoulshotCharged = false;
         Assert.Contains(BeastSoul, owner.Player.AutoShots);
+        var mob = bench.World.SpawnMonsterAt(Gremlin, X + 80, Y, Z);
+        OrderAttack(owner, wolf, mob);
         bench.Rec.Calls.Clear();
-        Assert.Null(await bench.World.TryUseItemAsync(owner.Session, ShotObj(owner, BeastSoul), Ct));
+        await RunTicksAsync(bench, clock, 60);
         var ids = Lines(bench).Select(l => l.Id).ToList();
         Assert.DoesNotContain(BeastSoul, owner.Player.AutoShots);
         Assert.Contains(ZoneWorld.SysMsgAutoShotOff, ids);
@@ -286,9 +288,11 @@ public sealed class BeastShotParityTests
         bench.World.AddPetExp(owner.Player, template.ExpForLevel(40) - bench.World.SummonOfOnStep(owner.Player)!.Summon!.Pet!.Exp);
         owner.Player.Inventory.Add(BeastSoul, 1);
         bench.Rec.Calls.Clear();
-        Assert.Null(await bench.World.TryAutoSoulShotAsync(owner.Session, BeastSoul, true, Ct));
+        Assert.NotNull(await bench.World.TryAutoSoulShotAsync(owner.Session, BeastSoul, true, Ct));
         Assert.DoesNotContain(BeastSoul, owner.Player.AutoShots);
-        Assert.Equal(ZoneWorld.SysMsgNotEnoughSoulshotsForPet, Lines(bench).Last().Id);
+        var ids = Lines(bench).Select(l => l.Id).ToList();
+        Assert.Contains(ZoneWorld.SysMsgNotEnoughSoulshotsForPet, ids);
+        Assert.DoesNotContain(ZoneWorld.SysMsgAutoShotOn, ids);
     }
 
     [Fact]
@@ -372,7 +376,7 @@ public sealed class BeastShotParityTests
     [Fact]
     public async Task BeastShot_player_and_summon_shots_stay_independent()
     {
-        var (bench, _, owner) = await BenchAsync();
+        var (bench, clock, owner) = await BenchAsync();
         var bag = owner.Player.Inventory!;
         if (bag.GetEquipped(PaperdollSlot.RHand)?.Template.Soulshots is not > 0)
             bag.Equip(bag.Add(219));
@@ -394,12 +398,18 @@ public sealed class BeastShotParityTests
         Assert.True(bag.FindByItemId(PlayerSoul)!.Count < playerLeft);
         Assert.Equal(beastLeft, bag.FindByItemId(BeastSoul)!.Count);
 
+        var mob = bench.World.SpawnMonsterAt(Gremlin, X + 80, Y, Z);
+        OrderAttack(owner, kat, mob);
+        await RunTicksAsync(bench, clock, 40);
+        Assert.True(owner.Player.SoulshotCharged);
+        Assert.True(bag.FindByItemId(PlayerSoul)!.Count < playerLeft);
+        int beastAfterKatSwing = bag.FindByItemId(BeastSoul)!.Count;
+        Assert.True(beastAfterKatSwing < beastLeft);
         kat.SoulshotCharged = false;
         Assert.Null(await bench.World.TryUseItemAsync(owner.Session, ShotObj(owner, BeastSoul), Ct));
         Assert.True(owner.Player.SoulshotCharged);
         Assert.True(kat.SoulshotCharged);
-        Assert.True(bag.FindByItemId(BeastSoul)!.Count < beastLeft);
-        Assert.Equal(bag.FindByItemId(PlayerSoul)!.Count, playerLeft - perPlayer);
+        Assert.True(bag.FindByItemId(BeastSoul)!.Count < beastAfterKatSwing);
     }
 
     [Fact]

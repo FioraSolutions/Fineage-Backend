@@ -462,7 +462,7 @@ public sealed partial class ZoneWorld
         }
         if (RefuseIfImmobilized(session, s))
             return;
-        if (s.CombatUntilUnixMs > now)
+        if (owner.CombatUntilUnixMs > now)
         {
             SelfLine(session, SysMsgPetInBattle, "A pet cannot be sent back during battle.");
             return;
@@ -483,7 +483,7 @@ public sealed partial class ZoneWorld
         if (RefuseIfImmobilized(session, s))
             return;
         bool dead = s.Dead || s.CurHp <= 0;
-        if (!dead && s.CombatUntilUnixMs > now)
+        if (!dead && OwnerOf(s) is { } servitorOwner && servitorOwner.CombatUntilUnixMs > now)
         {
             SelfLine(session, SysMsgServitorInBattle, "A servitor whom is engaged in battle cannot be de-activated.");
             return;
