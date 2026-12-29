@@ -5,8 +5,8 @@
 # An empty list (only these comments) means the copies match.
 
 Codec/NetCodec.Combat.cs
-Codec/NetCodecLimits.cs
 Codec/NetCodec.Session.cs
+Codec/NetCodecLimits.cs
 Envelope/ProtocolCapabilities.cs
 Messages/LobbyMessages.cs
 Messages/WorldMessages.Combat.cs
