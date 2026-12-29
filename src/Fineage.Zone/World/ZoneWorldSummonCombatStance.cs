@@ -52,8 +52,8 @@ public sealed partial class ZoneWorld
             return;
         summon.StanceShown = inStance;
         var watchers = NetWatchersOf(summon);
-        if (watchers.Count > 0)
-            NetBridge!.FanoutAttackStance(watchers, summon.ObjectId, RequireWireGeneration(summon), inStance);
+        if (watchers.Count > 0 && NetBridge != null)
+            NetBridge.FanoutAttackStance(watchers, summon.ObjectId, RequireWireGeneration(summon), inStance);
     }
 
     void StopSummonAttackStanceDisplay(ZoneEntity summon)
