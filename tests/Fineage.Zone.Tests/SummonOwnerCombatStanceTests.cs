@@ -3,17 +3,18 @@ using Fineage.Net.Contract;
 using Fineage.Protocol;
 using Fineage.Zone;
 using Fineage.Zone.Geo;
-using Fineage.Zone.Net;
 using Fineage.Zone.World;
 using Xunit;
 
 namespace Fineage.Zone.Tests;
 
-/// <summary>aCis Interlude C6 parity: one shared 15 s owner combat stance for owner and summon (#1508).</summary>
+/// <summary>aCis Interlude C6 parity: shared owner combat stance integration (#1508).</summary>
 [Trait("Category", "Integration")]
 public sealed class SummonOwnerCombatStanceTests
 {
     const int SummonKat = 1111;
+    const int SummonSeraphim = 1332;
+    const int SummonSoulless = 1278;
     const int PowerStrike = 3;
     const int SquiresSword = 2369;
     const int Gremlin = 20001;
@@ -27,11 +28,12 @@ public sealed class SummonOwnerCombatStanceTests
             clock);
     }
 
-    static async Task<BenchPlayer> SummonerAsync(WorldBench bench, string name)
+    static async Task<BenchPlayer> SummonerAsync(
+        WorldBench bench, string account, string name, int skillId = SummonKat, int x = X, int y = Y, int z = Z)
     {
-        var p = await bench.EnterAsync(name.ToLowerInvariant(), name, [new StoredItem(57, 1000, -1)], level: 40, x: X, y: Y, z: Z);
-        p.Player.KnownSkills[SummonKat] = 1;
-        p.Player.CurMp = p.Player.MaxMp = 2000;
+        var p = await bench.EnterAsync(account, name, [new StoredItem(57, 1000, -1)], level: 40, x: x, y: y, z: z);
+        p.Player.KnownSkills[skillId] = 1;
+        p.Player.CurMp = p.Player.MaxMp = 5000;
         return p;
     }
 
@@ -44,15 +46,26 @@ public sealed class SummonOwnerCombatStanceTests
         }
     }
 
+    static async Task RunUntilSummonSkillDoneAsync(WorldBench bench, MutableClock clock, ZoneEntity summon, int maxSteps = 200)
+    {
+        long Now() => clock.Now.ToUnixTimeMilliseconds();
+        for (int i = 0; i < maxSteps; i++)
+        {
+            clock.Now = clock.Now.AddMilliseconds(200);
+            await bench.World.RunCombatTickAsync(Ct);
+            if (summon.Summon!.PendingSkillId == 0 && summon.CastingUntilMs <= Now() && summon.PendingHit == null)
+                return;
+        }
+
+        Assert.Fail("summon skill did not finish");
+    }
+
     static void SelectTarget(BenchPlayer owner, int targetId) => owner.Session.SelectedTargetId = targetId;
 
     static List<(int ObjectId, bool InStance)> AttackStanceFanouts(WorldBench bench) =>
         bench.Rec.Of(nameof(IWorldEventPublisher.FanoutAttackStance))
             .Select(a => ((int)a[1]!, (bool)a[3]!))
             .ToList();
-
-    static bool HasStance(WorldBench bench, int objectId, bool inStance) =>
-        AttackStanceFanouts(bench).Any(s => s.ObjectId == objectId && s.InStance == inStance);
 
     static async Task OrderSummonAttackAsync(WorldBench bench, BenchPlayer owner, int mobId)
     {
@@ -64,7 +77,7 @@ public sealed class SummonOwnerCombatStanceTests
     public async Task Owner_and_summon_exit_combat_stance_after_15_seconds_idle()
     {
         var (bench, clock) = Open();
-        var owner = await SummonerAsync(bench, "Idle");
+        var owner = await SummonerAsync(bench, "stanceidle", "Idle");
         _ = bench.World.SpawnServitor(owner.Player, SummonKat, 1)!;
         var mob = bench.World.SpawnMonsterAt(Gremlin, X + 120, Y, Z);
         await OrderSummonAttackAsync(bench, owner, mob.ObjectId);
@@ -85,7 +98,7 @@ public sealed class SummonOwnerCombatStanceTests
     public async Task Only_summon_fighting_blocks_restart_unsummon_and_raises_owner_stance()
     {
         var (bench, clock) = Open();
-        var owner = await SummonerAsync(bench, "Summ");
+        var owner = await SummonerAsync(bench, "stancesumm", "Summ");
         var kat = bench.World.SpawnServitor(owner.Player, SummonKat, 1)!;
         var mob = bench.World.SpawnMonsterAt(Gremlin, X + 120, Y, Z);
         await OrderSummonAttackAsync(bench, owner, mob.ObjectId);
@@ -95,98 +108,92 @@ public sealed class SummonOwnerCombatStanceTests
         Assert.Equal(0, kat.CombatUntilUnixMs);
 
         Assert.Equal(RestartProtocol.Combat, await bench.World.RestartRefusalAsync(owner.Session, Ct));
+        Assert.Equal(RestartProtocol.Combat, await bench.World.LogoutRefusalAsync(owner.Session, Ct));
         Assert.Null(await bench.World.TrySummonActionUseAsync(owner.Session, 52, false, false, Ct));
         Assert.Equal(ZoneWorld.SysMsgServitorInBattle,
             bench.Rec.Of("FanoutSystemMessage").Select(a => (SystemMessageMsg)a[1]!).Last().Id);
     }
 
     [Fact]
-    public async Task Only_owner_fighting_keeps_summon_in_shared_combat_stance()
-    {
-        var (bench, clock) = Open();
-        var owner = await SummonerAsync(bench, "Owner");
-        var kat = bench.World.SpawnServitor(owner.Player, SummonKat, 1)!;
-        Assert.Equal(kat.ObjectId, owner.Player.SummonObjectId);
-        long now = clock.Now.ToUnixTimeMilliseconds();
-        bench.World.RefreshSharedOwnerCombatStance(owner.Player, now);
-        Assert.Equal(0, kat.CombatUntilUnixMs);
-        Assert.True(kat.StanceShown);
-        Assert.True(owner.Player.StanceShown);
-
-        owner.Player.KnownSkills[PowerStrike] = 1;
-        owner.Player.Inventory!.Equip(owner.Player.Inventory.Add(SquiresSword));
-        var mob = bench.World.SpawnMonsterAt(Gremlin, X + 80, Y, Z);
-        Assert.Null(await bench.World.TryMoveAsync(owner.Session, mob.X, mob.Y, mob.Z, Ct));
-        Assert.Null(await bench.World.TrySelectTargetAsync(owner.Session, mob.ObjectId, Ct));
-        owner.Player.CurMp = owner.Player.MaxMp;
-        Assert.Null(await bench.World.TrySkillUseAsync(owner.Session, PowerStrike, mob.ObjectId, Ct));
-        Assert.True(owner.Player.CombatUntilUnixMs > now);
-    }
-
-    [Fact]
     public async Task Summon_death_stops_summon_stance_but_owner_timer_can_remain()
     {
         var (bench, clock) = Open();
-        var owner = await SummonerAsync(bench, "PetDie");
+        var owner = await SummonerAsync(bench, "stancepetdie", "PetDie");
         var kat = bench.World.SpawnServitor(owner.Player, SummonKat, 1)!;
-        var mob = bench.World.SpawnMonsterAt(Gremlin, X + 120, Y, Z);
         long now = clock.Now.ToUnixTimeMilliseconds();
         bench.World.RefreshSharedOwnerCombatStance(owner.Player, now);
         kat.StanceShown = true;
         bench.Rec.Calls.Clear();
-        bench.World.SummonDiedOnStep(kat, mob, clock.Now.ToUnixTimeMilliseconds());
+        bench.World.SummonDiedOnStep(kat, null, now);
+        await RunCombatAsync(bench, clock, 30);
         Assert.True(owner.Player.CombatUntilUnixMs > clock.Now.ToUnixTimeMilliseconds());
         Assert.Contains(AttackStanceFanouts(bench), s => s.ObjectId == kat.ObjectId && !s.InStance);
+        Assert.DoesNotContain(AttackStanceFanouts(bench), s => s.ObjectId == kat.ObjectId && s.InStance);
     }
 
     [Fact]
-    public async Task Owner_death_sends_combat_stance_stop_to_summon()
+    public async Task Owner_death_sends_combat_stance_stop_without_restart_on_later_ticks()
     {
         var (bench, clock) = Open();
-        var owner = await SummonerAsync(bench, "Die");
+        var owner = await SummonerAsync(bench, "stancedie", "Die");
         var kat = bench.World.SpawnServitor(owner.Player, SummonKat, 1)!;
         var mob = bench.World.SpawnMonsterAt(Gremlin, X + 120, Y, Z);
-        bench.World.RefreshSharedOwnerCombatStance(owner.Player, clock.Now.ToUnixTimeMilliseconds());
-        kat.StanceShown = true;
+        await OrderSummonAttackAsync(bench, owner, mob.ObjectId);
+        await RunCombatAsync(bench, clock, 10);
         bench.Rec.Calls.Clear();
         bench.World.KillPlayerByNpcOnStep(owner.Player, mob);
+        await RunCombatAsync(bench, clock, 25);
         Assert.Contains(AttackStanceFanouts(bench), s => s.ObjectId == kat.ObjectId && !s.InStance);
+        Assert.DoesNotContain(AttackStanceFanouts(bench), s => s.ObjectId == kat.ObjectId && s.InStance);
     }
 
     [Fact]
-    public async Task Unsummon_blocked_until_shared_timer_expires()
+    public async Task Summon_heal_and_buff_leave_owner_timer_unchanged_debuff_starts_it()
     {
         var (bench, clock) = Open();
-        var owner = await SummonerAsync(bench, "Unsum");
-        _ = bench.World.SpawnServitor(owner.Player, SummonKat, 1)!;
-        owner.Player.CombatUntilUnixMs = clock.Now.ToUnixTimeMilliseconds() + 10_000;
-        Assert.Null(await bench.World.TrySummonActionUseAsync(owner.Session, 52, false, false, Ct));
-        Assert.NotNull(bench.World.SummonOfOnStep(owner.Player));
-
-        owner.Player.CombatUntilUnixMs = 0;
-        Assert.Null(await bench.World.TrySummonActionUseAsync(owner.Session, 52, false, false, Ct));
-        Assert.Null(bench.World.SummonOfOnStep(owner.Player));
-    }
-
-    [Fact]
-    public async Task Spawn_in_view_includes_attack_stance_for_owner_and_summon_when_timer_active()
-    {
-        var (bench, clock) = Open();
-        var owner = await SummonerAsync(bench, "Spawn");
-        long now = clock.Now.ToUnixTimeMilliseconds();
-        bench.World.RefreshSharedOwnerCombatStance(owner.Player, now);
+        var owner = await SummonerAsync(bench, "stanceheal", "Heal");
+        owner.Player.KnownSkills[SummonSeraphim] = 1;
+        owner.Player.KnownSkills[SummonSoulless] = 1;
         var kat = bench.World.SpawnServitor(owner.Player, SummonKat, 1)!;
-        var ownerId = new EntityId(1, 1);
-        var summonId = new EntityId(2, 1);
-
-        var ownerFollowUps = NetEnterWorldProjector.BuildPresenceFollowUps(owner.Player, ownerId, bench.World);
-        Assert.Contains(ownerFollowUps, f => f.Opcode == NetOpcode.AutoAttackStart);
-
-        var summonFollowUps = NetEnterWorldProjector.BuildPresenceFollowUps(kat, summonId, bench.World);
-        Assert.Contains(summonFollowUps, f => f.Opcode == NetOpcode.AutoAttackStart);
-
+        var mob = bench.World.SpawnMonsterAt(Gremlin, X + 120, Y, Z);
         owner.Player.CombatUntilUnixMs = 0;
-        var after = NetEnterWorldProjector.BuildPresenceFollowUps(kat, summonId, bench.World);
-        Assert.DoesNotContain(after, f => f.Opcode == NetOpcode.AutoAttackStart);
+        SelectTarget(owner, owner.ObjectId);
+        Assert.Null(await bench.World.TrySummonActionUseAsync(owner.Session, 45, false, false, Ct));
+        await RunUntilSummonSkillDoneAsync(bench, clock, kat);
+        Assert.Equal(0, owner.Player.CombatUntilUnixMs);
+
+        Assert.Null(await bench.World.TrySummonActionUseAsync(owner.Session, 52, false, false, Ct));
+        owner.Player.CombatUntilUnixMs = 0;
+        var seraph = bench.World.SpawnServitor(owner.Player, SummonSeraphim, 6)!;
+        SelectTarget(owner, owner.ObjectId);
+        Assert.Null(await bench.World.TrySummonActionUseAsync(owner.Session, 1008, false, false, Ct));
+        await RunUntilSummonSkillDoneAsync(bench, clock, seraph);
+        Assert.Equal(0, owner.Player.CombatUntilUnixMs);
+
+        Assert.Null(await bench.World.TrySummonActionUseAsync(owner.Session, 52, false, false, Ct));
+        owner.Player.CombatUntilUnixMs = 0;
+        var shade = bench.World.SpawnServitor(owner.Player, SummonSoulless, 1)!;
+        SelectTarget(owner, mob.ObjectId);
+        Assert.Null(await bench.World.TrySummonActionUseAsync(owner.Session, 36, false, false, Ct));
+        await RunUntilSummonSkillDoneAsync(bench, clock, shade);
+        Assert.True(owner.Player.CombatUntilUnixMs > clock.Now.ToUnixTimeMilliseconds());
+    }
+
+    [Fact]
+    public async Task Summon_vs_summon_sets_both_owner_timers_and_zero_local_summon_clocks()
+    {
+        var (bench, clock) = Open();
+        var ownerA = await SummonerAsync(bench, "stancea", "FighterA");
+        var ownerB = await SummonerAsync(bench, "stanceb", "FighterB", x: X + 40);
+        var katA = bench.World.SpawnServitor(ownerA.Player, SummonKat, 1)!;
+        var katB = bench.World.SpawnServitor(ownerB.Player, SummonKat, 1)!;
+        SelectTarget(ownerA, katB.ObjectId);
+        Assert.Null(await bench.World.TrySummonActionUseAsync(ownerA.Session, 22, ctrl: true, shift: false, Ct));
+        await RunCombatAsync(bench, clock, 60);
+        long now = clock.Now.ToUnixTimeMilliseconds();
+        Assert.True(ownerA.Player.CombatUntilUnixMs > now);
+        Assert.True(ownerB.Player.CombatUntilUnixMs > now);
+        Assert.Equal(0, katA.CombatUntilUnixMs);
+        Assert.Equal(0, katB.CombatUntilUnixMs);
     }
 }

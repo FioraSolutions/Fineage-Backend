@@ -49,6 +49,11 @@ public sealed partial class ZoneWorld
         }
         if (pet.Fed <= 0)
             return MountProtocol.Blocked;
+        if (SummonShowsSharedCombatStance(summon, now))
+        {
+            SelfLine(session, MountProtocol.SysMsgStriderInBattle, "A strider in battle cannot be ridden.");
+            return MountProtocol.Blocked;
+        }
         if (player.CombatUntilUnixMs > now)
         {
             SelfLine(session, MountProtocol.SysMsgRiderInBattle, "A strider cannot be ridden while in battle.");

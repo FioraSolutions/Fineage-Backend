@@ -307,7 +307,7 @@ public sealed partial class ZoneWorld
     DamageSplit DamageSummon(ZoneEntity attacker, ZoneEntity summon, int damage, long now)
     {
         DuelNoteOutsideHit(attacker, summon);
-        attacker.CombatUntilUnixMs = now + ClanProtocol.CombatStanceMillis;
+        RefreshCombatStanceActor(attacker, now);
         if (OwnerOf(summon) is { } dmgOwner)
             RefreshSharedOwnerCombatStance(dmgOwner, now);
         if (damage <= 0 || summon.Dead)
@@ -1011,7 +1011,7 @@ public sealed partial class ZoneWorld
             UpdatePvPStatus(owner, targetPc, now);
         else if (!template.IsDebuffSkill && kind != NpcSupportKind.Debuff)
             FlagForcedSupport(owner, target, forced, now);
-        if (OwnerOf(caster) is { } supportOwner)
+        if (OwnerOf(caster) is { } supportOwner && SummonSupportRefreshesOwnerCombat(template, kind))
             RefreshSharedOwnerCombatStance(supportOwner, now);
         if (HasRecoveryAmount(template, levelData, level))
             ApplyRecoveryEffects(caster, target, template, levelData, level);
@@ -1038,6 +1038,10 @@ public sealed partial class ZoneWorld
         else if (kind == NpcSupportKind.Heal && !HasRecoveryAmount(template, levelData, level) && skill.Amount > 0)
             ApplyNpcSupportEffect(caster, target, skill, NpcSupportKind.Heal, now);
     }
+
+    static bool SummonSupportRefreshesOwnerCombat(SkillDefinition template, NpcSupportKind kind) =>
+        template.IsDebuffSkill || kind == NpcSupportKind.Debuff
+        || (kind != NpcSupportKind.Heal && kind != NpcSupportKind.Buff && !template.IsBuffSkill);
 
     // ---------------------------------------------------------------- commands
 

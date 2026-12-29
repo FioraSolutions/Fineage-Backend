@@ -11,9 +11,9 @@ public sealed partial class ZoneWorld
     internal void RefreshSharedOwnerCombatStance(ZoneEntity owner, long now)
     {
         owner.CombatUntilUnixMs = now + ClanProtocol.CombatStanceMillis;
-        NoteStance(owner, now);
         if (SummonOf(owner) is { } summon)
             NoteSummonStance(summon, now);
+        NoteStance(owner, now);
     }
 
     /// <summary>
@@ -47,7 +47,7 @@ public sealed partial class ZoneWorld
 
     void NoteSummonStance(ZoneEntity summon, long now)
     {
-        bool inStance = SummonShowsSharedCombatStance(summon, now);
+        bool inStance = SummonEntityShowsAttackStance(summon, now);
         if (inStance == summon.StanceShown)
             return;
         summon.StanceShown = inStance;
