@@ -14,6 +14,8 @@ public sealed partial class NetLoginServer
     readonly int _zonePort;
     readonly int _maxMessagesPerSecond;
     readonly TimeSpan _idleTimeout;
+    readonly GameServerCatalog _catalog;
+    readonly IZoneStatusSource _zoneStatus;
 
     public NetLoginServer(
         LoginService service,
@@ -22,7 +24,9 @@ public sealed partial class NetLoginServer
         int? zonePort = null,
         Func<DateTimeOffset>? clock = null,
         int? maxMessagesPerSecond = null,
-        TimeSpan? idleTimeout = null)
+        TimeSpan? idleTimeout = null,
+        GameServerCatalog? catalog = null,
+        IZoneStatusSource? zoneStatus = null)
     {
         ArgumentNullException.ThrowIfNull(time);
         _service = service;
@@ -34,5 +38,7 @@ public sealed partial class NetLoginServer
         _zonePort = zonePort is > 0 and <= 65535 ? zonePort.Value : ZoneHandoff.AdvertisePort;
         _maxMessagesPerSecond = maxMessagesPerSecond ?? LoginNetSettings.MaxMessagesPerSecond;
         _idleTimeout = idleTimeout ?? TcpSessionSettings.IdleTimeout;
+        _catalog = catalog ?? GameServerCatalog.Default;
+        _zoneStatus = zoneStatus ?? UnavailableZoneStatus.Instance;
     }
 }

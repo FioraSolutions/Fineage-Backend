@@ -20,6 +20,10 @@ namespace Fineage.Net.Contract
         public const ushort DeleteCharacter = 0x0209;
         public const ushort DeleteResult = 0x020A;
         public const ushort RestoreCharacter = 0x020B;
+        public const ushort ListServers = 0x020C;
+        public const ushort ServerList = 0x020D;
+        public const ushort SelectServer = 0x020E;
+        public const ushort SelectServerResult = 0x020F;
 
         // World 0x03xx (zone port)
         public const ushort ZoneAuth = 0x0301;

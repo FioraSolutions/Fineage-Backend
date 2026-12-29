@@ -76,6 +76,25 @@ Handled on the zone read loop (not queued into the world simulation). Excess `Pi
 
 **Idle timeout (`FINEAGE_IDLE_SECONDS`, default 1800):** resets on any authenticated zone frame **except** `Ping`. Keepalive alone cannot hold a gameplay session open indefinitely; only real gameplay/session traffic resets the watchdog.
 
+## Server select (login Net, #3037)
+
+Negotiated with `FeatureServerSelect` (`1 << 4`) in `Hello` / `HelloAck`. Peers that do not set or handle the flag keep the legacy flow (auth → character list with the default shard implied).
+
+| Opcode | Dir | Payload |
+|--------|-----|---------|
+| `ListServers` `0x020C` | C→L | empty |
+| `ServerList` `0x020D` | L→C | `lastServerId` i32, `count` u16, rows (`serverId`, `name`, `host`, `port`, `status`, `traffic`, `type` strings) |
+| `SelectServer` `0x020E` | C→L | `serverId` i32 |
+| `SelectServerResult` `0x020F` | L→C | `ok` byte, `code`, `message`, `serverId` i32 |
+
+`status` is `online`, `offline`, `traffic`, or `unknown` (never invented). `traffic` is `good`, `normal`, `busy`, `full`, or `unknown`. Client-side ping uses `host`/`port` (zone TCP). Login reads zone presence from the loopback `/status` probe when configured (`FINEAGE_ZONE_STATUS_URL` / `FINEAGE_ZONE_STATUS_PORT`); when the probe is disabled, status and traffic are `unknown`.
+
+Account column `last_server_id` stores the last `SelectServer` choice. Catalog env: `FINEAGE_GAME_SERVER_ID`, `FINEAGE_GAME_SERVER_NAME`, `FINEAGE_GAME_SERVER_TYPE`, `FINEAGE_GAME_SERVER_MAX_PLAYERS` (0 ⇒ traffic stays `unknown` even when online).
+
+### Zone health probe
+
+`FeatureZoneHealthProbe` (`1 << 5`) in zone `Hello` / `HelloAck`. A probe may send `Hello` and optional `Ping`/`Pong` without `ZoneAuth`, then disconnect; it must not create a world session. Hello ends the absolute pre-authentication byte/time budget for that connection so the probe is not cut off before `Ping`.
+
 ## Lobby roster (CharSelect)
 
 `CharacterRoster` / `CreateResult` carry a **Mobius CharSelectionInfo-shaped** summary (same fields as V2 `CharacterSummaryMsg` keys used by the lobby UI):

@@ -31,6 +31,8 @@ public static class LoginProtocolOpcodePolicy
             [NetOpcode.DeleteCharacter] = lobby,
             [NetOpcode.RestoreCharacter] = lobby,
             [NetOpcode.SelectCharacter] = new(ProtocolSessionState.Authenticated),
+            [NetOpcode.ListServers] = lobby,
+            [NetOpcode.SelectServer] = lobby,
         };
     }
 }

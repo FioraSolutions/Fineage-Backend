@@ -47,6 +47,12 @@ public sealed partial class NetLoginServer
                         if (conn.TransportAuthenticated)
                             idle.Touch();
                         break;
+                    case NetOpcode.ListServers:
+                        await OnListServersAsync(conn, account, ct).ConfigureAwait(false);
+                        break;
+                    case NetOpcode.SelectServer:
+                        await OnSelectServerAsync(conn, account, envelope, ct).ConfigureAwait(false);
+                        break;
                     case NetOpcode.ListCharacters:
                         await OnListAsync(conn, account, ct).ConfigureAwait(false);
                         break;
@@ -92,7 +98,9 @@ public sealed partial class NetLoginServer
     async Task OnHelloAsync(NetConnection conn, PacketEnvelope envelope, CancellationToken ct)
     {
         var hello = NetCodec.DecodeHello(envelope.Payload);
-        uint granted = ProtocolCapabilities.FeatureSession | ProtocolCapabilities.FeatureLobby;
+        uint granted = ProtocolCapabilities.FeatureSession
+            | ProtocolCapabilities.FeatureLobby
+            | ProtocolCapabilities.FeatureServerSelect;
         if (!NetProtocol.TryAcceptHello(hello, granted, out uint featureFlags, out RejectMsg? reject))
         {
             await RejectAsync(conn, reject!.Code, reject.Message, ct).ConfigureAwait(false);
@@ -170,6 +178,9 @@ public sealed partial class NetLoginServer
                 return null;
             }
 
+            if (!ServerSelectNegotiated(conn))
+                conn.LoginSelectedServerId = _catalog.DefaultServerId;
+
             return result.Value;
         }
 
@@ -205,6 +216,9 @@ public sealed partial class NetLoginServer
             await RejectAsync(conn, "auth_required", "Login required.", ct, account).ConfigureAwait(false);
             return;
         }
+
+        if (!await EnsureServerChosenAsync(conn, account, ct).ConfigureAwait(false))
+            return;
 
         var list = _service.List(account);
         if (!list.Ok)

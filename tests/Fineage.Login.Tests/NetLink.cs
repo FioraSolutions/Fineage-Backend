@@ -109,7 +109,7 @@ sealed class NetLink : IAsyncDisposable
 
     internal async Task<PacketEnvelope> ReadForTestAsync() => await ReadAsync();
 
-    async Task<PacketEnvelope> ReadAsync()
+    public async Task<PacketEnvelope> ReadAsync()
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(_cts.Token);
         timeout.CancelAfter(TimeSpan.FromSeconds(10));

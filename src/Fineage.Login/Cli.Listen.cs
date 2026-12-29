@@ -117,11 +117,19 @@ public static partial class Cli
                 shutdown.Cancel();
             });
 
+        HttpZoneStatusSource? zoneProbe = HttpZoneStatusSource.FromEnvironment(error);
+        IZoneStatusSource loginZoneStatus = zoneProbe != null ? zoneProbe : UnavailableZoneStatus.Instance;
+
         // Start Net TCP before HTTP so PacketEnvelope login works even if Kestrel hangs.
         // One zone endpoint for the handoff ticket, the startup log and the clients: ZoneHandoff
         // owns the FINEAGE_ZONE_PORT / FINEAGE_NET_ZONE_PORT precedence. Using NetSettings.ZonePort
         // here while the log used AdvertisePort let a stale env var advertise a dead source port.
-        var netLogin = new NetLoginServer(service, TimeProvider.System, zoneHost: ZoneHandoff.AdvertiseHost, zonePort: ZoneHandoff.AdvertisePort);
+        var netLogin = new NetLoginServer(
+            service,
+            TimeProvider.System,
+            zoneHost: ZoneHandoff.AdvertiseHost,
+            zonePort: ZoneHandoff.AdvertisePort,
+            zoneStatus: loginZoneStatus);
         TcpConnectionAdmissionSettings tcpAdmission =
             LoginLoadTestSettings.AccountPrefix != null && LoginLoadTestSettings.Password != null
                 ? TcpConnectionAdmissionSettings.HighConnectionFanout
@@ -141,12 +149,9 @@ public static partial class Cli
             NetSettings.InboxCapacity,
             outboundQueue);
 
-        HttpZoneStatusSource? zoneProbe = HttpZoneStatusSource.FromEnvironment(error);
         try
         {
-            IZoneStatusSource zoneStatus = zoneProbe != null
-                ? zoneProbe
-                : UnavailableZoneStatus.Instance;
+            IZoneStatusSource zoneStatus = loginZoneStatus;
             var loginHealth = LoginHealth(accounts);
             // #992: /metrics exports the same liveness/readiness the HTTP host serves.
             Fineage.Protocol.Telemetry.FineageTelemetry.Health = loginHealth;

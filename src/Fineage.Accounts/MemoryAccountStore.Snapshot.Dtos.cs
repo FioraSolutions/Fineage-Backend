@@ -42,6 +42,8 @@ public sealed partial class MemoryAccountStore
         public int Iterations { get; set; }
         /// <summary>Player language tag. Missing on older snapshots, which means English.</summary>
         public string Language { get; set; } = Fineage.Game.L10n.PlayerLocale.Default;
+        /// <summary>Last game server chosen on server select (0 when never chosen).</summary>
+        public int LastServerId { get; set; }
         public List<CharacterDto> Characters { get; set; } = [];
     }
 

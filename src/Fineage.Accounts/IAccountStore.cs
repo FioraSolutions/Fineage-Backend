@@ -36,6 +36,12 @@ public interface IAccountStore
     /// <summary>Stores a normalized player language on the account. False when the account does not exist.</summary>
     bool TrySetLanguage(string account, string language);
 
+    /// <summary>Last server chosen on the login server-select screen (0 when never chosen).</summary>
+    int GetLastServerId(string account);
+
+    /// <summary>Stores the last server-select choice. False when the account does not exist.</summary>
+    bool TrySetLastServerId(string account, int serverId);
+
     CreateCharacterStatus TryAddCharacter(
         string account,
         string name,

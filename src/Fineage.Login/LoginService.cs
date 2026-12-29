@@ -72,6 +72,10 @@ public sealed partial class LoginService
         _store.TrySetLanguage(account, Fineage.Game.L10n.PlayerLocale.Normalize(language));
     }
 
+    public int GetLastServerId(string account) => _store.GetLastServerId(account);
+
+    public bool TrySetLastServerId(string account, int serverId) => _store.TrySetLastServerId(account, serverId);
+
     public LoginResult<string> Register(string account, string password)
     {
         if (!NameRules.IsAccountName(account))

@@ -63,7 +63,8 @@ sealed partial class SessionLifecyclePacketHandler
         var hello = NetCodec.DecodeHello(envelope.Payload);
         uint granted = ProtocolCapabilities.FeatureSession
             | ProtocolCapabilities.FeatureWorldPresence
-            | ProtocolCapabilities.FeaturePing;
+            | ProtocolCapabilities.FeaturePing
+            | ProtocolCapabilities.FeatureZoneHealthProbe;
         if (!NetProtocol.TryAcceptHello(hello, granted, out uint featureFlags, out RejectMsg? reject))
         {
             await _reject(conn, reject!.Code, reject.Message, ct).ConfigureAwait(false);
@@ -72,6 +73,9 @@ sealed partial class SessionLifecyclePacketHandler
 
         conn.HelloCompleted = true;
         conn.FeatureFlags = featureFlags;
+        conn.ZoneHealthProbe = (featureFlags & ProtocolCapabilities.FeatureZoneHealthProbe) != 0;
+        if (conn.ZoneHealthProbe)
+            conn.MarkTransportAuthenticated();
 
         await conn.SendAsync(
             NetOpcode.HelloAck,
