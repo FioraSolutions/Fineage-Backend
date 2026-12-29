@@ -57,12 +57,6 @@ public sealed partial class ZoneWorld
     /// <summary>Approximate weapon crystal grade from mob level when the template has no grade (Mobius glow ids 2039–2154).</summary>
     static int NpcShotGrade(ZoneEntity npc) => Math.Clamp((npc.Level + 4) / 20, 0, SoulshotSkillByGrade.Length - 1);
 
-    /// <summary>Interlude beast shot item ids (Mobius BeastSoulShot / BeastSpiritShot / BlessedBeastSpiritShot).</summary>
-    internal static bool IsBeastShot(int itemId) =>
-        itemId is 6645 or 6646 or 6647 or 20332 or 20333 or 20334;
-
-    internal static bool IsBeastSoulshot(int itemId) => itemId is 6645 or 20332;
-
     internal static bool IsShot(ItemTemplate t) =>
         t.IsSoulshot || t.IsSpiritshot || t.IsBlessedSpiritshot || IsBeastShot(t.Id);
 
@@ -78,10 +72,8 @@ public sealed partial class ZoneWorld
     bool TryChargeShot(ZoneSession session, ZoneEntity player, ItemInstance shot, bool quiet)
     {
         var t = shot.Template;
-        // Beast shots charge the pet/servitor, not the player's weapon. Pet consume is not wired yet;
-        // keep the auto flag (and the ExAutoSoulShot shine) without mis-charging the player.
         if (IsBeastShot(t.Id))
-            return false;
+            return TryChargeBeastShot(session, player, shot, quiet, manualEnableAuto: false);
         bool soul = t.IsSoulshot;
         // Mobius OlympiadDisableBlessedSpiritShots: no blessed spiritshot charge inside an arena (auto use included).
         if (t.IsBlessedSpiritshot && _olympiadArena.Contains(player.ObjectId) && _olympiadDisableBlessedSpiritshots)
@@ -220,7 +212,10 @@ public sealed partial class ZoneWorld
         }
         player.AutoShots.Add(itemId);
         SendAutoShotState(session, player, itemId, liveStack.Template.Name, true);
-        TryChargeShot(session, player, liveStack, quiet: false);
+        if (IsBeastShot(itemId))
+            TryChargeBeastShot(session, player, liveStack, quiet: false, manualEnableAuto: true);
+        else
+            TryChargeShot(session, player, liveStack, quiet: false);
         return null;
     }
 
@@ -243,10 +238,14 @@ public sealed partial class ZoneWorld
             if (stack == null)
             {
                 player.AutoShots.Remove(itemId);
-                SendAutoShotState(player.Session, player, itemId, "", false);
+                if (!IsBeastShot(itemId))
+                    SendAutoShotState(player.Session, player, itemId, "", false);
                 continue;
             }
-            TryChargeShot(player.Session, player, stack, quiet: true);
+            if (IsBeastShot(itemId))
+                TryChargeBeastShot(player.Session, player, stack, quiet: true, manualEnableAuto: false);
+            else
+                TryChargeShot(player.Session, player, stack, quiet: true);
         }
     }
 
@@ -254,14 +253,24 @@ public sealed partial class ZoneWorld
         ZoneCombat.ShotCastRules.ConsumesSpiritshotOnEffect(template);
 
     /// <summary>Spend a captured soulshot or spiritshot after a skill effect lands (aCis onMagicHitTimer).</summary>
-    internal void DischargeCastShots(ZoneEntity player, bool soulshot, int spiritshotCharge)
+    internal void DischargeCastShots(ZoneEntity holder, bool soulshot, int spiritshotCharge)
     {
+        if (holder.Summon != null && OwnerOf(holder) is { } summonOwner)
+        {
+            if (soulshot)
+                holder.SoulshotCharged = false;
+            if (spiritshotCharge > 0)
+                holder.SpiritshotCharge = 0;
+            if (soulshot || spiritshotCharge > 0)
+                RechargeBeastShots(summonOwner, physical: soulshot, magic: spiritshotCharge > 0);
+            return;
+        }
         if (soulshot)
-            player.SoulshotCharged = false;
+            holder.SoulshotCharged = false;
         if (spiritshotCharge > 0)
-            player.SpiritshotCharge = 0;
+            holder.SpiritshotCharge = 0;
         if (soulshot || spiritshotCharge > 0)
-            RechargeAutoShots(player);
+            RechargeAutoShots(holder);
     }
 
     /// <summary>Test seam: fire the soulshot charge as a swing would, then run the auto recharge.</summary>

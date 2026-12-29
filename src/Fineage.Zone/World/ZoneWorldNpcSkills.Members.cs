@@ -114,7 +114,17 @@ public sealed partial class ZoneWorld
         npc.Heading = ZoneCombat.HeadingFrom(npc.X, npc.Y, player.X, player.Y);
         FanoutNpcMagicSkillUse(npc, player, ai.SkillId, level, hitTime, reuse, castTime);
         npc.CastingUntilMs = now + castTime;
-        SetPendingHit(npc, new PendingSkillHit(player.ObjectId, 0, now + hitTime, combat, level));
+        bool ownedSummon = npc.Summon != null;
+        if (ownedSummon)
+            BeginSummonCastShots(npc);
+        var castTemplate = _game.Skills.Find(ai.SkillId);
+        int spiritAtEffect = -1;
+        if (ownedSummon && castTemplate != null && ConsumesSpiritshotOnEffect(castTemplate) && npc.SpiritshotCharge > 0)
+            spiritAtEffect = npc.SpiritshotCharge;
+        SetPendingHit(npc, new PendingSkillHit(player.ObjectId, 0, now + hitTime, combat, level)
+        {
+            SpiritshotAtEffect = spiritAtEffect
+        });
         npc.NextMobAttackMs = npc.CastingUntilMs;
         ZoneHotPathLogs.NpcSkillCast(ai.SkillId, level, npc.NpcId, player.ObjectId, hitTime);
         if (hitTime == 0)
@@ -167,7 +177,18 @@ public sealed partial class ZoneWorld
         if (!CanSeeTarget(npc, target))
             return;
 
-        var roll = RollNpcSkillDamage(npc, target, hit.Combat, hit.Level);
+        bool ownedSummon = summonCaster;
+        SkillHitRoll roll;
+        if (ownedSummon && npc.Summon is { } st)
+        {
+            bool? soulCap = hit.Combat.IsPhysical ? st.CastSoulshot : null;
+            int? spiritCap = st.CastSpiritshot > 0 ? st.CastSpiritshot : null;
+            roll = RollNpcSkillDamage(npc, target, hit.Combat, hit.Level, soulCap, spiritCap, dischargeShots: false);
+            bool physMiss = hit.Combat.IsPhysical && roll.Damage <= 0 && (roll.Flags & ZoneCombat.HitFlagMiss) != 0;
+            CommitSummonCastShots(npc, hit.Combat, physMiss);
+        }
+        else
+            roll = RollNpcSkillDamage(npc, target, hit.Combat, hit.Level);
         int damage = roll.Damage;
         FanoutSkillHitLaunched(npc, hit.Combat.SkillId, hit.Level, target, damage, roll.Flags);
         ZoneHotPathLogs.NpcSkillHit(hit.Combat.SkillId, hit.Level, damage);
@@ -238,41 +259,52 @@ public sealed partial class ZoneWorld
     /// physical/magic formula the player cast path runs. A blow skill (NPC Mortal Blow, Cursed Blow, …) goes through
     /// <see cref="RollBlow"/> like a dagger blow does.
     /// </summary>
-    internal SkillHitRoll RollNpcSkillDamage(ZoneEntity npc, ZoneEntity target, SkillCombatData combat, int level)
+    internal SkillHitRoll RollNpcSkillDamage(
+        ZoneEntity npc,
+        ZoneEntity target,
+        SkillCombatData combat,
+        int level,
+        bool? soulshotCaptured = null,
+        int? spiritshotCaptured = null,
+        bool dischargeShots = true)
     {
         npc.CurMp = Math.Max(0, npc.CurMp - combat.MpAt(level));
         double power = combat.PowerAt(level);
+        bool ownedSummon = npc.Summon != null;
         if (!combat.IsPhysical)
         {
             double mDef = target.Kind == ZoneEntityKind.Player
                 ? PlayerStats(target).MDef
                 : StatMods(target).Apply(CombatStat.MDef, target.MDef > 0 ? target.MDef : Math.Max(1, target.Level) * 30d);
-            bool spirit = npc.NpcSpiritshotCharged;
-            double mAtk = Math.Max(1d, npc.MAtk) * ZoneCombat.SpiritshotMAtkMultiplier(spirit ? 1 : 0);
+            int spiritCharge = spiritshotCaptured ?? (ownedSummon ? npc.SpiritshotCharge : npc.NpcSpiritshotCharged ? 1 : 0);
+            double mAtk = Math.Max(1d, npc.MAtk) * ZoneCombat.SpiritshotMAtkMultiplier(spiritCharge);
             int magicLevel = combat.MagicLevelAt(level);
             if (magicLevel <= 0)
                 magicLevel = npc.Level;
             // NPC mCritRate table not imported — use unarmed base 10‰ (Mobius default).
             var (damage, _) = ZoneCombat.RollMagicDamage(Rng(_combatRandom, npc), mAtk, mDef, power,
                 npc.Level, magicLevel, target.Level, mCritRate: 10, casterIsPlayer: false);
-            DischargeAndRechargeNpcSkillShots(npc, physical: false);
+            if (dischargeShots)
+                DischargeAndRechargeNpcSkillShots(npc, physical: false);
             return new SkillHitRoll(damage, 0);
         }
 
-        bool ss = npc.NpcSoulshotCharged;
+        bool ss = soulshotCaptured ?? (ownedSummon ? npc.SoulshotCharged : npc.NpcSoulshotCharged);
         // Mobius has no NPC-specific blow: a monster's FatalBlow/Backstab effect goes through the same
         // Formulas.calcBlowSuccess / calcBlowDamage with the monster's own P.Atk, STR and weapon type.
         if (combat.Kind == SkillDamageKind.Blow && combat.Blow is { } blow)
         {
             var blowRoll = RollBlow(npc, target, combat, level, blow, ss);
-            DischargeAndRechargeNpcSkillShots(npc, physical: true);
+            if (dischargeShots)
+                DischargeAndRechargeNpcSkillShots(npc, physical: true);
             return blowRoll;
         }
         // Mobius PhysicalAttack (no blow effect): calcPhysicalSkillEvasion then calcPhysDam.
         var defence = DefenceAgainst(npc, target);
         if (ZoneCombat.RollPhysicalSkillEvasion(Rng(_combatRandom, npc), defence.PSkillEvasion))
         {
-            DischargeAndRechargeNpcSkillShots(npc, physical: true);
+            if (dischargeShots)
+                DischargeAndRechargeNpcSkillShots(npc, physical: true, physicalMiss: true);
             return new SkillHitRoll(0, ZoneCombat.HitFlagMiss);
         }
         var (front, behind) = (ZoneCombat.IsInFrontOf(npc.X, npc.Y, target.X, target.Y, target.Heading),
@@ -284,7 +316,8 @@ public sealed partial class ZoneWorld
         int physical = ZoneCombat.PhysicalSkillDamage(
             StatMods(npc).Apply(CombatStat.PAtk, npc.PAtk), defence.PDef, power, ss, crit,
             StatMods(npc).Apply(CombatStat.CritDmg, 1d), proximity: ZoneCombat.ProximityBonus(front, behind));
-        DischargeAndRechargeNpcSkillShots(npc, physical: true);
+        if (dischargeShots)
+            DischargeAndRechargeNpcSkillShots(npc, physical: true);
         return new SkillHitRoll(physical, (byte)((ss ? ZoneCombat.HitFlagSoulshot : 0)
             | (crit ? ZoneCombat.HitFlagCrit : 0)));
     }
@@ -293,14 +326,26 @@ public sealed partial class ZoneWorld
     /// Mobius skill shot cycle: <c>Skill.activateSkill</c> discharges the skill's shot kind after its effects (hit or
     /// miss), then <c>Creature.onMagicHitTimer</c> calls <c>rechargeShots(useSoulShot, useSpiritShot)</c>.
     /// </summary>
-    void DischargeAndRechargeNpcSkillShots(ZoneEntity npc, bool physical)
+    void DischargeAndRechargeNpcSkillShots(ZoneEntity npc, bool physical, bool physicalMiss = false)
     {
+        if (npc.Summon != null)
+        {
+            if (physical)
+            {
+                if (!physicalMiss)
+                    npc.SoulshotCharged = false;
+            }
+            else
+                npc.SpiritshotCharge = 0;
+            if (OwnerOf(npc) is { } owner && (!physical || !physicalMiss))
+                RechargeBeastShots(owner, physical: physical, magic: !physical);
+            return;
+        }
         if (physical)
             npc.NpcSoulshotCharged = false;
         else
             npc.NpcSpiritshotCharged = false;
-        if (npc.Summon == null)
-            NpcRechargeShots(npc, physical: physical, magic: !physical);
+        NpcRechargeShots(npc, physical: physical, magic: !physical);
     }
 
     void FanoutNpcMagicSkillUse(ZoneEntity npc, ZoneEntity target, int skillId, int level, int hitTime, int reuse, int castTime)
