@@ -502,6 +502,7 @@ public sealed partial class ZoneWorld
             return def;
         var levels = action.Levels.Select(l => new SkillLevelData(l.Level, mpConsume: 0, power: (int)l.Power,
             abnormalLevel: l.AbnormalLevel > 0 ? l.AbnormalLevel : 1, magicLevel: Math.Max(1, l.MagicLevel))).ToArray();
+        var catalogRow = _game.Skills.Find(action.SkillId);
         def = new SkillDefinition(action.SkillId, action.Name, passive: false, operateType: "A2", targetType: "ONE",
             castRange: CubicRange, reuseDelayMs: 0, abnormalTimeSeconds: action.AbnormalTimeSec,
             isDebuff: action.Debuff, levels: levels)
@@ -514,7 +515,11 @@ public sealed partial class ZoneWorld
             EffectPower = action.Debuff ? action.EffectPower : 0,
             EffectType = action.Debuff ? action.EffectType : "",
             LevelDepend = action.Debuff ? action.LevelDepend : 0,
-            MagicType = 1
+            MagicType = 1,
+            AcisSkillType = catalogRow?.AcisSkillType ?? "",
+            CanBeReflected = catalogRow?.CanBeReflected ?? true,
+            AcisCastRange = catalogRow?.AcisCastRange ?? -1,
+            IgnoreResists = catalogRow?.IgnoreResists ?? false,
         };
         _cubicActionSkills[action.SkillId] = def;
         return def;

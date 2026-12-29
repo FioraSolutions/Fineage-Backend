@@ -25,6 +25,9 @@ public sealed class AcisDebuffLandMetaCatalogTests
                 "levelDepend": 0,
                 "effectType": "DEBUFF",
                 "effectPower": 80,
+                "acisSkillType": "DEBUFF",
+                "canBeReflected": true,
+                "acisCastRange": -1,
                 "levelData": [{
                   "level": 1,
                   "mpConsume": 0,

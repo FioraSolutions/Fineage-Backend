@@ -76,7 +76,7 @@ public sealed class SkillCoolTimeDataTests
     [Fact]
     public void A_level_without_coolTimeMs_is_an_error_naming_skill_level_and_file()
     {
-        const string json = "{\"skills\":[{\"skillId\":9999,\"name\":\"X\",\"levels\":1,\"levelData\":[{\"level\":1,\"hitTimeMs\":100}]}]}";
+        const string json = "{\"skills\":[{\"skillId\":9999,\"name\":\"X\",\"levels\":1,\"acisSkillType\":\"PDAM\",\"canBeReflected\":true,\"acisCastRange\":-1,\"levelData\":[{\"level\":1,\"hitTimeMs\":100}]}]}";
         var ex = Assert.ThrowsAny<Exception>(() => SkillCatalog.Parse(json, "skills.json"));
         Assert.Contains("9999", ex.Message);
         Assert.Contains("level 1", ex.Message);

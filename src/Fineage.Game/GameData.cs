@@ -108,6 +108,10 @@ public sealed partial class GameData
             }
         }
 
+        var reflectErrors = AcisSkillReflectMetadata.CollectValidationErrors(skills);
+        if (reflectErrors.Count > 0)
+            throw new InvalidDataException(string.Join("; ", reflectErrors.Take(8)));
+
         return new GameData(items, kits, initialShortcuts, classes, quests, skills, skillTrees, transferSkillTrees, skillEnchants, recipes);
     }
 

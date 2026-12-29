@@ -47,7 +47,8 @@ public sealed class AcisCubicDebuffLandTests
             var skill = world.TestCubicActionSkill(action);
             Assert.True(skill.TryLevelData(1, out var lv));
             Assert.False(world.TestRollDebuffLand(owner, raid, skill, lv, out _,
-                debuffMAtkOverride: cubicMAtk, raidRollOverride: raidRoll, testRng: new AcisDebuffLandRollTests.ScriptedRandom(0)));
+                debuffMAtkOverride: cubicMAtk, raidRollOverride: raidRoll,
+                testRng: AcisDebuffLandRollTests.CubicDebuffLandRng(0)));
         }
     }
 
@@ -74,10 +75,10 @@ public sealed class AcisCubicDebuffLandTests
         var skill = world.TestCubicActionSkill(action);
         Assert.True(skill.TryLevelData(1, out var lv));
         world.TestRollDebuffLand(owner, raid, skill, lv, out var chance,
-            debuffMAtkOverride: 2000, raidRollOverride: 1, testRng: new AcisDebuffLandRollTests.ScriptedRandom(0));
+            debuffMAtkOverride: 2000, raidRollOverride: 1, testRng: AcisDebuffLandRollTests.CubicDebuffLandRng(0));
         Assert.True(chance > ZoneCombat.AcisMinLandRate);
         Assert.True(world.TestRollDebuffLand(owner, raid, skill, lv, out _,
-            debuffMAtkOverride: 2000, raidRollOverride: 1, testRng: new AcisDebuffLandRollTests.ScriptedRandom(0)));
+            debuffMAtkOverride: 2000, raidRollOverride: 1, testRng: AcisDebuffLandRollTests.CubicDebuffLandRng(0)));
     }
 
     [Fact]
@@ -117,14 +118,14 @@ public sealed class AcisCubicDebuffLandTests
         Assert.True(skill.TryLevelData(1, out var lv));
         const double cubicPower = 1141;
         world.TestRollDebuffLand(weak, target, skill, lv, out var weakChance, debuffMAtkOverride: cubicPower,
-            testRng: new AcisDebuffLandRollTests.ScriptedRandom(50));
+            testRng: AcisDebuffLandRollTests.CubicDebuffLandRng(50));
         world.TestRollDebuffLand(strong, target, skill, lv, out var strongChance, debuffMAtkOverride: cubicPower,
-            testRng: new AcisDebuffLandRollTests.ScriptedRandom(50));
+            testRng: AcisDebuffLandRollTests.CubicDebuffLandRng(50));
         Assert.Equal(weakChance, strongChance, 3);
     }
 
     [Fact]
-    public void Every_debuff_cubic_action_rolls_exactly_once()
+    public void Every_debuff_cubic_action_rolls_reflect_then_land()
     {
         var (world, owner, target) = AcisDebuffLandRollTests.Bench();
         foreach (var action in Cubics.Actions.Where(a => a.Debuff))
@@ -133,7 +134,7 @@ public sealed class AcisCubicDebuffLandTests
             Assert.True(skill.TryLevelData(1, out var lv));
             var rng = new AcisDebuffLandRollTests.CountingRng(0);
             world.TestRollDebuffLand(owner, target, skill, lv, out _, debuffMAtkOverride: 800, testRng: rng);
-            Assert.Equal(1, rng.LandRollCount);
+            Assert.Equal(2, rng.LandRollCount);
         }
     }
 }

@@ -157,6 +157,15 @@ public sealed class SkillDefinition
     /// <summary>aCis <c>ignoreResists</c> on <c>L2Skill</c> (PR B2).</summary>
     public bool IgnoreResists { get; init; }
 
+    /// <summary>aCis 382 datapack <c>skillType</c> (PDAM, MDAM, BUFF, …).</summary>
+    public string AcisSkillType { get; init; } = "";
+
+    /// <summary>aCis <c>canBeReflected</c> (hero debuffs false; default true).</summary>
+    public bool CanBeReflected { get; init; } = true;
+
+    /// <summary>aCis <c>castRange</c> for <c>calcSkillReflect</c> (-1 when omitted in datapack).</summary>
+    public int AcisCastRange { get; init; } = -1;
+
     /// <summary>aCis <c>L2Skill.getElement()</c> name (FIRE, WATER, WIND, …). Empty when non-elemental.</summary>
     public string Element { get; init; } = "";
 

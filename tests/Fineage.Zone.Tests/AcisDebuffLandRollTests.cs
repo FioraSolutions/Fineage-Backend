@@ -63,6 +63,9 @@ public sealed class AcisDebuffLandRollTests
         }
     }
 
+    /// <summary>Cubic debuff land: <c>calcSkillReflect</c> then one land roll (aCis <c>calcCubicSkillSuccess</c>, PR #1536).</summary>
+    internal static ScriptedRandom CubicDebuffLandRng(int landRoll) => new(0, landRoll);
+
     sealed class ThrowOnSecondRng(int firstRoll = 5) : Random
     {
         int _calls;
@@ -607,9 +610,10 @@ public sealed class AcisDebuffLandRollTests
             Assert.True(skill.TryLevelData(1, out var lv));
             Assert.False(string.IsNullOrWhiteSpace(skill.EffectType));
             Assert.True(world.TestRollDebuffLand(owner, target, skill, lv, out _,
-                debuffMAtkOverride: 900, testRng: new ScriptedRandom(0)));
+                debuffMAtkOverride: 900, testRng: CubicDebuffLandRng(0)));
         }
     }
+
 
     [Fact]
     public void Skill_1290_blizzard_validates_in_catalog()
