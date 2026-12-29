@@ -167,6 +167,9 @@ internal static class FanoutDispatch
             case FanoutKind.TargetUnselected:
                 publisher.FanoutTargetUnselected(watchers, args.A, args.B);
                 return;
+            case FanoutKind.AttackRefused:
+                publisher.FanoutAttackRefused(watchers, ((Fineage.Net.Contract.AttackRefusedNetMsg)args.Payload!));
+                return;
             case FanoutKind.AcquireSkillList:
                 publisher.FanoutAcquireSkillList(watchers, ((Fineage.Protocol.AcquireSkillListMsg)args.Payload!));
                 return;

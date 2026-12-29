@@ -47,7 +47,7 @@ internal sealed class NetMoveVisibilityRig : IAsyncDisposable
     public DateTimeOffset Clock() => _clock.Now;
 
     public static async Task<NetMoveVisibilityRig> StartAsync(CancellationToken ct, SpawnCatalog? spawns = null, string? mapId = null,
-        Random? combatRandom = null)
+        Random? combatRandom = null, GeoEngine? geo = null)
     {
         var store = MemoryAccountStore.InMemory();
         var clock = new MutableClock { Now = ManualSimulationDriver.FixedStartUtc };
@@ -65,7 +65,7 @@ internal sealed class NetMoveVisibilityRig : IAsyncDisposable
             accounts: store,
             clock: Clock,
             spawnCatalog: empty,
-            geo: GeoEngine.Empty,
+            geo: geo ?? GeoEngine.Empty,
             activeMapId: mapId ?? SpawnCatalog.DefaultMapId,
             karmaLoss: KarmaLossCatalog.LoadDefault(),
             ledgerJournal: new MemoryLedgerJournal(),

@@ -46,6 +46,15 @@ namespace Fineage.Net.Contract
         public bool? Forced { get; set; }
     }
 
+    /// <summary>Zone → attacker only: mirrors the refused <see cref="AttackRequestNetMsg"/> fields plus running-auto-attack hint.</summary>
+    public sealed class AttackRefusedNetMsg
+    {
+        public int TargetObjectId { get; set; }
+        public byte Forced { get; set; }
+        /// <summary>1 when auto-attack is still active on this target after the refusal.</summary>
+        public byte AttackActive { get; set; }
+    }
+
     /// <summary>
     /// Zone → client: Mobius <c>MyTargetSelected</c> (self, <see cref="SelectorObjectId"/> = 0) or
     /// <c>TargetSelected</c> to AOI peers (<see cref="SelectorObjectId"/> = the aiming player).
