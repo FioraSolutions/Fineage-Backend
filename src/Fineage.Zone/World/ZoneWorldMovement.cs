@@ -36,7 +36,7 @@ public sealed partial class ZoneWorld
         if (_geo.HasGeo(entity.X, entity.Y))
         {
             // L2 geo: server Z = ground under the current XY; dest truncated before walls / steep climbs.
-            entity.Z = _geo.GetHeight(entity.X, entity.Y, entity.Z);
+            TrySnapGroundZAtCurrentXY(entity, entity.Z);
             (destX, destY, destZ) = _geo.MoveCheck(entity.X, entity.Y, entity.Z, move.DestX, move.DestY, move.DestZ, out bool blocked, Doors);
             if (blocked && TryNpcPathCacheOnly(entity.X, entity.Y, move.DestX, move.DestY, out var path) && path.Count > 0)
             {
@@ -124,7 +124,10 @@ public sealed partial class ZoneWorld
     /// <summary>Stop in place (StopMove / attack / cast). Returns current server position.</summary>
     internal void StopTimedMove(ZoneEntity entity)
     {
+        bool wasMoving = entity.MoveActive;
         AdvanceMove(entity, NowUnixMs());
+        if (wasMoving)
+            TrySnapGroundZAtCurrentXY(entity, entity.Z);
         SetMoveActive(entity, false);
         entity.MovePath.Clear();
         entity.MoveSegmentDirty = false;
@@ -209,7 +212,7 @@ public sealed partial class ZoneWorld
         AdvanceMove(e, NowUnixMs());
         bool geo = _geo.HasGeo(e.X, e.Y);
         if (geo)
-            e.Z = _geo.GetHeight(e.X, e.Y, e.Z);
+            TrySnapGroundZAtCurrentXY(e, e.Z);
         SyncSession(e, session);
         double dx = clientX - e.X, dy = clientY - e.Y;
         dxy = (int)Math.Sqrt(dx * dx + dy * dy);
