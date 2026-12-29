@@ -78,7 +78,7 @@ Handled on the zone read loop (not queued into the world simulation). Excess `Pi
 
 ## Server select (login Net, #3037)
 
-Negotiated with `FeatureServerSelect` (`1 << 4`) in `Hello` / `HelloAck`. Peers that do not set or handle the flag keep the legacy flow (auth → character list with the default shard implied).
+Negotiated with `FeatureServerSelect` (`1 << 4`) in `Hello` / `HelloAck`. The client must set this bit in `Hello` (it is not implied by `FeatureFlags==0` legacy hello). Peers without the flag keep the legacy flow (auth → character list with the default shard implied).
 
 | Opcode | Dir | Payload |
 |--------|-----|---------|

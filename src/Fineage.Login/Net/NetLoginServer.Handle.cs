@@ -107,6 +107,11 @@ public sealed partial class NetLoginServer
             return;
         }
 
+        // Legacy Hello uses FeatureFlags==0 and receives the full granted mask, but server select is
+        // opt-in: only clients that set FeatureServerSelect in Hello enter the pick-a-shard lobby gate.
+        if ((hello.FeatureFlags & ProtocolCapabilities.FeatureServerSelect) == 0)
+            featureFlags &= ~ProtocolCapabilities.FeatureServerSelect;
+
         conn.HelloCompleted = true;
         conn.FeatureFlags = featureFlags;
 

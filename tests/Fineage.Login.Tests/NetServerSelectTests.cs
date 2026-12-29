@@ -29,6 +29,34 @@ public sealed class NetServerSelectTests
     }
 
     [Fact]
+    public async Task Zero_feature_flags_hello_auth_and_lists_characters_without_server_select()
+    {
+        var store = MemoryAccountStore.InMemory();
+        var server = CreateServer(store);
+        var handoff = ZoneTicketStore.ForEnvironment(store);
+        var service = new LoginService(
+            store,
+            handoff,
+            WorldStatePunishments.Gate(store),
+            LoginServiceDependencies.Create(TimeProvider.System));
+        Assert.True(service.Register("zero", "secretsecret1").Ok);
+
+        await using var link = await NetLink.OpenAsync(server);
+        await link.SendAsync(
+            NetOpcode.Hello,
+            NetCodec.EncodeHello(new HelloMsg { Major = 1, Minor = 0, ClientName = "tests", FeatureFlags = 0 }));
+        PacketEnvelope ack = await link.ReadAsync();
+        Assert.Equal(NetOpcode.HelloAck, ack.Opcode);
+        uint ackFlags = NetCodec.DecodeHelloAck(ack.Payload).FeatureFlags;
+        Assert.Equal(0, ackFlags & ProtocolCapabilities.FeatureServerSelect);
+
+        await AuthAsync(link, "zero", "secretsecret1");
+
+        await link.SendAsync(NetOpcode.ListCharacters, NetCodec.EncodeListCharacters(new ListCharactersMsg()));
+        Assert.Equal(NetOpcode.CharacterRoster, (await link.ReadAsync()).Opcode);
+    }
+
+    [Fact]
     public async Task Legacy_client_lists_characters_without_server_select()
     {
         var store = MemoryAccountStore.InMemory();
@@ -161,7 +189,13 @@ public sealed class NetServerSelectTests
         await link.SendAsync(
             NetOpcode.Hello,
             NetCodec.EncodeHello(new HelloMsg { Major = 1, Minor = 0, ClientName = "tests", FeatureFlags = flags }));
-        Assert.Equal(NetOpcode.HelloAck, (await link.ReadAsync()).Opcode);
+        PacketEnvelope ack = await link.ReadAsync();
+        Assert.Equal(NetOpcode.HelloAck, ack.Opcode);
+        uint ackFlags = NetCodec.DecodeHelloAck(ack.Payload).FeatureFlags;
+        if (withServerSelect)
+            Assert.NotEqual(0, ackFlags & ProtocolCapabilities.FeatureServerSelect);
+        else
+            Assert.Equal(0, ackFlags & ProtocolCapabilities.FeatureServerSelect);
     }
 
     static async Task AuthAsync(NetLink link, string account, string password)
