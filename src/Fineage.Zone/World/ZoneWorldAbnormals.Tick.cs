@@ -146,11 +146,12 @@ public sealed partial class ZoneWorld
         Fineage.Game.Skills.SkillLevelData levelData,
         ZoneEntity target,
         bool force = true,
-        ZoneEntity? attacker = null)
+        ZoneEntity? attacker = null,
+        int? durationSeconds = null)
     {
         long now = NowUnixMs();
         using (_affinity.Step())
-            return ApplyAbnormalFromSkill(template, levelData, target, now, attacker, force: force);
+            return ApplyAbnormalFromSkill(template, levelData, target, now, attacker, force: force, durationSeconds: durationSeconds);
     }
 
     /// <summary>Test hook: PartySpelled / TargetStatus wire snapshot.</summary>

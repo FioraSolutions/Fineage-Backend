@@ -1,4 +1,6 @@
+using Fineage.Accounts;
 using Fineage.Game;
+using Fineage.Net.Contract;
 using Fineage.Protocol;
 using Fineage.Zone.Combat;
 using Fineage.Zone.Net;
@@ -9,8 +11,8 @@ using Xunit;
 namespace Fineage.Zone.Tests;
 
 /// <summary>
-/// aCis Interlude C6 / Mobius <c>FuncMoveSpeed</c> on servitors only (#1511). Pets keep raw template speed until
-/// weight / hunger penalties land in a follow-up.
+/// Servitor <c>FuncMoveSpeed</c> / <c>runSpd</c> parity (#1511). Monsters and pets stay Mobius-style (no template DEX)
+/// until the <c>#1511</c> follow-up; aCis applies DEX to all creatures.
 /// </summary>
 public sealed class ServitorRunSpeedTests
 {
@@ -26,6 +28,9 @@ public sealed class ServitorRunSpeedTests
     const float KatBaseRun = 120f;
     const float KatBaseWalk = 80f;
 
+    const float KatLiveRun = KatBaseRun * Dex30Bonus;
+    const float KatLiveWalk = KatBaseWalk * Dex30Bonus;
+
     static async Task<(NetTestKit Kit, ZoneEntity Player)> SetupOwnerAsync()
     {
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
@@ -33,6 +38,15 @@ public sealed class ServitorRunSpeedTests
         player.KnownSkills[SummonKat] = 1;
         return (kit, player);
     }
+
+    static List<(int MoverId, int[] Watchers, float Run, float Walk)> ChangeMovePackets(NetBridgeRecorder rec) =>
+        rec.Of(nameof(IWorldEventPublisher.FanoutChangeMoveType))
+            .Select(a => (
+                (int)a[1]!,
+                ((IReadOnlyList<int>)a[0]!).ToArray(),
+                (float)a[4]!,
+                (float)a[5]!))
+            .ToList();
 
     [Fact]
     public async Task Kat_the_cat_servitor_folds_dex_and_template_bases_at_spawn()
@@ -44,9 +58,29 @@ public sealed class ServitorRunSpeedTests
         Assert.Equal(30, kat.Dex);
         Assert.Equal(KatBaseRun, kat.BaseRunSpeed, 3);
         Assert.Equal(KatBaseWalk, kat.BaseWalkSpeed, 3);
-        Assert.Equal(KatBaseRun * Dex30Bonus, kat.RunSpeed, 3);
-        Assert.Equal(KatBaseWalk * Dex30Bonus, kat.WalkSpeed, 3);
+        Assert.Equal(KatLiveRun, kat.RunSpeed, 3);
+        Assert.Equal(KatLiveWalk, kat.WalkSpeed, 3);
         Assert.Equal(kat.RunSpeed, ZoneWorld.MoveSpeedOf(kat), 3);
+    }
+
+    [Fact]
+    public void Kat_wire_spawn_carries_folded_run_and_walk_speeds()
+    {
+        var kat = new ZoneEntity
+        {
+            ObjectId = 42,
+            Kind = ZoneEntityKind.Npc,
+            NpcId = 14111,
+            Name = "Kat the Cat",
+            RunSpeed = KatLiveRun,
+            WalkSpeed = KatLiveWalk,
+            Running = true,
+            MaxHp = 100,
+            CurHp = 100,
+        };
+        var spawn = NetEnterWorldProjector.BuildNpcSpawn(kat, new EntityId(42, 1));
+        Assert.Equal(KatLiveRun, spawn.RunSpeed, 3);
+        Assert.Equal(KatLiveWalk, spawn.WalkSpeed, 3);
     }
 
     [Fact]
@@ -54,8 +88,8 @@ public sealed class ServitorRunSpeedTests
     {
         var (kit, player) = await SetupOwnerAsync();
         var kat = kit.World.SpawnServitor(player, SummonKat, 1)!;
-        float baseRun = KatBaseRun * Dex30Bonus;
-        float baseWalk = KatBaseWalk * Dex30Bonus;
+        float baseRun = KatLiveRun;
+        float baseWalk = KatLiveWalk;
 
         ZoneAbnormals.Apply(kat.Abnormals, 1204, 1, 1200, kit.Now.ToUnixTimeMilliseconds(), 1);
         Assert.True(kit.World.RefreshRunSpeed(kat));
@@ -82,6 +116,60 @@ public sealed class ServitorRunSpeedTests
     }
 
     [Fact]
+    public async Task Wind_walk_expiry_on_servitor_restores_speed_and_sends_one_change_move_type()
+    {
+        var (bridge, rec) = NetBridgeRecorder.Create();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
+        kit.World.NetBridge = bridge;
+        var (_, player) = await kit.EnterAsync(classId: 18, level: 40);
+        player.KnownSkills[SummonKat] = 1;
+        var kat = kit.World.SpawnServitor(player, SummonKat, 1)!;
+        kit.World.FanoutSpawnedNpc(kat);
+
+        var wind = kit.Game.Skills.Require(1204);
+        Assert.True(wind.TryLevelData(1, out var windLv));
+        Assert.True(kit.World.ApplyAbnormalFromSkill(wind, windLv, kat, force: true, attacker: player, durationSeconds: 1));
+        Assert.Equal(KatLiveRun + 20f, kat.RunSpeed, 3);
+
+        rec.Calls.Clear();
+        kit.Now = kit.Now.AddSeconds(2);
+        await kit.World.RunAbnormalTickAsync(CancellationToken.None);
+
+        Assert.Equal(KatLiveRun, kat.RunSpeed, 3);
+        Assert.Equal(KatLiveWalk, kat.WalkSpeed, 3);
+        var move = Assert.Single(ChangeMovePackets(rec), p => p.MoverId == kat.ObjectId);
+        Assert.Equal(KatLiveRun, move.Run, 3);
+        Assert.Equal(KatLiveWalk, move.Walk, 3);
+    }
+
+    [Fact]
+    public async Task Change_move_type_recipients_are_watchers_in_range_not_far_players()
+    {
+        const int x0 = NetTestKit.ElfX, y0 = NetTestKit.ElfY, z0 = NetTestKit.ElfZ;
+        var (bridge, rec) = NetBridgeRecorder.Create();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, aoi: new Fineage.Zone.Interest.RangeAoi(2500));
+        kit.World.NetBridge = bridge;
+        var (_, owner) = await kit.EnterAsync(classId: 18, level: 40, x: x0, y: y0, z: z0);
+        owner.KnownSkills[SummonKat] = 1;
+        var (_, nearby) = await kit.EnterAsync(x: x0 + 80, y: y0, z: z0);
+        var (_, far) = await kit.EnterAsync(x: x0 + 8000, y: y0, z: z0);
+
+        var kat = kit.World.SpawnServitor(owner, SummonKat, 1)!;
+        kit.World.FanoutSpawnedNpc(kat);
+        rec.Calls.Clear();
+
+        var wind = kit.Game.Skills.Require(1204);
+        Assert.True(wind.TryLevelData(1, out var windLv));
+        Assert.True(kit.World.ApplyAbnormalFromSkill(wind, windLv, kat, force: true, attacker: owner));
+
+        var packets = ChangeMovePackets(rec).Where(p => p.MoverId == kat.ObjectId).ToList();
+        var packet = Assert.Single(packets);
+        Assert.Contains(nearby.ObjectId, packet.Watchers);
+        Assert.Contains(owner.ObjectId, packet.Watchers);
+        Assert.DoesNotContain(far.ObjectId, packet.Watchers);
+    }
+
+    [Fact]
     public async Task Mid_move_speed_buff_updates_client_and_next_tick_distance()
     {
         var (bridge, rec) = NetBridgeRecorder.Create();
@@ -89,7 +177,7 @@ public sealed class ServitorRunSpeedTests
         kit.World.NetBridge = bridge;
         var (_, player) = await kit.EnterAsync(classId: 18, level: 40);
         player.KnownSkills[SummonKat] = 1;
-        var (_, watcher) = await kit.EnterAsync();
+        await kit.EnterAsync();
         var kat = kit.World.SpawnServitor(player, SummonKat, 1)!;
         kit.World.FanoutSpawnedNpc(kat);
         kit.World.StepSimulationWithoutEconomyWait();
@@ -114,19 +202,17 @@ public sealed class ServitorRunSpeedTests
         Assert.True(kit.World.ApplyAbnormalFromSkill(wind, windLv, kat, force: true, attacker: player));
         float buffed = kat.RunSpeed;
         Assert.Equal(baseRun + 33f, buffed, 3);
-        Assert.Contains(rec.Of(nameof(IWorldEventPublisher.FanoutChangeMoveType)),
-            m => (int)m[1]! == kat.ObjectId && (float)m[4]! == buffed);
+        Assert.Contains(ChangeMovePackets(rec), p => p.MoverId == kat.ObjectId && Math.Abs(p.Run - buffed) < 0.01f);
 
         int xBefore = kat.X;
         kit.Now = kit.Now.AddSeconds(1);
         await kit.World.RunCombatTickAsync(CancellationToken.None);
         int travelledFast = kat.X - xBefore;
         Assert.True(travelledFast > travelledSlow + 10, $"buffed leg {travelledFast} should beat unbuffed {travelledSlow}");
-        _ = watcher;
     }
 
     [Fact]
-    public async Task Normal_monster_speed_stays_dexless_with_buffs_only()
+    public async Task Normal_monster_runSpd_buff_adds_flat_bonus_mobius_style_no_template_dex()
     {
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         await kit.EnterAsync();
@@ -151,5 +237,50 @@ public sealed class ServitorRunSpeedTests
         kit.World.RefreshRunSpeed(mob);
         Assert.Equal(205f, mob.RunSpeed, 3);
         Assert.Equal(45f, mob.WalkSpeed, 3);
+    }
+
+    [Fact]
+    public async Task Monster_slow_debuff_fans_change_move_type_to_nearby_players()
+    {
+        const int x0 = 46045, y0 = 41251, z0 = -3440;
+        var (bridge, rec) = NetBridgeRecorder.Create();
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
+        bench.World.NetBridge = bridge;
+        var a = await bench.EnterAsync(x: x0, y: y0, z: z0);
+        await bench.EnterAsync(x: x0 + 5000, y: y0, z: z0);
+
+        var mob = bench.World.SpawnFolkNpc(20001, x0 + 80, y0, z0);
+        bench.World.FanoutSpawnedNpc(mob);
+        rec.Calls.Clear();
+
+        var slow = bench.Game.Skills.Require(1160);
+        Assert.True(slow.TryLevelData(3, out var slowLv));
+        Assert.True(bench.World.ApplyAbnormalFromSkill(slow, slowLv, mob, force: true, attacker: a.Player));
+
+        float expectedRun = mob.RunSpeed;
+        var move = Assert.Single(ChangeMovePackets(rec), p => p.MoverId == mob.ObjectId);
+        Assert.Equal(expectedRun, move.Run, 3);
+        Assert.Contains(a.ObjectId, move.Watchers);
+        Assert.True(mob.NetWatcherAudience.IsEmpty);
+    }
+
+    [Fact]
+    public async Task Monster_despawn_clears_net_watcher_audience_and_index()
+    {
+        const int x0 = 46045, y0 = 41251, z0 = -3440;
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
+        var a = await bench.EnterAsync(x: x0, y: y0, z: z0);
+        var mob = bench.World.SpawnFolkNpc(20001, a.Player.X + 80, a.Player.Y, a.Player.Z);
+        bench.World.FanoutSpawnedNpc(mob);
+        Assert.True(mob.NetWatcherAudience.IsEmpty);
+
+        var slow = bench.Game.Skills.Require(1160);
+        Assert.True(slow.TryLevelData(3, out var slowLv));
+        bench.World.ApplyAbnormalFromSkill(slow, slowLv, mob, force: true, attacker: a.Player);
+        Assert.True(mob.NetWatcherAudience.IsEmpty);
+
+        bench.World.DespawnNpcNow(mob.ObjectId);
+        bench.World.AssertWatcherIndexConsistent();
+        Assert.Empty(bench.World.CopyNetWatcherIds(mob.ObjectId));
     }
 }

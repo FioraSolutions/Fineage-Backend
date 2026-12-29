@@ -356,8 +356,8 @@ public sealed partial class ZoneWorld
 
     /// <summary>
     /// Self (players) + live players in the actor's own knownlist. Equals <see cref="NetWatchersOf"/> for a player
-    /// actor (player knownlists are symmetric). An NPC keeps no knownlist; its move-speed audience is every live
-    /// player in the watcher index (<see cref="TrackWatcher"/>) — servitors, pets and visible mobs alike.
+    /// actor (player knownlists are symmetric); an NPC's calculator set has no knownlist, so this stays empty for NPCs
+    /// (social / wait-type packets on NPCs use the same rule).
     /// </summary>
     SnapshottedWatchers KnownNetPlayersOf(ZoneEntity actor)
     {
@@ -380,15 +380,6 @@ public sealed partial class ZoneWorld
                 list.Add(id);
         }
 
-        if (!self && actor.Kind == ZoneEntityKind.Npc)
-        {
-            foreach (int id in WatcherPlayerIds(actor.ObjectId))
-            {
-                if (_byId.TryGetValue(id, out var w) && w.Session != null && w.Kind == ZoneEntityKind.Player)
-                    list.Add(id);
-            }
-        }
-
         if (list.Count == 0)
         {
             if (!actor.NetWatcherAudience.IsEmpty || actor.NetWatcherSelf != self)
@@ -406,6 +397,26 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>
+    /// Indexed live players who should hear an NPC gait change. Does not touch <see cref="ZoneEntity.NetWatcherAudience"/>
+    /// (unlike <see cref="KnownNetPlayersOf"/>), so <see cref="BroadcastSocial"/> keeps its player-only audience.
+    /// </summary>
+    List<int> NpcMoveSpeedNetWatchers(ZoneEntity npc)
+    {
+        var watchers = CopyNetWatcherIds(npc.ObjectId);
+        for (int i = watchers.Count - 1; i >= 0; i--)
+        {
+            if (!_aoi.CanSee(watchers[i], npc.ObjectId))
+                watchers.RemoveAt(i);
+        }
+
+        if (npc.Summon?.OwnerObjectId is int ownerId && ownerId != npc.ObjectId
+            && _byId.TryGetValue(ownerId, out var owner) && owner.Session != null
+            && _aoi.CanSee(ownerId, npc.ObjectId) && !watchers.Contains(ownerId))
+            watchers.Add(ownerId);
+        return watchers;
+    }
+
+    /// <summary>
     /// Net ChangeMoveType (gait + effective run/walk speed, swim-aware) to self + watchers.
     /// Both speeds are the folded <c>runSpd</c> stat (<see cref="RefreshRunSpeed"/>), so walk buffs land too; in water
     /// the swim pair is sent, matching Mobius <c>getSwimRunSpeed()/getSwimWalkSpeed()</c>.
@@ -414,7 +425,9 @@ public sealed partial class ZoneWorld
     {
         if (NetBridge == null)
             return;
-        var watchers = KnownNetPlayersOf(actor);
+        IReadOnlyList<int> watchers = actor.Kind == ZoneEntityKind.Npc
+            ? NpcMoveSpeedNetWatchers(actor)
+            : KnownNetPlayersOf(actor);
         if (watchers.Count == 0)
             return;
         float run = actor.InWater ? actor.SwimRunSpeed : actor.RunSpeed;
