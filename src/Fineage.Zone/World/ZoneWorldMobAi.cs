@@ -177,7 +177,7 @@ public sealed partial class ZoneWorld
         // Mobius FolkStatus: offensive skills may cast on merchants, but they take no HP / hate.
         if (!ZoneCombat.TakesNpcCombatDamage(target.NpcType, target.Attackable))
         {
-            player.CombatUntilUnixMs = now + ClanProtocol.CombatStanceMillis;
+            RefreshSharedOwnerCombatStance(player, now);
             return;
         }
         if (TryExplodeTreasureBox(player, target, now))
@@ -196,7 +196,7 @@ public sealed partial class ZoneWorld
         RecordDamage(target, player, damage);
         ApplyQuestAttack(player, target);
         AddHate(target, player, DamageHate(damage, target.Level));
-        player.CombatUntilUnixMs = now + ClanProtocol.CombatStanceMillis;
+        RefreshSharedOwnerCombatStance(player, now);
 
         if (target.CurHp <= 0 && RemoveDeadNpc(target, killer: player))
             GrantKillReward(player, target);

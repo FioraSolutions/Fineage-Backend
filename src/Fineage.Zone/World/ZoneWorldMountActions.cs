@@ -30,7 +30,7 @@ public sealed partial class ZoneWorld
         bool mountable = pet?.Template.Mountable == true;
         bool mounted = player.Mount != null;
         bool canRide = petOut && mountable && pet!.Fed > 0 && !mounted && !player.Dead && !player.Sitting &&
-                       player.CombatUntilUnixMs <= now && (summon!.CombatUntilUnixMs <= now) &&
+                       player.CombatUntilUnixMs <= now &&
                        !player.Fishing && !Peace.Contains(player.X, player.Y, player.Z) &&
                        ActiveSiegeCastle(player.X, player.Y, player.Z) == 0;
         return new PlayerActionStateNetMsg

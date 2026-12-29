@@ -747,7 +747,7 @@ public sealed partial class ZoneWorld
             ("dist", (int)Math.Round(Math.Sqrt(Math.Pow(player.X - target.X, 2) + Math.Pow(player.Y - target.Y, 2)))));
         if (ps.Weapon == Fineage.Game.WeaponType.Bow)
             ConsumeBowArrow(player);
-        player.CombatUntilUnixMs = now + ClanProtocol.CombatStanceMillis;
+        RefreshSharedOwnerCombatStance(player, now);
         foreach (var hit in splash)
             QueueMeleeHit(hit);
 

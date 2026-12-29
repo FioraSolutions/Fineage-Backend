@@ -61,8 +61,11 @@ public sealed partial class ZoneWorld
             // reduceCurrentHp and so hate sit inside `if (!miss && damage > 0)` (Creature.java:4886, 4955-4959). So a
             // miss starts the attacker's stance (doAttack) and, against a player, that player's auto-attack stance
             // (onHitTimer clientStartAutoAttack), but never puts hate on an NPC. An aggressive mob still aggros by range.
-            attacker.CombatUntilUnixMs = now + ClanProtocol.CombatStanceMillis;
-            target.CombatUntilUnixMs = now + ClanProtocol.CombatStanceMillis;
+            RefreshCombatStanceActor(attacker, now);
+            if (target.Summon != null && OwnerOf(target) is { } summonOwner)
+                RefreshSharedOwnerCombatStance(summonOwner, now);
+            else if (target.Summon == null)
+                target.CombatUntilUnixMs = now + ClanProtocol.CombatStanceMillis;
             return;
         }
 
@@ -131,7 +134,7 @@ public sealed partial class ZoneWorld
         // Mobius FolkStatus.reduceHp: swing may land, but Folk/Merchant/Trainer take no damage and never hate.
         if (!ZoneCombat.TakesNpcCombatDamage(target.NpcType, target.Attackable))
         {
-            attacker.CombatUntilUnixMs = now + ClanProtocol.CombatStanceMillis;
+            RefreshCombatStanceActor(attacker, now);
             return;
         }
 
@@ -150,7 +153,7 @@ public sealed partial class ZoneWorld
         AddHate(target, attacker, DamageHate(damage, target.Level));
         if (IsGuard(target))
             CallGuardHelp(target, attacker);
-        attacker.CombatUntilUnixMs = now + ClanProtocol.CombatStanceMillis;
+        RefreshCombatStanceActor(attacker, now);
         if (target.CurHp <= 0)
         {
             if (attacker.Summon != null)

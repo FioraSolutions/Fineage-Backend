@@ -152,7 +152,7 @@ public sealed partial class ZoneWorld
         StopForCast(player, target, now);
         FanoutSkill(player, target, cast, targetStatus: null, casterStatus);
         if (!sweep)
-            player.CombatUntilUnixMs = now + ClanProtocol.CombatStanceMillis;
+            RefreshSharedOwnerCombatStance(player, now);
         player.CastingUntilMs = now + Math.Max(0, castMs);
         if (sweep)
             session.SelectedTargetId = 0;

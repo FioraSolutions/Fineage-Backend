@@ -135,6 +135,7 @@ public sealed partial class ZoneWorld
         RemoveAllCubics(player); // Mobius CubicAction / CubicHeal: a dead owner loses its cubics
         RefreshRunSpeed(player); // dead: buff runSpd funcs drop with the abnormals
         player.CombatUntilUnixMs = 0;
+        StopSummonAttackStanceForOwner(player);
         // The kill is judged on the flag the victim died with (Mobius onKillUpdatePvPKarma reads getPvpFlag()
         // before stopPvPFlag), so remember it before death wipes it.
         bool wasFlagged = player.PvpFlagged;

@@ -176,12 +176,12 @@ public sealed class NetSummonActionUseTests
         var (bench, clock) = Open();
         var owner = await SummonerAsync(bench, "Dismiss");
         var kat = bench.World.SpawnServitor(owner.Player, SummonKat, 1)!;
-        kat.CombatUntilUnixMs = clock.Now.ToUnixTimeMilliseconds() + 10_000;
+        owner.Player.CombatUntilUnixMs = clock.Now.ToUnixTimeMilliseconds() + 10_000;
         Assert.Null(await UseActionAsync(bench, owner, 52));
         Assert.NotNull(bench.World.SummonOfOnStep(owner.Player));
         Assert.Equal(ZoneWorld.SysMsgServitorInBattle, Lines(bench).Last().Id);
 
-        kat.CombatUntilUnixMs = 0;
+        owner.Player.CombatUntilUnixMs = 0;
         Assert.Null(await UseActionAsync(bench, owner, 52));
         Assert.Null(bench.World.SummonOfOnStep(owner.Player));
     }
@@ -371,11 +371,11 @@ public sealed class NetSummonActionUseTests
         await UseActionAsync(bench, owner, 15);
         Assert.True(wolf.Summon.Following);
 
-        wolf.CombatUntilUnixMs = clock.Now.ToUnixTimeMilliseconds() + 10_000;
+        owner.Player.CombatUntilUnixMs = clock.Now.ToUnixTimeMilliseconds() + 10_000;
         Assert.Null(await UseActionAsync(bench, owner, 19));
         Assert.Equal(ZoneWorld.SysMsgPetInBattle, Lines(bench).Last().Id);
 
-        wolf.CombatUntilUnixMs = 0;
+        owner.Player.CombatUntilUnixMs = 0;
         wolf.Summon.Pet.Fed = 10;
         Assert.Null(await UseActionAsync(bench, owner, 19));
         Assert.Equal(ZoneWorld.SysMsgHungryPetNoReturn, Lines(bench).Last().Id);
