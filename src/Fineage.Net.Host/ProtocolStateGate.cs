@@ -58,6 +58,19 @@ public static class ProtocolStateGate
             return true;
         }
 
+        if (endpoint == ProtocolEndpoint.Zone
+            && context.ZoneHealthProbe
+            && context.HelloCompleted
+            && context.State == ProtocolSessionState.Connected
+            && opcode != NetOpcode.Ping)
+        {
+            code = "health_probe_only";
+            message =
+                $"Opcode {NetOpcodeTable.Format(opcode)} is not allowed on a zone health probe connection "
+                + "(only optional Ping before disconnect).";
+            return false;
+        }
+
         if (!TryGetPolicy(endpoint, opcode, out ProtocolOpcodeAdmission admission))
         {
             code = "unknown_opcode";

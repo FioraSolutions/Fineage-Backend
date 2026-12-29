@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Sockets;
 using Fineage.Accounts;
+using Fineage.Net.Contract;
 using Fineage.Net.Host;
 using Fineage.Testing;
 using Fineage.Zone.Net;
@@ -18,6 +19,73 @@ public sealed class NetHostPreAuthDeadlineTests
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(20));
         TcpConnectionAdmissionSettings settings = TcpConnectionAdmissionSettings.ProductionListen;
         var server = NetTcpTestServer.Create(clock, settings, endpoint: "zone");
+        var zone = CreateZoneHandler(clock, cts.Token);
+        int port = await StartZoneAsync(server, zone, clock, cts.Token);
+
+        using var client = new TcpClient();
+        await client.ConnectAsync(IPAddress.Loopback, port, cts.Token);
+        await using var stream = await NetTcpTestServer.ConnectTlsAsync(client, cts.Token);
+        await Task.Delay(50, cts.Token);
+        Task<int> read = stream.ReadAsync(new byte[1], cts.Token).AsTask();
+        clock.Advance(settings.PreAuthenticationDeadline + TimeSpan.FromSeconds(1));
+        int bytes = await read;
+        Assert.Equal(0, bytes);
+    }
+
+    [Fact]
+    public async Task Zone_health_probe_stays_on_pre_auth_deadline_after_hello_and_ping()
+    {
+        var clock = new FakeTimeProvider();
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        TcpConnectionAdmissionSettings settings = TcpConnectionAdmissionSettings.ProductionListen;
+        var server = NetTcpTestServer.Create(clock, settings, endpoint: "zone");
+        int port = await StartZoneAsync(server, CreateZoneHandler(clock, cts.Token), clock, cts.Token);
+
+        uint probeFlags =
+            ProtocolCapabilities.FeatureSession
+            | ProtocolCapabilities.FeatureWorldPresence
+            | ProtocolCapabilities.FeaturePing
+            | ProtocolCapabilities.FeatureZoneHealthProbe;
+
+        using var client = new TcpClient();
+        await client.ConnectAsync(IPAddress.Loopback, port, cts.Token);
+        await using var stream = await NetTcpTestServer.ConnectTlsAsync(client, cts.Token);
+
+        await NetFraming.WriteAsync(
+            stream,
+            new PacketEnvelope
+            {
+                Opcode = NetOpcode.Hello,
+                RequestSequence = 1,
+                Payload = NetCodec.EncodeHello(new HelloMsg { ClientName = "health-probe", FeatureFlags = probeFlags }),
+            },
+            cts.Token);
+        PacketEnvelope? helloAck = await NetFraming.ReadAsync(stream, cts.Token);
+        Assert.NotNull(helloAck);
+        Assert.Equal(NetOpcode.HelloAck, helloAck.Opcode);
+
+        await NetFraming.WriteAsync(
+            stream,
+            new PacketEnvelope
+            {
+                Opcode = NetOpcode.Ping,
+                RequestSequence = 2,
+                Payload = NetCodec.EncodePing(new PingMsg { Nonce = 1, ClientTimestamp = 0 }),
+            },
+            cts.Token);
+        PacketEnvelope? pong = await NetFraming.ReadAsync(stream, cts.Token);
+        Assert.NotNull(pong);
+        Assert.Equal(NetOpcode.Pong, pong.Opcode);
+
+        await Task.Delay(50, cts.Token);
+        Task<int> read = stream.ReadAsync(new byte[1], cts.Token).AsTask();
+        clock.Advance(settings.PreAuthenticationDeadline + TimeSpan.FromSeconds(1));
+        int bytes = await read;
+        Assert.Equal(0, bytes);
+    }
+
+    static NetZoneServer CreateZoneHandler(FakeTimeProvider clock, CancellationToken simulationCt)
+    {
         var store = MemoryAccountStore.InMemory();
         var world = TestZoneWorld.Own(new ZoneWorld(
             LoadTestCombatSettings.Disabled,
@@ -29,19 +97,15 @@ public sealed class NetHostPreAuthDeadlineTests
         string zoneId = ZoneHandoffTestKit.AllocateZoneId();
         world.SessionOwner = zoneId;
         var handoff = ZoneHandoffTestKit.HandoffStore(store, world);
-        world.StartSimulation(cts.Token);
+        world.StartSimulation(simulationCt);
         var lobby = ZoneCharacterLobby.Create(world, store, handoff, clock);
-        var zone = new NetZoneServer(handoff, world, clock, new AuthThrottlePolicy(AuthThrottleSettings.Standard, clock), store, lobby);
-        int port = await StartZoneAsync(server, zone, clock, cts.Token);
-
-        using var client = new TcpClient();
-        await client.ConnectAsync(IPAddress.Loopback, port, cts.Token);
-        await using var stream = await NetTcpTestServer.ConnectTlsAsync(client, cts.Token);
-        await Task.Delay(50, cts.Token);
-        Task<int> read = stream.ReadAsync(new byte[1], cts.Token).AsTask();
-        clock.Advance(settings.PreAuthenticationDeadline + TimeSpan.FromSeconds(1));
-        int bytes = await read;
-        Assert.Equal(0, bytes);
+        return new NetZoneServer(
+            handoff,
+            world,
+            clock,
+            new AuthThrottlePolicy(AuthThrottleSettings.Standard, clock),
+            store,
+            lobby);
     }
 
     static async Task<int> StartZoneAsync(

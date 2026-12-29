@@ -17,7 +17,7 @@ public sealed class NetZoneHealthProbeTests
     [Fact]
     public async Task HelloAck_probe_disconnects_without_creating_a_player_session()
     {
-        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        using var timeout = NetTestDeadline.Exchange();
         await using var host = await NetZoneHost.StartAsync();
         Assert.Equal(0, host.World.OnlinePlayerCount);
 
@@ -37,7 +37,7 @@ public sealed class NetZoneHealthProbeTests
     [Fact]
     public async Task Health_probe_may_ping_before_auth_without_reject()
     {
-        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        using var timeout = NetTestDeadline.Exchange();
         await using var host = await NetZoneHost.StartAsync();
         await using var session = await host.ConnectAsync();
 
@@ -55,6 +55,29 @@ public sealed class NetZoneHealthProbeTests
         Assert.Equal(NetOpcode.Pong, pong.Opcode);
         var decoded = NetCodec.DecodePong(pong.Payload);
         Assert.Equal(nonce, decoded.Nonce);
+
+        await session.DisconnectAsync();
+        Assert.Equal(0, host.World.OnlinePlayerCount);
+    }
+
+    [Fact]
+    public async Task Health_probe_rejects_zone_auth_with_health_probe_only()
+    {
+        using var timeout = NetTestDeadline.Exchange();
+        await using var host = await NetZoneHost.StartAsync();
+        await using var session = await host.ConnectAsync();
+
+        PacketEnvelope helloAck = await session.ExchangeAsync(
+            NetOpcode.Hello,
+            NetCodec.EncodeHello(new HelloMsg { ClientName = "health-probe", FeatureFlags = ProbeHelloFlags }),
+            timeout.Token);
+        Assert.Equal(NetOpcode.HelloAck, helloAck.Opcode);
+
+        string code = await session.RefusalCodeAsync(
+            NetOpcode.ZoneAuth,
+            NetCodec.EncodeZoneAuth(new ZoneAuthMsg { Account = "probe", Token = "not-a-token" }),
+            timeout.Token);
+        Assert.Equal("health_probe_only", code);
 
         await session.DisconnectAsync();
         Assert.Equal(0, host.World.OnlinePlayerCount);

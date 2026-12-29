@@ -74,8 +74,6 @@ sealed partial class SessionLifecyclePacketHandler
         conn.HelloCompleted = true;
         conn.FeatureFlags = featureFlags;
         conn.ZoneHealthProbe = (featureFlags & ProtocolCapabilities.FeatureZoneHealthProbe) != 0;
-        if (conn.ZoneHealthProbe)
-            conn.MarkTransportAuthenticated();
 
         await conn.SendAsync(
             NetOpcode.HelloAck,
