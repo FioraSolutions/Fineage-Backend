@@ -220,8 +220,9 @@ public sealed class NpcTemplateSpawnTests
         Assert.Equal(240799, info.Y);
         Assert.Equal(-3717, info.Z);
         Assert.Equal(32768, info.Heading);
-        Assert.Equal(120f, info.RunSpeed);
-        Assert.Equal(50f, info.WalkSpeed);
+        // Materialised NPCs fold aCis FuncMoveSpeed (Silvia DEX 30 → ×1.10).
+        Assert.Equal(132f, info.RunSpeed);
+        Assert.Equal(55f, info.WalkSpeed);
         Assert.InRange(info.ObjectId, NpcObjectIdAllocator.First, NpcObjectIdAllocator.ExclusiveEnd - 1);
 
         // The Net wire shape the client builds the merchant model from.
