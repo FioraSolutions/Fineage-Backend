@@ -220,6 +220,35 @@ public sealed partial class ZoneWorld
         s.Z = e.Z;
     }
 
+    /// <summary>
+    /// Mobius <c>GeoData.getHeight</c> / nearest multilayer floor at current XY. Skipped for swimmers, wyvern
+    /// riders, and boat actors; no flying-NPC flag exists in the CT0 template catalog yet.
+    /// <paramref name="referenceZ"/> hints deck selection on multilayer cells (entity Z / last propagated height).
+    /// </summary>
+    void TrySnapGroundZAtCurrentXY(ZoneEntity entity, int referenceZ)
+    {
+        if (ShouldSkipGroundSnap(entity))
+            return;
+        if (!_geo.HasGeo(entity.X, entity.Y))
+            return;
+        entity.Z = _geo.GetHeight(entity.X, entity.Y, referenceZ);
+        long cell = AoiCellKeyAt(entity.X, entity.Y);
+        if (cell != 0)
+            entity.MoveGeoHeightCell = cell;
+    }
+
+    bool ShouldSkipGroundSnap(ZoneEntity entity)
+    {
+        if (entity.IsBoat)
+            return true;
+        if (entity.InWater)
+            return true;
+        if (entity.Kind == ZoneEntityKind.Player && Water.Count > 0 &&
+            Water.IsInWater(entity.X, entity.Y, entity.Z))
+            return true;
+        return entity.Kind == ZoneEntityKind.Player && entity.Mount is { WyvernRent: true };
+    }
+
     /// <summary>GetHeight only when the mover enters a new grid cell; interpolation covers ticks inside a cell.</summary>
     void ApplyMoveGeoHeight(ZoneEntity e)
     {
