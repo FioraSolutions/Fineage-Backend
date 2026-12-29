@@ -29,10 +29,9 @@ public sealed partial class ZoneWorld
 
     internal static bool IsBlessedBeastSpiritshot(int itemId) => itemId is 6647;
 
-    internal bool TryResolveSummonShotNeed(ZoneEntity summon, bool soul, out int need, out string? logKey)
+    internal bool TryResolveSummonShotNeed(ZoneEntity summon, bool soul, out int need)
     {
         need = 0;
-        logKey = null;
         var st = summon.Summon;
         if (st == null)
             return false;
@@ -44,7 +43,6 @@ public sealed partial class ZoneWorld
             if (c <= 0)
             {
                 ZoneLog.Error($"beast-shot missing pet soulshot count npcId={summon.NpcId} level={level} soul={soul}");
-                logKey = $"pet:{summon.NpcId}:lv{level}";
                 return false;
             }
             need = c;
@@ -53,21 +51,19 @@ public sealed partial class ZoneWorld
         if (!NpcMaterializeCatalog.ById.TryGetValue(summon.NpcId, out var npc))
         {
             ZoneLog.Error($"beast-shot missing npc template npcId={summon.NpcId}");
-            logKey = $"npc:{summon.NpcId}";
             return false;
         }
         int n = soul ? npc.SsCount : npc.SpsCount;
         if (n <= 0)
         {
             ZoneLog.Error($"beast-shot missing servitor ssCount/spsCount npcId={summon.NpcId} soul={soul}");
-            logKey = $"servitor:{summon.NpcId}";
             return false;
         }
         need = n;
         return true;
     }
 
-    bool TryChargeBeastShot(ZoneSession session, ZoneEntity owner, ItemInstance shot, bool quiet, bool manualEnableAuto)
+    bool TryChargeBeastShot(ZoneSession session, ZoneEntity owner, ItemInstance shot, bool quiet)
     {
         var t = shot.Template;
         if (!IsBeastShot(t.Id))
@@ -93,7 +89,7 @@ public sealed partial class ZoneWorld
                 ShotNotice(session, SysMsgDeadPetNoShots, "Soulshots and spiritshots are not available for a dead pet or servitor.");
             return false;
         }
-        if (!TryResolveSummonShotNeed(summon, soul, out int need, out _))
+        if (!TryResolveSummonShotNeed(summon, soul, out int need))
             return false;
         if (soul)
         {
@@ -205,7 +201,7 @@ public sealed partial class ZoneWorld
                 continue;
             if (!soul && !magic)
                 continue;
-            TryChargeBeastShot(owner.Session, owner, stack, quiet: true, manualEnableAuto: false);
+            TryChargeBeastShot(owner.Session, owner, stack, quiet: true);
         }
     }
 
@@ -231,7 +227,6 @@ public sealed partial class ZoneWorld
     {
         if (summon.Summon is not { } st)
             return;
-        st.CastSpiritshot = summon.SpiritshotCharge;
         st.EffectSoulshot = false;
         st.EffectSpiritshot = 0;
         st.CastShotsSpent = false;
@@ -275,7 +270,7 @@ public sealed partial class ZoneWorld
         if (template.MagicType == 2)
             return ZoneCombat.UnscaledSkillCast(template.HitTimeMsAt(level), template.CoolTimeMsAt(level));
         bool magic = template.MagicType == 1;
-        bool spiritAtStart = magic && summon.Summon is { } st && st.CastSpiritshot > 0;
+        bool spiritAtStart = magic && summon.SpiritshotCharge > 0;
         return ZoneCombat.AcisPlayerSkillCastTimes(
             template.HitTimeMsAt(level),
             template.CoolTimeMsAt(level),
@@ -303,7 +298,7 @@ public sealed partial class ZoneWorld
             ShotNotice(session, SysMsgPetsUnavailable, "Pets and servitors are not available at this time.");
             return "no-summon";
         }
-        if (!TryResolveSummonShotNeed(summon, soul, out int need, out _))
+        if (!TryResolveSummonShotNeed(summon, soul, out int need))
         {
             ShotNotice(session, soul ? SysMsgNotEnoughSoulshotsForPet : SysMsgNotEnoughSpiritshotsForPet,
                 soul ? "You do not have enough soulshots needed for a pet/servitor." : "You do not have enough spiritshots needed for a pet/servitor.");

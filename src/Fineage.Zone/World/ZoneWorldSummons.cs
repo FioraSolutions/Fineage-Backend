@@ -158,7 +158,6 @@ public sealed partial class ZoneWorld
             Skills = _summonSkills.SkillsOf(template.NpcId),
             NextLifeTickMs = now + SummonLifeTickMs
         };
-        RefreshRunSpeed(entity);
         RegisterNpcPawn(entity);
         _summonIds.Add(objectId);
         owner.SummonObjectId = objectId;
@@ -902,7 +901,7 @@ public sealed partial class ZoneWorld
         var targetPc = CreditOf(target);
         if (targetPc.Kind == ZoneEntityKind.Player && !ReferenceEquals(targetPc, owner))
             UpdatePvPStatus(owner, targetPc, now);
-        ApplyNpcSkillDamage(s, target, roll.Damage, now, skillId);
+        ApplyNpcSkillDamage(s, target, roll.Damage, now, skillId, roll.Flags);
         FanoutSkillHitLaunched(s, skillId, level, target, roll.Damage, roll.Flags);
         if (_game.Skills.Find(skillId) is { IsDebuffSkill: true } debuffTemplate &&
             debuffTemplate.TryLevelData(level, out var debuffLevel))

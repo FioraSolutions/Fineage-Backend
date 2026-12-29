@@ -148,6 +148,38 @@ public sealed class SkillDefinition
     /// <summary>Mobius <c>basicProperty</c> (CON, MEN, …). Empty = none → always land.</summary>
     public string BasicProperty { get; init; } = "";
 
+    /// <summary>aCis <c>lvlDepend</c> for <c>Formulas.getLevelModifier</c> (PR B2). Null when not imported.</summary>
+    public int? LevelDepend { get; init; }
+
+    /// <summary>True when <see cref="LevelDepend"/> was imported (including explicit <c>0</c>).</summary>
+    public bool LevelDependImported => LevelDepend.HasValue;
+
+    /// <summary>aCis <c>ignoreResists</c> on <c>L2Skill</c> (PR B2).</summary>
+    public bool IgnoreResists { get; init; }
+
+    /// <summary>Resolved aCis <c>getEffectType()</c> (PR B2 land-rate stat/vuln switch).</summary>
+    public string EffectType { get; init; } = "";
+
+    /// <summary>Resolved aCis <c>getEffectPower()</c> when uniform across ranks; else use <see cref="EffectPowerLevels"/>.</summary>
+    public int EffectPower { get; init; }
+
+    /// <summary>Per-rank resolved aCis <c>getEffectPower()</c> when it varies by level.</summary>
+    public int[] EffectPowerLevels { get; init; } = [];
+
+    /// <summary>aCis <c>getEffectPower()</c> at <paramref name="skillLevel"/>; 0 when not imported.</summary>
+    public int EffectPowerAt(int skillLevel)
+    {
+        if (EffectPowerLevels.Length > 0)
+        {
+            int index = Math.Clamp(Math.Max(1, skillLevel), 1, EffectPowerLevels.Length) - 1;
+            return EffectPowerLevels[index];
+        }
+        return EffectPower;
+    }
+
+    /// <summary>Lossless aCis effect templates for per-effect <c>calcEffectSuccess</c> (PR B2).</summary>
+    public IReadOnlyList<AcisLandEffectTemplate> LandEffectTemplates { get; init; } = [];
+
     /// <summary>
     /// Mobius <c>effectPoint</c> hate the hit itself writes on an attackable victim, per skill level (a scalar row is
     /// repeated). <c>onMagicHitTimer</c> runs <c>addDamageHate(this, 0, −effectPoint)</c> when it is negative and

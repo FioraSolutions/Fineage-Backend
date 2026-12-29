@@ -73,7 +73,7 @@ public sealed partial class ZoneWorld
     {
         var t = shot.Template;
         if (IsBeastShot(t.Id))
-            return TryChargeBeastShot(session, player, shot, quiet, manualEnableAuto: false);
+            return TryChargeBeastShot(session, player, shot, quiet);
         bool soul = t.IsSoulshot;
         // Mobius OlympiadDisableBlessedSpiritShots: no blessed spiritshot charge inside an arena (auto use included).
         if (t.IsBlessedSpiritshot && _olympiadArena.Contains(player.ObjectId) && _olympiadDisableBlessedSpiritshots)
@@ -218,7 +218,7 @@ public sealed partial class ZoneWorld
         player.AutoShots.Add(itemId);
         SendAutoShotState(session, player, itemId, liveStack.Template.Name, true);
         if (IsBeastShot(itemId))
-            TryChargeBeastShot(session, player, liveStack, quiet: false, manualEnableAuto: false);
+            TryChargeBeastShot(session, player, liveStack, quiet: false);
         else
             TryChargeShot(session, player, liveStack, quiet: false);
         return null;
@@ -259,16 +259,8 @@ public sealed partial class ZoneWorld
     /// <summary>Spend a captured soulshot or spiritshot after a skill effect lands (aCis onMagicHitTimer).</summary>
     internal void DischargeCastShots(ZoneEntity holder, bool soulshot, int spiritshotCharge)
     {
-        if (holder.Summon != null && OwnerOf(holder) is { } summonOwner)
-        {
-            if (soulshot)
-                holder.SoulshotCharged = false;
-            if (spiritshotCharge > 0)
-                holder.SpiritshotCharge = 0;
-            if (soulshot || spiritshotCharge > 0)
-                RechargeBeastShots(summonOwner, physical: soulshot, magic: spiritshotCharge > 0);
-            return;
-        }
+        // Player cast path only (region Deliver runs this when holder.Summon is null). Summon-owned shots use
+        // CommitSummonCastShots + RechargeBeastShots instead.
         if (soulshot)
             holder.SoulshotCharged = false;
         if (spiritshotCharge > 0)

@@ -51,7 +51,6 @@ sealed class SummonState
     public long DecayAtMs { get; set; }
 
     /// <summary>Spirit charge at cast start (×0.70 cast-speed only).</summary>
-    public int CastSpiritshot;
     /// <summary>Soul/spirit at effect time (damage, spend); captured once per cast.</summary>
     public bool EffectSoulshot;
     public int EffectSpiritshot;

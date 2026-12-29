@@ -162,7 +162,7 @@ public sealed class BeastShotParityTests
         owner.Session.SelectedTargetId = shade.ObjectId;
         Assert.Null(await bench.World.TrySummonActionUseAsync(owner.Session, 1015, false, false, Ct));
         await RunUntilSummonIdleAsync(bench, clock, shade);
-        Assert.True(owner.Player.Inventory.FindByItemId(BeastSpirit)!.Count < stack);
+        Assert.Equal(stack - 1, owner.Player.Inventory.FindByItemId(BeastSpirit)!.Count);
         Assert.Contains(BeastSpirit, owner.Player.AutoShots);
     }
 
@@ -332,19 +332,18 @@ public sealed class BeastShotParityTests
     public async Task BeastShot_aborted_summon_cast_keeps_spiritshot()
     {
         var (bench, clock, owner) = await BenchAsync();
-        owner.Player.KnownSkills[SummonBigBoom] = 1;
-        var boom = bench.World.SpawnServitor(owner.Player, SummonBigBoom, 1)!;
-        boom.CurMp = boom.MaxMp;
-        var mob = bench.World.SpawnMonsterAt(Gremlin, X + 80, Y, Z);
+        owner.Player.KnownSkills[SummonNightshade] = 1;
+        var shade = bench.World.SpawnServitor(owner.Player, SummonNightshade, 2)!;
+        shade.CurMp = shade.MaxMp;
+        shade.CurHp = Math.Max(1, shade.MaxHp / 2);
         owner.Player.Inventory!.Add(BeastSpirit, 5);
         Assert.Null(await bench.World.TryUseItemAsync(owner.Session, ShotObj(owner, BeastSpirit), Ct));
-        int spirit = boom.SpiritshotCharge;
+        int spirit = shade.SpiritshotCharge;
         int stack = owner.Player.Inventory.FindByItemId(BeastSpirit)!.Count;
-        owner.Session.SelectedTargetId = mob.ObjectId;
-        Assert.Null(await bench.World.TrySummonCommandAsync(owner.Session,
-            new SummonCommandNetMsg { Kind = SummonCommandKind.UseSkill, SkillId = BoomAttack, TargetObjectId = mob.ObjectId }, Ct));
-        bench.World.AbortCastWithoutNotify(boom);
-        Assert.Equal(spirit, boom.SpiritshotCharge);
+        owner.Session.SelectedTargetId = shade.ObjectId;
+        Assert.Null(await bench.World.TrySummonActionUseAsync(owner.Session, 1015, false, false, Ct));
+        bench.World.AbortCastWithoutNotify(shade);
+        Assert.Equal(spirit, shade.SpiritshotCharge);
         Assert.Equal(stack, owner.Player.Inventory.FindByItemId(BeastSpirit)!.Count);
         await RunTicksAsync(bench, clock, 5);
     }

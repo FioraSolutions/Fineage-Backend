@@ -33,6 +33,8 @@ data/*
 !data/mobius-quest-dialogs/**
 !data/skills.json
 !data/debuff-land-rate-guaranteed.json
+!data/acis-debuff-land-meta-diff.json
+!data/debuff-land-rate-acis-audit.json
 !data/interlude-skill-ids.tsv
 !data/skill-combat.json
 !data/skill-stat-effects.json
@@ -90,6 +92,9 @@ data/mobius-xml/
 # Local Mobius CT0 tree (SoT for agents; do not commit dump). Keep pointer README.
 ref/**
 !ref/README.md
+!ref/acis-interlude-c6-pin.json
+!ref/acis-382-stable/
+!ref/acis-382-stable/**
 TestResults/
 .vs/
 .idea/

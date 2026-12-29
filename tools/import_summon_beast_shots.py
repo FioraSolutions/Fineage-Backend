@@ -68,12 +68,22 @@ def self_test() -> None:
     </stat>
   </pet>
 </pets>"""
+    no_shots = """<?xml version="1.0" encoding="UTF-8"?>
+<pets>
+  <pet id="12078">
+    <stat level="1">
+      <set name="hp" val="100"/>
+    </stat>
+  </pet>
+</pets>"""
     with tempfile.TemporaryDirectory() as tmp:
         d = Path(tmp)
         (d / "w.xml").write_text(sample, encoding="utf-8")
+        (d / "noshot.xml").write_text(no_shots, encoding="utf-8")
         got = parse_pet_level_shots(d)
         assert got[12077][1] == (1, 1)
         assert got[12077][2] == (2, 2)
+        assert 12078 not in got
     print("self-test ok: import_summon_beast_shots pet parse")
 
 
@@ -92,10 +102,12 @@ def main() -> int:
     pets_doc = json.loads(pets_path.read_text(encoding="utf-8"))
     updated_pet_levels = 0
     missing_pet_level: list[str] = []
+    pets_without_mobius_data: list[int] = []
     for pet in pets_doc.get("pets", []):
         npc_id = pet["npcId"]
         level_map = pet_shots.get(npc_id)
         if not level_map:
+            pets_without_mobius_data.append(npc_id)
             continue
         for lv_row in pet.get("levels", []):
             level = lv_row["level"]
@@ -112,7 +124,16 @@ def main() -> int:
 
     print(f"pet level rows updated: {updated_pet_levels}")
     if missing_pet_level:
-        print("pet levels missing shot counts:", missing_pet_level[:20], f"... total {len(missing_pet_level)}")
+        print("ERROR: pet levels missing shot counts:", missing_pet_level[:20], f"... total {len(missing_pet_level)}", file=sys.stderr)
+        return 1
+    if pets_without_mobius_data:
+        print(
+            "ERROR: data/pets.json npcIds with no Mobius pet shot stats:",
+            sorted(set(pets_without_mobius_data))[:20],
+            f"... total {len(pets_without_mobius_data)}",
+            file=sys.stderr,
+        )
+        return 1
     return 0
 
 

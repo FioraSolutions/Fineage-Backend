@@ -120,6 +120,7 @@ def self_test() -> None:
   <npc id="14003" name="C">
     <shots spirit="5" soul="4" blessed="no"/>
   </npc>
+  <npc id="14004" name="NoShots"/>
 </list>"""
     with tempfile.TemporaryDirectory() as tmp:
         d = Path(tmp)
@@ -129,6 +130,7 @@ def self_test() -> None:
         assert shots[14001] == (3, 1), shots.get(14001)
         assert shots[14002] == (9, 9)
         assert shots[14003] == (4, 5), shots.get(14003)
+        assert 14004 not in shots
     print("self-test ok: gen_npc_beast_shot_counts parse_shots")
 
 

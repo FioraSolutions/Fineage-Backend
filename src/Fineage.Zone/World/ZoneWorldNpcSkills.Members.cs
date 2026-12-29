@@ -155,11 +155,11 @@ public sealed partial class ZoneWorld
             FanoutSkillLaunched(npc, hit.SkillId, hit.Level, target);
             if (npc.Summon != null)
                 CaptureSummonEffectShots(npc);
-            int spiritAtEffect = -1;
+            int spiritForEffect = -1;
             if (npc.Summon != null && _game.Skills.Find(hit.SkillId) is { } shotTpl &&
                 ConsumesSpiritshotOnEffect(shotTpl))
-                spiritAtEffect = npc.SpiritshotCharge;
-            Post(new SkillEffectMessage(npc.ObjectId, hit with { SpiritshotAtEffect = spiritAtEffect }, now));
+                spiritForEffect = npc.SpiritshotCharge;
+            Post(new SkillEffectMessage(npc.ObjectId, hit with { SpiritshotAtEffect = spiritForEffect }, now));
             return;
         }
 
@@ -179,12 +179,13 @@ public sealed partial class ZoneWorld
             return;
 
         bool ownedSummon = summonCaster;
+        int spiritCap = 0;
         SkillHitRoll roll;
         if (ownedSummon && npc.Summon is { } st)
         {
             CaptureSummonEffectShots(npc);
             bool soulCap = hit.Combat.IsPhysical && st.EffectSoulshot;
-            int spiritCap = st.EffectSpiritshot;
+            spiritCap = st.EffectSpiritshot;
             roll = RollNpcSkillDamage(npc, target, hit.Combat, hit.Level, soulCap, spiritCap, dischargeShots: false);
             CommitSummonCastShots(npc, hit.Combat);
         }
@@ -194,8 +195,9 @@ public sealed partial class ZoneWorld
         FanoutSkillHitLaunched(npc, hit.Combat.SkillId, hit.Level, target, damage, roll.Flags);
         ZoneHotPathLogs.NpcSkillHit(hit.Combat.SkillId, hit.Level, damage);
         // The target may be owned by another region: HP, triggers, death land at the stage barrier.
+        int spiritAtEffect = spiritCap > 0 ? spiritCap : 0;
         Post(new SkillDamageMessage(npc.ObjectId, target.ObjectId, damage, hit.Combat.SkillId, hit.Level, now,
-            roll.Lethal));
+            roll.Lethal, roll.Flags, spiritAtEffect));
     }
 
     /// <summary>
@@ -203,7 +205,7 @@ public sealed partial class ZoneWorld
     /// branches, HP, cast break and death. Runs where the target may be written: at the stage barrier
     /// (<see cref="SkillDamageMessage"/>) or anywhere a region body is not running.
     /// </summary>
-    void ApplyNpcSkillDamage(ZoneEntity npc, ZoneEntity target, int damage, long now, int skillId = 0)
+    void ApplyNpcSkillDamage(ZoneEntity npc, ZoneEntity target, int damage, long now, int skillId = 0, byte flags = 0)
     {
         // Mobius onCreatureDamageReceived → TriggerSkillByDamage runs before the summon branch splits the victim kinds.
         if (damage > 0 && target.Kind == ZoneEntityKind.Player)
@@ -219,6 +221,8 @@ public sealed partial class ZoneWorld
             {
                 var summonLoss = DamageSummon(npc, target, damage, now);
                 ApplyHpDrainAfterDamage(npc, target, summonLoss.HpLoss, skillId);
+                if (damage > 0 && OwnerOf(npc) is { } summonOwner)
+                    QueueAttackerDamageLine(summonOwner, target, summonLoss.HpLoss, flags);
                 return;
             }
             if (target.Kind == ZoneEntityKind.Npc)
@@ -226,6 +230,8 @@ public sealed partial class ZoneWorld
                 if (damage > 0)
                     DamageNpcBy(npc, target, damage, now);
                 ApplyHpDrainAfterDamage(npc, target, Math.Max(0, hpBefore - target.CurHp), skillId);
+                if (damage > 0 && OwnerOf(npc) is { } monsterOwner)
+                    QueueAttackerDamageLine(monsterOwner, target, damage, flags);
                 return;
             }
         }

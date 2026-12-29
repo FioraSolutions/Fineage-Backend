@@ -1,0 +1,24 @@
+{
+  "product": "L2J_aCis",
+  "revision": "aCis_382_LATEST_STABLE",
+  "svnRoot": "http://svn.code.sf.net/p/l2jopensource/projects/Interlude/L2J_aCis/aCis_382_LATEST_STABLE",
+  "pinnedFiles": {
+    "Formulas.java": {
+      "path": "aCis_gameserver/java/net/sf/l2j/gameserver/skills/Formulas.java",
+      "sha256": "bc764f1e9b8ef5f8302b2e1429364606b1c792cf241fe5bfe315e49844080461",
+      "localCopy": "ref/acis-382-stable/Formulas.java"
+    },
+    "skillsXml": {
+      "path": "aCis_datapack/data/xml/skills/",
+      "localCopy": "ref/acis-382-stable/data/xml/skills/",
+      "manifest": "ref/acis-382-stable/data/xml/skills/SHA256SUMS.txt"
+    }
+  },
+  "landRateOracle": {
+    "calcSkillSuccess": "Formulas.calcSkillSuccess (clamp 1..99)",
+    "calcEffectSuccess": "Formulas.calcEffectSuccess (clamp 1..99)",
+    "effectPowerResolution": "L2Skill.getEffectPower",
+    "effectTypeResolution": "L2Skill.getEffectType",
+    "levelDependField": "L2Skill constructor set lvlDepend (default 0)"
+  }
+}
