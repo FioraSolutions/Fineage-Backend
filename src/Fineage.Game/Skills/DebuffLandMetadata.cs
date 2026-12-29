@@ -21,11 +21,26 @@ public static class DebuffLandMetadata
 
         if (AcisDebuffLandPath.UsesPerEffectLand(skill))
         {
-            var tpl = AcisDebuffLandPath.PrimaryLandTemplate(skill);
-            if (tpl?.ResolvedEffectPower is not > 0)
-                return $"skill {skill.SkillId} per-effect debuff missing resolvedEffectPower";
-            if (string.IsNullOrWhiteSpace(tpl.ResolvedEffectType))
-                return $"skill {skill.SkillId} per-effect debuff missing resolvedEffectType";
+            bool any = false;
+            foreach (var tpl in skill.LandEffectTemplates)
+            {
+                if (tpl.ResolvedEffectPower is not > 0 && string.IsNullOrWhiteSpace(tpl.ResolvedEffectType))
+                    return $"skill {skill.SkillId} per-effect debuff missing resolvedEffectType";
+                if (tpl.ResolvedEffectPower is not > 0 || string.IsNullOrWhiteSpace(tpl.ResolvedEffectType))
+                    continue;
+                any = true;
+            }
+            if (!any)
+                return $"skill {skill.SkillId} per-effect debuff missing resolved effect rows";
+            if (AcisDebuffLandCatalog.RollsSkillSuccess(skill))
+            {
+                if (skill.EffectPowerAt(1) <= 0)
+                    return $"skill {skill.SkillId} debuff missing effectPower for calcSkillSuccess";
+                if (string.IsNullOrWhiteSpace(skill.EffectType))
+                    return $"skill {skill.SkillId} debuff missing effectType for calcSkillSuccess";
+                if (!skill.LevelDependImported)
+                    return $"skill {skill.SkillId} debuff missing levelDepend for calcSkillSuccess";
+            }
         }
         else if (AcisDebuffLandPath.UsesSkillLevelLand(skill) || AcisDebuffLandPath.RollsDespiteMinusOneActivateRate(skill))
         {

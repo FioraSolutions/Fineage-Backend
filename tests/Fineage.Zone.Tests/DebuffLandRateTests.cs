@@ -68,7 +68,7 @@ public sealed class DebuffLandRateTests
         int magicLvl = 70,
         int lvlDep = 1,
         int tgtLvl = 80) =>
-        ZoneCombat.AcisDebuffLandChancePercent(new ZoneCombat.AcisDebuffLandRequest(
+        ZoneCombat.CalcEffectSuccessChancePercent(new ZoneCombat.AcisDebuffLandRequest(
             baseChance, "DEBUFF", true, 80, tgtLvl, magicLvl, lvlDep, 43, men, 200, 200,
             false, false, vuln, 0, false, -1, Bonuses));
 }

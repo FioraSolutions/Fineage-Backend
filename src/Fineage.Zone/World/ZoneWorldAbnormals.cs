@@ -21,10 +21,13 @@ public sealed partial class ZoneWorld
         ZoneEntity? attacker = null,
         bool force = false,
         int? durationSeconds = null,
-        double? debuffMAtkOverride = null)
+        double? debuffMAtkOverride = null,
+        byte? shieldDefenseOverride = null)
     {
+        if (!force && template.IsDebuff && AcisDebuffLandCatalog.ServerForceApply(template.SkillId))
+            force = true;
         if (!force && template.IsDebuff &&
-            !RollDebuffLand(attacker, target, template, levelData, out _, debuffMAtkOverride))
+            !RollDebuffLand(attacker, target, template, levelData, out _, debuffMAtkOverride, shieldDefenseOverride))
             return false;
 
         int duration = durationSeconds ?? template.AbnormalTimeSeconds;
@@ -165,19 +168,39 @@ public sealed partial class ZoneWorld
         return false;
     }
 
-    /// <summary>aCis <c>calcSkillSuccess</c> / <c>calcEffectSuccess</c> for debuffs.</summary>
+    internal bool TestRollDebuffLand(
+        ZoneEntity? attacker,
+        ZoneEntity target,
+        SkillDefinition template,
+        SkillLevelData levelData,
+        out double chance,
+        double? debuffMAtkOverride = null,
+        byte? shieldDefenseOverride = null,
+        int? raidRollOverride = null,
+        Random? testRng = null) =>
+        RollDebuffLand(attacker, target, template, levelData, out chance, debuffMAtkOverride,
+            shieldDefenseOverride, raidRollOverride, testRng, resistNotices: false);
+
+    /// <summary>aCis <c>calcSkillSuccess</c> then per-template <c>calcEffectSuccess</c> for debuffs.</summary>
     bool RollDebuffLand(
         ZoneEntity? attacker,
         ZoneEntity target,
         SkillDefinition template,
         SkillLevelData levelData,
         out double chance,
-        double? debuffMAtkOverride = null)
+        double? debuffMAtkOverride = null,
+        byte? shieldDefenseOverride = null,
+        int? raidRollOverride = null,
+        Random? testRng = null,
+        bool resistNotices = true)
     {
         chance = 100d;
+        var rng = testRng ?? Rng(_combatRandom, target);
         if (!template.IsDebuff)
             return true;
         if (AcisDebuffLandPath.IsGuaranteed(template))
+            return true;
+        if (AcisDebuffLandCatalog.ServerForceApply(template.SkillId))
             return true;
 
         if (DebuffLandMetadata.ValidateLandRateFields(template) is { } missing)
@@ -187,35 +210,126 @@ public sealed partial class ZoneWorld
             return false;
         }
 
-        string? effectType;
-        double baseChance;
-        bool nullTypePlain = false;
-        if (AcisDebuffLandPath.UsesPerEffectLand(template)
-            && AcisDebuffLandPath.PrimaryLandTemplate(template) is { } landTpl)
+        byte shld = shieldDefenseOverride ?? RollDebuffShieldDefense(attacker, target, template);
+        if (shld == ZoneCombat.AcisShieldPerfect)
         {
-            effectType = landTpl.ResolvedEffectType;
-            baseChance = landTpl.ResolvedEffectPower ?? 0;
-        }
-        else
-        {
-            effectType = template.EffectType;
-            baseChance = template.EffectPowerAt(levelData.Level);
-            nullTypePlain = string.IsNullOrWhiteSpace(effectType);
+            chance = 0d;
+            return false;
         }
 
-        byte shld = RollDebuffShieldDefense(attacker, target, template);
-        bool bss = false;
-        double mAtk = 1d;
-        double mDef = ResolveDebuffLandMDef(attacker, target, template, ref mAtk, ref bss, debuffMAtkOverride);
+        if (!TryResolveDebuffLandStats(attacker, target, template, debuffMAtkOverride,
+                out double mAtk, out double mDef, out bool bss))
+        {
+            chance = 0d;
+            return false;
+        }
+
         bool isMagic = template.MagicType == 1;
         int attackerLevel = attacker?.Level ?? levelData.MagicLevel;
         var (targetCon, targetMen) = TargetConMen(target);
-        double vuln = TargetAcisVulnMultiplier(target, effectType, template.Trait);
-
+        double elemental = AcisDebuffLandElementalMultiplier(attacker, target, template);
         bool raidRelated = target.Kind == ZoneEntityKind.Npc
             && (target.NpcType is "RaidBoss" or "GrandBoss" || target.RaidMinion);
-        int raidRoll = raidRelated ? Rng(_combatRandom, target).Next(1000) : -1;
-        var req = new ZoneCombat.AcisDebuffLandRequest(
+        int raidRoll = raidRollOverride ?? (raidRelated ? rng.Next(1000) : -1);
+
+        bool rollSkill = AcisDebuffLandCatalog.RollsSkillSuccess(template);
+        bool perEffect = AcisDebuffLandPath.UsesPerEffectLand(template);
+
+        if (rollSkill)
+        {
+            string? skillEffectType = template.EffectType;
+            double skillBase = template.EffectPowerAt(levelData.Level);
+            bool nullSkillType = string.IsNullOrWhiteSpace(skillEffectType);
+            double vuln = TargetAcisVulnMultiplier(target, skillEffectType, template.Trait, elemental);
+            var req = BuildDebuffLandRequest(
+                skillBase, skillEffectType, nullSkillType, isMagic, attackerLevel, levelData, template,
+                target, targetCon, targetMen, mAtk, mDef, bss, vuln, shld, raidRelated, raidRoll);
+            chance = ZoneCombat.CalcSkillSuccessChancePercent(in req);
+            if (!ZoneCombat.RollAcisDebuffLand(rng, chance))
+            {
+                if (resistNotices)
+                    NotifyDebuffResist(attacker, target, template);
+                return false;
+            }
+        }
+
+        if (perEffect)
+        {
+            foreach (var landTpl in template.LandEffectTemplates)
+            {
+                if (landTpl.ResolvedEffectPower is not > 0 ||
+                    string.IsNullOrWhiteSpace(landTpl.ResolvedEffectType))
+                    continue;
+                string effectType = landTpl.ResolvedEffectType!;
+                double baseChance = landTpl.ResolvedEffectPower!.Value;
+                double vuln = TargetAcisVulnMultiplier(target, effectType, template.Trait, elemental);
+                var req = BuildDebuffLandRequest(
+                    baseChance, effectType, false, isMagic, attackerLevel, levelData, template,
+                    target, targetCon, targetMen, mAtk, mDef, bss, vuln, shld, raidRelated: false, raidRoll: -1);
+                chance = ZoneCombat.CalcEffectSuccessChancePercent(in req);
+                ZoneHotPathLogs.DebuffLand(
+                    template.SkillId, levelData.Level, levelData.MagicLevel, (int)baseChance, template.Trait,
+                    vuln, mAtk / Math.Max(1, mDef), chance, false, attacker?.ObjectId ?? 0, target.ObjectId);
+                if (!ZoneCombat.RollAcisDebuffLand(rng, chance))
+                {
+                    if (resistNotices)
+                        NotifyDebuffResist(attacker, target, template);
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        {
+            string? effectType = template.EffectType;
+            double baseChance = template.EffectPowerAt(levelData.Level);
+            bool nullTypePlain = string.IsNullOrWhiteSpace(effectType);
+            double vuln = TargetAcisVulnMultiplier(target, effectType, template.Trait, elemental);
+            var req = BuildDebuffLandRequest(
+                baseChance, effectType, nullTypePlain, isMagic, attackerLevel, levelData, template,
+                target, targetCon, targetMen, mAtk, mDef, bss, vuln, shld,
+                rollSkill ? false : raidRelated, rollSkill ? -1 : raidRoll);
+            chance = ZoneCombat.CalcEffectSuccessChancePercent(in req);
+            bool landed = ZoneCombat.RollAcisDebuffLand(rng, chance);
+            ZoneHotPathLogs.DebuffLand(
+                template.SkillId, levelData.Level, levelData.MagicLevel, (int)baseChance, template.Trait,
+                vuln, mAtk / Math.Max(1, mDef), chance, landed, attacker?.ObjectId ?? 0, target.ObjectId);
+            if (!landed && resistNotices)
+                NotifyDebuffResist(attacker, target, template);
+            return landed;
+        }
+    }
+
+    void NotifyDebuffResist(ZoneEntity? attacker, ZoneEntity target, SkillDefinition template)
+    {
+        if (attacker?.Session != null)
+            ShotNotice(attacker.Session, SysMsgResisted,
+                $"{target.Name} has resisted your {template.Name}.");
+        else if (target.Session != null)
+            ShotNotice(target.Session, SysMsgResisted,
+                $"You have resisted {template.Name}.");
+    }
+
+    ZoneCombat.AcisDebuffLandRequest BuildDebuffLandRequest(
+        double baseChance,
+        string? effectType,
+        bool nullTypePlain,
+        bool isMagic,
+        int attackerLevel,
+        SkillLevelData levelData,
+        SkillDefinition template,
+        ZoneEntity target,
+        int targetCon,
+        int targetMen,
+        double mAtk,
+        double mDef,
+        bool bss,
+        double vuln,
+        byte shld,
+        bool raidRelated,
+        int raidRoll,
+        double elemental = 1d) =>
+        new(
             BaseChance: baseChance,
             EffectType: effectType,
             IsMagic: isMagic,
@@ -234,24 +348,11 @@ public sealed partial class ZoneWorld
             RaidRelated: raidRelated,
             RaidDebuffRollPermille: raidRoll,
             Bonuses: PlayerClasses.StatBonuses,
-            NullTypePlainRoll: nullTypePlain);
+            NullTypePlainRoll: nullTypePlain,
+            ElementalMultiplier: elemental);
 
-        chance = ZoneCombat.AcisDebuffLandChancePercent(in req);
-        bool landed = ZoneCombat.RollAcisDebuffLand(Rng(_combatRandom, target), chance);
-        ZoneHotPathLogs.DebuffLand(
-            template.SkillId, levelData.Level, levelData.MagicLevel, (int)baseChance, template.Trait,
-            vuln, mAtk / Math.Max(1, mDef), chance, landed, attacker?.ObjectId ?? 0, target.ObjectId);
-        if (!landed)
-        {
-            if (attacker?.Session != null)
-                ShotNotice(attacker.Session, SysMsgResisted,
-                    $"{target.Name} has resisted your {template.Name}.");
-            else if (target.Session != null)
-                ShotNotice(target.Session, SysMsgResisted,
-                    $"You have resisted {template.Name}.");
-        }
-        return landed;
-    }
+    static double AcisDebuffLandElementalMultiplier(ZoneEntity? attacker, ZoneEntity target, SkillDefinition template) =>
+        1d;
 
     byte RollDebuffShieldDefense(ZoneEntity? attacker, ZoneEntity target, SkillDefinition template)
     {
@@ -278,29 +379,34 @@ public sealed partial class ZoneWorld
             var a = EffectiveAttributes(target);
             return (a.Con, a.Men);
         }
+        if (target.NpcId > 0 && NpcMaterializeCatalog.ById.TryGetValue(target.NpcId, out var npcTpl))
+            return (npcTpl.Con, npcTpl.Men);
         return (NpcCatalog.DefaultCon, NpcCatalog.DefaultMen);
     }
 
-    /// <summary>
-    /// aCis <c>calcSkillVulnerability</c> from vuln stats plus Mobius jewellery <c>defenceTraits</c> still on passives.
-    /// </summary>
-    double TargetAcisVulnMultiplier(ZoneEntity target, string? effectType, string trait)
+    /// <summary>aCis <c>calcSkillVulnerability</c>: vuln stat per effect type (DEBUFF never uses trait fallback).</summary>
+    double TargetAcisVulnMultiplier(ZoneEntity target, string? effectType, string trait, double elementalSqrtMul = 1d)
     {
         double mul = 1d;
         var mods = StatMods(target);
         if (ZoneCombat.AcisVulnStatForEffectType(effectType) is { } vulnStat)
             mul = mods.Apply(vulnStat, 1d);
-        string? traitKey = ZoneCombat.DefenceTraitKeyForEffectType(effectType);
-        if (string.IsNullOrEmpty(traitKey) && !string.IsNullOrWhiteSpace(trait))
-            traitKey = trait.Trim().ToLowerInvariant();
-        if (!string.IsNullOrEmpty(traitKey))
+        string type = (effectType ?? "").Trim().ToUpperInvariant();
+        if (type is not ("DEBUFF" or "WEAKNESS"))
         {
-            mul *= ZoneCombat.GeneralResistanceBonus(
-                null,
-                TargetDefenceTraits(target),
-                traitKey);
+            string? traitKey = ZoneCombat.DefenceTraitKeyForEffectType(effectType);
+            if (string.IsNullOrEmpty(traitKey) && !string.IsNullOrWhiteSpace(trait))
+                traitKey = trait.Trim().ToLowerInvariant();
+            if (!string.IsNullOrEmpty(traitKey) &&
+                ZoneCombat.AcisVulnStatForEffectType(effectType) is null)
+            {
+                mul *= ZoneCombat.GeneralResistanceBonus(
+                    null,
+                    TargetDefenceTraits(target),
+                    traitKey);
+            }
         }
-        return mul;
+        return mul * elementalSqrtMul;
     }
 
     IReadOnlyDictionary<string, double>? TargetDefenceTraits(ZoneEntity target) =>
@@ -308,53 +414,51 @@ public sealed partial class ZoneWorld
             ? PlayerDefenceTraits(target)
             : target.DefenceTraits;
 
-    /// <summary>
-    /// Resolve caster M.Atk (including NPC spirit ×2 on base) and target M.Def for aCis land rate. Logs when M.Def is missing on NPCs.
-    /// </summary>
-    double ResolveDebuffLandMDef(
+    /// <summary>Resolve caster M.Atk/BSS and target M.Def for aCis land rate (plain NPC spiritshots do not boost land chance).</summary>
+    bool TryResolveDebuffLandStats(
         ZoneEntity? attacker,
         ZoneEntity target,
         SkillDefinition template,
-        ref double mAtk,
-        ref bool bss,
-        double? debuffMAtkOverride = null)
+        double? debuffMAtkOverride,
+        out double mAtk,
+        out double mDef,
+        out bool bss)
     {
         mAtk = 1d;
+        mDef = 1d;
         bss = false;
         if (debuffMAtkOverride is > 0)
         {
             mAtk = debuffMAtkOverride.Value;
+            bss = false;
         }
-        else if (template.MagicType != 1 || attacker == null)
+        else if (template.MagicType == 1 && attacker != null)
         {
-            if (target.Kind == ZoneEntityKind.Player)
-                return PlayerStats(target).MDef;
-            if (target.MDef > 0)
-                return target.MDef;
-            ZoneLog.Error(
-                $"[debuff-land] target npc {target.NpcId} object {target.ObjectId} missing mDef for skill {template.SkillId}");
-            return 1d;
-        }
-        else if (attacker.Kind == ZoneEntityKind.Player)
-        {
-            mAtk = PlayerStats(attacker).MAtk;
-            bss = attacker.EffectSpiritshotCharge == 2;
-        }
-        else
-        {
-            double shotMul = attacker.NpcSpiritshotCharged
-                ? ZoneCombat.SpiritshotMAtkMultiplier(1)
-                : 1d;
-            mAtk = Math.Max(1d, attacker.MAtk) * shotMul;
+            if (attacker.Kind == ZoneEntityKind.Player)
+            {
+                mAtk = PlayerStats(attacker).MAtk;
+                bss = attacker.EffectSpiritshotCharge == 2;
+            }
+            else
+            {
+                mAtk = StatMods(attacker).Apply(CombatStat.MAtk, Math.Max(1d, attacker.MAtk));
+                bss = attacker.EffectSpiritshotCharge == 2;
+            }
         }
 
         if (target.Kind == ZoneEntityKind.Player)
-            return Math.Max(1d, PlayerStats(target).MDef);
+        {
+            mDef = Math.Max(1d, PlayerStats(target).MDef);
+            return true;
+        }
         if (target.MDef > 0)
-            return target.MDef;
+        {
+            mDef = StatMods(target).Apply(CombatStat.MDef, target.MDef);
+            return true;
+        }
         ZoneLog.Error(
             $"[debuff-land] target npc {target.NpcId} object {target.ObjectId} missing mDef for skill {template.SkillId}");
-        return 1d;
+        return false;
     }
 
     void ApplyAbnormalPlaytest(

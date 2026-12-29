@@ -197,7 +197,7 @@ public sealed partial class ZoneWorld
         // The target may be owned by another region: HP, triggers, death land at the stage barrier.
         int spiritAtEffect = spiritCap > 0 ? spiritCap : 0;
         Post(new SkillDamageMessage(npc.ObjectId, target.ObjectId, damage, hit.Combat.SkillId, hit.Level, now,
-            roll.Lethal, roll.Flags, spiritAtEffect));
+            roll.Lethal, roll.Flags, spiritAtEffect, roll.AcisShieldDefense));
     }
 
     /// <summary>

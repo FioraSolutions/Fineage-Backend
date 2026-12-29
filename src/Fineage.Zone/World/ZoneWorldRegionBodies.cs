@@ -24,7 +24,8 @@ internal sealed record SkillDamageMessage(
     int AttackerObjectId, int TargetObjectId, int Damage, int SkillId, int Level, long NowUnixMs,
     Fineage.Zone.Combat.ZoneCombat.LethalOutcome Lethal = Fineage.Zone.Combat.ZoneCombat.LethalOutcome.None,
     byte Flags = 0,
-    int SpiritshotAtEffect = 0)
+    int SpiritshotAtEffect = 0,
+    byte ShieldDefense = ZoneCombat.AcisShieldFailed)
     : ZoneRegionMessage(TargetObjectId);
 
 /// <summary>
@@ -107,7 +108,8 @@ public sealed partial class ZoneWorld
                             hitter.EffectSpiritshotCharge = hit.SpiritshotAtEffect;
                         try
                         {
-                            ApplyAbnormalFromSkill(debuffTemplate, debuffLevel, target, hit.NowUnixMs, attacker: hitter);
+                            ApplyAbnormalFromSkill(debuffTemplate, debuffLevel, target, hit.NowUnixMs, attacker: hitter,
+                                shieldDefenseOverride: hit.ShieldDefense);
                         }
                         finally
                         {

@@ -478,7 +478,13 @@ public sealed partial class ZoneWorld
         else if (OwnerOf(target) is { } victimOwner)
             UpdatePvPStatus(owner, victimOwner, now);
         // A failed roll answers with the shared resist line (Mobius sends YOUR_ATTACK_HAS_FAILED here).
-        double cubicMAtk = row.Power > 0 ? row.Power : 1d;
+        if (row.Power <= 0)
+        {
+            ZoneLog.Error(
+                $"[cubic] action {action.SkillId} lv{row.Level} missing power; refusing debuff land");
+            return;
+        }
+        double cubicMAtk = row.Power;
         if (!ApplyAbnormalFromSkill(template, levelData, target, now, attacker: owner, debuffMAtkOverride: cubicMAtk))
             return;
         if (target.Kind == ZoneEntityKind.Npc && target.Summon == null)
@@ -519,18 +525,21 @@ public sealed partial class ZoneWorld
     static string CubicAcisEffectType(CubicAction action)
     {
         if (!string.IsNullOrWhiteSpace(action.Trait))
-            return action.Trait.Trim().ToUpperInvariant();
-        return action.Kind.Trim().ToUpperInvariant() switch
-        {
-            "paralyze" => "PARALYZE",
-            "poison" => "POISON",
-            "dot" => "POISON",
-            "debuff" => "DEBUFF",
-            "hold" => "ROOT",
-            "shock" => "STUN",
-            _ => action.Kind.Trim().ToUpperInvariant(),
-        };
+            return MapCubicLandEffectType(action.Trait);
+        return MapCubicLandEffectType(action.Kind);
     }
+
+    static string MapCubicLandEffectType(string raw) =>
+        raw.Trim().ToUpperInvariant() switch
+        {
+            "PARALYZE" => "PARALYZE",
+            "POISON" => "POISON",
+            "DOT" => "POISON",
+            "DEBUFF" => "DEBUFF",
+            "HOLD" => "ROOT",
+            "SHOCK" => "STUN",
+            _ => raw.Trim().ToUpperInvariant(),
+        };
 
     /// <summary>Test hook: offensive cubic actions participate in M.Atk debuff land rolls.</summary>
     internal bool CubicActionUsesMagicAtk(int skillId) =>

@@ -11,6 +11,14 @@ public static partial class ZoneCombat
     public const byte AcisShieldSucceed = 1;
     public const byte AcisShieldPerfect = 2;
 
+    public static byte AcisShieldFromRoll(ShieldResult result) =>
+        result switch
+        {
+            ShieldResult.Perfect => AcisShieldPerfect,
+            ShieldResult.Block => AcisShieldSucceed,
+            _ => AcisShieldFailed,
+        };
+
     /// <summary>Pinned aCis <c>Formulas</c> debuff land clamps (1..99).</summary>
     public static double ClampAcisLandRate(double rate) =>
         Math.Max(AcisMinLandRate, Math.Min(rate, AcisMaxLandRate));
@@ -81,33 +89,54 @@ public static partial class ZoneCombat
     public static bool AcisCancelAlwaysLands(string? effectType) =>
         string.Equals(effectType, "CANCEL", StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>
-    /// Land chance (0..100) for <c>calcSkillSuccess</c> / <c>calcEffectSuccess</c> before RNG.
-    /// Returns 0 when perfect shield blocks; 100 for CANCEL; base-only when <paramref name="ignoreResists"/>.
-    /// </summary>
-    public static double AcisDebuffLandChancePercent(in AcisDebuffLandRequest req)
+    /// <summary>aCis <c>calcSkillSuccess</c> chance before RNG (raid gate; no CANCEL auto-land).</summary>
+    public static double CalcSkillSuccessChancePercent(in AcisDebuffLandRequest req)
     {
         if (req.ShieldDefense == AcisShieldPerfect)
             return 0d;
-        if (AcisCancelAlwaysLands(req.EffectType))
-            return 100d;
         if (req.RaidRelated && !AcisRaidDebuffAllowed(req.EffectType, req.RaidDebuffRollPermille))
             return 0d;
 
         double baseChance = req.BaseChance;
-        if (baseChance <= 0 && req.NullTypePlainRoll)
+        if (req.NullTypePlainRoll)
             return Math.Clamp(baseChance, 0, 100);
 
         if (req.IgnoreResists)
             return baseChance;
 
+        return ClampAcisLandRate(ComposeLandRate(req));
+    }
+
+    /// <summary>aCis <c>calcEffectSuccess</c> chance before RNG (CANCEL always 100; plain null-type roll).</summary>
+    public static double CalcEffectSuccessChancePercent(in AcisDebuffLandRequest req)
+    {
+        if (req.ShieldDefense == AcisShieldPerfect)
+            return 0d;
+        if (AcisCancelAlwaysLands(req.EffectType))
+            return 100d;
+
+        double baseChance = req.BaseChance;
+        if (req.NullTypePlainRoll)
+            return Math.Clamp(baseChance, 0, 100);
+
+        if (req.IgnoreResists)
+            return baseChance;
+
+        return ClampAcisLandRate(ComposeLandRate(req));
+    }
+
+    static double ComposeLandRate(in AcisDebuffLandRequest req)
+    {
         double statMod = AcisSkillStatModifier(req.EffectType, req.TargetCon, req.TargetMen, req.Bonuses);
-        double skillMod = AcisSkillVulnerabilityCore(req.EffectType, req.VulnMultiplier);
+        double skillMod = AcisSkillVulnerabilityCore(req.EffectType, req.VulnMultiplier * req.ElementalMultiplier);
         double mAtkMod = AcisMatkLandModifier(req.MAtk, req.MDef, req.IsMagic, req.Bss);
         double lvlMod = AcisLevelModifier(req.LevelDepend, req.MagicLevel, req.AttackerLevel, req.TargetLevel);
-        double rate = baseChance * statMod * skillMod * mAtkMod * lvlMod;
-        return ClampAcisLandRate(rate);
+        return req.BaseChance * statMod * skillMod * mAtkMod * lvlMod;
     }
+
+    [Obsolete("Use CalcSkillSuccessChancePercent or CalcEffectSuccessChancePercent.")]
+    public static double AcisDebuffLandChancePercent(in AcisDebuffLandRequest req) =>
+        CalcEffectSuccessChancePercent(in req);
 
     /// <summary>
     /// aCis <c>calcRaidAffected</c>: MANADAM/MDOT always; listed debuffs only on 1/1000 raid roll.
@@ -201,5 +230,6 @@ public static partial class ZoneCombat
         bool RaidRelated,
         int RaidDebuffRollPermille,
         StatBonusTable Bonuses,
-        bool NullTypePlainRoll = false);
+        bool NullTypePlainRoll = false,
+        double ElementalMultiplier = 1d);
 }
