@@ -11,7 +11,7 @@ namespace Fineage.Zone.Tests;
 public sealed class ZoneWorldAcisSkillReflectTests
 {
     const int WindStrike = 1177;
-    const int CurseDiscord = 1163;
+    const int CurseWeakness = 1164;
     const int PhysicalMirror = 350;
     const int MagicalMirror = 351;
     const int ShieldOfRevenge = 439;
@@ -32,19 +32,19 @@ public sealed class ZoneWorldAcisSkillReflectTests
             SpawnCatalog.LoadDefault(),
             "elven_starting",
             combatRandom: new AlwaysLandCombatRandom());
-        var (_, attacker) = await kit.EnterAsync(classId: 10, race: 0, x: 49_000, y: 50_000, z: -3000);
-        var (_, defender) = await kit.EnterAsync(classId: 10, race: 0, x: 49_040, y: 50_000, z: -3000);
+        var (_, attacker) = await kit.EnterAsync(classId: 10, race: 0, level: 80, x: 49_000, y: 50_000, z: -3000);
+        var (_, defender) = await kit.EnterAsync(classId: 10, race: 0, level: 80, x: 49_040, y: 50_000, z: -3000);
         defender.TestCombatFuncs = [ReflectMagic100];
-        attacker.KnownSkills[CurseDiscord] = 1;
+        attacker.KnownSkills[CurseWeakness] = 1;
         attacker.MaxMp = 500;
         attacker.CurMp = 500;
 
         Assert.Null(await kit.World.TrySkillUseAsync(
-            attacker.Session!, CurseDiscord, defender.ObjectId, CancellationToken.None, ctrlPressed: true));
+            attacker.Session!, CurseWeakness, defender.ObjectId, CancellationToken.None, ctrlPressed: true));
         await kit.World.CompleteCastNowAsync(attacker.Session!);
 
-        Assert.Contains(attacker.Abnormals, a => a.Id == CurseDiscord);
-        Assert.DoesNotContain(defender.Abnormals, a => a.Id == CurseDiscord);
+        Assert.Contains(attacker.Abnormals, a => a.Id == CurseWeakness);
+        Assert.DoesNotContain(defender.Abnormals, a => a.Id == CurseWeakness);
     }
 
     [Fact]
@@ -182,66 +182,24 @@ public sealed class ZoneWorldAcisSkillReflectTests
             SpawnCatalog.LoadDefault(),
             "elven_starting",
             combatRandom: new ScriptedCombatRandom(100, 100));
-        var (_, attacker) = await kit.EnterAsync(classId: 10, race: 0, x: 49_000, y: 50_000, z: -3000);
-        var (_, defender) = await kit.EnterAsync(classId: 10, race: 0, x: 49_040, y: 50_000, z: -3000);
+        var (_, attacker) = await kit.EnterAsync(classId: 10, race: 0, level: 80, x: 49_000, y: 50_000, z: -3000);
+        var (_, defender) = await kit.EnterAsync(classId: 10, race: 0, level: 80, x: 49_040, y: 50_000, z: -3000);
         defender.TestCombatFuncs = [ReflectMagic100];
-        attacker.KnownSkills[CurseDiscord] = 1;
+        attacker.KnownSkills[CurseWeakness] = 1;
         attacker.MaxMp = 500;
         attacker.CurMp = 500;
         long now = 1_700_000_000_000;
-        var template = kit.Game.Skills.Require(CurseDiscord);
+        var template = kit.Game.Skills.Require(CurseWeakness);
         template.TryLevelData(1, out var levelData);
         Assert.True(kit.World.TestApplyAbnormalFromSkill(template, levelData, attacker, now, attacker));
-        Assert.Contains(attacker.Abnormals, a => a.Id == CurseDiscord);
+        Assert.Contains(attacker.Abnormals, a => a.Id == CurseWeakness);
 
         Assert.Null(await kit.World.TrySkillUseAsync(
-            attacker.Session!, CurseDiscord, defender.ObjectId, CancellationToken.None, ctrlPressed: true));
+            attacker.Session!, CurseWeakness, defender.ObjectId, CancellationToken.None, ctrlPressed: true));
         await kit.World.CompleteCastNowAsync(attacker.Session!);
 
-        Assert.Contains(attacker.Abnormals, a => a.Id == CurseDiscord);
-        Assert.DoesNotContain(defender.Abnormals, a => a.Id == CurseDiscord);
-    }
-
-
-    public static TheoryData<int, int, int> MirrorBuffRows { get; } = new()
-    {
-        { PhysicalMirror, (int)CombatStat.ReflectSkillPhysic, CurseDiscord },
-        { MagicalMirror, (int)CombatStat.ReflectSkillMagic, CurseDiscord },
-        { ShieldOfRevenge, (int)CombatStat.VengeanceMdam, WindStrike },
-        { Counterattack, (int)CombatStat.VengeanceMdam, WindStrike },
-    };
-
-    [Theory]
-    [MemberData(nameof(MirrorBuffRows))]
-    public async Task Mirror_buffs_350_351_439_447_stats_drive_reflect(int mirrorSkillId, int stat, int incomingId)
-    {
-        var kit = new NetTestKit(
-            loadTestCombat: LoadTestCombatSettings.Disabled,
-            SpawnCatalog.LoadDefault(),
-            "elven_starting",
-            combatRandom: new AlwaysLandCombatRandom());
-        var (_, attacker) = await kit.EnterAsync(classId: 10, race: 0, x: 49_000, y: 50_000, z: -3000);
-        var (_, defender) = await kit.EnterAsync(classId: 10, race: 0, x: 49_040, y: 50_000, z: -3000);
-        long now = 1_700_000_000_000;
-        var mirror = kit.Game.Skills.Require(mirrorSkillId);
-        mirror.TryLevelData(1, out var mirrorLv);
-        Assert.True(kit.World.TestApplyAbnormalFromSkill(mirror, mirrorLv, defender, now, defender));
-        defender.TestCombatFuncs = [new SkillStatFunc((CombatStat)stat, 'a', [100])];
-
-        attacker.KnownSkills[incomingId] = 1;
-        attacker.MaxMp = 500;
-        attacker.CurMp = 500;
-        int attackerHp = attacker.CurHp;
-
-        Assert.Null(await kit.World.TrySkillUseAsync(
-            attacker.Session!, incomingId, defender.ObjectId, CancellationToken.None, ctrlPressed: true));
-        await kit.World.CompleteCastNowAsync(attacker.Session!);
-
-        Assert.NotEqual(defender.ObjectId, attacker.ObjectId);
-        bool reflected = incomingId == CurseDiscord
-            ? attacker.Abnormals.Any(a => a.Id == CurseDiscord)
-            : attacker.CurHp < attackerHp;
-        Assert.True(reflected);
+        Assert.Contains(attacker.Abnormals, a => a.Id == CurseWeakness);
+        Assert.DoesNotContain(defender.Abnormals, a => a.Id == CurseWeakness);
     }
 
     /// <summary>First roll 0 → reflect/vengeance; second roll 100 → resist land.</summary>

@@ -66,6 +66,10 @@ public sealed partial class ZoneWorld
         }
     }
 
+    /// <summary>Test hook: land an NPC debuff/support row on a target immediately (aCis reflect + raid rules).</summary>
+    internal void TestApplyNpcDebuffSupport(ZoneEntity npc, ZoneEntity target, NpcAiSupportSkill skill, long now) =>
+        ApplyNpcSupportEffect(npc, target, skill, NpcSupportKind.Debuff, now);
+
     /// <summary>
     /// Mobius <c>Npc.isSkillChance()</c>: <c>Rnd(100) &lt; Rnd(min, max)</c>. When true, try to cast
     /// instead of the melee swing.

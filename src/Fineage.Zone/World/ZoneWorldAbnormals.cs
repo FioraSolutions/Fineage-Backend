@@ -19,8 +19,9 @@ public sealed partial class ZoneWorld
         SkillLevelData levelData,
         ZoneEntity target,
         long nowUnixMs,
-        ZoneEntity? attacker = null) =>
-        ApplyAbnormalFromSkill(template, levelData, target, nowUnixMs, attacker);
+        ZoneEntity? attacker = null,
+        bool force = false) =>
+        ApplyAbnormalFromSkill(template, levelData, target, nowUnixMs, attacker, force);
 
     bool ApplyAbnormalFromSkill(
         SkillDefinition template,
@@ -31,12 +32,14 @@ public sealed partial class ZoneWorld
         bool force = false,
         int? durationSeconds = null,
         double? debuffMAtkOverride = null,
-        byte? shieldDefenseOverride = null)
+        byte? shieldDefenseOverride = null,
+        bool acisReflectedDamageEffects = false)
     {
         if (!force && template.IsDebuff && AcisDebuffLandCatalog.ServerForceApply(template.SkillId))
             force = true;
         if (!force && template.IsDebuff &&
-            !RollDebuffLand(attacker, target, template, levelData, out _, debuffMAtkOverride, shieldDefenseOverride))
+            !RollDebuffLand(attacker, target, template, levelData, out _, debuffMAtkOverride, shieldDefenseOverride,
+                acisReflectedDamageEffects: acisReflectedDamageEffects))
             return false;
 
         int duration = durationSeconds ?? template.AbnormalTimeSeconds;
@@ -201,7 +204,8 @@ public sealed partial class ZoneWorld
         byte? shieldDefenseOverride = null,
         int? raidRollOverride = null,
         Random? testRng = null,
-        bool resistNotices = true)
+        bool resistNotices = true,
+        bool acisReflectedDamageEffects = false)
     {
         chance = 100d;
         var rng = testRng ?? Rng(_combatRandom, target);
@@ -219,10 +223,12 @@ public sealed partial class ZoneWorld
             return false;
         }
 
-        byte shld = shieldDefenseOverride.HasValue
-            ? shieldDefenseOverride.Value
-            : RollDebuffShieldDefense(attacker, target, template);
-        if (shld == ZoneCombat.AcisShieldPerfect)
+        byte shld = acisReflectedDamageEffects
+            ? (byte)0
+            : shieldDefenseOverride.HasValue
+                ? shieldDefenseOverride.Value
+                : RollDebuffShieldDefense(attacker, target, template);
+        if (!acisReflectedDamageEffects && shld == ZoneCombat.AcisShieldPerfect)
         {
             chance = 0d;
             return false;

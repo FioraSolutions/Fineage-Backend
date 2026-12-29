@@ -51,10 +51,11 @@ public sealed partial class ZoneWorld
             FlagHostileSkillPvP(caster, entity, nowUnixMs);
             var victim = ResolveHostileAffectVictim(caster, entity, template, Rng(_combatRandom, caster),
                 out ZoneCombat.AcisSkillReflect reflect);
-            if (!ReferenceEquals(victim, entity))
-                NotifyReflectedSkillEffect(caster, template);
+            bool reflected = !ReferenceEquals(victim, entity);
             if (!ApplyAbnormalFromSkill(template, levelData, victim, nowUnixMs, attacker: caster))
                 continue;
+            if (reflected)
+                NotifyReflectedSkillEffect(caster, template);
             if (entity.Kind == ZoneEntityKind.Npc)
                 AddHate(entity, caster, hate: hate);
         }
@@ -203,10 +204,6 @@ public sealed partial class ZoneWorld
                 var drainTarget = ResolveContinuousReflectVictim(
                     player, t, template, Rng(_combatRandom, player), out ZoneCombat.AcisSkillReflect _);
                 if (drainTarget.Dead || drainTarget.CurMp <= 0)
-                    continue;
-                if (drainTarget.Kind == ZoneEntityKind.Player && !ReferenceEquals(drainTarget, t) &&
-                    (SiegeFriendRefused(session, player, drainTarget) ||
-                     PeacePlayableRefused(session, player, drainTarget, notify: false)))
                     continue;
                 int burned = Math.Min(drainTarget.CurMp, power);
                 if (burned <= 0)

@@ -155,17 +155,23 @@ public sealed partial class ZoneWorld
                     ZoneLog.Info($"[region] abnormal {apply.SkillId} lv{apply.Level} from {apply.AttackerObjectId} on {apply.TargetObjectId} dropped: target died with the hit");
                     break;
                 }
-                if (caster.Dead || caster.CurHp <= 0)
+                bool reflectedDamageEffects = ZoneCombat.SkillReflectSucceedApplies(
+                    apply.Reflect, abnormalTemplate.AcisSkillType, damageSkillPath: true);
+                if (reflectedDamageEffects && (caster.Dead || caster.CurHp <= 0))
                     break;
                 caster.EffectSpiritshotCharge = apply.SpiritshotAtEffect;
                 try
                 {
-                    if (ZoneCombat.SkillReflectSucceedApplies(apply.Reflect, abnormalTemplate.AcisSkillType, damageSkillPath: true))
+                    if (reflectedDamageEffects)
                         TryApplyReflectedDamageSkillAbnormal(caster, target, abnormalTemplate, apply.Level, apply.NowUnixMs,
-                            apply.Reflect, apply.ShieldDefense);
+                            apply.Reflect);
                     else
+                    {
+                        if (caster.Dead || caster.CurHp <= 0)
+                            break;
                         ApplyAbnormalFromSkill(abnormalTemplate, abnormalLevel, target, apply.NowUnixMs,
                             attacker: caster, shieldDefenseOverride: apply.ShieldDefense);
+                    }
                 }
                 finally
                 {

@@ -163,6 +163,15 @@ public sealed class ZoneCombatAcisSkillReflectTests
             ZoneCombat.AcisSkillReflect.Succeed | ZoneCombat.AcisSkillReflect.Vengeance));
     }
 
+    [Theory]
+    [InlineData("DEBUFF", true)]
+    [InlineData("FEAR", true)]
+    [InlineData("SPOIL", false)]
+    [InlineData("CANCEL", false)]
+    [InlineData("", false)]
+    public void AcisContinuousReflectSwap_matches_acis_continuous_types(string skillType, bool swaps) =>
+        Assert.Equal(swaps, ZoneCombat.AcisContinuousReflectSwap(skillType));
+
     [Fact]
     public void Debuff_skill_type_still_rolls_reflect_not_excluded()
     {

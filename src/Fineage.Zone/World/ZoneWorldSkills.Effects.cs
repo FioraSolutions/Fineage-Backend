@@ -228,14 +228,17 @@ public sealed partial class ZoneWorld
                 caster, t, template, Rng(_combatRandom, caster), out ZoneCombat.AcisSkillReflect reflect);
             if (template.AppliesAbnormal)
             {
-                if (!ReferenceEquals(victim, t))
-                    NotifyReflectedSkillEffect(caster, template);
-                _ = ApplyAbnormalFromSkill(template, levelData, victim, now, attacker: caster);
+                bool reflected = !ReferenceEquals(victim, t);
+                if (ApplyAbnormalFromSkill(template, levelData, victim, now, attacker: caster))
+                {
+                    if (reflected)
+                        NotifyReflectedSkillEffect(caster, template);
+                }
             }
-            if (victim.Kind == ZoneEntityKind.Npc)
-                ApplyEffectPointHate(caster, victim, effectPoint, template, template.SkillId);
+            if (t.Kind == ZoneEntityKind.Npc)
+                ApplyEffectPointHate(caster, t, effectPoint, template, template.SkillId);
             if (IsTurnPassive(template.AbnormalType))
-                PacifyNpc(victim, caster, now);
+                PacifyNpc(t, caster, now);
             RunInstantPayloadEffects(caster, victim, template.SkillId, level, now);
         }
     }

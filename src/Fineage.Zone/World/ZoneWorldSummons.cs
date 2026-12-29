@@ -924,7 +924,7 @@ public sealed partial class ZoneWorld
             try
             {
                 if (ZoneCombat.SkillReflectSucceedApplies(reflect, template.AcisSkillType, damageSkillPath: true))
-                    TryApplyReflectedDamageSkillAbnormal(s, target, template, level, now, reflect, roll.AcisShieldDefense);
+                    TryApplyReflectedDamageSkillAbnormal(s, target, template, level, now, reflect);
                 else
                     ApplyAbnormalFromSkill(template, debuffLevel, target, now, attacker: s,
                         shieldDefenseOverride: roll.AcisShieldDefense);

@@ -102,21 +102,26 @@ public static partial class ZoneCombat
 
     static readonly HashSet<string> DisablersReflectSwapTypes = new(StringComparer.Ordinal)
     {
-        "ROOT", "STUN", "SLEEP", "PARALYZE", "MUTE", "CONFUSION",
+        "ROOT", "STUN", "SLEEP", "PARALYZE", "MUTE",
+    };
+
+    /// <summary>aCis <c>Continuous</c> types that run <c>calcSkillReflect</c> victim swap (not Formulas early-fail types).</summary>
+    static readonly HashSet<string> ContinuousReflectSwapTypes = new(StringComparer.Ordinal)
+    {
+        "DEBUFF", "DOT", "MDOT", "POISON", "BLEED", "FEAR", "WEAKNESS", "FUSION",
     };
 
     public static bool AcisDisablersSkillType(string? acisSkillType) =>
         DisablersSkillTypes.Contains((acisSkillType ?? "").Trim().ToUpperInvariant());
 
-    public static bool AcisDisablersReflectSwap(string? acisSkillType) =>
-        DisablersReflectSwapTypes.Contains((acisSkillType ?? "").Trim().ToUpperInvariant());
-
-    /// <summary>Continuous handler swaps on exact succeed; excludes types that fail in <c>calcSkillReflect</c> upfront.</summary>
-    public static bool AcisContinuousReflectSwap(string? acisSkillType)
+    public static bool AcisDisablersReflectSwap(string? acisSkillType, bool confusionOnlyOnAttackableNpc)
     {
         string t = (acisSkillType ?? "").Trim().ToUpperInvariant();
-        if (ExcludedSkillTypes.Contains(t))
-            return false;
-        return AcisDisablersSkillType(t) is false;
+        if (t == "CONFUSION")
+            return confusionOnlyOnAttackableNpc;
+        return DisablersReflectSwapTypes.Contains(t);
     }
+
+    public static bool AcisContinuousReflectSwap(string? acisSkillType) =>
+        ContinuousReflectSwapTypes.Contains((acisSkillType ?? "").Trim().ToUpperInvariant());
 }

@@ -21,10 +21,17 @@ public sealed partial class ZoneWorld
     /// </summary>
     void FlagHostileSkillPvP(ZoneEntity caster, ZoneEntity originalVictim, long now)
     {
-        if (originalVictim.Kind == ZoneEntityKind.Player)
-            UpdatePvPStatus(caster, originalVictim, now);
-        else if (originalVictim.Summon != null)
-            UpdatePvPStatus(caster, CreditOf(originalVictim), now);
+        var attacker = CreditOf(caster);
+        if (attacker.Kind != ZoneEntityKind.Player)
+            return;
+        ZoneEntity? victimPc = originalVictim.Kind == ZoneEntityKind.Player
+            ? originalVictim
+            : originalVictim.Summon != null
+                ? CreditOf(originalVictim)
+                : null;
+        if (victimPc == null || ReferenceEquals(attacker, victimPc))
+            return;
+        UpdatePvPStatus(attacker, victimPc, now);
     }
 
     /// <summary>Roll reflect using <paramref name="rngOwner"/>'s region RNG (parallel-region safe).</summary>
@@ -42,10 +49,11 @@ public sealed partial class ZoneWorld
     internal void TestApplyAcisSkillVengeanceDamage(ZoneEntity defender, ZoneEntity caster, int damage, int skillId, long now) =>
         ApplyAcisSkillVengeanceDamage(defender, caster, damage, skillId, now);
 
-    bool AcisHostileAffectReflectSwap(SkillDefinition template) =>
+    bool AcisHostileAffectReflectSwap(SkillDefinition template, ZoneEntity originalVictim) =>
         ZoneCombat.AcisContinuousReflectSwap(template.AcisSkillType)
         || (ZoneCombat.AcisDisablersSkillType(template.AcisSkillType)
-            && ZoneCombat.AcisDisablersReflectSwap(template.AcisSkillType));
+            && ZoneCombat.AcisDisablersReflectSwap(template.AcisSkillType,
+                originalVictim.Kind == ZoneEntityKind.Npc && originalVictim.Attackable));
 
     /// <summary>
     /// aCis <c>Continuous</c>/<c>Disablers</c>/<c>Manadam</c>: exact <c>SKILL_REFLECT_SUCCEED</c> swaps the skill victim to the caster.
@@ -71,7 +79,7 @@ public sealed partial class ZoneWorld
         Random rng,
         out ZoneCombat.AcisSkillReflect reflect)
     {
-        if (!AcisHostileAffectReflectSwap(skill))
+        if (!AcisHostileAffectReflectSwap(skill, originalVictim))
         {
             reflect = ZoneCombat.AcisSkillReflect.Failed;
             return originalVictim;
@@ -147,8 +155,8 @@ public sealed partial class ZoneWorld
         if (caster.Summon != null && caster.Kind == ZoneEntityKind.Npc)
         {
             var summonLoss = DamageSummon(defender, caster, damage, now);
-            if (damage > 0 && OwnerOf(caster) is { } owner)
-                QueueAttackerDamageLine(owner, caster, summonLoss.HpLoss, flags);
+            if (damage > 0 && defender.Kind == ZoneEntityKind.Player)
+                QueueAttackerDamageLine(defender, caster, summonLoss.HpLoss, flags);
             return;
         }
 
@@ -161,8 +169,6 @@ public sealed partial class ZoneWorld
             var dealt = ApplyTargetDamage(caster, defender, damage);
             caster.CombatUntilUnixMs = now + ClanProtocol.CombatStanceMillis;
             FanoutVitals(caster, PlayerVitalsStatus(caster));
-            if (damage > 0 && defender.Kind == ZoneEntityKind.Player)
-                QueueAttackerDamageLine(defender, caster, dealt.OwnerDamageAfterRedirects, flags);
             FanoutPlayableHitMessages(defender, caster, dealt, flags);
             if (caster.CurHp > 0)
             {
@@ -177,6 +183,13 @@ public sealed partial class ZoneWorld
         if (caster.Kind == ZoneEntityKind.Npc)
         {
             var npcLoss = ApplyTargetDamage(caster, defender, damage);
+            int loss = Math.Max(0, npcLoss.Split.TotalLoss);
+            if (loss > 0)
+            {
+                RecordDamage(caster, defender, loss);
+                AddHate(caster, defender, hate: DamageHate(loss, caster.Level));
+                ApplyQuestAttack(defender, caster);
+            }
             FanoutVitals(caster, StatusFor(caster));
             if (caster.CurHp <= 0)
                 RemoveDeadNpc(caster, killer: defender.Kind == ZoneEntityKind.Player ? defender : CreditOf(defender));
@@ -199,8 +212,7 @@ public sealed partial class ZoneWorld
         SkillDefinition template,
         int level,
         long now,
-        ZoneCombat.AcisSkillReflect reflect,
-        byte? shieldDefense)
+        ZoneCombat.AcisSkillReflect reflect)
     {
         if (caster.Dead || caster.CurHp <= 0)
             return false;
@@ -209,9 +221,24 @@ public sealed partial class ZoneWorld
         if (!template.TryLevelData(level, out var levelData))
             return false;
 
+        if (!ApplyReflectedDamageSkillEffects(template, levelData, caster, now, defender))
+            return false;
         NotifyReflectedSkillEffect(caster, template);
+        return true;
+    }
+
+    /// <summary>aCis <c>Pdam</c>/<c>Mdam</c>/<c>Blow</c> reflected effects: <c>getEffects(target, caster)</c> without defender's damage shield.</summary>
+    bool ApplyReflectedDamageSkillEffects(
+        SkillDefinition template,
+        SkillLevelData levelData,
+        ZoneEntity caster,
+        long now,
+        ZoneEntity defender)
+    {
+        if (!template.IsDebuff)
+            return ApplyAbnormalFromSkill(template, levelData, caster, now, attacker: defender, force: true);
         return ApplyAbnormalFromSkill(template, levelData, caster, now, attacker: defender,
-            shieldDefenseOverride: shieldDefense);
+            acisReflectedDamageEffects: true);
     }
 
     void TryApplyNpcDamageSkillDebuffAfterHit(ZoneEntity hitter, ZoneEntity target, SkillDamageMessage hit)
@@ -230,8 +257,7 @@ public sealed partial class ZoneWorld
         try
         {
             if (ZoneCombat.SkillReflectSucceedApplies(hit.Reflect, debuffTemplate.AcisSkillType, damageSkillPath: true))
-                TryApplyReflectedDamageSkillAbnormal(hitter, target, debuffTemplate, hit.Level, hit.NowUnixMs, hit.Reflect,
-                    hit.ShieldDefense);
+                TryApplyReflectedDamageSkillAbnormal(hitter, target, debuffTemplate, hit.Level, hit.NowUnixMs, hit.Reflect);
             else
                 ApplyAbnormalFromSkill(debuffTemplate, debuffLevel, target, hit.NowUnixMs, attacker: hitter,
                     shieldDefenseOverride: hit.ShieldDefense);
