@@ -75,6 +75,7 @@ internal sealed class WorldBench : IDisposable
         IAccountStore? accounts = null,
         MemoryAccountStore? store = null,
         ZoneAdminPolicy? adminPolicy = null,
+        Fineage.Game.Services.MapRegionCatalog? mapRegions = null,
         ChatSettings? chatSettings = null,
         string? zoneId = null,
         IAppliedCommandReleaseObserver? appliedCommandReleaseObserver = null,
@@ -140,6 +141,7 @@ internal sealed class WorldBench : IDisposable
             punishments: punishments,
             raidBossPoints: raidBossPoints,
             adminPolicy: adminPolicy ?? ZoneTestAdminPolicy.DefaultWorldGate,
+            mapRegions: mapRegions,
             chatSettings: chatSettings,
             appliedCommandReleaseObserver: appliedCommandReleaseObserver
 );

@@ -186,6 +186,9 @@ public sealed partial class ZoneWorld
     void SelfLine(ZoneSession session, int id, string text, params string[] args) =>
         ClanLine([session.ObjectId], id, text, args);
 
+    void SelfLocalizedLine(ZoneSession session, SystemMessageMsg line) =>
+        NetBridge?.FanoutSystemMessage([session.ObjectId], Localize(session, line));
+
     /// <summary>
     /// Mobius <c>Clan.addReputationScore</c> / <c>takeReputationScore</c>: clamp to ±100M; crossing below 0 disables
     /// clan skills (1789), back to 0+ re-enables them (1862).
