@@ -159,7 +159,6 @@ public sealed class ShotCastParityTests
     const int FakeDeath = 60;
     const int PowerStrike = 3;
     const int IceBolt = 1184;
-    const int AuraFlare = 1231;
     const int Whirlwind = 36;
     const int GreatSpear = 16;
     const int SoulshotNoGrade = 1835;
