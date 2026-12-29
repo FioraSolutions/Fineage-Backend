@@ -896,22 +896,40 @@ public sealed partial class ZoneWorld
             combat.IsPhysical ? soulshotCaptured : null,
             spiritshotCaptured > 0 ? spiritshotCaptured : null,
             dischargeShots: false);
-        if (roll.Damage <= 0)
+        if (roll.Damage <= 0 && roll.Lethal == ZoneCombat.LethalOutcome.None)
             return;
-        var targetPc = CreditOf(target);
-        if (targetPc.Kind == ZoneEntityKind.Player && !ReferenceEquals(targetPc, owner))
-            UpdatePvPStatus(owner, targetPc, now);
-        ApplyNpcSkillDamage(s, target, roll.Damage, now, skillId, roll.Flags);
-        FanoutSkillHitLaunched(s, skillId, level, target, roll.Damage, roll.Flags);
-        if (_game.Skills.Find(skillId) is { IsDebuffSkill: true } debuffTemplate &&
-            debuffTemplate.TryLevelData(level, out var debuffLevel))
+        var template = _game.Skills.Find(skillId) ?? _game.Skills.Require(skillId);
+        FlagHostileSkillPvP(owner, target, now);
+        var reflect = RollAcisSkillReflect(target, template, s);
+        var (damage, magicRedirect, physicalVengeance) = ResolveSkillReflectDamage(s, target, template, roll.Damage, reflect);
+        int displayed = magicRedirect ? 0 : damage;
+        if (magicRedirect && damage > 0)
+            ApplyAcisMagicVengeanceRedirect(target, s, damage, now, roll.Flags);
+        else if (damage > 0)
+            ApplyNpcSkillDamage(s, target, damage, now, skillId, roll.Flags);
+        if (physicalVengeance > 0)
+        {
+            bool chargeStyle = string.Equals(template.AcisSkillType, "CHARGEDAM", StringComparison.OrdinalIgnoreCase);
+            ApplyAcisSkillVengeanceDamage(target, s, physicalVengeance, skillId, now, roll.Flags, chargeDamStyle: chargeStyle);
+        }
+
+        FanoutSkillHitLaunched(s, skillId, level, target, displayed, roll.Flags);
+        if (template.IsDebuffSkill && template.TryLevelData(level, out var debuffLevel))
         {
             int prev = s.EffectSpiritshotCharge;
             if (spiritshotCaptured > 0)
                 s.EffectSpiritshotCharge = spiritshotCaptured;
             try
             {
-                ApplyAbnormalFromSkill(debuffTemplate, debuffLevel, target, now, attacker: s);
+                if (ZoneCombat.SkillReflectSucceedApplies(reflect, template.AcisSkillType, damageSkillPath: true))
+                {
+                    if (s.Dead || s.CurHp <= 0)
+                        return;
+                    TryApplyReflectedDamageSkillAbnormal(s, target, template, level, now, reflect);
+                }
+                else
+                    ApplyAbnormalFromSkill(template, debuffLevel, target, now, attacker: s,
+                        shieldDefenseOverride: roll.AcisShieldDefense);
             }
             finally
             {

@@ -119,11 +119,24 @@ public sealed partial class ZoneWorld
             ? RollSkillDamage(player, target, hit.Combat, hit.Level, share: share)
             : new SkillHitRoll(hit.Damage, 0);
         int damage = roll.Damage;
+        var combatTemplate = hit.Combat != null
+            ? (_game.Skills.Find(hit.Combat.SkillId) ?? _game.Skills.Require(hit.Combat.SkillId))
+            : null;
+        if (combatTemplate != null && target.Kind == ZoneEntityKind.Player)
+            FlagHostileSkillPvP(player, target, now);
+        var reflect = combatTemplate != null
+            ? RollAcisSkillReflect(target, combatTemplate, player)
+            : ZoneCombat.AcisSkillReflect.Failed;
+        var (reportedDamage, magicRedirect, physicalVengeance) = combatTemplate != null
+            ? ResolveSkillReflectDamage(player, target, combatTemplate, damage, reflect)
+            : (damage, false, 0);
+        int launchedDamage = magicRedirect ? 0 : damage;
+        damage = reportedDamage;
         if (share != null && share.ShotsCaptured)
             DischargeCastShots(player, share.Soulshot, share.Spiritshot);
         if (hit.Combat != null)
         {
-            FanoutSkillHitLaunched(player, hit.Combat.SkillId, hit.Level, target, damage, roll.Flags);
+            FanoutSkillHitLaunched(player, hit.Combat.SkillId, hit.Level, target, launchedDamage, roll.Flags);
             ApplyFocusEnergyAfterCombatHit(player, hit.Combat.SkillId, hit.Level);
             ZoneHotPathLogs.MobSkillHit(hit.Combat.SkillId, hit.Level, target.ObjectId, damage);
             // Mobius onMagicHitTimer → sendDamageMessage for mobs: same moment as hostile area skills (see
@@ -135,7 +148,7 @@ public sealed partial class ZoneWorld
         // The target may be owned by another region: HP, hate, death and rewards travel as region messages and land
         // at the stage barrier (outside a body, Post applies them at once).
         Post(new SkillDamageMessage(player.ObjectId, target.ObjectId, damage, hit.Combat?.SkillId ?? 0, hit.Level, now,
-            roll.Lethal, roll.Flags, 0, roll.AcisShieldDefense));
+            roll.Lethal, roll.Flags, 0, roll.AcisShieldDefense, reflect, magicRedirect, physicalVengeance));
 
         // Debuff-nukes (Aura Flare, Fire Vortex, …): the abnormal lands with the damage at hitTime. Mobius applies
         // it to a playable only when the hit dealt damage; a monster takes it either way.
@@ -144,7 +157,7 @@ public sealed partial class ZoneWorld
             nuke.TryLevelData(hit.Level, out _))
         {
             Post(new AbnormalApplyMessage(player.ObjectId, target.ObjectId, hit.Combat.SkillId, hit.Level, now,
-                share?.Spiritshot ?? 0, roll.AcisShieldDefense));
+                share?.Spiritshot ?? 0, roll.AcisShieldDefense, reflect));
         }
     }
 

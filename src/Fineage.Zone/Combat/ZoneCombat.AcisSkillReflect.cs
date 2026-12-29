@@ -76,4 +76,52 @@ public static partial class ZoneCombat
     }
 
     public static bool SkillReflectBlocksEffect(AcisSkillReflect reflect) => reflect != AcisSkillReflect.Failed;
+
+    /// <summary>aCis <c>Pdam</c>/<c>Blow</c> vengeance counter: <c>700 * targetPAtk / casterPDef</c>.</summary>
+    public static int AcisVengeanceCounterDamage(double defenderPAtk, double attackerPDef) =>
+        (int)(700d * defenderPAtk / Math.Max(1d, attackerPDef));
+
+    public static bool SkillReflectSucceedApplies(AcisSkillReflect reflect, string? acisSkillType, bool damageSkillPath)
+    {
+        if (damageSkillPath &&
+            string.Equals((acisSkillType ?? "").Trim(), "BLOW", StringComparison.OrdinalIgnoreCase))
+            return reflect == AcisSkillReflect.Succeed;
+        if (damageSkillPath)
+            return (reflect & AcisSkillReflect.Succeed) != 0;
+        return reflect == AcisSkillReflect.Succeed;
+    }
+
+    public static bool SkillReflectHasVengeance(AcisSkillReflect reflect) =>
+        (reflect & AcisSkillReflect.Vengeance) != 0;
+
+    static readonly HashSet<string> DisablersSkillTypes = new(StringComparer.Ordinal)
+    {
+        "STUN", "ROOT", "SLEEP", "CONFUSION", "AGGDAMAGE", "AGGREDUCE", "AGGREDUCE_CHAR", "AGGREMOVE", "MUTE",
+        "FAKE_DEATH", "NEGATE", "CANCEL_DEBUFF", "PARALYZE", "ERASE", "BETRAY",
+    };
+
+    static readonly HashSet<string> DisablersReflectSwapTypes = new(StringComparer.Ordinal)
+    {
+        "ROOT", "STUN", "SLEEP", "PARALYZE", "MUTE",
+    };
+
+    /// <summary>aCis <c>Continuous</c> types that run <c>calcSkillReflect</c> victim swap (not Formulas early-fail types).</summary>
+    static readonly HashSet<string> ContinuousReflectSwapTypes = new(StringComparer.Ordinal)
+    {
+        "DEBUFF", "DOT", "MDOT", "POISON", "BLEED", "FEAR", "WEAKNESS", "FUSION",
+    };
+
+    public static bool AcisDisablersSkillType(string? acisSkillType) =>
+        DisablersSkillTypes.Contains((acisSkillType ?? "").Trim().ToUpperInvariant());
+
+    public static bool AcisDisablersReflectSwap(string? acisSkillType, bool confusionOnlyOnAttackableNpc)
+    {
+        string t = (acisSkillType ?? "").Trim().ToUpperInvariant();
+        if (t == "CONFUSION")
+            return confusionOnlyOnAttackableNpc;
+        return DisablersReflectSwapTypes.Contains(t);
+    }
+
+    public static bool AcisContinuousReflectSwap(string? acisSkillType) =>
+        ContinuousReflectSwapTypes.Contains((acisSkillType ?? "").Trim().ToUpperInvariant());
 }

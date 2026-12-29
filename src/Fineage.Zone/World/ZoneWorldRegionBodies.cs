@@ -25,7 +25,10 @@ internal sealed record SkillDamageMessage(
     Fineage.Zone.Combat.ZoneCombat.LethalOutcome Lethal = Fineage.Zone.Combat.ZoneCombat.LethalOutcome.None,
     byte Flags = 0,
     int SpiritshotAtEffect = 0,
-    byte? ShieldDefense = null)
+    byte? ShieldDefense = null,
+    Fineage.Zone.Combat.ZoneCombat.AcisSkillReflect Reflect = Fineage.Zone.Combat.ZoneCombat.AcisSkillReflect.Failed,
+    bool MagicVengeanceRedirect = false,
+    int PhysicalVengeanceDamage = 0)
     : ZoneRegionMessage(TargetObjectId);
 
 /// <summary>
@@ -34,7 +37,8 @@ internal sealed record SkillDamageMessage(
 /// </summary>
 internal sealed record AbnormalApplyMessage(
     int AttackerObjectId, int TargetObjectId, int SkillId, int Level, long NowUnixMs, int SpiritshotAtEffect = 0,
-    byte? ShieldDefense = null)
+    byte? ShieldDefense = null,
+    Fineage.Zone.Combat.ZoneCombat.AcisSkillReflect Reflect = Fineage.Zone.Combat.ZoneCombat.AcisSkillReflect.Failed)
     : ZoneRegionMessage(TargetObjectId);
 
 /// <summary>
@@ -99,30 +103,25 @@ public sealed partial class ZoneWorld
                 }
                 if (hitter.Kind == ZoneEntityKind.Npc)
                 {
-                    ApplyNpcSkillDamage(hitter, target, hit.Damage, hit.NowUnixMs, hit.SkillId, hit.Flags);
-                    if (hitter.Summon != null && hit.SkillId > 0 &&
-                        _game.Skills.Find(hit.SkillId) is { IsDebuffSkill: true } debuffTemplate &&
-                        debuffTemplate.TryLevelData(hit.Level, out var debuffLevel))
-                    {
-                        int prevSpirit = hitter.EffectSpiritshotCharge;
-                        if (hit.SpiritshotAtEffect > 0)
-                            hitter.EffectSpiritshotCharge = hit.SpiritshotAtEffect;
-                        try
-                        {
-                            ApplyAbnormalFromSkill(debuffTemplate, debuffLevel, target, hit.NowUnixMs, attacker: hitter,
-                                shieldDefenseOverride: hit.ShieldDefense);
-                        }
-                        finally
-                        {
-                            if (hitter.Status != null)
-                                hitter.EffectSpiritshotCharge = 0;
-                            else
-                                hitter.EffectSpiritshotCharge = prevSpirit;
-                        }
-                    }
+                    if (!hit.MagicVengeanceRedirect)
+                        ApplyNpcSkillDamage(hitter, target, hit.Damage, hit.NowUnixMs, hit.SkillId, hit.Flags);
+                    else
+                        ApplyAcisMagicVengeanceRedirect(target, hitter, hit.Damage, hit.NowUnixMs, hit.Flags);
+                    TryApplyNpcDamageSkillDebuffAfterHit(hitter, target, hit);
                 }
                 else
-                    ApplyPlayerSkillDamage(hitter, target, hit.Damage, hit.SkillId, hit.Level, hit.NowUnixMs, hit.Flags);
+                {
+                    if (hit.MagicVengeanceRedirect)
+                        ApplyAcisMagicVengeanceRedirect(target, hitter, hit.Damage, hit.NowUnixMs, hit.Flags);
+                    else
+                        ApplyPlayerSkillDamage(hitter, target, hit.Damage, hit.SkillId, hit.Level, hit.NowUnixMs, hit.Flags);
+                }
+                if (hit.PhysicalVengeanceDamage > 0)
+                {
+                    bool chargeStyle = hit.SkillId > 0 && _game.Skills.Find(hit.SkillId) is { AcisSkillType: "CHARGEDAM" };
+                    ApplyAcisSkillVengeanceDamage(target, hitter, hit.PhysicalVengeanceDamage, hit.SkillId, hit.NowUnixMs,
+                        hit.Flags, chargeDamStyle: chargeStyle);
+                }
                 // Mobius writes a damage skill's Lethal on the victim after notifyDamageReceived, whatever the victim
                 // kind: a player takes CP/HP, a monster or summon HP. The row travelled beside the damage
                 // (`hit.Lethal`), never inside it, so it is applied here — the one place where every kind of victim
@@ -156,11 +155,19 @@ public sealed partial class ZoneWorld
                     ZoneLog.Info($"[region] abnormal {apply.SkillId} lv{apply.Level} from {apply.AttackerObjectId} on {apply.TargetObjectId} dropped: target died with the hit");
                     break;
                 }
+                bool reflectedDamageEffects = ZoneCombat.SkillReflectSucceedApplies(
+                    apply.Reflect, abnormalTemplate.AcisSkillType, damageSkillPath: true);
+                if (reflectedDamageEffects && (caster.Dead || caster.CurHp <= 0))
+                    break;
                 caster.EffectSpiritshotCharge = apply.SpiritshotAtEffect;
                 try
                 {
-                    ApplyAbnormalFromSkill(abnormalTemplate, abnormalLevel, target, apply.NowUnixMs, attacker: caster,
-                        shieldDefenseOverride: apply.ShieldDefense);
+                    if (reflectedDamageEffects)
+                        TryApplyReflectedDamageSkillAbnormal(caster, target, abnormalTemplate, apply.Level, apply.NowUnixMs,
+                            apply.Reflect);
+                    else
+                        ApplyAbnormalFromSkill(abnormalTemplate, abnormalLevel, target, apply.NowUnixMs,
+                            attacker: caster, shieldDefenseOverride: apply.ShieldDefense);
                 }
                 finally
                 {
