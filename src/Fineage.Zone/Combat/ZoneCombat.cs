@@ -16,6 +16,8 @@ public static partial class ZoneCombat
     /// matches <see cref="MobMeleeRange"/>. Out of range the server walks the player in (moveToPawn).
     /// </summary>
     public const int MeleeRange = 80;
+    /// <summary>aCis <c>Stats.POWER_ATTACK_ANGLE</c> default for polearms (full arc in degrees).</summary>
+    public const int DefaultPowerAttackAngle = 120;
     /// <summary>
     /// Ground pickup gate. Mobius never picks loot up at range: <c>PlayerAI.thinkPickUp</c> calls
     /// <c>maybeMoveToPawn(target, 36)</c> and <c>CreatureAI.maybeMoveToPawn</c> only proceeds when
