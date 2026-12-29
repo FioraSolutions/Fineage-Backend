@@ -4509,7 +4509,7 @@
         -6499,
         -6542
       ],
-      "activateRate": -1,
+      "activateRate": 20,
       "effectPower": 20,
       "effectType": "AGGDAMAGE",
       "levelDepend": 0,
@@ -14688,7 +14688,8 @@
           "resolvedEffectPower": 60,
           "resolvedEffectType": "DEBUFF"
         }
-      ]
+      ],
+      "element": "WATER"
     },
     {
       "skillId": 106,
@@ -37607,7 +37608,8 @@
           "resolvedEffectPower": null,
           "resolvedEffectType": null
         }
-      ]
+      ],
+      "element": "EARTH"
     },
     {
       "skillId": 368,
@@ -38661,7 +38663,8 @@
           "resolvedEffectPower": null,
           "resolvedEffectType": null
         }
-      ]
+      ],
+      "element": "HOLY"
     },
     {
       "skillId": 401,
@@ -38806,7 +38809,8 @@
           "resolvedEffectPower": 80,
           "resolvedEffectType": "DEBUFF"
         }
-      ]
+      ],
+      "element": "DARK"
     },
     {
       "skillId": 402,
@@ -49011,7 +49015,8 @@
           "resolvedEffectPower": null,
           "resolvedEffectType": null
         }
-      ]
+      ],
+      "element": "FIRE"
     },
     {
       "skillId": 1101,
@@ -49069,7 +49074,8 @@
           "resolvedEffectPower": null,
           "resolvedEffectType": null
         }
-      ]
+      ],
+      "element": "FIRE"
     },
     {
       "skillId": 1102,
@@ -49632,7 +49638,8 @@
           "resolvedEffectPower": null,
           "resolvedEffectType": null
         }
-      ]
+      ],
+      "element": "FIRE"
     },
     {
       "skillId": 1108,
@@ -49712,7 +49719,8 @@
           "resolvedEffectPower": null,
           "resolvedEffectType": null
         }
-      ]
+      ],
+      "element": "FIRE"
     },
     {
       "skillId": 1111,
@@ -55131,7 +55139,8 @@
           "resolvedEffectPower": null,
           "resolvedEffectType": null
         }
-      ]
+      ],
+      "element": "WATER"
     },
     {
       "skillId": 1184,
@@ -55232,7 +55241,8 @@
           "resolvedEffectPower": 60,
           "resolvedEffectType": "DEBUFF"
         }
-      ]
+      ],
+      "element": "WATER"
     },
     {
       "skillId": 1189,
@@ -60492,7 +60502,8 @@
           "resolvedEffectPower": null,
           "resolvedEffectType": null
         }
-      ]
+      ],
+      "element": "EARTH"
     },
     {
       "skillId": 1234,
@@ -61385,7 +61396,8 @@
           "resolvedEffectPower": 60,
           "resolvedEffectType": "DEBUFF"
         }
-      ]
+      ],
+      "element": "WATER"
     },
     {
       "skillId": 1237,
@@ -61608,7 +61620,8 @@
           "resolvedEffectPower": 50,
           "resolvedEffectType": "BLEED"
         }
-      ]
+      ],
+      "element": "WATER"
     },
     {
       "skillId": 1238,
@@ -62250,7 +62263,8 @@
           "resolvedEffectPower": null,
           "resolvedEffectType": null
         }
-      ]
+      ],
+      "element": "FIRE"
     },
     {
       "skillId": 1245,
@@ -66543,7 +66557,7 @@
         "elementSeed": "FIRE",
         "elementSeedCount": 2
       },
-      "activateRate": -1,
+      "activateRate": 80,
       "effectPower": 80,
       "effectType": "DOT",
       "levelDepend": 0,
@@ -66556,7 +66570,8 @@
           "resolvedEffectPower": 80,
           "resolvedEffectType": "DOT"
         }
-      ]
+      ],
+      "element": "FIRE"
     },
     {
       "skillId": 1290,
@@ -66614,7 +66629,8 @@
           "resolvedEffectPower": 80,
           "resolvedEffectType": "DEBUFF"
         }
-      ]
+      ],
+      "element": "WATER"
     },
     {
       "skillId": 1291,
@@ -66657,7 +66673,7 @@
         "elementSeed": "WIND",
         "elementSeedCount": 2
       },
-      "activateRate": -1,
+      "activateRate": 80,
       "effectPower": 80,
       "effectType": "DEBUFF",
       "levelDepend": 0,
@@ -66670,7 +66686,8 @@
           "resolvedEffectPower": 80,
           "resolvedEffectType": "DEBUFF"
         }
-      ]
+      ],
+      "element": "WIND"
     },
     {
       "skillId": 1292,
@@ -70165,7 +70182,8 @@
           "resolvedEffectPower": 80,
           "resolvedEffectType": "MDOT"
         }
-      ]
+      ],
+      "element": "FIRE"
     },
     {
       "skillId": 1340,
@@ -70211,7 +70229,8 @@
           "resolvedEffectPower": 80,
           "resolvedEffectType": "MDOT"
         }
-      ]
+      ],
+      "element": "WATER"
     },
     {
       "skillId": 1341,
@@ -70257,7 +70276,8 @@
           "resolvedEffectPower": 80,
           "resolvedEffectType": "MDOT"
         }
-      ]
+      ],
+      "element": "WIND"
     },
     {
       "skillId": 1342,
@@ -70303,7 +70323,8 @@
           "resolvedEffectPower": 80,
           "resolvedEffectType": "MDOT"
         }
-      ]
+      ],
+      "element": "HOLY"
     },
     {
       "skillId": 1343,
@@ -70349,7 +70370,8 @@
           "resolvedEffectPower": 80,
           "resolvedEffectType": "MDOT"
         }
-      ]
+      ],
+      "element": "DARK"
     },
     {
       "skillId": 1344,
@@ -73050,7 +73072,7 @@
       "magicType": 1,
       "effectRange": 1100,
       "abnormalType": "MP_COST_UP",
-      "activateRate": -1,
+      "activateRate": 80,
       "lvlBonusRate": 2,
       "effectPoint": [
         -227,
@@ -87006,7 +87028,8 @@
           "resolvedEffectPower": 60,
           "resolvedEffectType": "DEBUFF"
         }
-      ]
+      ],
+      "element": "WATER"
     },
     {
       "skillId": 4037,
@@ -90216,7 +90239,7 @@
         -100
       ],
       "affectRange": 1100,
-      "activateRate": -1,
+      "activateRate": 100,
       "effectPower": 100,
       "effectType": "STUN",
       "levelDepend": 0,
@@ -90229,7 +90252,8 @@
           "resolvedEffectPower": 100,
           "resolvedEffectType": "STUN"
         }
-      ]
+      ],
+      "element": "FIRE"
     },
     {
       "skillId": 4107,
@@ -90259,7 +90283,7 @@
         -100
       ],
       "affectRange": 1500,
-      "activateRate": -1,
+      "activateRate": 100,
       "effectPower": 100,
       "effectType": "STUN",
       "levelDepend": 0,
@@ -90279,7 +90303,8 @@
           "resolvedEffectPower": 100,
           "resolvedEffectType": "STUN"
         }
-      ]
+      ],
+      "element": "FIRE"
     },
     {
       "skillId": 4109,
@@ -90397,7 +90422,8 @@
           "resolvedEffectPower": 50,
           "resolvedEffectType": "PARALYZE"
         }
-      ]
+      ],
+      "element": "EARTH"
     },
     {
       "skillId": 4112,
@@ -91716,7 +91742,7 @@
       "isDebuff": true,
       "abnormalType": "DOT_MP",
       "magicType": 2,
-      "activateRate": -1,
+      "activateRate": 100,
       "effectPower": 100,
       "effectType": "MDOT",
       "levelDepend": 0,
@@ -96612,7 +96638,8 @@
           "resolvedEffectPower": 60,
           "resolvedEffectType": "DEBUFF"
         }
-      ]
+      ],
+      "element": "WATER"
     },
     {
       "skillId": 4197,
@@ -98323,7 +98350,7 @@
       "abnormalTimeSeconds": 3600,
       "isDebuff": true,
       "abnormalType": "SILENCE_ALL",
-      "activateRate": -1,
+      "activateRate": 100,
       "abnormalVisualEffect": "SILENCE",
       "magicType": 0,
       "canBeDispeled": false,
@@ -99088,7 +99115,8 @@
           "resolvedEffectPower": 90,
           "resolvedEffectType": "DEBUFF"
         }
-      ]
+      ],
+      "element": "WIND"
     },
     {
       "skillId": 4237,
@@ -99131,7 +99159,8 @@
           "resolvedEffectPower": 90,
           "resolvedEffectType": "DEBUFF"
         }
-      ]
+      ],
+      "element": "WATER"
     },
     {
       "skillId": 4244,
@@ -99534,7 +99563,8 @@
           "resolvedEffectPower": 60,
           "resolvedEffectType": "DEBUFF"
         }
-      ]
+      ],
+      "element": "WATER"
     },
     {
       "skillId": 4250,
@@ -101912,7 +101942,7 @@
       "isDebuff": true,
       "abnormalType": "BIG_HEAD",
       "abnormalVisualEffect": "BIG_HEAD",
-      "activateRate": -1,
+      "activateRate": 80,
       "abnormalTimeSeconds": 300,
       "effectPoint": [
         -100,
@@ -103300,7 +103330,7 @@
       "isDebuff": true,
       "abnormalType": "BIG_HEAD",
       "abnormalVisualEffect": "BIG_HEAD",
-      "activateRate": -1,
+      "activateRate": 80,
       "lvlBonusRate": 2,
       "abnormalTimeSeconds": 300,
       "effectPoint": [
@@ -103633,7 +103663,7 @@
       "abnormalTimeSeconds": 120,
       "isDebuff": true,
       "abnormalType": "TURN_STONE",
-      "activateRate": -1,
+      "activateRate": 100,
       "abnormalVisualEffect": "FLESH_STONE",
       "magicType": 1,
       "effectPower": 100,
@@ -103766,7 +103796,7 @@
       "abnormalTimeSeconds": 600,
       "isDebuff": true,
       "abnormalType": "DANCE_OF_INSPIRATION",
-      "activateRate": -1,
+      "activateRate": 100,
       "effectPower": 100,
       "effectType": "DEBUFF",
       "levelDepend": 0,
@@ -103804,7 +103834,7 @@
       "abnormalTimeSeconds": 600,
       "isDebuff": true,
       "abnormalType": "DANCE_OF_FURY",
-      "activateRate": -1,
+      "activateRate": 100,
       "effectPower": 100,
       "effectType": "DEBUFF",
       "levelDepend": 0,
@@ -103842,7 +103872,7 @@
       "abnormalTimeSeconds": 600,
       "isDebuff": true,
       "abnormalType": "DANCE_OF_VAMPIRE",
-      "activateRate": -1,
+      "activateRate": 100,
       "effectPower": 100,
       "effectType": "DEBUFF",
       "levelDepend": 0,
@@ -103880,7 +103910,7 @@
       "abnormalTimeSeconds": 600,
       "isDebuff": true,
       "abnormalType": "SONG_OF_WIND",
-      "activateRate": -1,
+      "activateRate": 100,
       "effectPower": 100,
       "effectType": "DEBUFF",
       "levelDepend": 0,
@@ -103918,7 +103948,7 @@
       "abnormalTimeSeconds": 600,
       "isDebuff": true,
       "abnormalType": "SONG_OF_WATER",
-      "activateRate": -1,
+      "activateRate": 100,
       "effectPower": 100,
       "effectType": "DEBUFF",
       "levelDepend": 0,
@@ -103956,7 +103986,7 @@
       "abnormalTimeSeconds": 600,
       "isDebuff": true,
       "abnormalType": "SONG_OF_VENGEANCE",
-      "activateRate": -1,
+      "activateRate": 100,
       "effectPower": 100,
       "effectType": "DEBUFF",
       "levelDepend": 0,
@@ -103995,7 +104025,7 @@
       "isDebuff": true,
       "abnormalType": "HIT_UP",
       "magicType": 1,
-      "activateRate": -1,
+      "activateRate": 100,
       "effectPower": 100,
       "effectType": "DEBUFF",
       "levelDepend": 0,
@@ -104034,7 +104064,7 @@
       "isDebuff": true,
       "abnormalType": "PD_UP",
       "magicType": 1,
-      "activateRate": -1,
+      "activateRate": 100,
       "effectPower": 100,
       "effectType": "DEBUFF",
       "levelDepend": 0,
@@ -104073,7 +104103,7 @@
       "isDebuff": true,
       "abnormalType": "PA_UP",
       "magicType": 1,
-      "activateRate": -1,
+      "activateRate": 100,
       "effectPower": 100,
       "effectType": "DEBUFF",
       "levelDepend": 0,
@@ -110950,7 +110980,8 @@
           "resolvedEffectPower": 80,
           "resolvedEffectType": "DOT"
         }
-      ]
+      ],
+      "element": "FIRE"
     },
     {
       "skillId": 4684,
@@ -110994,7 +111025,8 @@
           "resolvedEffectPower": 80,
           "resolvedEffectType": "DOT"
         }
-      ]
+      ],
+      "element": "FIRE"
     },
     {
       "skillId": 4685,
@@ -111091,7 +111123,8 @@
           "resolvedEffectPower": 80,
           "resolvedEffectType": "STUN"
         }
-      ]
+      ],
+      "element": "FIRE"
     },
     {
       "skillId": 4690,
@@ -111139,7 +111172,7 @@
       "abnormalTimeSeconds": 30,
       "isDebuff": true,
       "abnormalType": "ULTIMATE_DEBUFF",
-      "activateRate": -1,
+      "activateRate": 100,
       "effectPower": 100,
       "effectType": "DEBUFF",
       "levelDepend": 0,
@@ -111177,7 +111210,7 @@
       "abnormalTimeSeconds": 30,
       "isDebuff": true,
       "abnormalType": "ULTIMATE_DEBUFF",
-      "activateRate": -1,
+      "activateRate": 100,
       "effectPower": 100,
       "effectType": "DEBUFF",
       "levelDepend": 0,
@@ -111215,7 +111248,7 @@
       "abnormalTimeSeconds": 30,
       "isDebuff": true,
       "abnormalType": "ULTIMATE_DEBUFF",
-      "activateRate": -1,
+      "activateRate": 100,
       "effectPower": 100,
       "effectType": "DEBUFF",
       "levelDepend": 0,
@@ -112119,7 +112152,8 @@
           "resolvedEffectPower": null,
           "resolvedEffectType": null
         }
-      ]
+      ],
+      "element": "DARK"
     },
     {
       "skillId": 4706,
@@ -112303,7 +112337,8 @@
           "resolvedEffectPower": null,
           "resolvedEffectType": null
         }
-      ]
+      ],
+      "element": "DARK"
     },
     {
       "skillId": 4707,
@@ -122135,7 +122170,7 @@
       ],
       "isDebuff": true,
       "abnormalType": "FLY_AWAY",
-      "activateRate": -1,
+      "activateRate": 80,
       "abnormalTimeSeconds": 15,
       "affectRange": 300,
       "effectPower": 100,
@@ -122157,7 +122192,8 @@
           "resolvedEffectPower": 100,
           "resolvedEffectType": "STUN"
         }
-      ]
+      ],
+      "element": "DARK"
     },
     {
       "skillId": 5009,
@@ -123696,7 +123732,7 @@
       "isDebuff": true,
       "abnormalType": "SILENCE_PHYSICAL",
       "abnormalVisualEffect": "SILENCE",
-      "activateRate": -1,
+      "activateRate": 0,
       "abnormalTimeSeconds": 15,
       "effectPoint": [
         -100,

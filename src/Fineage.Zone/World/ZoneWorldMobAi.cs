@@ -135,7 +135,7 @@ public sealed partial class ZoneWorld
         // The target may be owned by another region: HP, hate, death and rewards travel as region messages and land
         // at the stage barrier (outside a body, Post applies them at once).
         Post(new SkillDamageMessage(player.ObjectId, target.ObjectId, damage, hit.Combat?.SkillId ?? 0, hit.Level, now,
-            roll.Lethal, roll.Flags));
+            roll.Lethal, roll.Flags, 0, roll.AcisShieldDefense));
 
         // Debuff-nukes (Aura Flare, Fire Vortex, …): the abnormal lands with the damage at hitTime. Mobius applies
         // it to a playable only when the hit dealt damage; a monster takes it either way.
@@ -144,7 +144,7 @@ public sealed partial class ZoneWorld
             nuke.TryLevelData(hit.Level, out _))
         {
             Post(new AbnormalApplyMessage(player.ObjectId, target.ObjectId, hit.Combat.SkillId, hit.Level, now,
-                share?.Spiritshot ?? 0));
+                share?.Spiritshot ?? 0, roll.AcisShieldDefense));
         }
     }
 
