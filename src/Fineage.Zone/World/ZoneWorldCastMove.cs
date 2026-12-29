@@ -49,6 +49,9 @@ public sealed partial class ZoneWorld
         FanoutStopInPlace(player);
     }
 
+    /// <summary>Mobius <c>Player.doPickupItem</c>: <c>sendPacket(new StopMove(this))</c> before <c>pickupMe</c> / GetItem.</summary>
+    void StopForGroundPickup(ZoneEntity player, ZoneSession session) => StopForAttack(player, session);
+
     /// <summary>Mobius <c>stopMove</c> before <c>doAttack</c>: halt the run and tell watchers, all weapons.</summary>
     void StopForAttack(ZoneEntity player, ZoneSession session)
     {
