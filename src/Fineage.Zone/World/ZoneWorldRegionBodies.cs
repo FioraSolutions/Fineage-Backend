@@ -24,7 +24,8 @@ internal sealed record SkillDamageMessage(
     int AttackerObjectId, int TargetObjectId, int Damage, int SkillId, int Level, long NowUnixMs,
     Fineage.Zone.Combat.ZoneCombat.LethalOutcome Lethal = Fineage.Zone.Combat.ZoneCombat.LethalOutcome.None,
     byte Flags = 0,
-    int SpiritshotAtEffect = 0)
+    int SpiritshotAtEffect = 0,
+    byte? ShieldDefense = null)
     : ZoneRegionMessage(TargetObjectId);
 
 /// <summary>
@@ -32,7 +33,8 @@ internal sealed record SkillDamageMessage(
 /// template applies one; the barrier runs the land roll and the application on the target.
 /// </summary>
 internal sealed record AbnormalApplyMessage(
-    int AttackerObjectId, int TargetObjectId, int SkillId, int Level, long NowUnixMs, int SpiritshotAtEffect = 0)
+    int AttackerObjectId, int TargetObjectId, int SkillId, int Level, long NowUnixMs, int SpiritshotAtEffect = 0,
+    byte? ShieldDefense = null)
     : ZoneRegionMessage(TargetObjectId);
 
 /// <summary>
@@ -107,7 +109,8 @@ public sealed partial class ZoneWorld
                             hitter.EffectSpiritshotCharge = hit.SpiritshotAtEffect;
                         try
                         {
-                            ApplyAbnormalFromSkill(debuffTemplate, debuffLevel, target, hit.NowUnixMs, attacker: hitter);
+                            ApplyAbnormalFromSkill(debuffTemplate, debuffLevel, target, hit.NowUnixMs, attacker: hitter,
+                                shieldDefenseOverride: hit.ShieldDefense);
                         }
                         finally
                         {
@@ -156,7 +159,8 @@ public sealed partial class ZoneWorld
                 caster.EffectSpiritshotCharge = apply.SpiritshotAtEffect;
                 try
                 {
-                    ApplyAbnormalFromSkill(abnormalTemplate, abnormalLevel, target, apply.NowUnixMs, attacker: caster);
+                    ApplyAbnormalFromSkill(abnormalTemplate, abnormalLevel, target, apply.NowUnixMs, attacker: caster,
+                        shieldDefenseOverride: apply.ShieldDefense);
                 }
                 finally
                 {

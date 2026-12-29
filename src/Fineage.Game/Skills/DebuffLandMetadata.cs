@@ -1,37 +1,59 @@
 namespace Fineage.Game.Skills;
 
-/// <summary>Mobius CT0 Interlude debuff land-rate rows in <c>skills.json</c> (calcEffectSuccess inputs).</summary>
+/// <summary>aCis Interlude C6 debuff land-rate catalog guards (PR B2).</summary>
 public static class DebuffLandMetadata
 {
-    /// <summary>Mobius <c>activateRate == -1</c> or <c>basicProperty == NONE</c>: land without rolling.</summary>
+    /// <summary>Mobius <c>activateRate == -1</c> without aCis rolling override → guaranteed land.</summary>
     public static bool IsGuaranteedLand(int activateRate) => activateRate < 0;
 
-    /// <summary>Mobius skips calcEffectSuccess when basicProperty is omitted or NONE.</summary>
+    /// <summary>Mobius skips rolling when basicProperty is omitted or NONE (legacy catalog rows).</summary>
     public static bool IsGuaranteedByBasicProperty(string? basicProperty)
     {
         string bp = (basicProperty ?? "").Trim().ToUpperInvariant();
         return bp.Length == 0 || bp == "NONE";
     }
 
-    /// <summary>
-    /// Returns null when valid. Pinned <paramref name="activateRate"/> &lt; 0 skips the stat roll (guaranteed).
-    /// </summary>
+    /// <summary>Returns null when valid for aCis rolling debuffs.</summary>
     public static string? ValidateLandRateFields(SkillDefinition skill)
     {
-        if (!skill.IsDebuff || IsGuaranteedLand(skill.ActivateRate))
+        if (!skill.IsDebuff || AcisDebuffLandPath.IsGuaranteed(skill))
             return null;
-        if (string.IsNullOrWhiteSpace(skill.BasicProperty) || IsGuaranteedByBasicProperty(skill.BasicProperty))
-            return $"skill {skill.SkillId} debuff missing basicProperty";
-        for (int level = 1; level <= skill.MaxLevel; level++)
+
+        if (AcisDebuffLandPath.UsesPerEffectLand(skill))
         {
-            int rate = skill.ActivateRateAt(level);
-            if (IsGuaranteedLand(rate))
-                return $"skill {skill.SkillId} level {level} activateRate must not be negative on a rolling debuff";
-            if (rate == 0)
-                return $"skill {skill.SkillId} level {level} activateRate=0 is invalid (use -1 for guaranteed land)";
-            if (skill.LevelData(level).MagicLevel <= 0)
-                return $"skill {skill.SkillId} level {level} missing magicLevel for debuff land";
+            bool any = false;
+            foreach (var tpl in skill.LandEffectTemplates)
+            {
+                if (tpl.ResolvedEffectPower is not > 0 && string.IsNullOrWhiteSpace(tpl.ResolvedEffectType))
+                    continue;
+                if (tpl.ResolvedEffectPower is not > 0 || string.IsNullOrWhiteSpace(tpl.ResolvedEffectType))
+                    return $"skill {skill.SkillId} per-effect debuff has incomplete landEffectTemplates row";
+                any = true;
+            }
+            if (!any)
+                return $"skill {skill.SkillId} per-effect debuff missing resolved effect rows";
+            if (AcisDebuffLandCatalog.RollsSkillSuccess(skill))
+            {
+                if (skill.EffectPowerAt(1) <= 0)
+                    return $"skill {skill.SkillId} debuff missing effectPower for calcSkillSuccess";
+                if (string.IsNullOrWhiteSpace(skill.EffectType))
+                    return $"skill {skill.SkillId} debuff missing effectType for calcSkillSuccess";
+                if (!skill.LevelDependImported)
+                    return $"skill {skill.SkillId} debuff missing levelDepend for calcSkillSuccess";
+            }
         }
+        else if (AcisDebuffLandPath.UsesSkillLevelLand(skill) || AcisDebuffLandPath.RollsDespiteMinusOneActivateRate(skill))
+        {
+            if (skill.EffectPowerAt(1) <= 0)
+                return $"skill {skill.SkillId} debuff missing effectPower for calcSkillSuccess";
+            if (string.IsNullOrWhiteSpace(skill.EffectType))
+                return $"skill {skill.SkillId} debuff missing effectType for calcSkillSuccess";
+            if (!skill.LevelDependImported)
+                return $"skill {skill.SkillId} debuff missing levelDepend for calcSkillSuccess";
+        }
+        else
+            return $"skill {skill.SkillId} debuff has no aCis land path";
+
         return null;
     }
 

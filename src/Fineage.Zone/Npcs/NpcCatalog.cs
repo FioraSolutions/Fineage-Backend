@@ -98,6 +98,8 @@ public sealed record NpcTemplate(
     string Race = "",
     /// <summary>Mobius <c>stats int</c> (default 21). Folded into <see cref="MAtk"/>.</summary>
     int Int = 21,
+    /// <summary>Mobius <c>stats con</c> (default 43). Used for aCis debuff land stat modifier.</summary>
+    int Con = NpcCatalog.DefaultCon,
     /// <summary>Mobius <c>stats men</c> (default 10). Folded into <see cref="MDef"/>.</summary>
     int Men = 10,
     /// <summary>
@@ -340,6 +342,7 @@ public sealed class NpcCatalog
                 Math.Max(0, row.Lhand),
                 (row.Race ?? "").Trim().ToUpperInvariant(),
                 row.Int is > 0 ? row.Int.Value : DefaultInt,
+                row.Con is > 0 ? row.Con.Value : DefaultCon,
                 row.Men is > 0 ? row.Men.Value : DefaultMen,
                 row.RandomAnimation ?? true));
         }

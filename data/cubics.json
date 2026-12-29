@@ -2095,7 +2095,10 @@
      "magicLevel": 74,
      "abnormalLevel": 0
     }
-   ]
+   ],
+   "effectPower": 20,
+   "effectType": "PARALYZE",
+   "levelDepend": 0
   },
   {
    "skillId": 4050,
@@ -2155,7 +2158,10 @@
      "magicLevel": 72,
      "abnormalLevel": 0
     }
-   ]
+   ],
+   "effectPower": 20,
+   "effectType": "DRAIN",
+   "levelDepend": 0
   },
   {
    "skillId": 4051,
@@ -2313,7 +2319,10 @@
      "abnormalLevel": 0,
      "heal": 68
     }
-   ]
+   ],
+   "effectPower": 20,
+   "effectType": "HEAL",
+   "levelDepend": 0
   },
   {
    "skillId": 4052,
@@ -2373,7 +2382,10 @@
      "abnormalLevel": 8,
      "dot": 63
     }
-   ]
+   ],
+   "effectPower": 70,
+   "effectType": "POISON",
+   "levelDepend": 1
   },
   {
    "skillId": 4053,
@@ -2445,7 +2457,10 @@
      "magicLevel": 74,
      "abnormalLevel": 3
     }
-   ]
+   ],
+   "effectPower": 80,
+   "effectType": "DEBUFF",
+   "levelDepend": 2
   },
   {
    "skillId": 4054,
@@ -2517,7 +2532,10 @@
      "magicLevel": 74,
      "abnormalLevel": 3
     }
-   ]
+   ],
+   "effectPower": 80,
+   "effectType": "DEBUFF",
+   "levelDepend": 2
   },
   {
    "skillId": 4055,
@@ -2589,7 +2607,10 @@
      "magicLevel": 74,
      "abnormalLevel": 3
     }
-   ]
+   ],
+   "effectPower": 80,
+   "effectType": "DEBUFF",
+   "levelDepend": 2
   },
   {
    "skillId": 4164,
@@ -2598,7 +2619,7 @@
    "debuff": true,
    "abnormalType": "PARALYZE",
    "abnormalTimeSec": 120,
-   "activateRate": 40,
+   "activateRate": 15,
    "basicProperty": "MEN",
    "trait": "PARALYZE",
    "lvlBonusRate": 1,
@@ -2677,7 +2698,10 @@
      "magicLevel": 72,
      "abnormalLevel": 1
     }
-   ]
+   ],
+   "effectPower": 15,
+   "effectType": "PARALYZE",
+   "levelDepend": 1
   },
   {
    "skillId": 4165,
@@ -2758,7 +2782,10 @@
      "abnormalLevel": 8,
      "dot": 157
     }
-   ]
+   ],
+   "effectPower": 70,
+   "effectType": "DOT",
+   "levelDepend": 1
   },
   {
    "skillId": 4166,
@@ -2830,7 +2857,10 @@
      "magicLevel": 72,
      "abnormalLevel": 1
     }
-   ]
+   ],
+   "effectPower": 80,
+   "effectType": "STUN",
+   "levelDepend": 1
   },
   {
    "skillId": 5115,
@@ -2872,7 +2902,10 @@
      "magicLevel": 74,
      "abnormalLevel": 0
     }
-   ]
+   ],
+   "effectPower": 80,
+   "effectType": "AGGDAMAGE",
+   "levelDepend": 0
   },
   {
    "skillId": 5116,
@@ -2914,7 +2947,10 @@
      "magicLevel": 74,
      "abnormalLevel": 1
     }
-   ]
+   ],
+   "effectPower": 70,
+   "effectType": "ROOT",
+   "levelDepend": 1
   }
  ],
  "mastery": [
