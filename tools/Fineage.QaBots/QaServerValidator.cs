@@ -1,0 +1,75 @@
+using Fineage.LoadTest.Metrics;
+using Fineage.QaBots.Scenarios;
+using Fineage.QaBots.Sdk;
+
+namespace Fineage.QaBots;
+
+public sealed record QaServerValidationResult(bool Ok, string? FailureCode, string? Detail);
+
+public static class QaServerValidator
+{
+    public const string LoadTestCombatEnv = "FINEAGE_ZONE_LOADTEST_COMBAT";
+    public const string LoadTestTeleportEnv = "FINEAGE_ZONE_LOADTEST_TELEPORT";
+    public const int LoadTestCombatLevel = 77;
+    public const int WarlordClassId = 3;
+
+    static bool EnvEnabled(string name) =>
+        string.Equals(Environment.GetEnvironmentVariable(name), "1", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(Environment.GetEnvironmentVariable(name), "true", StringComparison.OrdinalIgnoreCase);
+
+    public static QaServerValidationResult ValidateEnvironment(QaScenario scenario)
+    {
+        if (scenario.ForbidLoadtestCombat && EnvEnabled(LoadTestCombatEnv))
+        {
+            return new QaServerValidationResult(
+                false,
+                "loadtest_combat_enabled",
+                $"{LoadTestCombatEnv} is set; QA scenarios require retail progression.");
+        }
+
+        if (scenario.ForbidLoadtestCombat && EnvEnabled(LoadTestTeleportEnv))
+        {
+            return new QaServerValidationResult(
+                false,
+                "loadtest_teleport_enabled",
+                $"{LoadTestTeleportEnv} is set; QA scenarios must not rely on test teleports.");
+        }
+
+        return new QaServerValidationResult(true, null, null);
+    }
+
+    public static QaServerValidationResult ValidateCharacterState(QaScenario scenario, QaWorldSnapshot snapshot)
+    {
+        if (snapshot.Level != scenario.ExpectedStartingLevel)
+        {
+            return new QaServerValidationResult(
+                false,
+                "starting_level_mismatch",
+                $"expected level {scenario.ExpectedStartingLevel}, observed {snapshot.Level}");
+        }
+
+        if (scenario.ForbidLoadtestCombat)
+        {
+            if (snapshot.Level >= LoadTestCombatLevel - 5)
+            {
+                return new QaServerValidationResult(
+                    false,
+                    "loadtest_combat_profile",
+                    $"level {snapshot.Level} looks like load-test combat promotion");
+            }
+
+            if (snapshot.ClassId == WarlordClassId && scenario.ClassId == 0)
+            {
+                return new QaServerValidationResult(
+                    false,
+                    "loadtest_warlord_class",
+                    "observed Warlord class on a Human Fighter scenario");
+            }
+        }
+
+        return new QaServerValidationResult(true, null, null);
+    }
+
+    public static long ReadLedgerViolations(PrometheusSample? sample) =>
+        sample?.LedgerInvariantViolations ?? 0;
+}

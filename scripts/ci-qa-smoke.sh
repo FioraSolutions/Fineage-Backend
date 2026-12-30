@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# CI: PR 1a QA smoke — 1 bot, smoke-1a scenario. Requires Postgres on 5432.
+set -euo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT"
+# shellcheck source=lib/run-secrets.sh
+source "$ROOT/scripts/lib/run-secrets.sh"
+fineage_ensure_run_secrets
+fineage_ensure_database_url
+# shellcheck source=ensure-dev-net-tls.sh
+source "$ROOT/scripts/ensure-dev-net-tls.sh"
+fineage_ensure_loadtest_net_tls
+
+export DOTNET_ROOT="${DOTNET_ROOT:-$HOME/.dotnet}"
+export PATH="${DOTNET_ROOT}:$PATH"
+
+export FINEAGE_ENV=development
+export FINEAGE_ZONE_ID="${FINEAGE_ZONE_ID:-zone-ci}"
+export FINEAGE_LOGIN_LOADTEST_ACCOUNT_PREFIX="${FINEAGE_LOGIN_LOADTEST_ACCOUNT_PREFIX:-qabot}"
+export FINEAGE_LOGIN_METRICS_PORT="${FINEAGE_LOGIN_METRICS_PORT:-9464}"
+export FINEAGE_ZONE_METRICS_PORT="${FINEAGE_ZONE_METRICS_PORT:-9465}"
+export FINEAGE_STARTING_LEVEL=1
+unset FINEAGE_ZONE_LOADTEST_COMBAT FINEAGE_ZONE_LOADTEST_TELEPORT
+
+SCENARIO="${ROOT}/tools/Fineage.QaBots/Scenarios/smoke-1a.yaml"
+RUNNER_DLL="${ROOT}/tools/Fineage.QaBots.Runner/bin/Release/net10.0/Fineage.QaBots.Runner.dll"
+REPORT_ROOT="${REPORT_ROOT:-$ROOT/local-logs/ci-qa-smoke}"
+RUN_ID="ci-$(date +%s)"
+OUT="${REPORT_ROOT}/${RUN_ID}"
+mkdir -p "$OUT"
+
+dotnet build "$ROOT/tools/Fineage.QaBots.Runner" -c Release -v q -nologo
+
+./scripts/run-local-net.sh stop >/dev/null 2>&1 || true
+FINEAGE_GEODATA_REQUIRED=0 ./scripts/run-local-net.sh start
+
+dotnet "$RUNNER_DLL" run \
+  --scenario "$SCENARIO" \
+  --report-dir "$OUT" \
+  --run-id "$RUN_ID"
+
+./scripts/run-local-net.sh stop >/dev/null 2>&1 || true
+
+echo "qa-report: ${OUT}/qa-report.md"
+test -f "${OUT}/qa-report.json"

@@ -1,0 +1,36 @@
+name: smoke-1a
+seed: 1565
+botCount: 1
+durationSeconds: 180
+rampUpSeconds: 5
+classId: 0
+race: 0
+spawnX: -71384
+spawnY: 258304
+spawnZ: -3104
+accountPrefix: qabot
+appendRunIdToAccountPrefix: true
+expectedStartingLevel: 1
+progressStallSeconds: 30
+commandTimeoutSeconds: 12
+forbidLoadtestCombat: true
+fightNpcTemplateId: 18342
+waypoints:
+  - { x: -71384, y: 258304, z: -3104 }
+  - { x: -71200, y: 258320, z: -3148 }
+  - { x: -71156, y: 258327, z: -3148 }
+steps:
+  - id: walk_hall
+    behavior: waypoints
+  - id: kill_gremlin
+    behavior: fight
+  - id: loot_drop
+    behavior: loot
+  - id: equip_item
+    behavior: equip
+  - id: rest
+    behavior: rest
+  - id: relog
+    behavior: relog
+  - id: assert_persisted
+    behavior: assert_persisted
