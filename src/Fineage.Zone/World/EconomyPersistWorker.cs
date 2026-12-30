@@ -61,6 +61,13 @@ internal sealed class EconomyPersistService
     readonly Lock _holdBack = new();
     ulong _failedBatch;
     ulong _heldBackUntil;
+    EconomyHoldBackReason _holdBackReason;
+
+    enum EconomyHoldBackReason
+    {
+        CommitFailed,
+        FenceSuperseded,
+    }
 
     public EconomyPersistService(
         IAccountStore? store,
@@ -327,7 +334,7 @@ internal sealed class EconomyPersistService
             return batchId > _failedBatch && batchId < _heldBackUntil ? _failedBatch : null;
     }
 
-    void HoldBackAfter(ulong batchId)
+    void HoldBackAfter(ulong batchId, EconomyHoldBackReason reason)
     {
         lock (_holdBack)
         {
@@ -336,6 +343,7 @@ internal sealed class EconomyPersistService
                 return;
             _failedBatch = batchId;
             _heldBackUntil = ulong.MaxValue;
+            _holdBackReason = reason;
         }
     }
 
@@ -369,6 +377,12 @@ internal sealed class EconomyPersistService
                 world.AbandonSupersededEconomyBatch(
                     pending.Batch, completion.SupersededCharacterIds ?? [], pending.HeldReplies);
                 ReleaseHoldBack(completion.BatchId);
+                pending.Finished.TrySetResult(false);
+                break;
+            case EconomyPersistCompletionKind.HeldBackBehindSuperseded:
+                world.RestoreDirtyEconomyInternal(pending.Batch);
+                if (pending.HeldReplies is { Count: > 0 })
+                    world.CarryRepliesForSupersededHoldBack(pending.HeldReplies);
                 pending.Finished.TrySetResult(false);
                 break;
             default:
@@ -506,10 +520,36 @@ internal sealed class EconomyPersistService
             LastWriterThreadId = Environment.CurrentManagedThreadId;
             if (_store == null)
                 return new ApplyOutcome(EconomyPersistCompletionKind.Written, null);
-            if (HeldBack(work.BatchId) is { } failed)
+            long holdBackDeadline = Stopwatch.GetTimestamp()
+                + (long)(Stopwatch.Frequency * TimeSpan.FromSeconds(120).TotalSeconds);
+            while (HeldBack(work.BatchId) is { } blockedId)
             {
-                _warn($"economy persist batch={work.BatchId} held back: batch={failed} failed and its bags are not restored yet");
-                return new ApplyOutcome(EconomyPersistCompletionKind.Failed, null);
+                EconomyHoldBackReason reason;
+                lock (_holdBack)
+                    reason = _holdBackReason;
+                if (reason == EconomyHoldBackReason.CommitFailed)
+                {
+                    _warn(
+                        $"economy persist batch={work.BatchId} held back: batch={blockedId} failed and its bags are not restored yet");
+                    return new ApplyOutcome(EconomyPersistCompletionKind.Failed, null);
+                }
+
+                if (_pending.TryGetValue(blockedId, out PendingBatch? blocked))
+                {
+                    blocked.Finished.Task.Wait(TimeSpan.FromMilliseconds(25));
+                    continue;
+                }
+
+                if (Stopwatch.GetTimestamp() >= holdBackDeadline)
+                {
+                    _warn(
+                        $"economy persist batch={work.BatchId} timed out waiting for superseded batch={blockedId} completion drain");
+                    return new ApplyOutcome(EconomyPersistCompletionKind.Failed, null);
+                }
+
+                // Superseded batch drained; narrow hold-back window still blocks this id from writing. Restore and
+                // retry on a later batch without lying to clients with economy_commit_failed (#1581 reconnect-storm).
+                return new ApplyOutcome(EconomyPersistCompletionKind.HeldBackBehindSuperseded, null);
             }
 
             long commitStart = Stopwatch.GetTimestamp();
@@ -531,14 +571,15 @@ internal sealed class EconomyPersistService
         }
         catch (EconomyFenceSupersededException ex)
         {
-            HoldBackAfter(work.BatchId);
+            // Journal rows stay buffered; later batches wait until abandonment drains (not economy_commit_failed).
+            HoldBackAfter(work.BatchId, EconomyHoldBackReason.FenceSuperseded);
             FineageTelemetry.EconomyPersistBatches.Add(1,
                 new KeyValuePair<string, object?>("result", "fence_superseded"));
             return new ApplyOutcome(EconomyPersistCompletionKind.FenceSuperseded, ex.CharacterIds);
         }
         catch (Exception ex)
         {
-            HoldBackAfter(work.BatchId);
+            HoldBackAfter(work.BatchId, EconomyHoldBackReason.CommitFailed);
             int? blame = BlameCharacterFromException(ex, work.Batch.Bags);
             _warn(
                 $"economy persist failed batch={work.BatchId} bags={work.Batch.Bags.Count}" +
@@ -571,6 +612,7 @@ internal sealed class EconomyPersistService
         Written,
         Failed,
         FenceSuperseded,
+        HeldBackBehindSuperseded,
     }
 
     readonly record struct EconomyPersistCompletion(
