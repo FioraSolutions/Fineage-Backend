@@ -13,7 +13,8 @@ static partial class NormalizedStoreWriter
         string? deviceName,
         byte[] tokenHash,
         DateTimeOffset issuedAt,
-        DateTimeOffset expiresAt)
+        DateTimeOffset expiresAt,
+        DeviceTokenScope scope)
     {
         string loginAccount = AccountLoginNames.Require(account);
         using var cmd = conn.CreateCommand();
@@ -28,7 +29,8 @@ static partial class NormalizedStoreWriter
                 previous_token_hash,
                 issued_at,
                 expires_at,
-                revoked_at)
+                revoked_at,
+                scope)
             VALUES (
                 @account,
                 @device,
@@ -37,14 +39,16 @@ static partial class NormalizedStoreWriter
                 NULL,
                 @issued,
                 @expires,
-                NULL)
+                NULL,
+                @scope)
             ON CONFLICT (account_id, device_id) DO UPDATE SET
                 device_name = COALESCE(EXCLUDED.device_name, account_device_tokens.device_name),
                 token_hash = EXCLUDED.token_hash,
                 previous_token_hash = NULL,
                 issued_at = EXCLUDED.issued_at,
                 expires_at = EXCLUDED.expires_at,
-                revoked_at = NULL
+                revoked_at = NULL,
+                scope = EXCLUDED.scope
             """;
         cmd.Parameters.AddWithValue("account", loginAccount);
         cmd.Parameters.AddWithValue("device", deviceId);
@@ -52,6 +56,7 @@ static partial class NormalizedStoreWriter
         cmd.Parameters.AddWithValue("hash", tokenHash);
         cmd.Parameters.AddWithValue("issued", issuedAt);
         cmd.Parameters.AddWithValue("expires", expiresAt);
+        cmd.Parameters.AddWithValue("scope", DeviceTokenScopeRules.ToStorageValue(scope));
         cmd.ExecuteNonQuery();
         return true;
     }
@@ -84,6 +89,7 @@ static partial class NormalizedStoreWriter
                 expires_at = @expires
             WHERE account_id = @account
               AND device_id = @device
+              AND scope = @game_scope
               AND revoked_at IS NULL
               AND expires_at > @now
               AND token_hash = @presented_hash
@@ -96,6 +102,7 @@ static partial class NormalizedStoreWriter
         cmd.Parameters.AddWithValue("issued", issuedAt);
         cmd.Parameters.AddWithValue("expires", expiresAt);
         cmd.Parameters.AddWithValue("now", issuedAt);
+        cmd.Parameters.AddWithValue("game_scope", DeviceTokenScopeRules.GameValue);
         object? scalar = cmd.ExecuteScalar();
         if (scalar is DateTime dt)
         {

@@ -14,6 +14,7 @@ public sealed partial class MemoryAccountStore
         public required DateTimeOffset IssuedAt { get; set; }
         public required DateTimeOffset ExpiresAt { get; set; }
         public DateTimeOffset? RevokedAt { get; set; }
+        public DeviceTokenScope Scope { get; set; } = DeviceTokenScope.Game;
     }
 
     readonly Dictionary<(string Account, string DeviceId), MemoryDeviceTokenRow> _deviceTokens = new();
@@ -27,7 +28,8 @@ public sealed partial class MemoryAccountStore
         string? deviceName,
         byte[] tokenHash,
         DateTimeOffset issuedAt,
-        DateTimeOffset expiresAt)
+        DateTimeOffset expiresAt,
+        DeviceTokenScope scope)
     {
         using (EnterStore())
         {
@@ -39,6 +41,7 @@ public sealed partial class MemoryAccountStore
                 existing.IssuedAt = issuedAt;
                 existing.ExpiresAt = expiresAt;
                 existing.RevokedAt = null;
+                existing.Scope = scope;
                 if (deviceName != null)
                     existing.DeviceName = deviceName;
             }
@@ -52,6 +55,7 @@ public sealed partial class MemoryAccountStore
                     TokenHash = tokenHash,
                     IssuedAt = issuedAt,
                     ExpiresAt = expiresAt,
+                    Scope = scope,
                 };
             }
 
@@ -74,6 +78,8 @@ public sealed partial class MemoryAccountStore
         {
             var key = DeviceKey(account, deviceId);
             if (!_deviceTokens.TryGetValue(key, out MemoryDeviceTokenRow? row))
+                return DeviceTokenRotateStatus.Invalid;
+            if (row.Scope != DeviceTokenScope.Game)
                 return DeviceTokenRotateStatus.Invalid;
             if (row.RevokedAt != null)
                 return DeviceTokenRotateStatus.Revoked;
@@ -130,6 +136,33 @@ public sealed partial class MemoryAccountStore
             if (count > 0)
                 Save();
             return count;
+        }
+    }
+
+    public DeviceTokenValidateStatus TryValidateWebDeviceToken(
+        string deviceId,
+        byte[] presentedHash,
+        DateTimeOffset now,
+        out string account)
+    {
+        account = "";
+        using (EnterStore())
+        {
+            foreach (MemoryDeviceTokenRow row in _deviceTokens.Values)
+            {
+                if (row.DeviceId != deviceId)
+                    continue;
+                if (row.Scope != DeviceTokenScope.Web)
+                    continue;
+                if (row.RevokedAt != null || now >= row.ExpiresAt)
+                    continue;
+                if (!DeviceTokenHasher.HashEquals(row.TokenHash, presentedHash))
+                    continue;
+                account = row.Account;
+                return DeviceTokenValidateStatus.Valid;
+            }
+
+            return DeviceTokenValidateStatus.Invalid;
         }
     }
 }
