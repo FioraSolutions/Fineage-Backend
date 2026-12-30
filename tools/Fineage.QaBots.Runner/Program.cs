@@ -3,12 +3,42 @@ using Fineage.QaBots;
 using Fineage.QaBots.Reporting;
 using Fineage.QaBots.Scenarios;
 
+if (args.Length > 0 && string.Equals(args[0], "scan-server-logs", StringComparison.OrdinalIgnoreCase))
+{
+    var paths = args[1..].Where(p => !string.IsNullOrWhiteSpace(p)).ToList();
+    if (paths.Count == 0)
+    {
+        Console.Error.WriteLine("usage: scan-server-logs <login-or-zone-log> [...]");
+        Environment.ExitCode = 1;
+        return;
+    }
+
+    Console.WriteLine("=== Distinct Login/Zone Error messages ===");
+    foreach (var err in QaServerLogGate.CollectDistinctErrors(paths))
+    {
+        string tag = QaServerLogGate.IsAllowlisted(err.SampleMessage) ? "allowlisted" : "BLOCKED";
+        string countSuffix = err.OccurrenceCount > 1 ? $" (×{err.OccurrenceCount})" : "";
+        Console.WriteLine($"[{tag}] {err.SampleMessage}{countSuffix}");
+    }
+
+    var gateFail = QaServerLogGate.Validate(paths);
+    if (gateFail is not null)
+    {
+        Console.Error.WriteLine();
+        Console.Error.WriteLine(gateFail.Message);
+        Environment.ExitCode = 1;
+    }
+
+    return;
+}
+
 if (args.Length > 0 && string.Equals(args[0], "run", StringComparison.OrdinalIgnoreCase))
     args = args[1..];
 
 if (args.Length == 0 || args.Contains("-h") || args.Contains("--help"))
 {
-    Console.WriteLine("Fineage.QaBots.Runner — run --scenario <yaml> [--report-dir dir] [--run-id id] [--login-log path] [--zone-log path]");
+    Console.WriteLine(
+        "Fineage.QaBots.Runner — run --scenario <yaml> [...] | scan-server-logs <log> [...]");
     return;
 }
 

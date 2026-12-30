@@ -33,4 +33,6 @@ public sealed class QaBehaviorContext
     public QaScenarioStep? CurrentStep { get; set; }
     public string? CurrentQuestIdForReport => CurrentStep?.QuestId?.ToString();
     public HashSet<string> AllowedRejectCodes { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+    public int BotClassId => QaScenarioFleet.ResolveBot(Scenario, Bot.BotId).ClassId;
 }

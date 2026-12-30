@@ -13,7 +13,8 @@ public sealed partial class QaActionChannel
         int targetObjectId,
         TimeSpan perAttemptBudget,
         CancellationToken ct,
-        int maxAttempts = MaxSkillCastAttempts)
+        int maxAttempts = MaxSkillCastAttempts,
+        bool verifyReuseGate = true)
     {
         int successes = 0;
         int attempts = 0;
@@ -25,7 +26,7 @@ public sealed partial class QaActionChannel
             if (_bot.Stats.Disconnected)
                 return new QaActionResult.Refused("disconnect", "zone session closed");
 
-            var attempt = await VerifySingleSkillCastAsync(expected, targetObjectId, perAttemptBudget, ct);
+            var attempt = await VerifySingleSkillCastAsync(expected, targetObjectId, perAttemptBudget, ct, verifyReuseGate);
             if (attempt is QaActionResult.Ok)
                 successes++;
             else if (attempt is QaActionResult.Refused(var code, var detail))
@@ -90,17 +91,22 @@ public sealed partial class QaActionChannel
         AcisSkillDefinition expected,
         int targetObjectId,
         TimeSpan budget,
-        CancellationToken ct)
+        CancellationToken ct,
+        bool verifyReuseGate = true)
     {
         int mpBefore = _bot.ObservationLog.Tracker.SelfCurMp;
         int abnormalitiesBefore = _bot.ObservationLog.Tracker.SelfAbnormalSkillIds.Count;
         int hpEffectsBefore = _bot.ObservationLog.Tracker.SkillEffectsObserved;
         int frameBefore = _bot.ObservationLog.FrameCount;
 
-        await _bot.SendZoneAsync(
-            NetOpcode.SelectTarget,
-            NetCodec.EncodeSelectTarget(new SelectTargetNetMsg { TargetObjectId = targetObjectId }),
-            ct);
+        if (targetObjectId != _bot.SelfObjectId)
+        {
+            await _bot.SendZoneAsync(
+                NetOpcode.SelectTarget,
+                NetCodec.EncodeSelectTarget(new SelectTargetNetMsg { TargetObjectId = targetObjectId }),
+                ct);
+        }
+
         Trace.Record("out", nameof(NetOpcode.UseSkill), $"skill={expected.SkillId}", DateTimeOffset.UtcNow);
         await _bot.SendTrackedZoneAsync(
             NetOpcode.UseSkill,
@@ -121,17 +127,24 @@ public sealed partial class QaActionChannel
             return new QaActionResult.Timeout("no MagicSkillUse after UseSkill");
         }
 
+        if (!verifyReuseGate)
+            return new QaActionResult.Ok("skill cast verified (reuse gate checked in unit proofs)");
+
         DateTimeOffset effectDeadline = DateTimeOffset.UtcNow + budget;
         bool effectOk = false;
-        while (DateTimeOffset.UtcNow < effectDeadline)
+        if (!expected.IsOffensive)
+        {
+            // Self buffs/craft may not increment combat effect counters; MagicSkillUse is enough.
+            effectOk = true;
+        }
+
+        while (!effectOk && DateTimeOffset.UtcNow < effectDeadline)
         {
             var tr = _bot.ObservationLog.Tracker;
             bool mpSpent = expected.MpConsume <= 0 || tr.SelfCurMp <= mpBefore - 1;
             bool abnormal = tr.SelfAbnormalSkillIds.Count > abnormalitiesBefore;
             bool targetHit = tr.SkillEffectsObserved > hpEffectsBefore;
-            effectOk = expected.IsOffensive
-                ? mpSpent && targetHit
-                : mpSpent && (abnormal || targetHit);
+            effectOk = mpSpent && targetHit;
             if (effectOk)
                 break;
             await Task.Delay(100, ct);

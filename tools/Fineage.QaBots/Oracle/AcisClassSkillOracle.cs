@@ -70,10 +70,31 @@ public sealed class AcisClassSkillOracle
         return byId.Values.OrderBy(g => g.SkillId).ToList();
     }
 
-    public AcisSkillDefinition PickQaActiveSkill(int classId, int playerLevel)
+    public AcisSkillDefinition PickQaActiveSkill(int classId, int playerLevel) =>
+        TryPickQaActiveSkill(classId, playerLevel, knownSkillLevels: null, preferredSkillId: null, out AcisSkillDefinition skill)
+            ? skill
+            : throw new InvalidOperationException(
+                $"aCis: no active QA skill for class {classId} at player level {playerLevel}");
+
+    /// <summary>
+    /// Picks the first aCis active skill grant suitable for live verification.
+    /// When <paramref name="knownSkillLevels"/> is set, only skills present on the character are considered
+    /// (Fineage starter kits may diverge from aCis; see smoke-2a-mini).
+    /// </summary>
+    public bool TryPickQaActiveSkill(
+        int classId,
+        int playerLevel,
+        IReadOnlyDictionary<int, int>? knownSkillLevels,
+        int? preferredSkillId,
+        out AcisSkillDefinition skill)
     {
         foreach (var grant in GrantsAtLevel(classId, playerLevel).OrderBy(g => g.MinLevel))
         {
+            if (preferredSkillId is int wanted && grant.SkillId != wanted)
+                continue;
+            if (knownSkillLevels is not null && !knownSkillLevels.ContainsKey(grant.SkillId))
+                continue;
+
             AcisSkillDefinition def;
             try
             {
@@ -90,11 +111,60 @@ public sealed class AcisClassSkillOracle
                 continue;
             if (def.SkillType is "PASSIVE" or "CONT")
                 continue;
-            return def;
+            skill = def;
+            return true;
         }
 
-        throw new InvalidOperationException(
-            $"aCis: no active QA skill for class {classId} at player level {playerLevel}");
+        skill = default!;
+        return false;
+    }
+
+    /// <summary>
+    /// Picks an active offensive skill from the live <see cref="SkillList"/> snapshot (Fineage grants),
+    /// loading metadata from aCis skill XML for MP/reuse verification.
+    /// </summary>
+    public IEnumerable<AcisSkillDefinition> EnumerateKnownActiveSkillsFromCharacter(
+        IReadOnlyDictionary<int, int> knownSkillLevels,
+        int? preferredSkillId = null)
+    {
+        foreach (var (skillId, skillLevel) in knownSkillLevels.OrderBy(kv => kv.Key))
+        {
+            if (preferredSkillId is int wanted && skillId != wanted)
+                continue;
+
+            AcisSkillDefinition def;
+            try
+            {
+                def = _skills.Load(skillId, skillLevel);
+            }
+            catch
+            {
+                continue;
+            }
+
+            if (!def.IsActive)
+                continue;
+            if (def.MpConsume <= 0 && def.SkillType is not ("BUFF" or "HEAL" or "COMMON_CRAFT" or "DWARVEN_CRAFT"))
+                continue;
+            if (def.SkillType is "PASSIVE" or "CONT")
+                continue;
+            yield return def;
+        }
+    }
+
+    public bool TryPickKnownActiveSkillFromCharacter(
+        IReadOnlyDictionary<int, int> knownSkillLevels,
+        int? preferredSkillId,
+        out AcisSkillDefinition skill)
+    {
+        foreach (var def in EnumerateKnownActiveSkillsFromCharacter(knownSkillLevels, preferredSkillId))
+        {
+            skill = def;
+            return true;
+        }
+
+        skill = default!;
+        return false;
     }
 
     /// <summary>Bow shot for fighters without a bow equipped (weapon gate).</summary>

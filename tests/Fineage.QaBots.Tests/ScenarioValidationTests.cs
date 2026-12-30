@@ -45,7 +45,8 @@ public sealed class ScenarioValidationTests
         var scenario = QaScenarioLoader.Load(path);
         Assert.Equal(3, scenario.BotCount);
         Assert.Contains(scenario.Steps, s => s.Behavior == "skill_rotation");
-        Assert.Contains(scenario.Steps, s => s.Behavior == "assert_acis_skills");
+        Assert.Contains(scenario.Steps, s => s.Behavior == "skill_weapon_refusal");
+        Assert.DoesNotContain(scenario.Steps, s => s.Behavior == "assert_acis_skills");
     }
 
     internal static string RepoScenario(string file)

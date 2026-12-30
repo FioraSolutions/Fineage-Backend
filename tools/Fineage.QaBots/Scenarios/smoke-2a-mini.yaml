@@ -15,21 +15,22 @@ progressStallSeconds: 45
 commandTimeoutSeconds: 90
 forbidLoadtestCombat: true
 fightNpcTemplateId: 18342
-huntingLaneSpacingX: 520
-huntingLaneSpacingY: 380
+# Lanes stay at spawn for CI smoke (absolute scenario waypoints are shared; spaced lanes broke walk_lane).
+huntingLaneSpacingX: 0
+huntingLaneSpacingY: 0
 bots:
   - { botId: 0, classId: 0, race: 0 }
   - { botId: 1, classId: 18, race: 1 }
   - { botId: 2, classId: 44, race: 3 }
 waypoints:
   - { x: -71338, y: 258271, z: -3104 }
-  - { x: -71292, y: 258524, z: -3148 }
+  - { x: -71384, y: 258304, z: -3104 }
+# assert_acis_skills stays on smoke-2a-starters (9 classes); mini focuses on live skill verification
+# until Fineage starter kits match aCis (#1565 follow-up).
 steps:
-  - id: walk_lane
-    behavior: waypoints
-  - id: assert_acis_skills
-    behavior: assert_acis_skills
-  - id: skill_weapon_refusal
-    behavior: skill_weapon_refusal
+  # skill_rotation first: weapon_refusal can kill the hunt mob and fan out a post-level SkillList;
+  # bot KnownSkills must match the server before live skill verification (see #1579 evidence).
   - id: skill_rotation
     behavior: skill_rotation
+  - id: skill_weapon_refusal
+    behavior: skill_weapon_refusal

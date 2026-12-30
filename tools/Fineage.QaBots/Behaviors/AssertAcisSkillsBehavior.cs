@@ -14,7 +14,7 @@ public sealed class AssertAcisSkillsBehavior : IQaBehavior
     {
         ct.ThrowIfCancellationRequested();
         var oracle = new AcisClassSkillOracle(AcisClassSkillOracle.FindRepoRoot());
-        int classId = ctx.Bot.Scenario.ClassId;
+        int classId = ctx.BotClassId;
         int level = ctx.Bot.ObservationLog.Tracker.SelfLevel;
         var observed = ctx.Bot.ObservationLog.Tracker.KnownSkills;
         var mismatch = oracle.CompareKnownSkills(classId, level, observed);
