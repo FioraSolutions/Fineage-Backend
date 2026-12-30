@@ -1,5 +1,6 @@
 using Fineage.LoadTest.Bot;
 using Fineage.LoadTest.Models;
+using Fineage.LoadTest.Travel;
 using Fineage.QaBots.Behaviors;
 using Fineage.QaBots.Invariants;
 using Fineage.QaBots.Scenarios;
@@ -103,6 +104,39 @@ public sealed class InventoryPersistenceInvariantTests
             int? expectCond,
             int? expectItemId,
             string? linkLabelContains,
+            TimeSpan budget,
+            CancellationToken ct) =>
+            throw new NotSupportedException();
+
+        public Task<QaActionResult> GatekeeperTravelAsync(
+            int gatekeeperNpcTemplateId,
+            string teleportList,
+            int destinationId,
+            TeleportDestination expected,
+            TimeSpan budget,
+            CancellationToken ct) =>
+            throw new NotSupportedException();
+
+        public Task<QaActionResult> BuyFromMerchantAsync(
+            int merchantNpcTemplateId,
+            int buyListId,
+            int itemId,
+            int count,
+            QaInventoryLedger ledger,
+            TimeSpan budget,
+            CancellationToken ct) =>
+            throw new NotSupportedException();
+
+        public Task<QaActionResult> EnableAutoSoulshotAsync(
+            int shotItemId,
+            bool enable,
+            TimeSpan budget,
+            CancellationToken ct) =>
+            throw new NotSupportedException();
+
+        public Task<QaActionResult> VerifyShotConsumptionAsync(
+            int shotItemId,
+            int targetObjectId,
             TimeSpan budget,
             CancellationToken ct) =>
             throw new NotSupportedException();
