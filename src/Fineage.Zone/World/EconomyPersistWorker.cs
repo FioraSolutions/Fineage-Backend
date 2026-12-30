@@ -512,12 +512,16 @@ internal sealed class EconomyPersistService
                 return new ApplyOutcome(EconomyPersistCompletionKind.Failed, null);
             }
 
-            IReadOnlyList<EconomyBagWrite> bags = ResolveBagsForApply(work.BatchId, work.Batch.Bags);
-
             long commitStart = Stopwatch.GetTimestamp();
             _journal.CommitThrough(
                 work.Batch.LedgerThrough,
-                entries => _store.CommitEconomy(entries, bags, work.Batch.WorldState));
+                entries =>
+                {
+                    // Re-resolve immediately before the store write: a batch may have passed the first
+                    // check then blocked (SQL, test gate, slow disk) while another session bumped the lease.
+                    IReadOnlyList<EconomyBagWrite> commitBags = ResolveBagsForApply(work.BatchId, work.Batch.Bags);
+                    _store.CommitEconomy(entries, commitBags, work.Batch.WorldState);
+                });
             ZoneWorld.RecordEconomyFlushSubphase(ZoneWorld.PhaseFlushEconomyCommit, commitStart);
             FineageTelemetry.EconomyPersistBatches.Add(1, new KeyValuePair<string, object?>("result", "written"));
             FineageTelemetry.PersistWriteMilliseconds.Record(

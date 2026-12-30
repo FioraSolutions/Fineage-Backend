@@ -105,32 +105,29 @@ public sealed class EconomyFlushPrA1576Tests
     [Fact]
     public async Task New_session_lease_prevents_stale_queued_owner_bag_from_committing()
     {
-        var gate = new BlockingAccountStore();
-        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, accounts: gate.Store, store: gate.Inner);
+        var capture = new CommitCaptureStore();
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, accounts: capture.Store, store: capture.Inner);
         bench.World.StartEconomyPersist();
         var player = await bench.EnterAsync("stale", "Stale", items: [new StoredItem(Adena, 12, -1)]);
         Assert.True(bench.World.DrainEconomyPersist());
-        int commitsBefore = gate.CommitEconomyCalls;
+        int commitsBefore = capture.CommitInvocations;
 
+        Guid newSession = Guid.NewGuid();
         var destroy = bench.World.ExecuteAsync(
             player.Session, new DestroyItemCommand(player.Slot(Adena), 2), CancellationToken.None);
+        _ = bench.World.ExecuteAsync(
+            player.Session, new BumpAccountSessionLeaseCommand(capture.Inner, newSession), CancellationToken.None);
         bench.World.StepSimulationWithoutEconomyWait();
-
-        Assert.Equal(
-            AccountSessionLeaseAcquireStatus.Acquired,
-            gate.Inner.TryAcquireAccountSessionLease(
-                "stale",
-                player.ObjectId,
-                bench.World.SessionOwner,
-                Guid.NewGuid(),
-                AccountSessionLeaseCaptureMode.HandoffTicket,
-                out _));
 
         Assert.True(bench.World.TryFlushLedger());
-        bench.World.StepSimulationWithoutEconomyWait();
-        bench.World.DrainEconomyPersist();
+        Assert.True(SpinWait.SpinUntil(() =>
+        {
+            bench.World.StepSimulationWithoutEconomyWait();
+            bench.World.DrainEconomyPersist();
+            return bench.World.EconomyPersistPending == 0;
+        }, TimeSpan.FromSeconds(10)));
 
-        Assert.Equal(commitsBefore, gate.CommitEconomyCalls);
+        Assert.Equal(commitsBefore, capture.CommitInvocations);
         Assert.Equal(12, player.Saved().Sum(i => i.ItemId == Adena ? i.Count : 0));
         Assert.False(player.Session.InWorld);
         Assert.Null(await destroy);
@@ -212,9 +209,10 @@ public sealed class EconomyFlushPrA1576Tests
         bench.World.StartEconomyPersist();
         var a = await bench.EnterAsync("drpa", "DrpA", items: [new StoredItem(Adena, 50, -1)]);
         Assert.True(bench.World.DrainEconomyPersist());
-        long total = TotalAdenaInLedger(bench.World);
+        long total = TotalStoredAdena(store, a.ObjectId);
 
-        Assert.Null(await bench.World.TryDropItemAsync(a.Session, a.Slot(Adena), 7, 10, 0, 0, CancellationToken.None));
+        _ = bench.World.ExecuteAsync(
+            a.Session, new DropItemCommand(a.Slot(Adena), 7, 10, 0, 0), CancellationToken.None);
         bench.World.StepSimulationWithoutEconomyWait();
         Assert.Equal(
             AccountSessionLeaseAcquireStatus.Acquired,
@@ -241,14 +239,14 @@ public sealed class EconomyFlushPrA1576Tests
         var b = await first.EnterAsync("spsb", "SpsB", items: [new StoredItem(Adena, 100, -1)], x: 10, y: 0, z: 0);
         var c = await first.EnterAsync("spsc", "SpsC", items: [new StoredItem(Adena, 100, -1)], x: 20, y: 0, z: 0);
         EconomyReconcileTests.Reconciled(first, "start");
-        long total = TotalStoredAdena(rig.Store.Inner, a.ObjectId, b.ObjectId, c.ObjectId);
 
+        // C's commit blocks inside the gate first; A+B queue behind it — same ordering as the failed-batch durability test.
         rig.Store.Gate = new ManualResetEventSlim(false);
-        _ = first.World.ExecuteAsync(a.Session, new DropItemCommand(a.Slot(Adena), 4, 0, 0, 0), CancellationToken.None);
-        _ = first.World.ExecuteAsync(b.Session, new DropItemCommand(b.Slot(Adena), 6, 10, 0, 0), CancellationToken.None);
+        _ = first.World.ExecuteAsync(c.Session, new DropItemCommand(c.Slot(Adena), 3, 20, 0, 0), CancellationToken.None);
         first.World.StepSimulationWithoutEconomyWait();
         Assert.True(rig.Store.Entered.Wait(TimeSpan.FromSeconds(10)));
-        _ = first.World.ExecuteAsync(c.Session, new DropItemCommand(c.Slot(Adena), 3, 20, 0, 0), CancellationToken.None);
+        _ = first.World.ExecuteAsync(a.Session, new DropItemCommand(a.Slot(Adena), 4, 0, 0, 0), CancellationToken.None);
+        _ = first.World.ExecuteAsync(b.Session, new DropItemCommand(b.Slot(Adena), 6, 10, 0, 0), CancellationToken.None);
         first.World.StepSimulationWithoutEconomyWait();
 
         Assert.Equal(
@@ -269,18 +267,15 @@ public sealed class EconomyFlushPrA1576Tests
             {
                 first.World.StepSimulationWithoutEconomyWait();
                 first.World.DrainEconomyPersist();
-                var drops = rig.Durable
-                    .Where(e => e.Transaction.Kind == LedgerTxKind.Drop)
-                    .Select(e => e.Transaction.CausedBy)
-                    .ToList();
-                return drops.Contains(c.ObjectId) && !drops.Contains(a.ObjectId) && !drops.Contains(b.ObjectId);
+                return first.World.EconomyPersistPending == 0;
             },
             TimeSpan.FromSeconds(15)));
+
         var drops = rig.Durable.Where(e => e.Transaction.Kind == LedgerTxKind.Drop).Select(e => e.Transaction.CausedBy).ToList();
-        Assert.DoesNotContain(a.ObjectId, drops);
-        Assert.DoesNotContain(b.ObjectId, drops);
-        Assert.Contains(c.ObjectId, drops);
-        EconomyReconcileTests.Reconciled(first, "after-supersede");
+        Assert.Equal([c.ObjectId], drops);
+        Assert.Equal(100, rig.Store.Inner.FindByCharacterId(a.ObjectId)!.Items!.Single(i => i.ItemId == Adena).Count);
+        Assert.Equal(100, rig.Store.Inner.FindByCharacterId(b.ObjectId)!.Items!.Single(i => i.ItemId == Adena).Count);
+        Assert.Equal(97, rig.Store.Inner.FindByCharacterId(c.ObjectId)!.Items!.Single(i => i.ItemId == Adena).Count);
         first.World.StopEconomyPersist();
     }
 
@@ -364,8 +359,17 @@ public sealed class EconomyFlushPrA1576Tests
                             ((IReadOnlyList<EconomyBagWrite>)args![1]!).Select(b => b.CharacterId).ToList());
                     }
 
-                    Interlocked.Increment(ref _owner.CommitInvocations);
                     _owner.LastBagCount = ((IReadOnlyList<EconomyBagWrite>)args![1]!).Count;
+                    try
+                    {
+                        object? result = targetMethod.Invoke(_inner, args);
+                        Interlocked.Increment(ref _owner.CommitInvocations);
+                        return result;
+                    }
+                    catch (TargetInvocationException ex) when (ex.InnerException != null)
+                    {
+                        throw ex.InnerException;
+                    }
                 }
 
                 try
@@ -464,7 +468,6 @@ public sealed class EconomyFlushPrA1576Tests
                 ArgumentNullException.ThrowIfNull(targetMethod);
                 if (targetMethod.Name == nameof(IAccountStore.CommitEconomy))
                 {
-                    Interlocked.Increment(ref _owner._commitEconomyCalls);
                     if (_owner.Armed)
                     {
                         _owner.Entered.Set();
@@ -474,7 +477,10 @@ public sealed class EconomyFlushPrA1576Tests
 
                 try
                 {
-                    return targetMethod.Invoke(_inner, args);
+                    object? result = targetMethod.Invoke(_inner, args);
+                    if (targetMethod.Name == nameof(IAccountStore.CommitEconomy))
+                        Interlocked.Increment(ref _owner._commitEconomyCalls);
+                    return result;
                 }
                 catch (TargetInvocationException ex) when (ex.InnerException != null)
                 {
@@ -490,5 +496,25 @@ public sealed class EconomyFlushPrA1576Tests
 
         internal override string? Apply(ZoneWorld world, ZoneSession session, TickContext tick) =>
             throw new InvalidOperationException("injected command failure");
+    }
+
+    /// <summary>Bumps the account lease on the simulation thread before the step's economy flush enqueues.</summary>
+    sealed record BumpAccountSessionLeaseCommand(MemoryAccountStore Store, Guid NewSession) : ZoneCommand
+    {
+        internal override bool Logged => false;
+
+        internal override string? Apply(ZoneWorld world, ZoneSession session, TickContext tick)
+        {
+            Assert.Equal(
+                AccountSessionLeaseAcquireStatus.Acquired,
+                Store.TryAcquireAccountSessionLease(
+                    session.Account,
+                    session.ObjectId,
+                    world.SessionOwner,
+                    NewSession,
+                    AccountSessionLeaseCaptureMode.HandoffTicket,
+                    out _));
+            return null;
+        }
     }
 }

@@ -43,8 +43,24 @@ public sealed partial class ZoneWorld
 
         if (heldReplies is { Count: > 0 })
         {
-            ZoneCommandIngress.AnswerAfterFlush(
-                heldReplies, committed: false, superseded, EconomyPersistService.EconomyCommitFailed);
+            var supersededReplies = new List<ZoneCommandIngress.Applied>();
+            var otherReplies = new List<ZoneCommandIngress.Applied>();
+            foreach (var row in heldReplies)
+            {
+                if (superseded.Contains(row.Submission.Session.ObjectId))
+                    supersededReplies.Add(row);
+                else
+                    otherReplies.Add(row);
+            }
+
+            if (supersededReplies.Count > 0)
+                ZoneCommandIngress.AnswerAfterFenceSuperseded(supersededReplies, superseded);
+            if (otherReplies.Count > 0)
+            {
+                var uncommitted = batchCharacterIds.ToHashSet();
+                ZoneCommandIngress.AnswerAfterFlush(
+                    otherReplies, committed: false, uncommitted, EconomyPersistService.EconomyCommitFailed);
+            }
         }
     }
 
