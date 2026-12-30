@@ -45,17 +45,23 @@ public sealed class PostgresSameSessionReenterTests
     {
         var journal = new FlakyLedgerJournal(0);
         await using var env = await PostgresReenterEnv.CreateAsync(journal: journal);
+        await using var pump = env.StartCommandPump(TimeSpan.FromSeconds(30));
         Assert.Null(await env.World.TryGiveItemAsync(env.Session, Adena, 1, CancellationToken.None));
         Assert.True(env.World.DrainEconomyPersist());
         Assert.Null(await env.World.TryGiveItemAsync(env.Session, Adena, 3, CancellationToken.None));
+        env.World.RunOnWorldThread(() =>
+        {
+            Assert.True(env.World.TryGetLivePlayer(env.Session, out var live));
+            env.World.StageDeferredInventory(env.Session, live.Inventory!);
+        });
         journal.ArmFailures(1);
-        Assert.False(await env.ReenterWithPumpAsync(shouldSucceed: false));
+        Assert.False(await env.World.TryEnterAsync(env.Session, CancellationToken.None));
         using (var store = env.Db.OpenStore())
             Assert.Equal(11, store.FindById(env.Account, env.CharacterId)!.Items!.Single(i => i.ItemId == Adena).Count);
         Assert.False(env.Session.InWorld);
         Assert.True(env.World.HasDeferredInventory(env.CharacterId));
 
-        Assert.True(await env.ReenterWithPumpAsync(shouldSucceed: true), env.Session.EnterRefusal);
+        Assert.True(await env.World.TryEnterAsync(env.Session, CancellationToken.None), env.Session.EnterRefusal);
         env.World.RunOnWorldThread(() =>
         {
             Assert.True(env.World.TryGetLivePlayer(env.Session, out var live));
@@ -228,28 +234,42 @@ public sealed class PostgresSameSessionReenterTests
             int charId;
             using (var lookup = Db.OpenStore())
                 charId = lookup.FindByName(account, heroName)!.Id;
+            await using var pump = StartCommandPump(TimeSpan.FromSeconds(15));
             var session = new ZoneSession();
             ZoneHandoffTestKit.BindSessionFromFreshSelect(
                 session, Db.OpenStore(), _zoneId, account, charId, DateTimeOffset.UtcNow, World);
-            Assert.True(await World.TryEnterAsync(session, CancellationToken.None));
+            Assert.True(await World.TryEnterAsync(session, CancellationToken.None), session.EnterRefusal);
             return (session, charId);
+        }
+
+        public CommandPumpLease StartCommandPump(TimeSpan budget)
+        {
+            World.DriveRegenAffinity();
+            var cts = new CancellationTokenSource(budget);
+            var pump = Task.Run(() => World.PumpCommandsAsync(cts.Token), CancellationToken.None);
+            return new CommandPumpLease(cts, pump);
         }
 
         public async Task<bool> ReenterWithPumpAsync(bool shouldSucceed)
         {
-            World.DriveRegenAffinity();
-            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(15));
-            var pump = Task.Run(() => World.PumpCommandsAsync(cts.Token), CancellationToken.None);
-            try
+            await using var pump = StartCommandPump(TimeSpan.FromSeconds(15));
+            bool ok = await World.TryEnterAsync(Session, CancellationToken.None);
+            Assert.Equal(shouldSucceed, ok);
+            return ok;
+        }
+
+        public readonly struct CommandPumpLease : IAsyncDisposable
+        {
+            readonly CancellationTokenSource _cts;
+            readonly Task _pump;
+
+            public CommandPumpLease(CancellationTokenSource cts, Task pump) => (_cts, _pump) = (cts, pump);
+
+            public async ValueTask DisposeAsync()
             {
-                bool ok = await World.TryEnterAsync(Session, CancellationToken.None);
-                Assert.Equal(shouldSucceed, ok);
-                return ok;
-            }
-            finally
-            {
-                cts.Cancel();
-                await pump;
+                _cts.Cancel();
+                await _pump.ConfigureAwait(false);
+                _cts.Dispose();
             }
         }
 
