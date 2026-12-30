@@ -1,0 +1,33 @@
+name: smoke-1b
+seed: 1565
+botCount: 1
+durationSeconds: 240
+rampUpSeconds: 5
+classId: 0
+race: 0
+spawnX: -71338
+spawnY: 258271
+spawnZ: -3104
+accountPrefix: qabot
+appendRunIdToAccountPrefix: true
+expectedStartingLevel: 10
+progressStallSeconds: 45
+commandTimeoutSeconds: 90
+forbidLoadtestCombat: true
+waypoints:
+  - { x: -71338, y: 258271, z: -3104 }
+  - { x: -71384, y: 258304, z: -3104 }
+steps:
+  - id: walk_roien
+    behavior: waypoints
+  - id: start_q101
+    behavior: quest_dialog
+    npcTemplateId: 30008
+    questId: 101
+    expectCond: 1
+    expectItemId: 796
+  - id: verify_q101_started
+    behavior: assert_quest
+    questId: 101
+    expectCond: 1
+    expectItemId: 796

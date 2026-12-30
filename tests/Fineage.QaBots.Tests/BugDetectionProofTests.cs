@@ -74,6 +74,7 @@ public sealed class BugDetectionProofTests
                 [],
                 0,
                 1),
+            [],
             DateTimeOffset.UtcNow);
 
     sealed class FakeChannel : IQaActionChannel
@@ -109,5 +110,47 @@ public sealed class BugDetectionProofTests
 
         public Task<QaActionResult> RelogAsync(TimeSpan budget, CancellationToken ct) =>
             throw new NotSupportedException();
+
+        public Task<QaActionResult> QuestDialogAsync(
+            int npcTemplateId,
+            int questId,
+            int? expectCond,
+            int? expectItemId,
+            string? linkLabelContains,
+            TimeSpan budget,
+            CancellationToken ct) =>
+            Task.FromResult<QaActionResult>(new QaActionResult.Refused("missing_quest_link", "no link matched"));
+    }
+
+    [Fact]
+    public void Missing_quest_link_refused_code_is_stable()
+    {
+        var result = new QaActionResult.Refused("missing_quest_link", "no link matched among 2 anchor(s)");
+        Assert.IsType<QaActionResult.Refused>(result);
+        Assert.Equal("missing_quest_link", ((QaActionResult.Refused)result).Code);
+    }
+
+    [Fact]
+    public void Quest_step_not_advancing_surfaces_quest_stall_in_report()
+    {
+        var collector = new QaAnomalyCollector();
+        var snap = new QaWorldSnapshot(
+            1, 0, 0, 0, 1, 1, 1, 1, 9, 0,
+            new QaEquippedSnapshot([], [], 0, 9),
+            [new QaQuestEntry(101, 1, 1, "Sword of Solidarity")],
+            DateTimeOffset.UtcNow);
+        collector.Add(
+            new QaInvariantFinding(
+                "StepExecution",
+                "quest_stall",
+                "quest 101 cond 1 < expected 4",
+                0,
+                "turn_in_blades",
+                "101",
+                false,
+                DateTimeOffset.UtcNow),
+            new QaTraceRingBuffer(),
+            snap);
+        Assert.Equal("quest_stall", collector.Anomalies[0].ErrorCode);
     }
 }

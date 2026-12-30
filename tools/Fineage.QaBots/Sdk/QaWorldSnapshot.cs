@@ -16,6 +16,7 @@ public sealed record QaWorldSnapshot(
     int Level,
     int ClassId,
     QaEquippedSnapshot Inventory,
+    IReadOnlyList<QaQuestEntry> ActiveQuests,
     DateTimeOffset CapturedAt)
 {
     public bool HasFinitePosition =>

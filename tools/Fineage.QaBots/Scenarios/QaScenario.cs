@@ -25,6 +25,8 @@ public sealed class QaScenario
     public List<QaScenarioStep> Steps { get; set; } = [];
     /// <summary>TI gremlin template (Cedric hall / village road, npc 20001).</summary>
     public int? FightNpcTemplateId { get; set; } = 20001;
+    /// <summary>Used by <c>grind_level</c> (level 1→N before quests).</summary>
+    public int? TargetLevel { get; set; }
     public string Password { get; set; } = "";
 }
 
@@ -39,4 +41,15 @@ public sealed class QaScenarioStep
 {
     public string Id { get; set; } = "";
     public string Behavior { get; set; } = "";
+    public int? NpcTemplateId { get; set; }
+    public int? QuestId { get; set; }
+    /// <summary>When null, <c>quest_dialog</c> stops after a terminal page or a matched <see cref="LinkLabelContains"/> click.</summary>
+    public int? ExpectCond { get; set; }
+    public int? ExpectItemId { get; set; }
+    public int? FightNpcTemplateId { get; set; }
+    public int? TargetLevel { get; set; }
+    /// <summary>Pick the first link whose label contains this text (case-insensitive).</summary>
+    public string? LinkLabelContains { get; set; }
+    public bool ExpectCompleted { get; set; }
+    public List<QaWaypoint>? Waypoints { get; set; }
 }

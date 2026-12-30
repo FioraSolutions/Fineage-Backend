@@ -18,8 +18,9 @@ public sealed class FightNpcBehavior : IQaBehavior
             if (ctx.Bot.Stats.Disconnected)
                 return new QaActionResult.Refused("disconnect", "zone session closed during fight step");
 
+            int? fightTemplate = ctx.CurrentStep?.FightNpcTemplateId ?? ctx.Scenario.FightNpcTemplateId;
             if (!ctx.Bot.ObservationLog.TryPickAttackTarget(
-                    ctx.Scenario.FightNpcTemplateId,
+                    fightTemplate,
                     MeleePickRange,
                     out int target))
             {
