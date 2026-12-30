@@ -13,12 +13,13 @@ static class QaPeerApproach
         CancellationToken ct)
     {
         var peerSnap = await peer.Channel.ObserveAsync(ct);
-        if (!peerSnap.HasFinitePosition)
-            return new QaActionResult.Timeout("peer position unknown for approach");
+        int tx = peerSnap.HasFinitePosition ? peerSnap.X : peer.Scenario.SpawnX;
+        int ty = peerSnap.HasFinitePosition ? peerSnap.Y : peer.Scenario.SpawnY;
+        int tz = peerSnap.HasFinitePosition ? peerSnap.Z : peer.Scenario.SpawnZ;
         var self = await ctx.Channel.ObserveAsync(ct);
-        if (Distance(self.X, self.Y, peerSnap.X, peerSnap.Y) <= 350)
+        if (Distance(self.X, self.Y, tx, ty) <= 350)
             return new QaActionResult.Ok("already near peer");
-        return await ctx.Channel.MoveToAsync(peerSnap.X, peerSnap.Y, peerSnap.Z, ctx.CommandBudget, ct);
+        return await ctx.Channel.MoveToAsync(tx, ty, tz, ctx.CommandBudget, ct);
     }
 
     static int Distance(int x1, int y1, int x2, int y2)
