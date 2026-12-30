@@ -307,3 +307,46 @@ jobs:
             echo '### Load test smoke' >> "$GITHUB_STEP_SUMMARY"
             cat local-logs/ci-load-smoke/summary.json >> "$GITHUB_STEP_SUMMARY"
           fi
+
+  qa-soak-50:
+    name: qa-soak-50
+    if: >-
+      ${{ github.event_name == 'schedule' ||
+          github.event_name == 'workflow_dispatch' ||
+          (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+          (github.event_name == 'pull_request' && github.base_ref == 'main') ||
+          (github.event_name == 'pull_request' && github.base_ref == 'dev' &&
+            contains(github.event.pull_request.labels.*.name, 'perf')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      FINEAGE_QA_SOAK_SECONDS: >-
+        ${{ (github.event_name == 'schedule' || (github.event_name == 'push' && github.ref == 'refs/heads/main')) && '3600' || '300' }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: PostgreSQL with TLS (VerifyFull)
+        uses: ./.github/actions/postgres-tls-verifyfull
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+          cache: true
+          cache-dependency-path: |
+            **/*.csproj
+            Fineage.Backend.slnx
+
+      - name: Make QA soak script executable
+        run: chmod +x scripts/ci-qa-soak-50.sh
+
+      - name: QA soak 50 bots
+        run: ./scripts/ci-qa-soak-50.sh
+
+      - name: Upload QA soak artifacts
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: qa-soak-50
+          path: local-logs/ci-qa-soak-50/
+          retention-days: 14

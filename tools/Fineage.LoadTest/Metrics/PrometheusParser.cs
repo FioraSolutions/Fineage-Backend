@@ -30,6 +30,8 @@ public sealed class PrometheusSample
     public long TicksSkipped { get; init; }
     public long CommandIngressQueued { get; init; }
     public int ZoneOnline { get; init; }
+    public long ZoneEndpointConnections { get; init; }
+    public long PersistPending { get; init; }
     public double InPps { get; init; }
     public double OutPps { get; init; }
     public long PacketsErrored { get; init; }
@@ -102,6 +104,8 @@ public static class PrometheusParser
             TicksSkipped = ParseLong(text, "fineage_tick_skipped_total"),
             CommandIngressQueued = ParseLong(text, "fineage_command_ingress_queued"),
             ZoneOnline = (int)ParseLong(text, "fineage_zone_online"),
+            ZoneEndpointConnections = ParseLabeledGauge(text, "fineage_connections", "zone"),
+            PersistPending = ParseLong(text, "fineage_persist_pending"),
             InPps = ParseDouble(text, @"fineage_packets_per_second\{direction=""in""\}"),
             OutPps = ParseDouble(text, @"fineage_packets_per_second\{direction=""out""\}"),
             PacketsRejected = ParseCounterSum(text, "fineage_packets_rejected_total"),
@@ -313,6 +317,15 @@ public static class PrometheusParser
     static long ParseLong(string text, string metric)
     {
         var m = Regex.Match(text, $"^{Regex.Escape(metric)}\\s+(\\d+)", RegexOptions.Multiline);
+        return m.Success ? long.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture) : 0;
+    }
+
+    static long ParseLabeledGauge(string text, string metric, string endpoint)
+    {
+        var m = Regex.Match(
+            text,
+            $@"^{Regex.Escape(metric)}\{{endpoint=""{Regex.Escape(endpoint)}""\}}\s+(\d+)",
+            RegexOptions.Multiline);
         return m.Success ? long.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture) : 0;
     }
 

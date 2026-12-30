@@ -47,6 +47,12 @@ public static class QaScenarioLoader
             }
         }
 
+        if (scenario.Soak && scenario.EffectiveSoakDurationSeconds() < 60)
+        {
+            throw new InvalidOperationException(
+                $"scenario {scenario.Name}: soak duration must be >= 60s (set soakDurationSeconds or FINEAGE_QA_SOAK_SECONDS).");
+        }
+
         if (scenario.BotCount < 1)
             throw new InvalidOperationException($"scenario {scenario.Name}: botCount must be >= 1.");
 
