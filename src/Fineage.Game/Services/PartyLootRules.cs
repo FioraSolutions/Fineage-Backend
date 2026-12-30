@@ -16,8 +16,8 @@ public enum PartyDistributionType
 /// </summary>
 public static class PartyLootRules
 {
-    /// <summary>L2J/Mobius <c>Config.ALT_PARTY_RANGE</c> default.</summary>
-    public const int PartyRange = 1600;
+    /// <summary>aCis 382 pinned Interlude C6 <c>players.properties PartyRange</c>.</summary>
+    public const int PartyRange = 1500;
 
     public static bool IsValidDistribution(int id) => id is >= 0 and <= 4;
 
