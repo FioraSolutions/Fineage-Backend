@@ -23,12 +23,12 @@ public sealed partial class ZoneWorld
             pet.Fed,
             PetBagRows(pet));
 
-    /// <summary>Level, HP, fed, name, … — never the bag.</summary>
+    /// <summary>Level, HP, fed, name, … — never the bag; row must already exist in SQL (#1574).</summary>
     void SavePetVitals(ZoneEntity owner, ZoneEntity summon)
     {
         if (PetOf(summon) is not { } pet)
             return;
-        var row = BuildStoredPetRow(owner, summon, pet);
+        var row = BuildStoredPetRow(owner, summon, pet) with { Items = [] };
         if (_persist.Enabled)
             _persist.SavePet(row);
         else
@@ -38,38 +38,37 @@ public sealed partial class ZoneWorld
         }
     }
 
-    EconomyPetBagWrite NewPetBagWrite(ZoneSession? session, ZoneEntity owner, int controlObjectId) =>
-        new(session?.Account ?? owner.Session?.Account ?? "", owner.ObjectId, controlObjectId)
+    EconomyPetBagWrite NewPetBagWrite(ZoneSession? session, ZoneEntity owner, int controlObjectId)
+    {
+        if (!TryAccountForOfflineEconomy(owner.ObjectId, session ?? owner.Session, out string account))
+            throw new InvalidOperationException(
+                $"pet economy write missing account for owner={owner.ObjectId} control={controlObjectId}");
+        return new EconomyPetBagWrite(account, owner.ObjectId, controlObjectId)
         {
             SessionFence = session?.SessionFence ?? owner.Session?.SessionFence ?? default,
         };
-
-    void QueuePetBagEconomy(ZoneSession? session, ZoneEntity owner, PetState pet, IReadOnlyList<StoredItem> items) =>
-        QueuePetBagItemsEconomy(session, owner, pet.ControlObjectId, items);
-
-    void QueuePetBagItemsEconomy(ZoneSession? session, ZoneEntity owner, int controlObjectId, IReadOnlyList<StoredItem> items)
-    {
-        var write = NewPetBagWrite(session, owner, controlObjectId);
-        write.Items = items;
-        using (_economyLock.Enter())
-            _dirtyPetBags[controlObjectId] = write;
-        FlushPetEconomyIfReady(session);
     }
 
-    void QueuePetBagDelete(ZoneSession session, ZoneEntity owner, int controlObjectId)
+    void TouchPetMemory(StoredPet row)
     {
-        var write = NewPetBagWrite(session, owner, controlObjectId);
-        write.DeletePetRow = true;
-        using (_economyLock.Enter())
-            _dirtyPetBags[controlObjectId] = write;
-        FlushPetEconomyIfReady(session);
+        if (!_persist.Enabled)
+            _petMemory[row.ControlObjectId] = row;
     }
 
-    void FlushPetEconomyIfReady(ZoneSession? session)
+    /// <summary>Shared enqueue + optional owner inventory dirty + flush when persistence is not deferred.</summary>
+    void EnqueuePetEconomy(
+        ZoneSession? session,
+        ZoneEntity owner,
+        EconomyPetBagWrite write,
+        bool touchOwnerInventory = false,
+        PlayerInventory? inventory = null)
     {
         bool commitNow;
         using (_economyLock.Enter())
         {
+            _dirtyPetBags[write.ControlObjectId] = write;
+            if (touchOwnerInventory && session is { ObjectId: > 0 } && inventory != null)
+                _dirtyInventories[session.ObjectId] = (session, inventory);
             if (session is { ObjectId: > 0 } && InSimulationStep)
                 _economyTouched.Add(session.ObjectId);
             commitNow = !InventoryPersistDeferred;
@@ -82,12 +81,30 @@ public sealed partial class ZoneWorld
             AwaitEconomyPersistOffStep();
     }
 
+    void QueuePetUpsert(ZoneSession? session, ZoneEntity owner, StoredPet row, bool touchOwnerInventory = false,
+        PlayerInventory? inventory = null)
+    {
+        var write = NewPetBagWrite(session, owner, row.ControlObjectId);
+        write.UpsertRow = row;
+        write.Items = row.Items;
+        TouchPetMemory(row);
+        EnqueuePetEconomy(session, owner, write, touchOwnerInventory, inventory);
+    }
+
+    void QueuePetBagDelete(ZoneSession? session, ZoneEntity owner, int controlObjectId, bool touchOwnerInventory = false,
+        PlayerInventory? inventory = null)
+    {
+        var write = NewPetBagWrite(session, owner, controlObjectId);
+        write.DeletePetRow = true;
+        EnqueuePetEconomy(session, owner, write, touchOwnerInventory, inventory);
+    }
+
     /// <summary>Marks the pet bag dirty and flushes when not inside deferred inventory persist.</summary>
     void CommitPetBag(ZoneSession session, ZoneEntity owner, ZoneEntity summon)
     {
         if (PetOf(summon) is not { } pet)
             return;
-        QueuePetBagEconomy(session, owner, pet, PetBagRows(pet));
+        QueuePetUpsert(session, owner, BuildStoredPetRow(owner, summon, pet));
     }
 
     /// <summary>Owner inventory and pet bag snapshots taken together (#1574).</summary>
@@ -96,24 +113,8 @@ public sealed partial class ZoneWorld
         if (owner.Inventory == null || PetOf(summon) is not { } pet)
             return;
         RefreshWeightPenaltyAfterInventoryChange(session);
-        StoredItem[] petItems = PetBagRows(pet);
-        bool commitNow;
-        using (_economyLock.Enter())
-        {
-            _dirtyInventories[session.ObjectId] = (session, owner.Inventory);
-            var write = NewPetBagWrite(session, owner, pet.ControlObjectId);
-            write.Items = petItems;
-            _dirtyPetBags[pet.ControlObjectId] = write;
-            if (InSimulationStep)
-                _economyTouched.Add(session.ObjectId);
-            commitNow = !InventoryPersistDeferred;
-        }
-
-        if (!commitNow)
-            return;
-        TryCommitDirtyEconomy(discardWithoutPublish: null);
-        if (!InSimulationStep)
-            AwaitEconomyPersistOffStep();
+        QueuePetUpsert(session, owner, BuildStoredPetRow(owner, summon, pet),
+            touchOwnerInventory: true, inventory: owner.Inventory);
     }
 
     /// <summary>Vitals to the snapshot worker; bag through the economy batch.</summary>
@@ -127,36 +128,77 @@ public sealed partial class ZoneWorld
     StoredPet? LoadPet(int controlObjectId)
     {
         if (!_persist.Enabled)
-            return _petMemory.GetValueOrDefault(controlObjectId);
+            return LoadPetMemory(controlObjectId);
 
-        IReadOnlyList<StoredItem>? pendingItems = null;
         using (_economyLock.Enter())
         {
-            if (_dirtyPetBags.TryGetValue(controlObjectId, out var dirty) && dirty.Items != null)
-                pendingItems = dirty.Items;
-            else if (_petBagSnapshotsInFlight.TryGetValue(controlObjectId, out var inFlight))
-                pendingItems = inFlight;
+            if (IsPetDeletePendingLocked(controlObjectId))
+                return null;
+            if (TryResolvePendingPetRowLocked(controlObjectId, out var pending))
+                return pending;
         }
 
-        var stored = _persist.FindPet(controlObjectId);
-        if (pendingItems == null)
-            return stored;
-        if (stored == null)
-        {
-            return new StoredPet(controlObjectId, 0, 0, "", 1, 0, 0, 0, 0, pendingItems);
-        }
-
-        return stored with { Items = pendingItems };
+        return _persist.FindPet(controlObjectId);
     }
 
-    /// <summary>Drops cached pet rows after the economy batch deleted the SQL row.</summary>
-    void ForgetPet(int controlObjectId)
+    StoredPet? LoadPetMemory(int controlObjectId)
     {
-        _petMemory.Remove(controlObjectId);
         using (_economyLock.Enter())
         {
-            _dirtyPetBags.Remove(controlObjectId);
-            _petBagSnapshotsInFlight.Remove(controlObjectId);
+            if (IsPetDeletePendingLocked(controlObjectId))
+                return null;
+            if (TryResolvePendingPetRowLocked(controlObjectId, out var pending))
+                return pending;
         }
+
+        return _petMemory.GetValueOrDefault(controlObjectId);
     }
+
+    bool IsPetDeletePendingLocked(int controlObjectId) =>
+        _petDeletesInFlight.ContainsKey(controlObjectId)
+        || (_dirtyPetBags.TryGetValue(controlObjectId, out var dirty) && dirty.DeletePetRow);
+
+    bool TryResolvePendingPetRowLocked(int controlObjectId, out StoredPet? row)
+    {
+        if (_dirtyPetBags.TryGetValue(controlObjectId, out var dirty) && !dirty.DeletePetRow)
+        {
+            if (dirty.UpsertRow is { } upsert)
+            {
+                row = upsert;
+                return true;
+            }
+
+            if (dirty.Items != null)
+            {
+                row = MergePendingPetItemsLocked(controlObjectId, dirty.Items);
+                return row != null;
+            }
+        }
+
+        if (_petRowsInFlight.TryGetValue(controlObjectId, out var inFlightRow))
+        {
+            row = inFlightRow;
+            return true;
+        }
+
+        if (_petBagSnapshotsInFlight.TryGetValue(controlObjectId, out var inFlightItems))
+        {
+            row = MergePendingPetItemsLocked(controlObjectId, inFlightItems);
+            return row != null;
+        }
+
+        row = null;
+        return false;
+    }
+
+    StoredPet? MergePendingPetItemsLocked(int controlObjectId, IReadOnlyList<StoredItem> items)
+    {
+        var stored = _persist.Enabled ? _persist.FindPet(controlObjectId) : _petMemory.GetValueOrDefault(controlObjectId);
+        if (stored == null)
+            return null;
+        return stored with { Items = items };
+    }
+
+    /// <summary>Drops cached in-zone pet snapshot only (never pending economy writes).</summary>
+    void ClearPetMemoryCache(int controlObjectId) => _petMemory.Remove(controlObjectId);
 }

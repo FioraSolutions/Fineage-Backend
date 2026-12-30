@@ -336,11 +336,11 @@ public sealed class NetPetEquipTests
         const int oid = 880_121;
         var (bench, _) = Open();
         var owner = await OwnerAsync(bench, "Evo", new StoredItem(StriderBugle, 1, -1, 56, oid));
-        bench.Store.SavePet(new StoredPet(oid, owner.ObjectId, WindHatchling, "", 56, 500_000, 400, 200, 800, []));
         bench.Store.CommitEconomy([], [], null,
             [new EconomyPetBagWrite(owner.Session.Account, owner.ObjectId, oid)
             {
-                Items = [new StoredItem(HatchlingChest, 1, (int)PaperdollSlot.Chest, 0, 880_122)],
+                UpsertRow = new StoredPet(oid, owner.ObjectId, WindHatchling, "", 56, 500_000, 400, 200, 800,
+                    [new StoredItem(HatchlingChest, 1, (int)PaperdollSlot.Chest, 0, 880_122)]),
             }]);
         var strider = await SummonWithCollarAsync(bench, owner, StriderBugle);
         Assert.Equal(WindStrider, strider.NpcId);

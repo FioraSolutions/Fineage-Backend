@@ -179,6 +179,10 @@ public sealed partial class ZoneWorld
     readonly Dictionary<int, EconomyPetBagWrite> _dirtyPetBags = [];
     /// <summary>Pet bag rows stolen with a batch until it lands; resummon reads these instead of stale SQL (#1574).</summary>
     readonly Dictionary<int, StoredItem[]> _petBagSnapshotsInFlight = [];
+    /// <summary>Delete tombstones for batches in flight; <see cref="LoadPet"/> returns null while set (#1574).</summary>
+    readonly Dictionary<int, byte> _petDeletesInFlight = [];
+    /// <summary>Full pet rows stolen with a batch until it lands (#1574).</summary>
+    readonly Dictionary<int, StoredPet> _petRowsInFlight = [];
     readonly bool _npcRegen;
     /// <summary><see cref="ZoneNpcSettings.MaxDriftRange"/> read once: it was an environment lookup per NPC per think.</summary>
     readonly int _maxDriftRange;

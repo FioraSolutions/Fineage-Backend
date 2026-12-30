@@ -291,7 +291,16 @@ public sealed partial class ZoneWorld
         using (_economyLock.Enter())
         {
             foreach (var pet in stolen.PetBags)
+            {
                 _petBagSnapshotsInFlight.Remove(pet.ControlObjectId);
+                _petRowsInFlight.Remove(pet.ControlObjectId);
+                _petDeletesInFlight.Remove(pet.ControlObjectId);
+                if (pet.DeletePetRow)
+                    _petMemory.Remove(pet.ControlObjectId);
+                else if (pet.UpsertRow is { } row)
+                    TouchPetMemory(row);
+            }
+
             EndInFlightLocked(stolen);
         }
     }
@@ -411,7 +420,11 @@ public sealed partial class ZoneWorld
         _dirtyPetBags.Clear();
         foreach (var pet in stolen.PetBags)
         {
-            if (pet.Items != null)
+            if (pet.DeletePetRow)
+                _petDeletesInFlight[pet.ControlObjectId] = 0;
+            else if (pet.UpsertRow is { } row)
+                _petRowsInFlight[pet.ControlObjectId] = row;
+            else if (pet.Items != null)
                 _petBagSnapshotsInFlight[pet.ControlObjectId] = pet.Items.ToArray();
         }
         SyncStolenSessionFences(stolen);
@@ -440,8 +453,9 @@ public sealed partial class ZoneWorld
             foreach (var pet in stolen.PetBags)
             {
                 _dirtyPetBags.TryAdd(pet.ControlObjectId, pet);
-                if (pet.Items != null)
-                    _petBagSnapshotsInFlight[pet.ControlObjectId] = pet.Items.ToArray();
+                _petDeletesInFlight.Remove(pet.ControlObjectId);
+                _petRowsInFlight.Remove(pet.ControlObjectId);
+                _petBagSnapshotsInFlight.Remove(pet.ControlObjectId);
             }
             _worldState.Restore(stolen.WorldState);
             // Dirty again in the same lock hold, so a reply check never sees the change as neither dirty nor in flight.
@@ -470,7 +484,27 @@ public sealed partial class ZoneWorld
                 SyncSessionFenceFromStore(player.Session);
         }
 
+        foreach (var pet in stolen.PetBags)
+        {
+            var session = stolen.Inventories.FirstOrDefault(t => t.ObjectId == pet.OwnerCharacterId).Session;
+            if (session != null)
+                SyncSessionFenceFromStore(session);
+        }
+
         stolen.Bags = BagsOf(stolen);
+        SyncStolenPetBagFences(stolen);
+    }
+
+    void SyncStolenPetBagFences(EconomyPersistBatch stolen)
+    {
+        if (_accounts == null)
+            return;
+        foreach (var pet in stolen.PetBags)
+        {
+            if (!pet.SessionFence.IsValid)
+                continue;
+            _accounts.TryRefreshAccountSessionLease(pet.Account, pet.SessionFence);
+        }
     }
 
     void SyncSessionFenceFromStore(ZoneSession session)

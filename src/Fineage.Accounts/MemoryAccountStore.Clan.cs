@@ -224,10 +224,9 @@ public sealed partial class MemoryAccountStore
                 Name = pet.Name ?? "",
                 Items = (priorItems ?? []).ToArray(),
             };
-            if (index >= 0)
-                _data.Pets[index] = copy;
-            else
-                _data.Pets.Add(copy);
+            if (index < 0)
+                return false;
+            _data.Pets[index] = copy;
             Save();
             return true;
         }

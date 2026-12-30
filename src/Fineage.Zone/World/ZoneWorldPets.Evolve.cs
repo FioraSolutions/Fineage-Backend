@@ -81,28 +81,14 @@ public sealed partial class ZoneWorld
         if (_persist.Enabled)
         {
             _persist.SavePet(row);
-            bool commitNow;
-            using (_economyLock.Enter())
-            {
-                var write = NewPetBagWrite(session, player, controlId);
-                write.Items = items;
-                _dirtyPetBags[controlId] = write;
-                _dirtyInventories[session.ObjectId] = (session, player.Inventory!);
-                commitNow = !InventoryPersistDeferred;
-            }
-
-            if (commitNow)
-            {
-                TryCommitDirtyEconomy(discardWithoutPublish: null);
-                if (!InSimulationStep)
-                    AwaitEconomyPersistOffStep();
-            }
+            QueuePetUpsert(session, player, row, touchOwnerInventory: true, inventory: player.Inventory);
         }
         else
+        {
             _petMemory[controlId] = row;
+            SaveInventory(session, player.Inventory);
+        }
 
-        if (!_persist.Enabled)
-            SaveInventory(session, player.Inventory!);
         return true;
     }
 }

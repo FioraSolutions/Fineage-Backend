@@ -29,7 +29,9 @@ public sealed partial class PostgresAccountStore
             () => _inner.SavePet(pet),
             conn =>
             {
-                NormalizedStoreWriter.UpsertPetVitals(conn, null, pet);
+                if (!NormalizedStoreWriter.UpdatePetVitals(conn, null, pet))
+                    throw new InvalidOperationException(
+                        $"SavePet vitals rejected: pets row missing for control_object_id={pet.ControlObjectId}");
                 return true;
             });
 
@@ -76,40 +78,43 @@ static partial class NormalizedStoreWriter
         cmd.ExecuteNonQuery();
     }
 
-    /// <summary>Vitals and metadata only; never overwrites <c>items</c> on update (#1574).</summary>
-    public static void UpsertPetVitals(NpgsqlConnection conn, NpgsqlTransaction? tx, StoredPet pet)
+    /// <summary>Vitals and metadata only on an existing row; never inserts or touches <c>items</c> (#1574).</summary>
+    public static bool UpdatePetVitals(NpgsqlConnection conn, NpgsqlTransaction? tx, StoredPet pet)
     {
         using var cmd = conn.CreateCommand();
         cmd.Transaction = tx;
         cmd.CommandText =
-            "INSERT INTO pets (control_object_id, owner_character_id, npc_id, name, level, exp, cur_hp, cur_mp, fed, items, updated_at) " +
-            "VALUES (@id, @owner, @npc, @name, @level, @exp, @hp, @mp, @fed, '[]'::jsonb, now()) " +
-            "ON CONFLICT (control_object_id) DO UPDATE SET owner_character_id = excluded.owner_character_id, " +
-            "npc_id = excluded.npc_id, name = excluded.name, level = excluded.level, exp = excluded.exp, " +
-            "cur_hp = excluded.cur_hp, cur_mp = excluded.cur_mp, fed = excluded.fed, updated_at = now()";
+            "UPDATE pets SET owner_character_id = @owner, npc_id = @npc, name = @name, level = @level, exp = @exp, " +
+            "cur_hp = @hp, cur_mp = @mp, fed = @fed, updated_at = now() WHERE control_object_id = @id";
         BindPetRow(cmd, pet);
-        cmd.ExecuteNonQuery();
+        return cmd.ExecuteNonQuery() > 0;
     }
 
-    public static void ReplacePetItems(
-        NpgsqlConnection conn,
-        NpgsqlTransaction? tx,
-        int controlObjectId,
-        int ownerCharacterId,
-        IReadOnlyList<StoredItem> items)
+    /// <summary>Creates or fully replaces a pet row (vitals + bag) inside an economy transaction.</summary>
+    public static void UpsertPetFromEconomy(NpgsqlConnection conn, NpgsqlTransaction? tx, StoredPet pet)
     {
-        CharacterInventory.Validate(items);
-        using var cmd = conn.CreateCommand();
-        cmd.Transaction = tx;
-        cmd.CommandText =
-            "INSERT INTO pets (control_object_id, owner_character_id, npc_id, name, level, exp, cur_hp, cur_mp, fed, items, updated_at) " +
-            "VALUES (@id, @owner, 0, '', 1, 0, 0, 0, 0, @items::jsonb, now()) " +
-            "ON CONFLICT (control_object_id) DO UPDATE SET owner_character_id = excluded.owner_character_id, " +
-            "items = excluded.items, updated_at = now()";
-        cmd.Parameters.AddWithValue("id", controlObjectId);
-        cmd.Parameters.AddWithValue("owner", ownerCharacterId);
-        cmd.Parameters.AddWithValue("items", JsonSerializer.Serialize(items, PetJson));
-        cmd.ExecuteNonQuery();
+        if (pet.NpcId <= 0 || pet.Level <= 0)
+            throw new InvalidOperationException(
+                $"economy pet upsert control={pet.ControlObjectId}: incomplete row npc={pet.NpcId} level={pet.Level}");
+        CharacterInventory.Validate(pet.Items ?? []);
+        if (tx == null)
+            throw new ArgumentNullException(nameof(tx));
+        UpsertPet(conn, tx, pet with { Items = pet.Items ?? [] });
+        BumpPetItemObjectIds(conn, tx, pet.Items ?? []);
+    }
+
+    static void BumpPetItemObjectIds(NpgsqlConnection conn, NpgsqlTransaction tx, IReadOnlyList<StoredItem> items)
+    {
+        long max = 0;
+        foreach (var item in items)
+        {
+            if (item.ObjectId > max)
+                max = item.ObjectId;
+        }
+
+        if (max <= 0)
+            return;
+        NormalizedStoreMeta.ReserveItemObjectIds(conn, tx, max, 1);
     }
 
     public static void DeletePetRow(NpgsqlConnection conn, NpgsqlTransaction? tx, int controlObjectId)

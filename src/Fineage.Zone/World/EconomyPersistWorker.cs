@@ -484,6 +484,54 @@ internal sealed class EconomyPersistService
         return resolved;
     }
 
+    List<EconomyPetBagWrite> ResolvePetBagsForApply(ulong batchId, IReadOnlyList<EconomyPetBagWrite> petBags)
+    {
+        if (_store == null || petBags.Count == 0)
+            return petBags.ToList();
+        if (!_pending.TryGetValue(batchId, out PendingBatch? pending))
+            return petBags.ToList();
+
+        int? logoutCharacterId = pending.DiscardWithoutPublish;
+        var resolved = new List<EconomyPetBagWrite>(petBags.Count);
+        foreach (EconomyPetBagWrite pet in petBags)
+        {
+            AccountSessionFence fence = pet.SessionFence;
+            if (!fence.IsValid
+                || !_store.TryRefreshAccountSessionLease(pet.Account, fence))
+            {
+                if (logoutCharacterId == pet.OwnerCharacterId)
+                    fence = default;
+                else if (_store.TryGetActiveSessionFence(pet.Account, pet.OwnerCharacterId, out AccountSessionFence active)
+                         && active.IsValid
+                         && _store.TryRefreshAccountSessionLease(pet.Account, active))
+                    fence = active;
+                else if (!_store.TryGetActiveSessionFence(pet.Account, pet.OwnerCharacterId, out _))
+                    fence = default;
+                else
+                {
+                    throw new InvalidOperationException(
+                        $"pet economy write refused control={pet.ControlObjectId} owner={pet.OwnerCharacterId} account={pet.Account}");
+                }
+            }
+
+            if (fence.Equals(pet.SessionFence))
+            {
+                resolved.Add(pet);
+                continue;
+            }
+
+            resolved.Add(new EconomyPetBagWrite(pet.Account, pet.OwnerCharacterId, pet.ControlObjectId)
+            {
+                Items = pet.Items,
+                UpsertRow = pet.UpsertRow,
+                DeletePetRow = pet.DeletePetRow,
+                SessionFence = fence,
+            });
+        }
+
+        return resolved;
+    }
+
     bool Apply(EconomyPersistWork work)
     {
         long started = Stopwatch.GetTimestamp();
@@ -499,9 +547,10 @@ internal sealed class EconomyPersistService
             }
 
             IReadOnlyList<EconomyBagWrite> bags = ResolveBagsForApply(work.BatchId, work.Batch.Bags);
+            IReadOnlyList<EconomyPetBagWrite> petBags = ResolvePetBagsForApply(work.BatchId, work.Batch.PetBags);
             _journal.CommitThrough(
                 work.Batch.LedgerThrough,
-                entries => _store.CommitEconomy(entries, bags, work.Batch.WorldState, work.Batch.PetBags));
+                entries => _store.CommitEconomy(entries, bags, work.Batch.WorldState, petBags));
             FineageTelemetry.EconomyPersistBatches.Add(1, new KeyValuePair<string, object?>("result", "written"));
             FineageTelemetry.PersistWriteMilliseconds.Record(
                 Stopwatch.GetElapsedTime(started).TotalMilliseconds,

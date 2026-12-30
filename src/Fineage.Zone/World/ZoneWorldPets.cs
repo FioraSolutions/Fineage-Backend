@@ -256,8 +256,8 @@ public sealed partial class ZoneWorld
         }
 
         SetCollarLevel(owner, pet, entity.Level);
-        if (stored == null)
-            SavePetVitals(owner, entity);
+        if (stored == null && owner.Session is { } spawnSession)
+            QueuePetUpsert(spawnSession, owner, BuildStoredPetRow(owner, entity, pet));
         SendSummonInfo(entity);
         SendPetInventory(owner, entity);
         SendPlayerActionState(owner);
@@ -636,27 +636,12 @@ public sealed partial class ZoneWorld
             }
             if (changes.Count > 0)
                 FanInventory(session, Collapse(changes));
-            bool commitNow;
-            using (_economyLock.Enter())
-            {
-                _dirtyInventories[session.ObjectId] = (session, inventory);
-                var delete = NewPetBagWrite(session, owner, pet.ControlObjectId);
-                delete.DeletePetRow = true;
-                _dirtyPetBags[pet.ControlObjectId] = delete;
-                if (InSimulationStep)
-                    _economyTouched.Add(session.ObjectId);
-                commitNow = !InventoryPersistDeferred;
-            }
-
-            if (commitNow)
-            {
-                TryCommitDirtyEconomy(discardWithoutPublish: null);
-                if (!InSimulationStep)
-                    AwaitEconomyPersistOffStep();
-            }
+            QueuePetBagDelete(session, owner, pet.ControlObjectId, touchOwnerInventory: true, inventory: inventory);
         }
+        else if (TryAccountForOfflineEconomy(owner.ObjectId, owner.Session, out _))
+            QueuePetBagDelete(owner.Session, owner, pet.ControlObjectId);
 
-        ForgetPet(pet.ControlObjectId);
+        ClearPetMemoryCache(pet.ControlObjectId);
         RemoveSummon(s, 3);
     }
 

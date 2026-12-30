@@ -313,7 +313,14 @@ public sealed partial class PostgresAccountStore
                 continue;
             }
 
-            if (pet.Items == null)
+            StoredPet? row = pet.UpsertRow;
+            if (row == null && pet.Items != null)
+            {
+                throw new InvalidOperationException(
+                    $"economy pet bag control={pet.ControlObjectId} missing {nameof(EconomyPetBagWrite.UpsertRow)}");
+            }
+
+            if (row == null)
                 continue;
             if (!NormalizedStoreWriter.TryBeginCharacterWrite(conn, tx, pet.OwnerCharacterId, pet.SessionFence))
             {
@@ -321,7 +328,7 @@ public sealed partial class PostgresAccountStore
                     $"session fence rejected economy pet bag control={pet.ControlObjectId} owner={pet.OwnerCharacterId} account={pet.Account}");
             }
 
-            NormalizedStoreWriter.ReplacePetItems(conn, tx, pet.ControlObjectId, pet.OwnerCharacterId, pet.Items);
+            NormalizedStoreWriter.UpsertPetFromEconomy(conn, tx, row);
         }
 
         // #996: the world subsystems this batch changed (a lottery ticket, a race bet) commit with the ledger rows.

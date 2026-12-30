@@ -2,7 +2,8 @@ namespace Fineage.Accounts;
 
 /// <summary>
 /// Pet bag (and optional row delete) in an <see cref="IAccountStore.CommitEconomy"/> call. Vitals stay on
-/// <see cref="IAccountStore.SavePet"/>; only <see cref="Items"/> and <see cref="DeletePetRow"/> use this path.
+/// <see cref="IAccountStore.SavePet"/> updates vitals on existing rows only. Row create/delete/replace uses
+/// <see cref="UpsertRow"/> and <see cref="DeletePetRow"/> in this path.
 /// </summary>
 public sealed class EconomyPetBagWrite
 {
@@ -26,6 +27,9 @@ public sealed class EconomyPetBagWrite
 
     /// <summary>When set, replaces the pet bag JSON for this control object id.</summary>
     public IReadOnlyList<StoredItem>? Items { get; set; }
+
+    /// <summary>Full pet row (vitals + bag). Required for bag commits except <see cref="DeletePetRow"/>.</summary>
+    public StoredPet? UpsertRow { get; set; }
 
     /// <summary>When true, deletes the pet row in the same transaction (decayed pet / destroyed collar).</summary>
     public bool DeletePetRow { get; set; }

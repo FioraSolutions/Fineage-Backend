@@ -10,9 +10,9 @@ FROM character_items ci
 JOIN pets p ON TRUE
 JOIN LATERAL jsonb_array_elements(p.items) AS pet_row ON TRUE
 JOIN LATERAL (
-    SELECT (pet_row ->> 'ObjectId')::bigint AS object_id,
-           (pet_row ->> 'ItemId')::int AS item_id,
-           (pet_row ->> 'Count')::int AS count
+    SELECT (pet_row ->> 'objectId')::bigint AS object_id,
+           (pet_row ->> 'itemId')::int AS item_id,
+           (pet_row ->> 'count')::int AS count
 ) pet ON pet.object_id = ci.object_id
 WHERE ci.object_id > 0
 ORDER BY ci.object_id;

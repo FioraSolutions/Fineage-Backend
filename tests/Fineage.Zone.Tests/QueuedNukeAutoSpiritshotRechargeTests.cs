@@ -226,8 +226,8 @@ public sealed class QueuedNukeAutoSpiritshotRechargeTests
         Assert.Equal(stack0 - 2, owner.Player.Inventory.FindByItemId(BeastSpirit)!.Count);
 
         var casts = SummonCasts(bench.Rec, shade.ObjectId);
-        Assert.NotEmpty(casts.Where(c => c.SkillId == debuff1SkillId));
-        var second = Assert.Single(casts.Where(c => c.SkillId == debuff2SkillId));
+        Assert.Contains(casts, c => c.SkillId == debuff1SkillId);
+        var second = Assert.Single(casts, c => c.SkillId == debuff2SkillId);
         Assert.Equal(chargedSecondHit, second.HitTimeMs);
         Assert.True(second.HitTimeMs < plainSecondHit);
     }

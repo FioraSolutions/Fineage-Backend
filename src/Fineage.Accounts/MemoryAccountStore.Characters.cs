@@ -145,22 +145,30 @@ public sealed partial class MemoryAccountStore
                     continue;
                 }
 
-                if (petBag.Items == null)
+                StoredPet? row = petBag.UpsertRow;
+                if (row == null && petBag.Items != null)
+                {
+                    throw new InvalidOperationException(
+                        $"economy pet bag control={petBag.ControlObjectId} missing {nameof(EconomyPetBagWrite.UpsertRow)}");
+                }
+
+                if (row == null)
                     continue;
                 int petIndex = _data.Pets.FindIndex(p => p.ControlObjectId == petBag.ControlObjectId);
-                var items = petBag.Items.ToArray();
+                var items = (row.Items ?? []).ToArray();
                 if (petIndex >= 0)
                 {
                     var prior = _data.Pets[petIndex];
-                    _data.Pets[petIndex] = prior with { OwnerCharacterId = petBag.OwnerCharacterId, Items = items };
+                    _data.Pets[petIndex] = row with { Items = items };
                     undo.Add(() => _data.Pets[petIndex] = prior);
                 }
                 else
                 {
-                    var inserted = new StoredPet(petBag.ControlObjectId, petBag.OwnerCharacterId, 0, "", 1, 0, 0, 0, 0, items);
-                    _data.Pets.Add(inserted);
+                    _data.Pets.Add(row with { Items = items });
                     undo.Add(() => _data.Pets.RemoveAll(p => p.ControlObjectId == petBag.ControlObjectId));
                 }
+
+                BumpNextItemObjectIdFromItems(items);
             }
         }
         catch
@@ -179,6 +187,15 @@ public sealed partial class MemoryAccountStore
                     ApplyWorldStateLocked(document);
             }
             Save();
+        }
+    }
+
+    void BumpNextItemObjectIdFromItems(IReadOnlyList<StoredItem> items)
+    {
+        foreach (var item in items)
+        {
+            if (item.ObjectId >= _data.NextItemObjectId)
+                _data.NextItemObjectId = checked(item.ObjectId + 1);
         }
     }
 
