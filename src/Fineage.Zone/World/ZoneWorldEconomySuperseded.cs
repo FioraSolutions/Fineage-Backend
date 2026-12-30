@@ -5,8 +5,8 @@ public sealed partial class ZoneWorld
     readonly Dictionary<int, int> _economyCommitFailuresByCharacter = [];
 
     /// <summary>
-    /// A batch whose captured fences were rejected inside <see cref="IAccountStore.CommitEconomy"/>: nothing durable landed.
-    /// Superseded sessions are ended; other characters in the batch are restored dirty for a later commit.
+    /// A batch whose captured fences were rejected: nothing durable landed. Superseded sessions are ended; multi-party
+    /// batches are fully restored so one side of a transfer never commits alone (#1581).
     /// </summary>
     internal void AbandonSupersededEconomyBatch(
         EconomyPersistBatch batch,
@@ -14,6 +14,9 @@ public sealed partial class ZoneWorld
         IReadOnlyList<ZoneCommandIngress.Applied>? heldReplies)
     {
         var superseded = supersededCharacterIds.ToHashSet();
+        var batchCharacterIds = EconomyPersistService.CharacterIdsOfBatch(batch);
+        bool multiParty = batchCharacterIds.Count > 1;
+
         foreach (int id in superseded)
         {
             int fails = _economyCommitFailuresByCharacter.GetValueOrDefault(id) + 1;
@@ -25,66 +28,70 @@ public sealed partial class ZoneWorld
                     $"ALARM economy fence superseded character={id} {fails} times without durable commit; investigate handoff/relog churn");
         }
 
-        foreach (var (objectId, session, inventory) in batch.Inventories)
+        if (multiParty)
         {
-            if (!superseded.Contains(objectId))
-                continue;
-            inventory.DiscardChanges();
-            if (session.InWorld && _byId.TryGetValue(objectId, out var live) && ReferenceEquals(live.Session, session))
-            {
-                TryDetachPlayer(session, capturePersist: false, out _, out _);
-            }
-
-            session.ClearSessionFenceForEvictFlush();
+            DisconnectSupersededSessions(batch, superseded, discardInventoryChanges: false);
+            RestoreDirtyEconomyInternal(batch);
+        }
+        else
+        {
+            DisconnectSupersededSessions(batch, superseded, discardInventoryChanges: true);
         }
 
-        RestoreDirtyEconomyExcept(batch, superseded);
         using (_economyLock.Enter())
             EndInFlightLocked(batch);
 
         if (heldReplies is { Count: > 0 })
         {
-            var uncommitted = superseded;
             ZoneCommandIngress.AnswerAfterFlush(
-                heldReplies, committed: false, uncommitted, EconomyPersistService.EconomyCommitFailed);
+                heldReplies, committed: false, superseded, EconomyPersistService.EconomyCommitFailed);
         }
     }
 
-    /// <summary>Caller holds no economy lock; re-dirties every container in <paramref name="batch"/> except superseded ids.</summary>
-    void RestoreDirtyEconomyExcept(EconomyPersistBatch batch, HashSet<int> except)
+    void DisconnectSupersededSessions(
+        EconomyPersistBatch batch,
+        HashSet<int> superseded,
+        bool discardInventoryChanges)
     {
-        using (_economyLock.Enter())
+        foreach (var (objectId, session, inventory) in batch.Inventories)
         {
-            foreach (var (objectId, session, inventory) in batch.Inventories)
-            {
-                if (except.Contains(objectId))
-                    continue;
-                _dirtyInventories.TryAdd(objectId, (session, inventory));
-            }
+            if (!superseded.Contains(objectId))
+                continue;
+            if (discardInventoryChanges)
+                inventory.DiscardChanges();
+            EndSupersededLiveSession(session, objectId);
+        }
 
-            foreach (var (objectId, player) in batch.Warehouses)
-            {
-                if (except.Contains(objectId))
-                    continue;
-                _dirtyWarehouses.TryAdd(objectId, player);
-            }
+        foreach (var (objectId, player) in batch.Warehouses)
+        {
+            if (!superseded.Contains(objectId) || player.Session == null)
+                continue;
+            EndSupersededLiveSession(player.Session, objectId);
+        }
 
-            foreach (var (objectId, player) in batch.Freight)
-            {
-                if (except.Contains(objectId))
-                    continue;
-                _dirtyFreight.TryAdd(objectId, player);
-            }
+        foreach (var (objectId, player) in batch.Freight)
+        {
+            if (!superseded.Contains(objectId) || player.Session == null)
+                continue;
+            EndSupersededLiveSession(player.Session, objectId);
+        }
+    }
 
-            foreach (var extra in batch.OfflineBags)
-            {
-                if (except.Contains(extra.CharacterId))
-                    continue;
-                _dirtyOfflineBags.InsertRange(0, [extra]);
-            }
+    void EndSupersededLiveSession(ZoneSession session, int objectId)
+    {
+        if (session.InWorld && _byId.TryGetValue(objectId, out var live) && ReferenceEquals(live.Session, session))
+            TryDetachPlayer(session, capturePersist: false, out _, out _);
+        session.ClearSessionFenceForEvictFlush();
+    }
 
-            if (batch.WorldState.Count > 0)
-                _worldState.Restore(batch.WorldState);
+    void FlushLiveEconomyBeforeEvict(ZoneSession session, ZoneEntity entity)
+    {
+        if (session.ObjectId <= 0 || !session.InWorld)
+            return;
+        if (!TryFlushPlayerPersistBarrier(session.ObjectId, session, entity))
+        {
+            ZoneLog.Warn(
+                $"evict economy flush incomplete character={session.ObjectId} account={session.Account}");
         }
     }
 }

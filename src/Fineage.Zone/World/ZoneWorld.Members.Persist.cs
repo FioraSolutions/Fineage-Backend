@@ -216,11 +216,6 @@ public sealed partial class ZoneWorld
             stolen = StealDirtyEconomyMaps();
         }
 
-        long snapStart = Stopwatch.GetTimestamp();
-        stolen.Bags = BuildImmutableBagSnapshots(stolen);
-        if (InSimulationStep)
-            RecordEconomyFlushSubphase(PhaseFlushBagsSerialize, snapStart);
-
         if (InSimulationStep)
             NotePhase("economy-commit");
 
@@ -257,7 +252,6 @@ public sealed partial class ZoneWorld
                     stolen = StealDirtyEconomyMaps();
                 }
 
-                stolen.Bags = BuildImmutableBagSnapshots(stolen);
                 result = _economyPersist.TryEnqueue(
                     stolen,
                     discardWithoutPublish,
@@ -297,6 +291,12 @@ public sealed partial class ZoneWorld
     {
         PublishStolenEconomy(stolen, discardWithoutPublish);
         _worldState.Committed(stolen.WorldState);
+        if (stolen.InFlightIds is { } committed)
+        {
+            foreach (int id in committed)
+                _economyCommitFailuresByCharacter.Remove(id);
+        }
+
         using (_economyLock.Enter())
             EndInFlightLocked(stolen);
     }
@@ -418,18 +418,16 @@ public sealed partial class ZoneWorld
         stolen.InFlightIds = EconomyPersistService.CharacterIdsOfBatch(stolen);
         foreach (int id in stolen.InFlightIds)
             _economyInFlight[id] = _economyInFlight.GetValueOrDefault(id) + 1;
+        long bagsStart = Stopwatch.GetTimestamp();
+        stolen.Bags = BagsOf(stolen);
         if (InSimulationStep)
+        {
             RecordEconomyFlushSubphase(PhaseFlushSteal, stealStart);
+            RecordEconomyFlushSubphase(PhaseFlushBagsSerialize, bagsStart);
+        }
+
         return stolen;
     }
-
-    static List<EconomyBagWrite> BuildImmutableBagSnapshots(EconomyPersistBatch stolen) => BagsOf(stolen);
-
-    /// <summary>
-    /// Enter still calls this after insert. Lease heartbeat no longer runs on the simulation thread (#1576); the economy
-    /// worker extends leases in one batched query inside <see cref="IAccountStore.CommitEconomy"/>.
-    /// </summary>
-    void SyncSessionFenceFromStore(ZoneSession session) => _ = session;
 
     internal static void RecordEconomyFlushSubphase(string phase, long started)
     {

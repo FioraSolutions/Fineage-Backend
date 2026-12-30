@@ -127,12 +127,186 @@ public sealed class EconomyFlushPrA1576Tests
                 out _));
 
         Assert.True(bench.World.TryFlushLedger());
+        bench.World.StepSimulationWithoutEconomyWait();
         Assert.True(bench.World.DrainEconomyPersist());
 
         Assert.Equal(commitsBefore, gate.CommitEconomyCalls);
         Assert.Equal(12, player.Saved().Sum(i => i.ItemId == Adena ? i.Count : 0));
         Assert.False(player.Session.InWorld);
         Assert.Null(await destroy);
+        bench.World.StopEconomyPersist();
+    }
+
+    static long TotalStoredAdena(MemoryAccountStore store, params int[] characterIds)
+    {
+        long sum = 0;
+        foreach (int id in characterIds)
+        {
+            var record = store.FindByCharacterId(id);
+            if (record?.Items == null)
+                continue;
+            sum += record.Items.Where(i => i.ItemId == Adena).Sum(i => (long)i.Count);
+        }
+
+        return sum;
+    }
+
+    static long TotalAdenaInLedger(ZoneWorld world) =>
+        world.Ledger.NonEmptyAccounts().Sum(pair => pair.Holdings.CountOf(Adena));
+
+    static async Task TradeAdenaAsync(WorldBench bench, BenchPlayer seller, BenchPlayer buyer, int count)
+    {
+        var offered = seller.Player.Inventory!.Items.Single(i => i.ItemId == Adena);
+        Assert.Null(await bench.World.TryTradeRequestAsync(
+            seller.Session, new TradeRequestMsg { TargetObjectId = buyer.Player.ObjectId }, CancellationToken.None));
+        Assert.Null(await bench.World.TryTradeAnswerAsync(
+            buyer.Session,
+            new TradeAnswerRequestMsg { RequestorObjectId = seller.Player.ObjectId, Response = 1 },
+            CancellationToken.None));
+        Assert.Null(await bench.World.TryTradeAddItemAsync(
+            seller.Session,
+            new TradeAddItemRequestMsg { InventoryObjectId = offered.ObjectId, Count = count },
+            CancellationToken.None));
+        Assert.Null(await bench.World.TryTradeDoneAsync(
+            seller.Session, new TradeDoneRequestMsg { Response = 1 }, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task Trade_then_immediate_reconnect_keeps_total_adena_and_ledger()
+    {
+        var store = MemoryAccountStore.InMemory();
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, accounts: store, store: store);
+        bench.World.StartEconomyPersist();
+        var a = await bench.EnterAsync("trad", "TradA", items: [new StoredItem(Adena, 100, -1)]);
+        var b = await bench.EnterAsync("trdb", "TradB", items: [new StoredItem(Adena, 100, -1)]);
+        Assert.True(bench.World.DrainEconomyPersist());
+        long total = TotalAdenaInLedger(bench.World);
+
+        await TradeAdenaAsync(bench, a, b, 25);
+        bench.World.StepSimulationWithoutEconomyWait();
+        Assert.Equal(
+            AccountSessionLeaseAcquireStatus.Acquired,
+            store.TryAcquireAccountSessionLease(
+                "trad",
+                a.ObjectId,
+                bench.World.SessionOwner,
+                Guid.NewGuid(),
+                AccountSessionLeaseCaptureMode.HandoffTicket,
+                out _));
+        Assert.True(SpinWait.SpinUntil(() => bench.World.EconomyPersistPending == 0, TimeSpan.FromSeconds(10)));
+
+        Assert.Equal(total, TotalAdenaInLedger(bench.World));
+        bench.World.RunOnWorldThread(() =>
+        {
+            Assert.True(bench.World.FlushEconomyForReconcile(TimeSpan.FromSeconds(10)));
+            bench.World.ReconcileEconomy("trade-reconnect").ThrowIfViolations();
+        });
+        bench.World.StopEconomyPersist();
+    }
+
+    [Fact]
+    public async Task Drop_then_immediate_reconnect_keeps_total_adena_and_ledger()
+    {
+        var store = MemoryAccountStore.InMemory();
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, accounts: store, store: store);
+        bench.World.StartEconomyPersist();
+        var a = await bench.EnterAsync("drpa", "DrpA", items: [new StoredItem(Adena, 50, -1)]);
+        Assert.True(bench.World.DrainEconomyPersist());
+        long total = TotalAdenaInLedger(bench.World);
+
+        Assert.Null(await bench.World.TryDropItemAsync(a.Session, a.Slot(Adena), 7, 10, 0, 0, CancellationToken.None));
+        bench.World.StepSimulationWithoutEconomyWait();
+        Assert.Equal(
+            AccountSessionLeaseAcquireStatus.Acquired,
+            store.TryAcquireAccountSessionLease(
+                "drpa",
+                a.ObjectId,
+                bench.World.SessionOwner,
+                Guid.NewGuid(),
+                AccountSessionLeaseCaptureMode.HandoffTicket,
+                out _));
+        Assert.True(SpinWait.SpinUntil(() => bench.World.EconomyPersistPending == 0, TimeSpan.FromSeconds(10)));
+
+        Assert.Equal(total, TotalStoredAdena(store, a.ObjectId));
+        bench.World.StopEconomyPersist();
+    }
+
+    [Fact]
+    public async Task Batch_behind_superseded_one_does_not_write_superseded_rows()
+    {
+        var rig = new EconomyReconcileTests.Rig();
+        var first = rig.Boot();
+        first.World.StartEconomyPersist();
+        var a = await first.EnterAsync("spsa", "SpsA", items: [new StoredItem(Adena, 100, -1)], x: 0, y: 0, z: 0);
+        var b = await first.EnterAsync("spsb", "SpsB", items: [new StoredItem(Adena, 100, -1)], x: 10, y: 0, z: 0);
+        var c = await first.EnterAsync("spsc", "SpsC", items: [new StoredItem(Adena, 100, -1)], x: 20, y: 0, z: 0);
+        EconomyReconcileTests.Reconciled(first, "start");
+        long total = TotalStoredAdena(rig.Store.Inner, a.ObjectId, b.ObjectId, c.ObjectId);
+
+        rig.Store.Gate = new ManualResetEventSlim(false);
+        _ = first.World.ExecuteAsync(a.Session, new DropItemCommand(a.Slot(Adena), 4, 0, 0, 0), CancellationToken.None);
+        _ = first.World.ExecuteAsync(b.Session, new DropItemCommand(b.Slot(Adena), 6, 10, 0, 0), CancellationToken.None);
+        first.World.StepSimulationWithoutEconomyWait();
+        Assert.True(rig.Store.Entered.Wait(TimeSpan.FromSeconds(10)));
+        _ = first.World.ExecuteAsync(c.Session, new DropItemCommand(c.Slot(Adena), 3, 20, 0, 0), CancellationToken.None);
+        first.World.StepSimulationWithoutEconomyWait();
+
+        Assert.Equal(
+            AccountSessionLeaseAcquireStatus.Acquired,
+            rig.Store.Inner.TryAcquireAccountSessionLease(
+                "spsa",
+                a.ObjectId,
+                first.World.SessionOwner,
+                Guid.NewGuid(),
+                AccountSessionLeaseCaptureMode.HandoffTicket,
+                out _));
+
+        var gate = rig.Store.Gate;
+        rig.Store.Gate = null;
+        gate.Set();
+        Assert.True(SpinWait.SpinUntil(
+            () =>
+            {
+                first.World.StepSimulationWithoutEconomyWait();
+                first.World.DrainEconomyPersist();
+                var drops = rig.Durable
+                    .Where(e => e.Transaction.Kind == LedgerTxKind.Drop)
+                    .Select(e => e.Transaction.CausedBy)
+                    .ToList();
+                return drops.Contains(c.ObjectId) && !drops.Contains(a.ObjectId) && !drops.Contains(b.ObjectId);
+            },
+            TimeSpan.FromSeconds(15)));
+        var drops = rig.Durable.Where(e => e.Transaction.Kind == LedgerTxKind.Drop).Select(e => e.Transaction.CausedBy).ToList();
+        Assert.DoesNotContain(a.ObjectId, drops);
+        Assert.DoesNotContain(b.ObjectId, drops);
+        Assert.Contains(c.ObjectId, drops);
+        EconomyReconcileTests.Reconciled(first, "after-supersede");
+        first.World.StopEconomyPersist();
+    }
+
+    [Fact]
+    public async Task Old_character_snapshot_while_lease_active_is_rejected_without_changing_stored_adena()
+    {
+        var store = MemoryAccountStore.InMemory();
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, accounts: store, store: store);
+        bench.World.StartEconomyPersist();
+        var player = await bench.EnterAsync("snap", "Snap", items: [new StoredItem(Adena, 20, -1)]);
+        Assert.True(bench.World.DrainEconomyPersist());
+        AccountSessionFence firstFence = player.Session.SessionFence;
+        long total = TotalStoredAdena(store, player.ObjectId);
+
+        Assert.Equal(
+            AccountSessionLeaseAcquireStatus.Acquired,
+            store.TryAcquireAccountSessionLease(
+                "snap",
+                player.ObjectId,
+                bench.World.SessionOwner,
+                Guid.NewGuid(),
+                AccountSessionLeaseCaptureMode.HandoffTicket,
+                out _));
+
+        Assert.False(store.TrySaveVitals("snap", player.ObjectId, firstFence, 10, 10, 10));
+        Assert.Equal(total, TotalStoredAdena(store, player.ObjectId));
         bench.World.StopEconomyPersist();
     }
 

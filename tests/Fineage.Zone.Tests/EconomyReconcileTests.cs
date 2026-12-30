@@ -197,10 +197,52 @@ public sealed class EconomyReconcileTests
         var drops = rig.Durable.Where(e => e.Transaction.Kind == LedgerTxKind.Drop).Select(e => e.Transaction.CausedBy).ToList();
         Assert.Contains(a.ObjectId, drops);
         Assert.DoesNotContain(b.ObjectId, drops);
+        Assert.Equal(bSaved, rig.Store.Inner.FindByCharacterId(b.ObjectId)!.Items!.Where(r => r.ItemId == Adena).Sum(r => (long)r.Count));
+
+        first.World.StepSimulationWithoutEconomyWait();
+        Assert.True(SpinWait.SpinUntil(() => first.World.EconomyPersistPending == 0, TimeSpan.FromSeconds(10)));
+        Reconciled(first, "retried");
+        drops = rig.Durable.Where(e => e.Transaction.Kind == LedgerTxKind.Drop).Select(e => e.Transaction.CausedBy).ToList();
+        Assert.Contains(b.ObjectId, drops);
+
         var second = rig.Boot();
         Reconciled(second, "after-crash");
-        // B's drop never happened durably: its bag and the journal both still show the 500.
+        Assert.Equal(bSaved - 20, rig.Store.Inner.FindByCharacterId(b.ObjectId)!.Items!.Where(r => r.ItemId == Adena).Sum(r => (long)r.Count));
+    }
+
+    [Fact]
+    public async Task After_failed_B_commit_crash_snapshot_matches_journal_before_retry()
+    {
+        var rig = new Rig();
+        var first = rig.Boot();
+        var a = await first.EnterAsync("crsa", "CrsA", items: [new StoredItem(Adena, 500, -1)], x: 0, y: 0, z: 0);
+        var b = await first.EnterAsync("crsb", "CrsB", items: [new StoredItem(Adena, 500, -1)], x: 20, y: 0, z: 0);
+        var c = await first.EnterAsync("crsc", "CrsC", items: [new StoredItem(Adena, 500, -1)], x: 40, y: 0, z: 0);
+        first.World.StartEconomyPersist();
+        Reconciled(first, "start");
+        long bSaved = rig.Store.Inner.FindByCharacterId(b.ObjectId)!.Items!.Where(r => r.ItemId == Adena).Sum(r => (long)r.Count);
+
+        rig.Store.Gate = new ManualResetEventSlim(false);
+        _ = first.World.ExecuteAsync(c.Session, new DropItemCommand(c.Slot(Adena), 5, 40, 0, 0), CancellationToken.None);
+        first.World.StepSimulationWithoutEconomyWait();
+        Assert.True(rig.Store.Entered.Wait(TimeSpan.FromSeconds(10)));
+        _ = first.World.ExecuteAsync(a.Session, new DropItemCommand(a.Slot(Adena), 10, 0, 0, 0), CancellationToken.None);
+        first.World.StepSimulationWithoutEconomyWait();
+        _ = first.World.ExecuteAsync(b.Session, new DropItemCommand(b.Slot(Adena), 20, 20, 0, 0), CancellationToken.None);
+        first.World.StepSimulationWithoutEconomyWait();
+
+        rig.Store.FailWhen = bags => bags.Any(bag => bag.CharacterId == b.ObjectId);
+        var gate = rig.Store.Gate;
+        rig.Store.Gate = null;
+        gate.Set();
+        Assert.True(SpinWait.SpinUntil(() => first.World.EconomyPersistPending == 0, TimeSpan.FromSeconds(10)));
+        rig.Store.FailWhen = null;
+
         Assert.Equal(bSaved, rig.Store.Inner.FindByCharacterId(b.ObjectId)!.Items!.Where(r => r.ItemId == Adena).Sum(r => (long)r.Count));
+        var drops = rig.Durable.Where(e => e.Transaction.Kind == LedgerTxKind.Drop).Select(e => e.Transaction.CausedBy).ToList();
+        Assert.Contains(a.ObjectId, drops);
+        Assert.DoesNotContain(b.ObjectId, drops);
+        first.World.StopEconomyPersist();
     }
 
     /// <summary>

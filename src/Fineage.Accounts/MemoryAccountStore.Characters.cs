@@ -114,16 +114,27 @@ public sealed partial class MemoryAccountStore
         using var _ = EnterStore();
 
         var leaseBags = new List<EconomyBagWrite>(bags.Count);
+        var superseded = new List<int>();
         foreach (var bag in bags)
         {
             bool touches = bag.Inventory != null || bag.Warehouse != null || bag.Freight != null;
-            if (touches && bag.SessionFence.IsValid)
+            if (!touches)
+                continue;
+            if (bag.SessionFence.IsValid)
+            {
                 leaseBags.Add(bag);
+                continue;
+            }
+
+            if (TryGetActiveSessionFence(bag.Account, bag.CharacterId, out AccountSessionFence active) && active.IsValid)
+                superseded.Add(bag.CharacterId);
         }
 
+        long leaseRefreshStart = System.Diagnostics.Stopwatch.GetTimestamp();
         RefreshAccountSessionLeasesBatch(leaseBags);
-
-        var superseded = new List<int>();
+        Fineage.Protocol.Telemetry.FineageTelemetry.StageMilliseconds.Record(
+            System.Diagnostics.Stopwatch.GetElapsedTime(leaseRefreshStart).TotalMilliseconds,
+            new KeyValuePair<string, object?>("stage", "commands.flush_dirty_inventory.lease_refresh"));
         foreach (var bag in leaseBags)
         {
             string loginAccount = AccountLoginNames.Require(bag.Account);
@@ -136,11 +147,13 @@ public sealed partial class MemoryAccountStore
             }
 
             var character = FindCharacter(bag.Account, bag.CharacterId)
-                ?? throw new InvalidOperationException(
+                ?? throw new EconomyCharacterCommitException(
+                    bag.CharacterId,
                     $"item replace failed character={bag.CharacterId} account={bag.Account}: character missing");
             if (!CharacterWriteAllowed(character, bag.SessionFence))
             {
-                throw new InvalidOperationException(
+                throw new EconomyCharacterCommitException(
+                    bag.CharacterId,
                     $"session fence rejected economy commit character={bag.CharacterId} account={bag.Account}");
             }
         }

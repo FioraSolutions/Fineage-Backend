@@ -19,6 +19,7 @@ public sealed partial class ZoneWorld
     internal const string PhaseFlushBagsSerialize = "commands.flush_dirty_inventory.bags_serialize";
     internal const string PhaseFlushEnqueue = "commands.flush_dirty_inventory.enqueue";
     internal const string PhaseFlushLeaseRefresh = "commands.flush_dirty_inventory.lease_refresh";
+    internal const string PhaseFlushEconomyCommit = "commands.flush_dirty_inventory.economy_commit";
     const string PhaseSeal = "commands.fanout_seal";
     const string PhaseReply = "commands.reply_completion";
 

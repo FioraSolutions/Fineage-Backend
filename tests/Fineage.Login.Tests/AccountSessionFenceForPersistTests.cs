@@ -58,6 +58,33 @@ public sealed class AccountSessionFenceForPersistTests
     }
 
     [Fact]
+    public void Character_snapshot_with_active_lease_is_superseded_even_when_allow_offline()
+    {
+        var store = MemoryAccountStore.InMemory();
+        SeedAccount(store, "acct", out var created);
+        var firstSession = Guid.NewGuid();
+        var oldFence = new AccountSessionFence(firstSession, 1);
+        Assert.Equal(
+            AccountSessionLeaseAcquireStatus.Acquired,
+            store.TryAcquireAccountSessionLease("acct", created.Id, "zone-a", firstSession, AccountSessionLeaseCaptureMode.HandoffTicket, out oldFence));
+
+        Assert.Equal(
+            AccountSessionLeaseAcquireStatus.Acquired,
+            store.TryAcquireAccountSessionLease(
+                "acct",
+                created.Id,
+                "zone-a",
+                Guid.NewGuid(),
+                AccountSessionLeaseCaptureMode.HandoffTicket,
+                out _));
+
+        var outcome = AccountSessionFenceForPersist.ResolveCharacterSnapshot(
+            store, "acct", created.Id, oldFence, allowOfflineWhenStale: true);
+
+        Assert.Equal(AccountSessionFencePersistStatus.Superseded, outcome.Status);
+    }
+
+    [Fact]
     public void Logout_offline_path_allows_invalid_captured_fence()
     {
         var store = MemoryAccountStore.InMemory();

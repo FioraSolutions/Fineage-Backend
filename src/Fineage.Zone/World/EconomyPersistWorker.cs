@@ -62,7 +62,11 @@ internal sealed class EconomyPersistService
     ulong _failedBatch;
     ulong _heldBackUntil;
 
-    public EconomyPersistService(IAccountStore? store, ILedgerJournal journal, WorldAffinity affinity)
+    public EconomyPersistService(
+        IAccountStore? store,
+        ILedgerJournal journal,
+        WorldAffinity affinity,
+        int? queueCapacity = null)
     {
         ArgumentNullException.ThrowIfNull(journal);
         ArgumentNullException.ThrowIfNull(affinity);
@@ -71,7 +75,8 @@ internal sealed class EconomyPersistService
         _affinity = affinity;
         _reservations = new EconomyReservation();
         _warn = ZoneLog.Warn;
-        _queue = Channel.CreateBounded<EconomyPersistWork>(new BoundedChannelOptions(QueueCapacity)
+        int capacity = queueCapacity is > 0 ? queueCapacity.Value : QueueCapacity;
+        _queue = Channel.CreateBounded<EconomyPersistWork>(new BoundedChannelOptions(capacity)
         {
             FullMode = BoundedChannelFullMode.Wait,
             SingleReader = true,
@@ -363,6 +368,7 @@ internal sealed class EconomyPersistService
             case EconomyPersistCompletionKind.FenceSuperseded:
                 world.AbandonSupersededEconomyBatch(
                     pending.Batch, completion.SupersededCharacterIds ?? [], pending.HeldReplies);
+                ReleaseHoldBack(completion.BatchId);
                 pending.Finished.TrySetResult(false);
                 break;
             default:
@@ -512,7 +518,7 @@ internal sealed class EconomyPersistService
             _journal.CommitThrough(
                 work.Batch.LedgerThrough,
                 entries => _store.CommitEconomy(entries, bags, work.Batch.WorldState));
-            ZoneWorld.RecordEconomyFlushSubphase(ZoneWorld.PhaseFlushLeaseRefresh, commitStart);
+            ZoneWorld.RecordEconomyFlushSubphase(ZoneWorld.PhaseFlushEconomyCommit, commitStart);
             FineageTelemetry.EconomyPersistBatches.Add(1, new KeyValuePair<string, object?>("result", "written"));
             FineageTelemetry.PersistWriteMilliseconds.Record(
                 Stopwatch.GetElapsedTime(started).TotalMilliseconds,
@@ -521,6 +527,7 @@ internal sealed class EconomyPersistService
         }
         catch (EconomyFenceSupersededException ex)
         {
+            HoldBackAfter(work.BatchId);
             FineageTelemetry.EconomyPersistBatches.Add(1,
                 new KeyValuePair<string, object?>("result", "fence_superseded"));
             return new ApplyOutcome(EconomyPersistCompletionKind.FenceSuperseded, ex.CharacterIds);
@@ -541,13 +548,8 @@ internal sealed class EconomyPersistService
 
     static int? BlameCharacterFromException(Exception ex, IReadOnlyList<EconomyBagWrite> bags)
     {
-        string message = ex.Message;
-        foreach (var bag in bags)
-        {
-            if (message.Contains($"character={bag.CharacterId}", StringComparison.Ordinal))
-                return bag.CharacterId;
-        }
-
+        if (ex is EconomyCharacterCommitException economy)
+            return economy.CharacterId;
         return null;
     }
 

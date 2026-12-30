@@ -276,7 +276,23 @@ public sealed partial class PostgresAccountStore
             if (!touches)
                 continue;
             if (!bag.SessionFence.IsValid)
+            {
+                if (TryGetActiveSessionFence(bag.Account, bag.CharacterId, out AccountSessionFence active)
+                    && active.IsValid)
+                {
+                    superseded.Add(bag.CharacterId);
+                    continue;
+                }
+
+                if (!NormalizedStoreWriter.TryBeginCharacterWrite(conn, tx, bag.CharacterId, bag.SessionFence))
+                {
+                    superseded.Add(bag.CharacterId);
+                    continue;
+                }
+
                 continue;
+            }
+
             if (!NormalizedStoreWriter.TryBeginCharacterWrite(conn, tx, bag.CharacterId, bag.SessionFence))
             {
                 superseded.Add(bag.CharacterId);
@@ -292,7 +308,11 @@ public sealed partial class PostgresAccountStore
             throw new EconomyFenceSupersededException(superseded);
         }
 
+        long leaseRefreshStart = System.Diagnostics.Stopwatch.GetTimestamp();
         _ = NormalizedStoreWriter.RefreshAccountSessionLeasesBatch(conn, tx, leaseTouches);
+        Fineage.Protocol.Telemetry.FineageTelemetry.StageMilliseconds.Record(
+            System.Diagnostics.Stopwatch.GetElapsedTime(leaseRefreshStart).TotalMilliseconds,
+            new KeyValuePair<string, object?>("stage", "commands.flush_dirty_inventory.lease_refresh"));
 
         if (entries.Count > 0)
             PostgresLedgerJournal.Write(conn, tx, entries);

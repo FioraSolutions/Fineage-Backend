@@ -19,7 +19,4 @@ public sealed class EconomyCommitResult
     /// Characters whose captured fence no longer matched inside the commit transaction. Nothing was written for the batch.
     /// </summary>
     public IReadOnlyList<int> SupersededCharacterIds { get; }
-
-    public static EconomyCommitResult FenceSuperseded(IReadOnlyList<int> characterIds) =>
-        new(false, characterIds);
 }
