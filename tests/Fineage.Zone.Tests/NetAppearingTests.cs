@@ -130,7 +130,6 @@ public sealed class NetAppearingTests
     }
 
     [Fact]
-    [Fact]
     public async Task Appearing_after_Relocate_clears_pending_and_stops_toggle()
     {
         const int SilentMove = 221;
@@ -152,6 +151,7 @@ public sealed class NetAppearingTests
         Assert.DoesNotContain(mover.Entity.Abnormals, a => a.Id == SilentMove);
     }
 
+    [Fact]
     public async Task Appearing_burst_above_cap_is_dropped_counted_and_keeps_connection()
     {
         long limited = 0;
