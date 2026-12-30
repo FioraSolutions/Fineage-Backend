@@ -14,6 +14,7 @@ using Microsoft.Extensions.Logging;
 using Fineage.Accounts;
 using Fineage.Accounts.Security;
 using Fineage.Net.Host;
+using Fineage.Login.Cabinet;
 using Fineage.Protocol.Health;
 
 namespace Fineage.Login;
@@ -186,6 +187,13 @@ public sealed class LoginHttpHost : IAsyncDisposable
             (http, token) => HandleWebLogoutAsync(http, token, service));
         MapWebAuthOptions(app, "/api/auth/web/logout");
 
+        MapWebAuthGet(app, "/api/cabinet/characters", service,
+            (http, token) => HandleCabinetCharactersAsync(http, token, service));
+        MapWebAuthOptions(app, "/api/cabinet/characters");
+        MapWebAuthGet(app, "/api/cabinet/characters/{characterId:int}/inventory", service,
+            (http, token, characterId) => HandleCabinetInventoryAsync(http, token, service, characterId));
+        MapWebAuthOptions(app, "/api/cabinet/characters/{characterId:int}/inventory");
+
         try
         {
             await app.StartAsync(ct).ConfigureAwait(false);
@@ -286,6 +294,26 @@ public sealed class LoginHttpHost : IAsyncDisposable
         app.MapMethods(path, [HttpMethods.Options], () => Results.StatusCode(StatusCodes.Status204NoContent))
             .WithMetadata(new LandingWebAuthEndpoint());
 
+    static void MapWebAuthGet(
+        WebApplication app,
+        string path,
+        LoginService service,
+        Func<HttpContext, CancellationToken, Task<IResult>> handler)
+    {
+        app.MapGet(path, (HttpContext http, CancellationToken token) => handler(http, token))
+            .WithMetadata(new LandingWebAuthEndpoint());
+    }
+
+    static void MapWebAuthGet(
+        WebApplication app,
+        string path,
+        LoginService service,
+        Func<HttpContext, CancellationToken, int, Task<IResult>> handler)
+    {
+        app.MapGet(path, (HttpContext http, CancellationToken token, int characterId) => handler(http, token, characterId))
+            .WithMetadata(new LandingWebAuthEndpoint());
+    }
+
     static Func<RequestDelegate, RequestDelegate> NormalizeLandingAuthPathMiddleware() =>
         next => async http =>
         {
@@ -305,7 +333,9 @@ public sealed class LoginHttpHost : IAsyncDisposable
         || path.Equals("/api/auth/login", StringComparison.Ordinal)
         || path.Equals("/api/auth/device/revoke", StringComparison.Ordinal)
         || path.Equals("/api/auth/device/revoke-all", StringComparison.Ordinal)
-        || path.Equals("/api/auth/web/logout", StringComparison.Ordinal);
+        || path.Equals("/api/auth/web/logout", StringComparison.Ordinal)
+        || path.Equals("/api/cabinet/characters", StringComparison.Ordinal)
+        || path.StartsWith("/api/cabinet/characters/", StringComparison.Ordinal);
 
     static Func<RequestDelegate, RequestDelegate> LandingOriginMiddleware(LoginHttpSecurityState securityState) =>
         next => async http =>
@@ -505,6 +535,56 @@ public sealed class LoginHttpHost : IAsyncDisposable
         string? claimedAccount = http.Request.Headers["X-Fineage-Account"];
         LoginResult<bool> result = service.WebLogout(authorization, deviceId, claimedAccount);
         return Task.FromResult(FromWebLogout(result));
+    }
+
+    static Task<IResult> HandleCabinetCharactersAsync(HttpContext http, CancellationToken ct, LoginService service)
+    {
+        ct.ThrowIfCancellationRequested();
+        ReadCabinetHeaders(http, out string? authorization, out string? deviceId, out string? claimedAccount);
+        LoginResult<CabinetCharactersResponse> result = service.CabinetListCharacters(authorization, deviceId, claimedAccount);
+        return Task.FromResult(FromCabinet(result));
+    }
+
+    static Task<IResult> HandleCabinetInventoryAsync(
+        HttpContext http,
+        CancellationToken ct,
+        LoginService service,
+        int characterId)
+    {
+        ct.ThrowIfCancellationRequested();
+        ReadCabinetHeaders(http, out string? authorization, out string? deviceId, out string? claimedAccount);
+        LoginResult<CabinetInventoryResponse> result = service.CabinetGetInventory(
+            authorization,
+            deviceId,
+            claimedAccount,
+            characterId);
+        return Task.FromResult(FromCabinet(result));
+    }
+
+    static void ReadCabinetHeaders(
+        HttpContext http,
+        out string? authorization,
+        out string? deviceId,
+        out string? claimedAccount)
+    {
+        authorization = http.Request.Headers.Authorization;
+        deviceId = http.Request.Headers["X-Fineage-Device-Id"];
+        claimedAccount = http.Request.Headers["X-Fineage-Account"];
+    }
+
+    static IResult FromCabinet<T>(LoginResult<T> result)
+    {
+        if (result.Ok && result.Value != null)
+            return Results.Json(result.Value, statusCode: StatusCodes.Status200OK);
+        if (string.Equals(result.Code, "account_banned", StringComparison.Ordinal))
+            return Results.Json(new AuthErrBody(false, "account_banned"), statusCode: StatusCodes.Status403Forbidden);
+        if (string.Equals(result.Code, "not_found", StringComparison.Ordinal))
+            return Results.Json(new AuthErrBody(false, "not_found"), statusCode: StatusCodes.Status404NotFound);
+        if (string.Equals(result.Code, "rate_limited", StringComparison.Ordinal))
+            return Results.Json(new AuthErrBody(false, "rate_limited"), statusCode: StatusCodes.Status429TooManyRequests);
+        return Results.Json(
+            new AuthErrBody(false, DeviceTokenValidator.UnauthorizedErrorCode),
+            statusCode: StatusCodes.Status401Unauthorized);
     }
 
     static void LogLandingAuth(HttpContext http, string? identifier, LoginResult<HttpLoginSuccess> result)

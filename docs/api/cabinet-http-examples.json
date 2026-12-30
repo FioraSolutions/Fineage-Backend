@@ -1,0 +1,52 @@
+{
+  "GET /api/cabinet/characters": {
+    "characters": [
+      {
+        "id": 268435456,
+        "name": "Heroine",
+        "classId": 10,
+        "level": 42,
+        "adena": 1250000,
+        "karma": 0,
+        "hp": 3120,
+        "maxHp": 3200,
+        "maxMp": 890,
+        "maxCp": null,
+        "inWorld": false,
+        "lastAccessUtc": "2025-08-14T18:22:11.0000000Z",
+        "deleteSecondsLeft": 0
+      }
+    ]
+  },
+  "GET /api/cabinet/characters/{id}/inventory": {
+    "characterId": 268435456,
+    "adena": 1250000,
+    "items": [
+      {
+        "objectId": 268500001,
+        "itemId": 57,
+        "count": 1250000,
+        "enchantLevel": 0,
+        "name": "Adena",
+        "templateMissing": false
+      },
+      {
+        "objectId": 268500010,
+        "itemId": 2499,
+        "count": 1,
+        "enchantLevel": 3,
+        "paperdollSlot": "rightHand",
+        "name": "Homunkulus's Sword",
+        "templateMissing": false
+      },
+      {
+        "objectId": 268500099,
+        "itemId": 9999999,
+        "count": 1,
+        "enchantLevel": 0,
+        "name": null,
+        "templateMissing": true
+      }
+    ]
+  }
+}

@@ -168,6 +168,19 @@ public sealed partial class MemoryAccountStore
 
     public IReadOnlyList<CharacterRecord> List(string account) => List(account, DateTimeOffset.UtcNow);
 
+    /// <inheritdoc />
+    public IReadOnlyList<CharacterRecord> ListCharactersReadOnly(string account)
+    {
+        using (EnterStore())
+        {
+            var row = FindAccount(account);
+            return row == null ? [] : Ordered(row);
+        }
+    }
+
+    /// <inheritdoc />
+    public CharacterRecord? FindCharacterReadOnly(string account, int characterId) => FindById(account, characterId);
+
     public IReadOnlyList<CharacterRecord> ListAllCharacters()
     {
         using (EnterStore())
