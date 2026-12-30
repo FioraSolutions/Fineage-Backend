@@ -49,6 +49,21 @@ public sealed class NetPetEquipTests
         bench.World.TrySummonCommandAsync(owner.Session,
             new SummonCommandNetMsg { Kind = SummonCommandKind.TakeItem, ItemObjectId = objectId, Count = count }, Ct);
 
+    static async Task GiveToPetAsync(WorldBench bench, BenchPlayer owner, int itemId, int count = 1)
+    {
+        var piece = owner.Inventory.Items.Single(i => i.ItemId == itemId);
+        Assert.Null(await bench.World.TrySummonCommandAsync(owner.Session,
+            new SummonCommandNetMsg { Kind = SummonCommandKind.GiveItem, ItemObjectId = piece.ObjectId, Count = count }, Ct));
+    }
+
+    static async Task<ZoneEntity> SummonWolfWithBagAsync(WorldBench bench, BenchPlayer owner, params int[] itemIds)
+    {
+        var wolf = await SummonWolfAsync(bench, owner);
+        foreach (int itemId in itemIds)
+            await GiveToPetAsync(bench, owner, itemId);
+        return wolf;
+    }
+
     /// <summary>Mobius fold at wolf template level 15 (npcs.json + pets.json level row), without calling zone code.</summary>
     static (double PAtk, double PDef, double MAtk, double MDef, int MaxHp, int PAtkSpd, int Crit) Wolf15BaseOracle()
     {
@@ -81,7 +96,7 @@ public sealed class NetPetEquipTests
         var (bench, _) = Open();
         var owner = await OwnerAsync(bench, "Gear",
             new StoredItem(IronCanine, 1, -1, 0, 880_001), new StoredItem(WolfArmor, 1, -1, 0, 880_002));
-        var wolf = await SummonWolfAsync(bench, owner);
+        var wolf = await SummonWolfWithBagAsync(bench, owner, IronCanine, WolfArmor);
         var oracle = Wolf15BaseOracle();
         Assert.Equal(oracle.MaxHp, wolf.MaxHp);
 
@@ -111,7 +126,7 @@ public sealed class NetPetEquipTests
     {
         var (bench, _) = Open();
         var owner = await OwnerAsync(bench, "Cycle", new StoredItem(IronCanine, 1, -1, 0, 880_011));
-        var wolf = await SummonWolfAsync(bench, owner);
+        var wolf = await SummonWolfWithBagAsync(bench, owner, IronCanine);
         var oracle = Wolf15BaseOracle();
         int oid = wolf.Summon!.Pet!.Inventory.Items.Single(i => i.ItemId == IronCanine).ObjectId;
         for (int i = 0; i < 10; i++)
@@ -131,7 +146,7 @@ public sealed class NetPetEquipTests
         var (bench, _) = Open();
         var owner = await OwnerAsync(bench, "Level",
             new StoredItem(IronCanine, 1, -1, 0, 880_021), new StoredItem(WolfArmor, 1, -1, 0, 880_022));
-        var wolf = await SummonWolfAsync(bench, owner);
+        var wolf = await SummonWolfWithBagAsync(bench, owner, IronCanine, WolfArmor);
         int weaponOid = wolf.Summon!.Pet!.Inventory.Items.Single(i => i.ItemId == IronCanine).ObjectId;
         int armorOid = wolf.Summon.Pet.Inventory.Items.Single(i => i.ItemId == WolfArmor).ObjectId;
         Assert.Null(await UsePetItem(bench, owner, weaponOid));
@@ -160,7 +175,7 @@ public sealed class NetPetEquipTests
         var (bench, _) = Open();
         var owner = await OwnerAsync(bench, "Refuse",
             new StoredItem(HatchlingChest, 1, -1, 0, 880_031));
-        var wolf = await SummonWolfAsync(bench, owner);
+        var wolf = await SummonWolfWithBagAsync(bench, owner, HatchlingChest);
         int oid = wolf.Summon!.Pet!.Inventory.Items.Single(i => i.ItemId == HatchlingChest).ObjectId;
         double pAtkBefore = wolf.PAtk;
         Assert.Null(await UsePetItem(bench, owner, oid));
@@ -179,7 +194,7 @@ public sealed class NetPetEquipTests
         var (bench, _) = Open();
         var owner = await OwnerAsync(bench, "Take",
             new StoredItem(IronCanine, 1, -1, 0, 880_041));
-        var wolf = await SummonWolfAsync(bench, owner);
+        var wolf = await SummonWolfWithBagAsync(bench, owner, IronCanine);
         var item = wolf.Summon!.Pet!.Inventory.Items.Single(i => i.ItemId == IronCanine);
         Assert.Null(await UsePetItem(bench, owner, item.ObjectId));
         Assert.True(item.IsEquipped);
@@ -198,7 +213,7 @@ public sealed class NetPetEquipTests
         var (bench, clock) = Open();
         var owner = await OwnerAsync(bench, "Persist",
             new StoredItem(IronCanine, 1, -1, 0, 880_051));
-        var wolf = await SummonWolfAsync(bench, owner);
+        var wolf = await SummonWolfWithBagAsync(bench, owner, IronCanine);
         var item = wolf.Summon!.Pet!.Inventory.Items.Single(i => i.ItemId == IronCanine);
         Assert.Null(await UsePetItem(bench, owner, item.ObjectId));
         int collar = CollarObjectId(owner);
@@ -224,7 +239,7 @@ public sealed class NetPetEquipTests
     {
         var (bench, _) = Open();
         var owner = await OwnerAsync(bench, "Double", new StoredItem(IronCanine, 1, -1, 0, 880_061));
-        var wolf = await SummonWolfAsync(bench, owner);
+        var wolf = await SummonWolfWithBagAsync(bench, owner, IronCanine);
         int oid = wolf.Summon!.Pet!.Inventory.Items.Single(i => i.ItemId == IronCanine).ObjectId;
         Assert.Null(await UsePetItem(bench, owner, oid));
         Assert.Null(await UsePetItem(bench, owner, oid));
