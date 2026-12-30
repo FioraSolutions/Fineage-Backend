@@ -104,7 +104,7 @@ public sealed partial class ZoneWorld
                 if (hitter.Kind == ZoneEntityKind.Npc)
                 {
                     if (!hit.MagicVengeanceRedirect)
-                        ApplyNpcSkillDamage(hitter, target, hit.Damage, hit.NowUnixMs, hit.SkillId, hit.Flags);
+                        ApplyNpcSkillDamage(hitter, target, hit.Damage, hit.NowUnixMs, hit.SkillId, hit.Level, hit.Flags);
                     else
                         ApplyAcisMagicVengeanceRedirect(target, hitter, hit.Damage, hit.NowUnixMs, hit.Flags);
                     TryApplyNpcDamageSkillDebuffAfterHit(hitter, target, hit);
