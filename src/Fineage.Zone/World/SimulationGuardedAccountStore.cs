@@ -43,9 +43,15 @@ static class SimulationGuardedAccountStore
             }
             finally
             {
-                _guard.Record(
-                    $"IAccountStore.{targetMethod.Name}",
-                    Stopwatch.GetElapsedTime(started).TotalMilliseconds);
+                double ms = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
+                _guard.Record($"IAccountStore.{targetMethod.Name}", ms);
+                if (SimulationSyncIoStrictMode.Enabled
+                    && SimulationThreadMarker.Active
+                    && _guard.IsRecording)
+                {
+                    throw new InvalidOperationException(
+                        $"synchronous account store I/O on the simulation thread is forbidden ({targetMethod.Name})");
+                }
             }
         }
     }

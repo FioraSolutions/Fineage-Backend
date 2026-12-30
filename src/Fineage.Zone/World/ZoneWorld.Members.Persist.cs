@@ -167,6 +167,20 @@ public sealed partial class ZoneWorld
     bool TryCommitDirtyEconomy(int? discardWithoutPublish) =>
         TryCommitDirtyEconomy(discardWithoutPublish, heldReplies: null, out _, out _, out _);
 
+    /// <summary>
+    /// Queues a durable economy commit without blocking inside a simulation step. The caller waits on
+    /// <paramref name="durableCompletion"/> off-step (or uses <see cref="EconomyPersistService.WaitForReservations"/>).
+    /// </summary>
+    internal bool TryEnqueueDirtyEconomy(int? discardWithoutPublish, out Task<bool>? durableCompletion) =>
+        TryCommitDirtyEconomy(
+            discardWithoutPublish,
+            heldReplies: null,
+            waitOffStep: false,
+            out durableCompletion,
+            out _,
+            out _,
+            out _);
+
     /// <param name="repliesHeld">
     /// True only when <paramref name="heldReplies"/> rode on a batch that was queued: that batch's completion answers
     /// them. Otherwise (no dirty economy, queue full, reservation conflict) the caller still owns every reply.
@@ -186,8 +200,26 @@ public sealed partial class ZoneWorld
         IReadOnlyList<ZoneCommandIngress.Applied>? heldReplies,
         out bool repliesHeld,
         out IReadOnlyList<ZoneCommandIngress.Applied>? ownReplies,
+        out List<ZoneCommandIngress.Applied>? deferred) =>
+        TryCommitDirtyEconomy(
+            discardWithoutPublish,
+            heldReplies,
+            waitOffStep: !InSimulationStep,
+            out _,
+            out repliesHeld,
+            out ownReplies,
+            out deferred);
+
+    bool TryCommitDirtyEconomy(
+        int? discardWithoutPublish,
+        IReadOnlyList<ZoneCommandIngress.Applied>? heldReplies,
+        bool waitOffStep,
+        out Task<bool>? durableCompletion,
+        out bool repliesHeld,
+        out IReadOnlyList<ZoneCommandIngress.Applied>? ownReplies,
         out List<ZoneCommandIngress.Applied>? deferred)
     {
+        durableCompletion = null;
         repliesHeld = false;
         ownReplies = heldReplies;
         deferred = null;
@@ -231,7 +263,7 @@ public sealed partial class ZoneWorld
         // A character with a durable commit still in flight cannot start another. Off the step the caller has to
         // see its own write land, so it waits for the batches holding those characters and retries instead of
         // reporting a lost commit; that batch published the earlier state, and the retry carries the newer one.
-        if (result is EconomyFlushResult.ReservationConflict && !InSimulationStep)
+        if (result is EconomyFlushResult.ReservationConflict && waitOffStep && !InSimulationStep)
         {
             if (!_economyPersist.WaitForReservations(
                     EconomyPersistService.CharacterIdsOfBatch(stolen), TimeSpan.FromSeconds(10), this))
@@ -261,19 +293,22 @@ public sealed partial class ZoneWorld
         {
             // Inside a step the batch is restored dirty and the next step commits it; its replies wait for that commit
             // (ZoneWorldEconomyCarry), so nothing failed yet. Off the step the caller needed the write now.
-            if (!InSimulationStep)
+            if (waitOffStep && !InSimulationStep)
                 LogEconomyCommitFailure(stolen);
             return false;
         }
 
         repliesHeld = result is EconomyFlushResult.Queued && heldReplies is { Count: > 0 };
 
+        if (result is EconomyFlushResult.Queued && finished != null)
+            durableCompletion = finished;
+
         // Off the step the caller must return with its write durable (shutdown drain, TryFlushLedger, a request path).
         // Inside a step the batch stays on the worker queue: RunStep drains the completion at its boundaries and the
         // step never waits on Postgres. Off the step the wait is for this batch only, and the world turn is held only
         // while completions drain: a logout that held the turn across a wait for every batch in flight froze the
         // simulation for up to the 30 s budget while a reconnect storm kept queueing logout batches (#990).
-        if (!InSimulationStep && result is EconomyFlushResult.Queued && finished != null
+        if (waitOffStep && !InSimulationStep && result is EconomyFlushResult.Queued && finished != null
             && !_economyPersist.WaitForBatch(finished, TimeSpan.FromSeconds(30), this))
         {
             LogEconomyCommitFailure(stolen);

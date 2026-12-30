@@ -1,3 +1,5 @@
+using System.Collections.Concurrent;
+using System.Diagnostics;
 using Fineage.Accounts;
 using Fineage.Accounts.Security;
 using Fineage.Game;
@@ -7,32 +9,145 @@ namespace Fineage.Zone.World;
 
 public sealed partial class ZoneWorld
 {
+    /// <summary>Characters detached for same-session re-enter are waiting off-step for their own durable barrier.</summary>
+    readonly ConcurrentDictionary<int, byte> _sameSessionReenterBarrier = new();
+
+    internal static TimeSpan SameSessionReenterBarrierTimeout { get; set; } = TimeSpan.FromSeconds(10);
     /// <summary>
     /// Shared leave / kick / same-session re-enter barrier: auditable economy ledger flush, then durable inventory rows
     /// for <paramref name="objectId"/>, without leaving stale deferred maps.
     /// </summary>
-    bool TryFlushPlayerPersistBarrier(int objectId, ZoneSession session, ZoneEntity live)
+    /// <summary>
+    /// Simulation step only: stage economy for <paramref name="objectId"/> and enqueue a durable batch. The caller
+    /// waits off-step via <see cref="AwaitSameSessionReenterBarrierOffStepAsync"/>.
+    /// </summary>
+    bool TryEnqueuePlayerPersistBarrier(int objectId, ZoneSession session, ZoneEntity live, out Task<bool>? economyCompletion)
     {
+        economyCompletion = null;
         using (_economyLock.Enter())
         {
             if (live.Inventory != null)
                 _dirtyInventories[objectId] = (session, live.Inventory);
         }
 
-        if (!TryCommitDirtyEconomy(discardWithoutPublish: objectId))
+        if (!TryEnqueueDirtyEconomy(objectId, out economyCompletion))
         {
             ZoneLog.Warn($"player persist blocked object {objectId}: auditable economy commit failed");
             return false;
         }
 
-        if (!AwaitEconomyPersistOffStepBlocking())
+        live.Inventory?.DiscardChanges();
+        return true;
+    }
+
+    /// <summary>
+    /// Non-economic durable rows (position, progress, vitals, pet bag) captured before detach; economy is staged
+    /// separately. <paramref name="petControlObjectId"/> is the collar object id when a pet is out (0 otherwise).
+    /// </summary>
+    void CaptureSameSessionReenterSnapshots(ZoneSession session, ZoneEntity live, out int petControlObjectId)
+    {
+        petControlObjectId = 0;
+        _persist.SavePresence(session, live.X, live.Y, live.Z, lastAccess: null);
+        _persist.SaveProgress(
+            session,
+            live.Level,
+            live.Exp,
+            live.Sp,
+            live.MaxHp,
+            live.CurHp,
+            live.MaxMp,
+            live.CurMp,
+            live.MaxCp,
+            live.CurCp);
+        SaveVitals(session, live);
+        if (SummonOf(live) is { } summon && summon.Summon?.Pet != null)
         {
-            ZoneLog.Warn($"player persist timed out object {objectId}: economy batches still pending");
+            petControlObjectId = summon.Summon.Pet.ControlObjectId;
+            StorePet(live, summon);
+        }
+    }
+
+    /// <summary>
+    /// Detach and mark the character between-world for this session. Returns false when the barrier cannot be queued.
+    /// </summary>
+    internal bool TryPrepareSameSessionReenterDetach(
+        ZoneSession session,
+        out Task<bool>? economyCompletion,
+        out int petControlObjectId)
+    {
+        economyCompletion = null;
+        petControlObjectId = 0;
+        if (!session.InWorld)
+            return true;
+        if (!TryGetLivePlayer(session, out var live))
+        {
+            string reason = $"enter refused: character {session.ObjectId} is marked in the world but has no live player";
+            session.EnterRefusal = reason;
+            ZoneLog.Warn(reason);
+            session.InWorld = false;
             return false;
         }
 
-        live.Inventory?.DiscardChanges();
+        CaptureSameSessionReenterSnapshots(session, live, out petControlObjectId);
+        if (!TryEnqueuePlayerPersistBarrier(session.ObjectId, session, live, out economyCompletion))
+        {
+            session.EnterRefusal = $"enter refused: character {session.ObjectId} economy commit failed";
+            return false;
+        }
+
+        if (!TryDetachPlayer(session, capturePersist: false, out _, out _))
+        {
+            session.EnterRefusal = $"enter refused: character {session.ObjectId} could not leave before re-enter";
+            return false;
+        }
+
+        ClearDeferredPersistRows(session.ObjectId);
+        _sameSessionReenterBarrier[session.ObjectId] = 0;
         return true;
+    }
+
+    internal bool IsSameSessionReenterBarrierPending(int objectId) =>
+        _sameSessionReenterBarrier.ContainsKey(objectId);
+
+    internal async Task<string?> AwaitSameSessionReenterBarrierOffStepAsync(
+        int objectId,
+        Task<bool>? economyCompletion,
+        int petControlObjectId,
+        long deadlineTimestamp,
+        CancellationToken ct)
+    {
+        TimeSpan Budget() => Stopwatch.GetElapsedTime(Stopwatch.GetTimestamp(), deadlineTimestamp);
+        if (Budget() <= TimeSpan.Zero)
+        {
+            _sameSessionReenterBarrier.TryRemove(objectId, out _);
+            return $"enter refused: character {objectId} re-enter barrier timed out after {SameSessionReenterBarrierTimeout.TotalSeconds:0.#}s";
+        }
+
+        bool ok = await Task.Run(() =>
+        {
+            if (_economyPersist != null)
+            {
+                if (economyCompletion != null)
+                {
+                    if (!_economyPersist.WaitForBatch(economyCompletion, Budget(), this))
+                        return false;
+                }
+                else if (!_economyPersist.WaitForReservations([objectId], Budget(), this))
+                    return false;
+            }
+
+            if (!_snapshots.DrainOwner(CharacterPersistWorker.CharacterDomain, objectId, Budget()))
+                return false;
+            if (petControlObjectId > 0
+                && !_snapshots.DrainOwner(CharacterPersistWorker.PetDomain, petControlObjectId, Budget()))
+                return false;
+            return true;
+        }, ct).ConfigureAwait(false);
+
+        _sameSessionReenterBarrier.TryRemove(objectId, out _);
+        if (ok)
+            return null;
+        return $"enter refused: character {objectId} re-enter durable barrier failed or timed out after {SameSessionReenterBarrierTimeout.TotalSeconds:0.#}s";
     }
 
     void ClearDeferredPersistRows(int objectId)
@@ -161,13 +276,6 @@ public sealed partial class ZoneWorld
         return true;
     }
 
-    void ReloadCharacterRecord(ZoneSession session, ref CharacterRecord? stored)
-    {
-        if (_accounts == null || session.ObjectId <= 0)
-            return;
-        stored = _accounts.FindById(session.Account, session.ObjectId);
-    }
-
     /// <summary>
     /// Waits until this character's snapshots and every pet snapshot have been written. False when that wait times out;
     /// the timeout itself is logged by the worker.
@@ -187,48 +295,18 @@ public sealed partial class ZoneWorld
         || _snapshots.DomainEpoch(CharacterPersistWorker.PetDomain) != petEpoch
         || _snapshots.HasPendingDomain(CharacterPersistWorker.PetDomain);
 
-    /// <summary>Flush + reload durable state, then detach without double-writing the same snapshot.</summary>
-    /// <summary>
-    /// True when the off-tick load is still current. A store that moved, or a player still in the world, returns
-    /// false without reading the database. <paramref name="reload"/> is true when the caller should load again
-    /// off the simulation thread (the player was detached, or the store moved). A failed economy commit sets
-    /// <see cref="ZoneSession.EnterRefusal"/> and leaves <paramref name="reload"/> false.
-    /// </summary>
+    /// <summary>Insert-time fence only: in-world detach + durable wait happen before the off-tick load (#1587).</summary>
     bool TryPrepareSameSessionReenter(ZoneSession session, long characterEpoch, long petEpoch, out bool reload)
     {
-        if (!session.InWorld)
+        if (session.InWorld)
         {
-            reload = CharacterStoreMoved(session.ObjectId, characterEpoch, petEpoch);
-            return !reload;
-        }
-
-        if (!TryGetLivePlayer(session, out var live))
-        {
-            string reason = $"enter refused: character {session.ObjectId} is marked in the world but has no live player";
-            session.EnterRefusal = reason;
-            ZoneLog.Warn(reason);
-            session.InWorld = false;
+            session.EnterRefusal = $"enter refused: character {session.ObjectId} still in world at insert (re-enter prepare missing)";
             reload = false;
             return false;
         }
 
-        if (!TryFlushPlayerPersistBarrier(session.ObjectId, session, live))
-        {
-            session.EnterRefusal = $"enter refused: character {session.ObjectId} economy commit failed";
-            reload = false;
-            return false;
-        }
-
-        if (!TryDetachPlayer(session, capturePersist: false, out _, out _))
-        {
-            session.EnterRefusal = $"enter refused: character {session.ObjectId} could not leave before re-enter";
-            reload = false;
-            return false;
-        }
-
-        ClearDeferredPersistRows(session.ObjectId);
-        reload = true;
-        return false;
+        reload = CharacterStoreMoved(session.ObjectId, characterEpoch, petEpoch);
+        return !reload;
     }
 
     internal bool HasDeferredInventory(int objectId)

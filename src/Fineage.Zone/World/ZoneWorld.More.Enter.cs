@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using Fineage.Security.Behavior;
 using Fineage.Zone.Geo;
@@ -27,6 +28,8 @@ namespace Fineage.Zone.World;
 
 public sealed partial class ZoneWorld
 {
+    readonly ConcurrentDictionary<int, SemaphoreSlim> _enterChainLocks = new();
+
     readonly SemaphoreSlim _enterLoads = new(
         ZoneSimulationSettings.EnterLoadConcurrency,
         ZoneSimulationSettings.EnterLoadConcurrency);
@@ -62,6 +65,13 @@ public sealed partial class ZoneWorld
         ZoneEnterFailure.Clear(session);
         EnterOutcome<Fineage.Zone.Net.EnterSnapshot>? entered = null;
         long deadline = Stopwatch.GetTimestamp() + (long)(EnterChainBudget.TotalSeconds * Stopwatch.Frequency);
+        SemaphoreSlim? enterGate = session.ObjectId > 0
+            ? _enterChainLocks.GetOrAdd(session.ObjectId, static _ => new SemaphoreSlim(1, 1))
+            : null;
+        if (enterGate != null)
+            await enterGate.WaitAsync(ct).ConfigureAwait(false);
+        try
+        {
         while (true)
         {
             // #1116: chain after this character's previous logout save, and read the store only once it is durable.
@@ -71,6 +81,29 @@ public sealed partial class ZoneWorld
                 ZoneEnterFailure.SetRetryable(session, waitRefusal);
                 ZoneLog.Warn(waitRefusal);
                 return null;
+            }
+
+            Task<bool>? reenterEconomy = null;
+            int reenterPetControl = 0;
+            if (session.InWorld)
+            {
+                bool detached = await OnSimulationAsync(session, "reenter-prepare", () =>
+                    TryPrepareSameSessionReenterDetach(session, out reenterEconomy, out reenterPetControl), ct)
+                    .ConfigureAwait(false);
+                if (!detached)
+                    return null;
+                string? barrierRefusal = await AwaitSameSessionReenterBarrierOffStepAsync(
+                    session.ObjectId,
+                    reenterEconomy,
+                    reenterPetControl,
+                    deadline,
+                    ct).ConfigureAwait(false);
+                if (barrierRefusal != null)
+                {
+                    ZoneEnterFailure.SetRetryable(session, barrierRefusal);
+                    ZoneLog.Warn(barrierRefusal);
+                    return null;
+                }
             }
 
             EnteringPlayer loaded = await LoadEnteringPlayerAsync(session, ct).ConfigureAwait(false);
@@ -134,6 +167,11 @@ public sealed partial class ZoneWorld
             ZoneEnterFailure.SetRetryable(session, changed);
             ZoneLog.Warn(changed);
             return null;
+        }
+        }
+        finally
+        {
+            enterGate?.Release();
         }
 
         if (entered == null)
