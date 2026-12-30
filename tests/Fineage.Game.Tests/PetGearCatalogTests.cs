@@ -9,7 +9,8 @@ public sealed class PetGearCatalogTests
 {
     /// <summary>
     /// Mobius lists 133 Interlude <c>for_npc</c> rows; 68 are equippable pet-gear categories in
-    /// <c>pet-gear-categories.json</c>. The other 65 are non-equippable monster-only weapons/shields.
+    /// <c>pet-gear-categories.json</c>. The other 65 have no Mobius <c>categoryType</c> (monster/NPC visuals).
+    /// They may still carry a body slot in items.json; pets refuse them because they are not in the catalog.
     /// </summary>
     [Fact]
     public void Pet_gear_catalog_covers_all_equippable_for_npc_pet_items()
@@ -25,19 +26,23 @@ public sealed class PetGearCatalogTests
         foreach (int id in uncovered)
         {
             var t = items.Get(id);
-            Assert.False(t.Equippable);
             Assert.True(
-                t.Name.Contains("monster", StringComparison.OrdinalIgnoreCase)
-                || t.Name.Contains("For NPC", StringComparison.OrdinalIgnoreCase)
-                || t.Name.Contains("Giant ", StringComparison.OrdinalIgnoreCase)
-                || t.Name.Contains("Nephilim", StringComparison.OrdinalIgnoreCase)
-                || t.Name.Contains("Valakas", StringComparison.OrdinalIgnoreCase)
-                || t.Name.Contains("Art of Battle", StringComparison.OrdinalIgnoreCase)
-                || t.Name.Contains("Lady's Fan", StringComparison.OrdinalIgnoreCase),
-                $"uncovered for_npc item {id} ({t.Name}) needs a catalog rule or allowlist reason");
+                IsMonsterOrNpcOnlyForNpc(t.Name),
+                $"uncovered for_npc item {id} ({t.Name}) needs a pet-gear category or an updated exclusion rule");
         }
         Assert.Equal(65, uncovered.Count);
     }
+
+    static bool IsMonsterOrNpcOnlyForNpc(string name) =>
+        name.Contains("monster", StringComparison.OrdinalIgnoreCase)
+        || name.Contains("For NPC", StringComparison.OrdinalIgnoreCase)
+        || name.Contains("Giant ", StringComparison.OrdinalIgnoreCase)
+        || name.Contains("Nephilim", StringComparison.OrdinalIgnoreCase)
+        || name.Contains("Valakas", StringComparison.OrdinalIgnoreCase)
+        || name.Contains("Art of Battle", StringComparison.OrdinalIgnoreCase)
+        || name.Contains("Lady's Fan", StringComparison.OrdinalIgnoreCase)
+        || name is "Dailaon Knife" or "Crokian Blade" or "Doll Knife" or "Nos Sword" or "Parhit Staff"
+        || name.StartsWith("Tomb ", StringComparison.Ordinal);
 
     static HashSet<int> ReadForNpcIds()
     {

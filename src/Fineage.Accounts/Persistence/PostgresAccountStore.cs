@@ -37,6 +37,9 @@ public sealed partial class PostgresAccountStore : IAccountStore, IDisposable
         return builder.Username?.Equals(PostgresConnectionStrings.ZoneRuntimeRole, StringComparison.Ordinal) == true;
     }
 
+    static bool ParallelSnapshotImportWon(InvalidOperationException ex) =>
+        ex.Message.Contains("snapshot_imported is already set", StringComparison.Ordinal);
+
     public static PostgresAccountStore Open(string connectionString, string? migrateConnectionString = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(connectionString);
@@ -84,9 +87,24 @@ public sealed partial class PostgresAccountStore : IAccountStore, IDisposable
                 ? MemoryAccountStore.InMemory()
                 : MemoryAccountStore.FromSnapshot(existing);
             var store = new PostgresAccountStore(dataSource, inner, zoneRuntime);
+            bool backfilledThisOpen = false;
             if (!imported)
-                store.BackfillNormalizedFromSnapshot();
-            else if (!zoneRuntime)
+            {
+                try
+                {
+                    store.BackfillNormalizedFromSnapshot();
+                    backfilledThisOpen = true;
+                }
+                catch (InvalidOperationException ex) when (ParallelSnapshotImportWon(ex))
+                {
+                    // Login and Zone open Postgres together on local/CI boot; the first import wins.
+                    using (var conn = dataSource.OpenConnection())
+                        imported = NormalizedStoreMeta.HasImportedSnapshot(conn);
+                    if (!imported)
+                        throw;
+                }
+            }
+            if (imported && !zoneRuntime && !backfilledThisOpen)
             {
                 store.RunClanWorldUpgradeImportOnce();
                 store.ReconcileInnerAgainstSqlOnOpen();

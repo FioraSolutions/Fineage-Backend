@@ -249,6 +249,17 @@ export FINEAGE_ZONE_HOST=127.0.0.1
 daemonize login-net \
   "${LOGIN_CMD[@]}" --bind 0.0.0.0 --http-port 5080
 
+login_ready=0
+for _ in $(seq 1 90); do
+  sleep 1
+  if port_open "${FINEAGE_NET_LOGIN_PORT}"; then login_ready=1; break; fi
+done
+if [[ "$login_ready" != 1 ]]; then
+  echo "login net port ${FINEAGE_NET_LOGIN_PORT} not ready before zone start" >&2
+  tail -40 local-logs/login-net.log 2>/dev/null || true
+  exit 1
+fi
+
 daemonize zone-net \
   "${ZONE_CMD[@]}" --bind 0.0.0.0 --port "${FINEAGE_NET_ZONE_PORT}" --state-dir local-data
 
