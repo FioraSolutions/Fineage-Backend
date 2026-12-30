@@ -141,7 +141,7 @@ partial class ZoneWorld
                 s.MaxHp = Math.Max(1, s.MaxHp + t.MaxHp);
             if (t.MaxMp != 0)
                 s.MaxMp = Math.Max(1, s.MaxMp + t.MaxMp);
-            if (item.EquippedSlot == PaperdollSlot.RHand || t.BodySlot is BodySlot.RHand or BodySlot.LrHand)
+            if (item.EquippedSlot == PaperdollSlot.RHand || t.BodySlot is BodySlot.RightHand or BodySlot.LrHand)
                 weapon = item;
         }
 
