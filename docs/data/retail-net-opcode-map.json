@@ -455,10 +455,12 @@
       "direction": "c2s",
       "retailOpcode": "0x30",
       "mobiusClass": "Appearing",
-      "serverHandler": "no",
+      "serverHandler": "yes",
       "clientHandler": "no",
-      "fineageOpcodes": [],
-      "gap": "post-teleport Appearing is not handled"
+      "fineageOpcodes": [
+        "Appearing"
+      ],
+      "gap": ""
     },
     {
       "direction": "c2s",

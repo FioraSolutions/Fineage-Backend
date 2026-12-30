@@ -19,6 +19,11 @@ namespace Fineage.Net.Contract
     {
     }
 
+    /// <summary>Retail C2S <c>Appearing</c> (opcode <c>0x30</c>): empty body.</summary>
+    public sealed class AppearingMsg
+    {
+    }
+
     public sealed class MoveStateMsg
     {
         public ulong EntityValue { get; set; }

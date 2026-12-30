@@ -1,5 +1,6 @@
 using Fineage.Net.Contract;
 using Fineage.Net.Host;
+using Fineage.Protocol.Telemetry;
 using Fineage.Zone.World;
 
 namespace Fineage.Zone.Net;
@@ -115,6 +116,36 @@ public sealed class MovementPacketHandler
             }),
             envelope.RequestSequence,
             ct).ConfigureAwait(false);
+    }
+
+    public async Task OnAppearingAsync(
+        NetConnection conn,
+        ZoneSession zoneSession,
+        PacketEnvelope envelope,
+        AppearingRateGate appearingRate,
+        CancellationToken ct)
+    {
+        RequireHello(conn);
+
+        if (!appearingRate.TryConsume())
+        {
+            FineageTelemetry.AppearingRateLimited.Add(1);
+            return;
+        }
+
+        try
+        {
+            NetCodec.DecodeAppearing(envelope.Payload);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            await _reject(conn, "handler_error", "Appearing payload is invalid.", ct).ConfigureAwait(false);
+            return;
+        }
+
+        string? error = await _world.ExecuteAsync(zoneSession, new AppearingCommand(), ct).ConfigureAwait(false);
+        if (error != null)
+            await _reject(conn, error, "Appearing refused.", ct).ConfigureAwait(false);
     }
 
     public async Task OnStopMoveAsync(

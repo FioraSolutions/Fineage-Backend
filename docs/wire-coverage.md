@@ -82,7 +82,7 @@ Retail opcode ids below are Mobius `ClientPackets` / `ExClientPackets` / `Server
 | 0x2b | RequestWithDrawalParty | yes | yes | PartyLeaveRequest |  |
 | 0x2c | RequestOustPartyMember | yes | yes | PartyKickRequest |  |
 | 0x2f | RequestMagicSkillUse | yes | yes | UseSkill |  |
-| 0x30 | Appearing | no | no |  | post-teleport Appearing is not handled |
+| 0x30 | Appearing | yes | yes | Appearing | empty C2S; owner-only UserInfo after client-local teleport |
 | 0x31 | SendWareHouseDepositList | yes | yes | WarehouseDepositRequest |  |
 | 0x32 | SendWareHouseWithDrawList | yes | yes | WarehouseWithdrawRequest |  |
 | 0x33 | RequestShortcutReg | yes | yes | RequestShortCutReg |  |
