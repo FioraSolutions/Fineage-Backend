@@ -4,6 +4,7 @@ using Fineage.Accounts;
 using Fineage.Game;
 using Fineage.Game.Economy;
 using Fineage.Game.Punishment;
+using Fineage.Login.Cabinet;
 using Fineage.Net.Host;
 using Fineage.Protocol;
 
@@ -60,6 +61,11 @@ public sealed partial class LoginService
             warn ?? _warn,
             ledger,
             ledgerIds);
+        _gameData = game ?? GameData.LoadDefault();
+        _cabinetItems = new CabinetItemCatalog(_gameData.Items, warn ?? _warn);
+        _cabinetRateLimiter = new CabinetAccountRateLimiter(
+            new BoundedKeyedLimiter(LoginHttpRegistrationLimits.KeyStoreCapacity),
+            auth.Time);
     }
 
     /// <summary>Class ids this service will create. Defaults to every datapack base class.</summary>

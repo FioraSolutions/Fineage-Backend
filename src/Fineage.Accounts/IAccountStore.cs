@@ -201,6 +201,16 @@ public interface IAccountStore
 
     IReadOnlyList<CharacterRecord> List(string account);
 
+    /// <summary>
+    /// Player cabinet reads: no delete purge, no Postgres memory reconcile, no snapshot emission.
+    /// </summary>
+    IReadOnlyList<CharacterRecord> ListCharactersReadOnly(string account);
+
+    /// <summary>
+    /// Player cabinet reads: same isolation guarantees as <see cref="ListCharactersReadOnly"/>.
+    /// </summary>
+    CharacterRecord? FindCharacterReadOnly(string account, int characterId);
+
     IReadOnlyList<ClanRecord> ListClans();
 
     ClanRecord? FindClan(int clanId);
