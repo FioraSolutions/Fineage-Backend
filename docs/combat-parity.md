@@ -32,7 +32,7 @@ Feature-level status lives in [`mobius-parity-matrix.md`](mobius-parity-matrix.m
 ## Slice 6 — attack-skill damage and timing
 - `data/skill-combat.json` (374 Mobius skills): power/mpConsume/mpInitialConsume per level, hit/cool/reuse, castRange.
 - Physical skill: 76·(P.Atk·ss + power)·proximity/P.Def (shield roll applies); magic: 91·√M.Atk/M.Def·power.
-- Hit/cool: magic t·333/Cspd, physical t·300/Pspd; reuse t·333/speed. Initial MP at cast start, MP at launch.
+- Hit/cool: magic and physical skills t·333/speed (aCis <c>Formulas.calcAtkSpd</c>); reuse t·333/speed. Initial MP at cast start, MP at launch.
 - Skills outside the catalog keep the legacy power+10 stub.
 - Gaps: magic crit/fail, spiritshots, skill crit; blow/energy use the physical formula; caster MP StatusUpdate V2-only.
 

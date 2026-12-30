@@ -124,6 +124,35 @@ public sealed class BugDetectionProofTests
             TimeSpan budget,
             CancellationToken ct) =>
             Task.FromResult<QaActionResult>(new QaActionResult.Refused("missing_quest_link", "no link matched"));
+
+        public Task<QaActionResult> GatekeeperTravelAsync(
+            int gatekeeperNpcTemplateId,
+            string teleportList,
+            int destinationId,
+            Fineage.LoadTest.Travel.TeleportDestination expected,
+            TimeSpan budget,
+            CancellationToken ct) =>
+            throw new NotSupportedException();
+
+        public Task<QaActionResult> BuyFromMerchantAsync(
+            int merchantNpcTemplateId,
+            int buyListId,
+            int itemId,
+            int count,
+            QaInventoryLedger ledger,
+            TimeSpan budget,
+            CancellationToken ct) =>
+            throw new NotSupportedException();
+
+        public Task<QaActionResult> EnableAutoSoulshotAsync(int shotItemId, bool enable, TimeSpan budget, CancellationToken ct) =>
+            throw new NotSupportedException();
+
+        public Task<QaActionResult> VerifyShotConsumptionAsync(
+            int shotItemId,
+            int targetObjectId,
+            TimeSpan budget,
+            CancellationToken ct) =>
+            throw new NotSupportedException();
     }
 
     [Fact]

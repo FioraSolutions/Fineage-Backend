@@ -28,8 +28,8 @@ public sealed class ZoneSkillDamageTests
     {
         Assert.Equal(4000, ZoneCombat.SkillTimeMs(4000, true, 333, 300));
         Assert.Equal(2000, ZoneCombat.SkillTimeMs(4000, true, 666, 300));
-        Assert.Equal(1080, ZoneCombat.SkillTimeMs(1080, false, 333, 300));
-        Assert.Equal(680, ZoneCombat.SkillTimeMs(1080, false, 333, 476));
+        Assert.Equal(1198, ZoneCombat.SkillTimeMs(1080, false, 333, 300));
+        Assert.Equal(755, ZoneCombat.SkillTimeMs(1080, false, 333, 476));
         Assert.Equal(2098, ZoneCombat.SkillReuseMs(3000, false, 333, 476));
         Assert.Equal(0, ZoneCombat.SkillTimeMs(0, true, 333, 300));
     }
