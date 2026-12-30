@@ -383,7 +383,8 @@ public interface IAccountStore
         string? deviceName,
         byte[] tokenHash,
         DateTimeOffset issuedAt,
-        DateTimeOffset expiresAt);
+        DateTimeOffset expiresAt,
+        DeviceTokenScope scope);
 
     /// <summary>
     /// Rotates the device token when <paramref name="presentedHash"/> matches the stored hash.
@@ -401,4 +402,13 @@ public interface IAccountStore
     bool RevokeDeviceToken(string account, string deviceId, DateTimeOffset now);
 
     int RevokeAllDeviceTokens(string account, DateTimeOffset now);
+
+    /// <summary>
+    /// Read-only validation for cabinet / web logout. Matches active <see cref="DeviceTokenScope.Web"/> rows only.
+    /// </summary>
+    DeviceTokenValidateStatus TryValidateWebDeviceToken(
+        string deviceId,
+        byte[] presentedHash,
+        DateTimeOffset now,
+        out string account);
 }

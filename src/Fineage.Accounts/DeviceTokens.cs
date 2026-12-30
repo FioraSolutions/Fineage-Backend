@@ -14,6 +14,13 @@ public enum DeviceTokenRotateStatus
     ReplayRevoked,
 }
 
+/// <summary>Result of a read-only web device token check (no rotation, no writes).</summary>
+public enum DeviceTokenValidateStatus
+{
+    Valid,
+    Invalid,
+}
+
 /// <summary>
 /// Opaque device remember-me tokens. Only an HMAC-SHA256 digest is stored; the plaintext token is shown once per rotation.
 /// </summary>

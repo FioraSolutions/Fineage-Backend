@@ -20,6 +20,7 @@ public sealed partial class LoginService
     readonly KdfBudget _kdfBudget;
     readonly AccountBanGate _accountBans;
     readonly DeviceTokenPolicy _deviceTokens;
+    readonly DeviceTokenValidator _webTokenValidator;
 
     public LoginService(
         IAccountStore store,
@@ -41,6 +42,11 @@ public sealed partial class LoginService
         _time = auth.Time;
         _warn = warn ?? (message => Console.WriteLine("[LOGIN] warning: " + message));
         _deviceTokens = auth.DeviceTokens;
+        _webTokenValidator = new DeviceTokenValidator(
+            store,
+            auth.DeviceTokens.Hasher,
+            accountBans,
+            auth.Time);
         _accountBans = accountBans ?? throw new ArgumentNullException(nameof(accountBans));
         if (ledger != null ^ ledgerIds != null)
             throw new ArgumentException("Login ledger requires both EconomyLedger and LedgerTxSequence.");
@@ -58,6 +64,8 @@ public sealed partial class LoginService
 
     /// <summary>Class ids this service will create. Defaults to every datapack base class.</summary>
     public IReadOnlySet<int> CreatableClassIds => _lobby.CreatableClassIds;
+
+    public DeviceTokenValidator WebTokenValidator => _webTokenValidator;
 
     public bool AccountExists(string account) => _store.AccountExists(account);
 
