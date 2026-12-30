@@ -198,8 +198,8 @@ public sealed class NoRestartZoneProfile : ZoneTypeProfile
         RejectUnknownStats(TypeName, shape.Name, stats, "restartTime", "restartAllowedTime", "instanceId", "default_enabled");
         if (IsDisabled(stats))
             return;
-        if (!TryInt(stats, "restartTime", out int restartSec))
-            ZoneLog.Error($"[zone] NoRestartZone '{shape.Name}' missing restartTime");
+        // aCis NoRestartZone has no restartTime stat; XML zones omit it (ref/acis-382-stable/java/zone/type/NoRestartZone.java).
+        TryInt(stats, "restartTime", out int restartSec);
         TryInt(stats, "restartAllowedTime", out int allowedSec);
         var row = new NoRestartRow(shape, Math.Max(0, restartSec) * 1000, Math.Max(0, allowedSec) * 1000);
         _zones.Add(row);
@@ -370,8 +370,8 @@ public sealed class TownZoneProfile : ZoneTypeProfile
             return;
         }
 
-        if (!TryInt(stats, "taxById", out int taxBy))
-            ZoneLog.Error($"[zone] TownZone '{shape.Name}' missing taxById");
+        // aCis TownZone _castleId defaults to 0; Primeval Isle has townId only (ref/.../TownZone.xml, TownZone.java L15).
+        TryInt(stats, "taxById", out int taxBy);
         _zones.Add(new TownRow(shape, townId, Math.Max(0, taxBy)));
         Applied(shape);
     }
@@ -653,8 +653,7 @@ public sealed class BossZoneProfile : ZoneTypeProfile
         RejectUnknownStats(TypeName, shape.Name, stats, "default_enabled", "InvadeTime", "oustX", "oustY", "oustZ");
         if (IsDisabled(stats))
             return;
-        if (!TryInt(stats, "oustX", out _) || !TryInt(stats, "oustY", out _) || !TryInt(stats, "oustZ", out _))
-            ZoneLog.Error($"[zone] BossZone '{shape.Name}' missing oustX/oustY/oustZ");
+        // aCis BossZone _oustLoc defaults to 0; Valakas Boss XML has InvadeTime only (BossZone.java L36, L106-109).
         Applied(shape);
     }
 

@@ -89,24 +89,7 @@ public sealed class QaServerLogGateTests
     }
 
     [Fact]
-    public void Allowlisted_effect_zone_missing_skill_passes_gate()
-    {
-        string path = Path.Combine(Path.GetTempPath(), $"qa-log-gate-{Guid.NewGuid():N}.log");
-        try
-        {
-            File.WriteAllText(
-                path,
-                "2026-01-01 level=Error cat=Fineage.Zone event=log message=\"[zone] EffectZone 'Den of Evil 4' missing skillIdLvl — effects not applied\"\n");
-            Assert.Null(QaServerLogGate.Validate([path]));
-        }
-        finally
-        {
-            File.Delete(path);
-        }
-    }
-
-    [Fact]
-    public void Allowlisted_boss_zone_missing_oust_requires_both_parts()
+    public void Former_zone_issue_patterns_fail_gate_after_allowlist_removal()
     {
         string path = Path.Combine(Path.GetTempPath(), $"qa-log-gate-{Guid.NewGuid():N}.log");
         try
@@ -114,14 +97,12 @@ public sealed class QaServerLogGateTests
             File.WriteAllText(
                 path,
                 """
+                2026-01-01 level=Error cat=Fineage.Zone event=log message="[zone] EffectZone 'Den of Evil 4' missing skillIdLvl — effects not applied"
                 2026-01-01 level=Error cat=Fineage.Zone event=log message="[zone] BossZone 'Valakas Boss' missing oustX/oustY/oustZ"
-                2026-01-01 level=Error cat=Fineage.Zone event=log message="[zone] EffectZone 'Arena' missing targetClass foo"
                 """);
-            var distinct = QaServerLogGate.CollectDistinctErrors([path]);
-            var blocked = distinct.Where(e => !QaServerLogGate.IsAllowlisted(e.SampleMessage)).ToList();
-            Assert.Single(blocked);
-            Assert.Contains("missing targetClass", blocked[0].SampleMessage, StringComparison.Ordinal);
-            Assert.Null(distinct.FirstOrDefault(e => e.SampleMessage.Contains("oustX", StringComparison.Ordinal) && !QaServerLogGate.IsAllowlisted(e.SampleMessage)));
+            var fail = QaServerLogGate.Validate([path]);
+            Assert.NotNull(fail);
+            Assert.Contains("unallowlisted", fail!.Message, StringComparison.OrdinalIgnoreCase);
         }
         finally
         {
