@@ -1,4 +1,5 @@
 using Fineage.Protocol;
+using Fineage.Zone.Spawns;
 using Fineage.Zone.World;
 using Xunit;
 
@@ -12,9 +13,15 @@ namespace Fineage.Zone.Tests;
 [Trait("Category", "Integration")]
 public sealed class NetInteractionRulesTests
 {
+    static SpawnCatalog PlayerOnlyMap() =>
+        SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
+        {
+            ["interaction_rules"] = new("interaction_rules", true, [])
+        });
+
     static (NetTestKit Kit, NetBridgeRecorder Rec) World()
     {
-        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
+        var kit = new NetTestKit(LoadTestCombatSettings.Disabled, PlayerOnlyMap(), "interaction_rules");
         var (bridge, rec) = NetBridgeRecorder.Create();
         kit.World.NetBridge = bridge;
         return (kit, rec);
