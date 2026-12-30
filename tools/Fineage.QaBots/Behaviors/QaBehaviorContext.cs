@@ -1,0 +1,34 @@
+using Fineage.LoadTest.Bot;
+using Fineage.QaBots.Scenarios;
+using Fineage.QaBots.Sdk;
+
+namespace Fineage.QaBots.Behaviors;
+
+public sealed class QaBehaviorContext
+{
+    public QaBehaviorContext(
+        QaScenario scenario,
+        FineageBotClient bot,
+        IQaActionChannel channel,
+        Random rng,
+        QaInventoryLedger ledger)
+    {
+        Scenario = scenario;
+        Bot = bot;
+        Channel = channel;
+        Rng = rng;
+        Ledger = ledger;
+        CommandBudget = TimeSpan.FromSeconds(Math.Max(1, scenario.CommandTimeoutSeconds));
+    }
+
+    public QaScenario Scenario { get; }
+    public FineageBotClient Bot { get; }
+    public IQaActionChannel Channel { get; }
+    public Random Rng { get; }
+    public QaInventoryLedger Ledger { get; }
+    public TimeSpan CommandBudget { get; }
+    public long ProgressCounter { get; set; }
+    public QaWorldSnapshot? PreRelogSnapshot { get; set; }
+    public string CurrentStepId { get; set; } = "";
+    public string? CurrentQuestIdForReport => null;
+}

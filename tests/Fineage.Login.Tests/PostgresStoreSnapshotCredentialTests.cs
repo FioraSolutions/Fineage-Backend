@@ -10,6 +10,8 @@ namespace Fineage.Login.Tests;
 /// <summary>
 /// SEC-12: credentials live in <c>accounts</c>, not <c>store_snapshot</c>; zone clan writes must not break login.
 /// </summary>
+[Collection(nameof(PostgresLoginIntegrationCollection))]
+[Trait("Category", "Postgres")]
 public sealed class PostgresStoreSnapshotCredentialTests
 {
     [Fact]

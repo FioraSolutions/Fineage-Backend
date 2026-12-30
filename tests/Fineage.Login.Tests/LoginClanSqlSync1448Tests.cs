@@ -10,6 +10,8 @@ using Xunit;
 namespace Fineage.Login.Tests;
 
 /// <summary>FIN-495 / #1448: Login reads clan state from normalized SQL, not stale <c>store_snapshot</c> memory.</summary>
+[Collection(nameof(PostgresLoginIntegrationCollection))]
+[Trait("Category", "Postgres")]
 public sealed class LoginClanSqlSync1448Tests
 {
     static void MarkSnapshotImportedOnly(PostgresTestSchema db)
@@ -178,7 +180,13 @@ public sealed class LoginClanSqlSync1448Tests
 
         string payload = db.ScalarText("SELECT payload::text FROM store_snapshot WHERE id = 1") ?? "";
         Assert.Contains(clanName, payload, StringComparison.Ordinal);
-        Assert.Contains("\"ownerClanId\":7", payload, StringComparison.Ordinal);
+        using (var doc = JsonDocument.Parse(payload))
+        {
+            int owner = doc.RootElement.GetProperty("castles").EnumerateArray()
+                .First(c => c.GetProperty("id").GetInt32() == 1)
+                .GetProperty("ownerClanId").GetInt32();
+            Assert.Equal(7, owner);
+        }
     }
 
     [Fact]
@@ -310,9 +318,15 @@ public sealed class LoginClanSqlSync1448Tests
                 new ZoneTicketStore(loginRead, ZoneIdentity.Resolve()),
                 WorldStatePunishments.Gate(loginRead),
                 LoginServiceDependencies.Create(TimeProvider.System));
-            var leaderDelete = service.Delete(account, leaderId);
+            var leaderDelete = service.Delete(account, characterId: leaderId);
             Assert.False(leaderDelete.Ok);
             Assert.Contains("leader", leaderDelete.Message, StringComparison.OrdinalIgnoreCase);
+
+            int leaderSlot = service.List(account).Value!.ToList().FindIndex(c => c.Id == leaderId);
+            Assert.True(leaderSlot >= 0);
+            var wireStyleDelete = service.Delete(account, slot: leaderSlot, characterId: leaderId);
+            Assert.False(wireStyleDelete.Ok);
+            Assert.Contains("leader", wireStyleDelete.Message, StringComparison.OrdinalIgnoreCase);
         }
     }
 
@@ -397,11 +411,11 @@ public sealed class LoginClanSqlSync1448Tests
                 WorldStatePunishments.Gate(login),
                 LoginServiceDependencies.Create(TimeProvider.System));
 
-            var newLeaderDelete = service.Delete(memberAccount, memberId);
+            var newLeaderDelete = service.Delete(memberAccount, characterId: memberId);
             Assert.False(newLeaderDelete.Ok);
             Assert.Equal("A clan leader cannot be deleted.", newLeaderDelete.Message);
 
-            var formerLeaderDelete = service.Delete(account, leaderId);
+            var formerLeaderDelete = service.Delete(account, characterId: leaderId);
             Assert.False(formerLeaderDelete.Ok);
             Assert.Equal("A clan member cannot be deleted.", formerLeaderDelete.Message);
 
@@ -413,7 +427,7 @@ public sealed class LoginClanSqlSync1448Tests
                 ]));
             }
 
-            var afterDissolve = service.Delete(account, leaderId);
+            var afterDissolve = service.Delete(account, characterId: leaderId);
             Assert.True(afterDissolve.Ok);
         }
     }
@@ -578,6 +592,8 @@ public sealed class LoginClanSqlSync1448Tests
 }
 
 /// <summary>Refusal paths leave SQL and memory unchanged (#1458 review).</summary>
+[Collection(nameof(PostgresLoginIntegrationCollection))]
+[Trait("Category", "Postgres")]
 public sealed class LoginClanWriteRefusalTests
 {
     [Fact]

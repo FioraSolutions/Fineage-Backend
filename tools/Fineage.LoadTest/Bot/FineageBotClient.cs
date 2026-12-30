@@ -96,6 +96,20 @@ public sealed partial class FineageBotClient : IAsyncDisposable
     public BotObservationLog ObservationLog => _observation;
     public BotBagTracker Bag => _bag;
     public int SelfObjectId => (int)_selfEntity;
+
+    /// <summary>Closes the zone session and re-enters the world on a fresh socket (QA persistence checks).</summary>
+    public Task RelogAsync(CancellationToken ct) => RelogAsync([this], ct);
+
+    public Task SendTrackedZoneAsync(
+        ushort opcode,
+        byte[] payload,
+        CancellationToken ct,
+        int targetObjectId = 0,
+        int skillId = 0) =>
+        SendTrackedAsync(opcode, payload, ct, targetObjectId, skillId);
+
+    public Task SendZoneAsync(ushort opcode, byte[] payload, CancellationToken ct) =>
+        ZoneWritePublicAsync(opcode, payload, ct);
     /// <summary>Tests replay a log without the enter handshake; lets the roster select the replayed self pawn.</summary>
     internal void SetSelfEntityForTest(ulong entityValue) => _selfEntity = entityValue;
     internal Random Rng => _rng;

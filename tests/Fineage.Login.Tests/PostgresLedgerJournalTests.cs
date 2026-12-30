@@ -11,6 +11,8 @@ namespace Fineage.Login.Tests;
 /// (<see cref="PostgresTestSchema"/>), so a run never touches the chain a server replays at boot.
 /// </summary>
 [Trait("Category", "Integration")]
+[Collection(nameof(PostgresLoginIntegrationCollection))]
+[Trait("Category", "Postgres")]
 public sealed class PostgresLedgerJournalTests
 {
     static readonly LedgerAccount Shop = LedgerAccount.Of(SystemAccount.NpcShop);

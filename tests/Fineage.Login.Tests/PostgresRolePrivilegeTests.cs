@@ -7,6 +7,8 @@ using Xunit;
 namespace Fineage.Login.Tests;
 
 /// <summary>SEC-12 (#1317): least-privilege PostgreSQL roles and SECURITY DEFINER ticket consumption.</summary>
+[Collection(nameof(PostgresLoginIntegrationCollection))]
+[Trait("Category", "Postgres")]
 public sealed class PostgresRolePrivilegeTests
 {
     [Fact]

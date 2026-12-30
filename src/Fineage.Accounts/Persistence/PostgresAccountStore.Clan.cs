@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text.Json;
 using Npgsql;
 
@@ -38,7 +39,8 @@ public sealed partial class PostgresAccountStore
 
     public ClanRecord? InsertClan(ClanRecord draft, CharacterClanState leader)
     {
-        EnsureClanMembersHydratedFromSql(draft.Members);
+        EnsureAccountCharactersHydratedFromSql(
+            draft.Members.Select(m => (m.Account, m.CharacterId)));
         using (var conn = OpenReadConnection())
         {
             if (NormalizedStoreReader.TryLoadClanByName(conn, draft.Name) != null)
@@ -67,6 +69,9 @@ public sealed partial class PostgresAccountStore
 
     public bool UpdateClan(ClanRecord clan, IReadOnlyList<CharacterClanState> characters)
     {
+        EnsureAccountCharactersHydratedFromSql(
+            characters.Select(s => (s.Account, s.CharacterId)),
+            logTiming: true);
         if (!_inner.UpdateClan(clan, characters))
             return false;
         Mirror(conn =>
@@ -80,6 +85,9 @@ public sealed partial class PostgresAccountStore
 
     public bool DeleteClan(int clanId, IReadOnlyList<CharacterClanState> characters)
     {
+        EnsureAccountCharactersHydratedFromSql(
+            characters.Select(s => (s.Account, s.CharacterId)),
+            logTiming: true);
         if (!_inner.DeleteClan(clanId, characters))
             return false;
         Mirror(conn =>
@@ -98,6 +106,8 @@ public sealed partial class PostgresAccountStore
 
     public bool TrySetCharacterClanState(CharacterClanState state)
     {
+        if (!EnsureAccountCharacterHydratedFromSql(state.Account, state.CharacterId, throwIfMissingSql: false))
+            return false;
         if (!_inner.TrySetCharacterClanState(state))
             return false;
         Mirror(conn => UpdateCharacterClan(conn, null, state));
@@ -268,18 +278,62 @@ public sealed partial class PostgresAccountStore
         cmd.ExecuteNonQuery();
     }
 
-    void EnsureClanMembersHydratedFromSql(IReadOnlyList<ClanMemberRecord> members)
+    /// <summary>
+    /// Loads normalized SQL characters into <see cref="MemoryAccountStore"/> when zone memory is empty after a fresh boot.
+    /// Public <see cref="FindById"/> always calls <see cref="HydrateIntoMemory"/>; this verifies the mirror actually holds the row.
+    /// </summary>
+    bool EnsureAccountCharacterHydratedFromSql(string account, int characterId, bool throwIfMissingSql)
     {
-        ArgumentNullException.ThrowIfNull(members);
-        foreach (var member in members)
+        if (_inner.FindById(account, characterId) != null)
+            return true;
+        CharacterRecord? record = FindById(account, characterId);
+        if (record == null)
         {
-            if (_inner.FindById(member.Account, member.CharacterId) != null)
-                continue;
-            var record = FindById(member.Account, member.CharacterId);
-            if (record == null)
+            if (throwIfMissingSql)
                 throw new InvalidOperationException(
-                    $"clan member character {member.CharacterId} for account {member.Account} is missing from normalized SQL");
+                    $"clan operation character {characterId} for account {account} is missing from normalized SQL");
+            return false;
         }
+
+        if (_inner.FindById(account, characterId) == null)
+            throw new InvalidOperationException(
+                $"clan operation character {characterId} for account {account} did not hydrate into zone memory after SQL load");
+        return true;
+    }
+
+    void EnsureAccountCharactersHydratedFromSql(
+        IEnumerable<(string Account, int CharacterId)> characters,
+        bool logTiming = false)
+    {
+        ArgumentNullException.ThrowIfNull(characters);
+        var refs = characters as IReadOnlyList<(string Account, int CharacterId)> ?? characters.ToList();
+        if (refs.Count == 0)
+            return;
+
+        if (logTiming && refs.Count >= 40)
+        {
+            var sw = Stopwatch.StartNew();
+            try
+            {
+                foreach (var (account, characterId) in refs)
+                    EnsureAccountCharacterHydratedFromSql(account, characterId, throwIfMissingSql: true);
+            }
+            finally
+            {
+                sw.Stop();
+                FineageLogging.Write(
+                    "accounts",
+                    "information",
+                    "clan_hydrate_bulk",
+                    ("count", refs.Count),
+                    ("elapsed_ms", sw.ElapsedMilliseconds));
+            }
+
+            return;
+        }
+
+        foreach (var (account, characterId) in refs)
+            EnsureAccountCharacterHydratedFromSql(account, characterId, throwIfMissingSql: true);
     }
 
     /// <summary>Atomic SQL mirror for castle/siege/manor writes; rolls back the whole replace on any failure.</summary>

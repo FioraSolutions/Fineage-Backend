@@ -1,0 +1,50 @@
+# Headless QA bots (`Fineage.QaBots`)
+
+Deterministic, zero-LLM C# bots that exercise the real Login + Zone Net protocol (same as production clients). They are **not** the Unity client and **not** the HTTP **Agent Gate** stack (`Fineage.Agent.*`).
+
+| Stack | Role |
+|-------|------|
+| `Fineage.LoadTest` | Perf/soak, weighted random actions, AOI consistency oracle |
+| `Fineage.QaBots` | Scenario-driven QA, invariants, structured `qa-report.json` |
+| `Fineage.Agent.*` | LLM/tool Agent Gate (credentials, JSON contracts, zone read/write for AI players) |
+
+PR **1a** covers movement, combat, loot, equip, rest, relog, and persistence checks. NPC dialog and quests land in **1b**.
+
+## Command success criteria (`QaActionChannel`)
+
+`Ok` means an **observed effect**, not merely that a packet was sent.
+
+| Command | `Ok` when | Normal `Refused` | `Timeout` when |
+|---------|-----------|------------------|----------------|
+| `MoveToAsync` | Self moves ≥40 units toward the waypoint, or ends within 180 units of destination | Zone `Reject` on move | No position advance before budget |
+| `AttackAsync` | `AttackState` fanout closes pending attack, or kill count increases | `target`, `attack`, … | No fanout/kill before budget |
+| `AttackUntilKillAsync` | Kill count increases (one select+attack burst, no command spam) | `target`, `attack`, `disconnect`, … | No kill before budget |
+| `PickupAsync` | Adena or bag item count increases | `pickup`, `range`, … | Inventory unchanged before budget |
+| `UseItemAsync` | Equipped slot count or paperdoll signature changes | `use_item` / `bad_request` / … | Paperdoll unchanged before budget |
+| `SitRestAsync` | `ChangeWaitType` (sit) or `SocialAction` received | `sit rejected` via `Reject` | No sit feedback before budget |
+| `RelogAsync` | Relog handshake completes and level matches pre-relog | Login/enter errors (surfaced as exception → failure) | Handshake or re-enter exceeds budget |
+
+## Run PR 1a smoke locally
+
+```bash
+export FINEAGE_LOGIN_LOADTEST_ACCOUNT_PREFIX=qabot
+export FINEAGE_LOGIN_LOADTEST_PASSWORD="$(openssl rand -base64 24 | tr -d '\n')"
+export FINEAGE_STARTING_LEVEL=1
+# Do not set FINEAGE_ZONE_LOADTEST_COMBAT or FINEAGE_ZONE_LOADTEST_TELEPORT
+./scripts/run-local-net.sh start
+dotnet build tools/Fineage.QaBots.Runner -c Release
+dotnet tools/Fineage.QaBots.Runner/bin/Release/net10.0/Fineage.QaBots.Runner.dll run \
+  --scenario tools/Fineage.QaBots/Scenarios/smoke-1a.yaml \
+  --report-dir local-logs/qa/smoke-1a \
+  --run-id "$(date +%s)"
+./scripts/run-local-net.sh stop
+```
+
+Each run derives a unique **alphanumeric** account namespace from the run id (stable hash when the id is not already short alphanumerics) so Login’s 3–16 account rule holds and characters stay fresh per run. The scenario **seed** fixes bot-side `Random` only; server RNG and timing remain nondeterministic, so repro commands are **best effort**.
+
+Reports never include passwords, tokens, or handoff secrets.
+
+## CI
+
+- `Fineage.QaBots.Tests` runs in the fast unit matrix on every `dev` PR.
+- `qa-smoke` (optional gate) runs `scripts/ci-qa-smoke.sh` with one bot against Postgres + local Login/Zone. Load-test combat and teleport env vars must stay off; the bot walks from the real class spawn.

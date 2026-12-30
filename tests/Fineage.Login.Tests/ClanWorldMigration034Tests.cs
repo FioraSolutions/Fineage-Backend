@@ -7,6 +7,8 @@ namespace Fineage.Login.Tests;
 
 /// <summary>Migration 034: when <c>store_snapshot.castles</c> is non-empty, all five clan-world SQL mirrors are replaced from snapshot.</summary>
 [Trait("Category", "Integration")]
+[Collection(nameof(PostgresLoginIntegrationCollection))]
+[Trait("Category", "Postgres")]
 public sealed class ClanWorldMigration034Tests
 {
     const string Migration034 = "034_siegable_clan_halls.sql";

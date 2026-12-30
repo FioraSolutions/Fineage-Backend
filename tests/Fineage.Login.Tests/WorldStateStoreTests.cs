@@ -12,6 +12,8 @@ namespace Fineage.Login.Tests;
 /// revision never replaces a newer one, and the one-time sidecar import inserts the row and its record together or not
 /// at all. Memory and Postgres stores keep the same rules.
 /// </summary>
+[Collection(nameof(PostgresLoginIntegrationCollection))]
+[Trait("Category", "Postgres")]
 public sealed class WorldStateStoreTests
 {
     static WorldStateDocument Doc(string system, long revision, string body = "\"x\":1") =>

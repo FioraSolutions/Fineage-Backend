@@ -220,15 +220,16 @@ public sealed class NetCcMoveRefusalTests
         var who = await rig.JoinAsync(X, Y, Z);
         ApplyCc(who.Entity, 4515, "TURN_STONE", rig.NowMs);
         await SendMoveExpectZeroAsync(rig, who);
-        ZoneAbnormals.TickExpired(who.Entity.Abnormals, long.MaxValue);
+        rig.World.RunOnWorldThread(() =>
+            ZoneAbnormals.TickExpired(who.Entity.Abnormals, long.MaxValue));
         Assert.False(ZoneWorld.IsImmobilized(who.Entity));
+        int destX = who.Entity.X + 400;
         await who.DrainAsync();
-        await who.MoveAsync(who.Entity.X + 400, who.Entity.Y, who.Entity.Z);
+        await who.MoveAsync(destX, who.Entity.Y, who.Entity.Z);
         rig.StepTicks(2);
-        var frames = await who.DrainAsync();
-        Assert.Contains(frames, f =>
-            f.Opcode == NetOpcode.MoveState &&
-            NetCodec.DecodeMoveState(f.Payload).DestX == who.Entity.X + 400);
+        var move = await who.NextMoveOfAsync(who);
+        Assert.Equal(destX, move.DestX);
+        Assert.NotEqual(move.OriginX, move.DestX);
     }
 
     [Fact]
