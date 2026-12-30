@@ -312,8 +312,8 @@ public sealed class LoginHttpHost : IAsyncDisposable
         {
             Endpoint? endpoint = http.GetEndpoint();
             bool mutating = endpoint?.Metadata.GetMetadata<LandingMutatingAuthEndpoint>() is not null;
-            bool web = endpoint?.Metadata.GetMetadata<LandingWebAuthEndpoint>() is not null;
-            if (!mutating && !web)
+            bool webAuth = endpoint?.Metadata.GetMetadata<LandingWebAuthEndpoint>() is not null;
+            if (!mutating && !webAuth)
             {
                 await next(http).ConfigureAwait(false);
                 return;
@@ -331,7 +331,7 @@ public sealed class LoginHttpHost : IAsyncDisposable
                     return;
                 }
 
-                WriteCorsHeaders(http, origin, web);
+                WriteCorsHeaders(http, origin);
                 http.Response.StatusCode = StatusCodes.Status204NoContent;
                 return;
             }
@@ -343,18 +343,16 @@ public sealed class LoginHttpHost : IAsyncDisposable
                 return;
             }
 
-            WriteCorsHeaders(http, origin, web);
+            WriteCorsHeaders(http, origin);
             await next(http).ConfigureAwait(false);
         };
 
-    static void WriteCorsHeaders(HttpContext ctx, string? origin, bool webAuth)
+    static void WriteCorsHeaders(HttpContext ctx, string? origin)
     {
         if (origin != null)
             ctx.Response.Headers.AccessControlAllowOrigin = origin;
-        ctx.Response.Headers.AccessControlAllowMethods = webAuth ? "GET, POST, OPTIONS" : "POST, OPTIONS";
-        ctx.Response.Headers.AccessControlAllowHeaders = webAuth
-            ? "Content-Type, Authorization, X-Fineage-Device-Id, X-Fineage-Account"
-            : "Content-Type";
+        ctx.Response.Headers.AccessControlAllowMethods = "POST, OPTIONS";
+        ctx.Response.Headers.AccessControlAllowHeaders = "Content-Type";
         ctx.Response.Headers.Vary = "Origin";
     }
 
@@ -650,8 +648,6 @@ public sealed class LoginHttpHost : IAsyncDisposable
     {
         if (result.Ok)
             return Results.Json(new { ok = true }, statusCode: StatusCodes.Status200OK);
-        if (string.Equals(result.Code, "account_banned", StringComparison.Ordinal))
-            return Results.Json(new AuthErrBody(false, "account_banned"), statusCode: StatusCodes.Status403Forbidden);
         return Results.Json(
             new AuthErrBody(false, DeviceTokenValidator.UnauthorizedErrorCode),
             statusCode: StatusCodes.Status401Unauthorized);

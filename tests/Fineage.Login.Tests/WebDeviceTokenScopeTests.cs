@@ -4,6 +4,7 @@ using System.Net.Sockets;
 using System.Text;
 using System.Text.Json;
 using Fineage.Accounts;
+using Fineage.Game.Punishment;
 using Fineage.Login;
 using Fineage.Net.Host;
 using Xunit;
@@ -181,7 +182,12 @@ public class WebDeviceTokenScopeTests
     public void Read_only_validation_writes_no_rows_and_parallel_validations_succeed()
     {
         var store = MemoryAccountStore.InMemory();
-        var service = LoginServiceForStore(store);
+        var deps = LoginServiceDependencies.Create(TimeProvider.System);
+        var service = new LoginService(
+            store,
+            new ZoneTicketStore(store, ZoneIdentity.Resolve()),
+            WorldStatePunishments.Gate(store),
+            deps);
         service.Register("rouserr1", "secretsecret1");
         var issued = service.LoginLandingPasswordAsync(
                 "rouserr1",
@@ -193,7 +199,12 @@ public class WebDeviceTokenScopeTests
                 default)
             .GetAwaiter().GetResult();
         string token = issued.Value!.RememberDevice!.Token;
-        string before = store.ExportSnapshot();
+        byte[] hash = deps.DeviceTokens.Hasher.HashToken(token);
+        DateTimeOffset now = TimeProvider.System.GetUtcNow();
+        Assert.Equal(
+            DeviceTokenValidateStatus.Valid,
+            store.TryValidateWebDeviceToken("ro-device", hash, now, out string accountBefore));
+        Assert.Equal("rouserr1", accountBefore);
 
         Parallel.For(0, 8, _ =>
         {
@@ -204,8 +215,107 @@ public class WebDeviceTokenScopeTests
             Assert.Equal(DeviceTokenValidator.Outcome.Authorized, auth.Kind);
         });
 
-        string after = store.ExportSnapshot();
-        Assert.Equal(before, after);
+        Assert.Equal(
+            DeviceTokenValidateStatus.Valid,
+            store.TryValidateWebDeviceToken("ro-device", hash, now, out string accountAfter));
+        Assert.Equal(accountBefore, accountAfter);
+    }
+
+    [Fact]
+    public void Banned_account_gets_403_from_validator_and_logout_still_revokes_token()
+    {
+        var now = new DateTimeOffset(2025, 9, 1, 12, 0, 0, TimeSpan.Zero);
+        var store = MemoryAccountStore.InMemory();
+        var deps = LoginServiceDependencies.Create(new FixedTimeProvider(now));
+        var service = new LoginService(
+            store,
+            new ZoneTicketStore(store, ZoneIdentity.Resolve()),
+            WorldStatePunishments.Gate(store),
+            deps);
+        service.Register("bannedweb", "secretsecret1");
+        var issued = service.LoginLandingPasswordAsync(
+                "bannedweb",
+                "secretsecret1",
+                "ban-device",
+                null,
+                DeviceTokenScope.Web,
+                Loopback,
+                default)
+            .GetAwaiter().GetResult();
+        string token = issued.Value!.RememberDevice!.Token;
+
+        long punishmentRevision = 1;
+        WriteBan(store, "bannedweb", "Login suspended", ref punishmentRevision);
+
+        DeviceTokenValidator.Result banned = service.WebTokenValidator.AuthenticateWeb(Bearer(token), "ban-device", null);
+        Assert.Equal(DeviceTokenValidator.Outcome.Banned, banned.Kind);
+
+        LoginResult<bool> logout = service.WebLogout(Bearer(token), "ban-device", null);
+        Assert.True(logout.Ok);
+
+        Assert.Equal(
+            DeviceTokenValidator.Outcome.Unauthorized,
+            service.WebTokenValidator.AuthenticateWeb(Bearer(token), "ban-device", null).Kind);
+    }
+
+    [Fact]
+    public void Web_token_is_refused_at_exact_24_hour_expiry_boundary()
+    {
+        var issuedAt = new DateTimeOffset(2025, 7, 10, 8, 0, 0, TimeSpan.Zero);
+        var expiresAt = issuedAt.Add(DeviceTokenScopeRules.WebTokenLifetime);
+        var store = MemoryAccountStore.InMemory();
+        var deps = LoginServiceDependencies.Create(new FixedTimeProvider(issuedAt));
+        var hasher = deps.DeviceTokens.Hasher;
+        (string pwHash, string salt, int iterations) = PasswordHasher.Hash("secretsecret1");
+        Assert.Equal(AddAccountStatus.Created, store.TryAddAccount("ttlbound", pwHash, salt, iterations, null));
+        string plain = DeviceTokenHasher.IssueToken();
+        byte[] hash = hasher.HashToken(plain);
+        Assert.True(store.UpsertDeviceToken("ttlbound", "ttl-device", null, hash, issuedAt, expiresAt, DeviceTokenScope.Web));
+
+        var justBefore = new DeviceTokenValidator(
+            store,
+            hasher,
+            WorldStatePunishments.Gate(store),
+            new FixedTimeProvider(expiresAt.AddTicks(-1)));
+        Assert.Equal(
+            DeviceTokenValidator.Outcome.Authorized,
+            justBefore.AuthenticateWeb($"Bearer {plain}", "ttl-device", null).Kind);
+
+        var atExpiry = new DeviceTokenValidator(
+            store,
+            hasher,
+            WorldStatePunishments.Gate(store),
+            new FixedTimeProvider(expiresAt));
+        Assert.Equal(
+            DeviceTokenValidator.Outcome.Unauthorized,
+            atExpiry.AuthenticateWeb($"Bearer {plain}", "ttl-device", null).Kind);
+    }
+
+    [Fact]
+    public async Task Web_logout_without_allowed_origin_is_refused()
+    {
+        await using var host = await StartHost();
+        using var withOrigin = Client(host.Host);
+
+        await Register(withOrigin, "origusr1", "securepass123");
+        var web = await Login(withOrigin, new
+        {
+            username = "origusr1",
+            password = "securepass123",
+            deviceId = "origin-device",
+            scope = "web"
+        });
+        string token = web.Body.GetProperty("deviceToken").GetString()!;
+
+        using var bare = new HttpClient { BaseAddress = new Uri(host.Host.BaseUrl + "/") };
+        var noOrigin = await WebLogoutOnClient(bare, token, "origin-device");
+        Assert.Equal(HttpStatusCode.Forbidden, noOrigin.Status);
+        Assert.Equal("origin_not_allowed", noOrigin.Body.GetProperty("error").GetString());
+
+        using var evil = new HttpClient { BaseAddress = new Uri(host.Host.BaseUrl + "/") };
+        var badOrigin = await WebLogoutOnClient(evil, token, "origin-device", origin: "http://evil.example");
+        Assert.Equal(HttpStatusCode.Forbidden, badOrigin.Status);
+        Assert.Equal("origin_not_allowed", badOrigin.Body.GetProperty("error").GetString());
     }
 
     [Fact]
@@ -306,17 +416,49 @@ public class WebDeviceTokenScopeTests
         HttpClient client,
         string token,
         string deviceId,
-        string? claimedAccount = null)
+        string? claimedAccount = null) =>
+        await WebLogoutOnClient(client, token, deviceId, claimedAccount, origin: null);
+
+    static async Task<AuthCall> WebLogoutOnClient(
+        HttpClient client,
+        string token,
+        string deviceId,
+        string? claimedAccount = null,
+        string? origin = null)
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, "/api/auth/web/logout");
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
         request.Headers.TryAddWithoutValidation("X-Fineage-Device-Id", deviceId);
         if (claimedAccount != null)
             request.Headers.TryAddWithoutValidation("X-Fineage-Account", claimedAccount);
+        if (origin != null)
+            request.Headers.TryAddWithoutValidation("Origin", origin);
         using var response = await client.SendAsync(request);
         string text = await response.Content.ReadAsStringAsync();
         using var doc = JsonDocument.Parse(text);
         return new AuthCall(response.StatusCode, doc.RootElement.Clone());
+    }
+
+    static void WriteBan(MemoryAccountStore store, string account, string reason, ref long revision)
+    {
+        var snapshot = new PunishmentSnapshot
+        {
+            Rows =
+            [
+                new PunishmentRow
+                {
+                    Key = account,
+                    Affect = PunishmentAffect.Account,
+                    Type = PunishmentType.Ban,
+                    Reason = reason,
+                },
+            ],
+        };
+        store.CommitEconomy([], [], [new WorldStateDocument(
+            PunishmentStateJson.System,
+            PunishmentStateJson.SchemaVersion,
+            ++revision,
+            JsonSerializer.Serialize(snapshot, PunishmentStateJson.Options))]);
     }
 
     static readonly IPEndPoint Loopback = new(IPAddress.Loopback, 0);

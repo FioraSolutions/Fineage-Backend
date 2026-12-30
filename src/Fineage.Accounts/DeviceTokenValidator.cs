@@ -36,42 +36,10 @@ public sealed class DeviceTokenValidator
 
     public readonly record struct Result(Outcome Kind, string? Account, string? BanMessage);
 
-    /// <param name="claimedAccount">
-    /// Optional <c>X-Fineage-Account</c> value. When present it must match the account on the token row.
-    /// </param>
-    public Result AuthenticateWeb(
-        string? bearerToken,
-        string? deviceId,
-        string? claimedAccount)
+    /// <summary>Cabinet reads: valid web token required; banned accounts get <see cref="Outcome.Banned"/>.</summary>
+    public Result AuthenticateWeb(string? bearerToken, string? deviceId, string? claimedAccount)
     {
-        if (DeviceTokenIds.ValidateDeviceId(deviceId, out string validDevice) is not null)
-            return new Result(Outcome.Unauthorized, null, null);
-
-        if (string.IsNullOrWhiteSpace(bearerToken))
-            return new Result(Outcome.Unauthorized, null, null);
-
-        ReadOnlySpan<char> tokenSpan = bearerToken.AsSpan().Trim();
-        if (tokenSpan.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
-            tokenSpan = tokenSpan["Bearer ".Length..].Trim();
-        if (tokenSpan.IsEmpty)
-            return new Result(Outcome.Unauthorized, null, null);
-
-        byte[] presented;
-        try
-        {
-            presented = _hasher.HashToken(tokenSpan.ToString());
-        }
-        catch (ArgumentException)
-        {
-            return new Result(Outcome.Unauthorized, null, null);
-        }
-
-        DateTimeOffset now = _time.GetUtcNow();
-        DeviceTokenValidateStatus status = _store.TryValidateWebDeviceToken(validDevice, presented, now, out string account);
-        if (status != DeviceTokenValidateStatus.Valid || string.IsNullOrEmpty(account))
-            return new Result(Outcome.Unauthorized, null, null);
-
-        if (claimedAccount != null && !ClaimedAccountMatches(_store, claimedAccount, account))
+        if (!TryResolveWebToken(bearerToken, deviceId, claimedAccount, out string account, out DateTimeOffset now))
             return new Result(Outcome.Unauthorized, null, null);
 
         long nowUnixMs = now.ToUnixTimeMilliseconds();
@@ -79,6 +47,71 @@ public sealed class DeviceTokenValidator
             return new Result(Outcome.Banned, account, banMessage);
 
         return new Result(Outcome.Authorized, account, null);
+    }
+
+    /// <summary>Logout: same web token checks as cabinet, but no ban gate (token may be revoked while banned).</summary>
+    public bool TryResolveWebToken(
+        string? bearerToken,
+        string? deviceId,
+        string? claimedAccount,
+        out string account)
+    {
+        if (!TryResolveWebToken(bearerToken, deviceId, claimedAccount, out account, out _))
+        {
+            account = "";
+            return false;
+        }
+
+        return true;
+    }
+
+    bool TryResolveWebToken(
+        string? bearerToken,
+        string? deviceId,
+        string? claimedAccount,
+        out string account,
+        out DateTimeOffset now)
+    {
+        account = "";
+        now = default;
+        if (DeviceTokenIds.ValidateDeviceId(deviceId, out string validDevice) is not null)
+            return false;
+
+        if (!TryHashBearer(bearerToken, out byte[] presented))
+            return false;
+
+        now = _time.GetUtcNow();
+        DeviceTokenValidateStatus status = _store.TryValidateWebDeviceToken(validDevice, presented, now, out account);
+        if (status != DeviceTokenValidateStatus.Valid || string.IsNullOrEmpty(account))
+            return false;
+
+        if (claimedAccount != null && !ClaimedAccountMatches(_store, claimedAccount, account))
+            return false;
+
+        return true;
+    }
+
+    bool TryHashBearer(string? bearerToken, out byte[] presented)
+    {
+        presented = [];
+        if (string.IsNullOrWhiteSpace(bearerToken))
+            return false;
+
+        ReadOnlySpan<char> tokenSpan = bearerToken.AsSpan().Trim();
+        if (tokenSpan.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
+            tokenSpan = tokenSpan["Bearer ".Length..].Trim();
+        if (tokenSpan.IsEmpty)
+            return false;
+
+        try
+        {
+            presented = _hasher.HashToken(tokenSpan.ToString());
+            return true;
+        }
+        catch (ArgumentException)
+        {
+            return false;
+        }
     }
 
     static bool ClaimedAccountMatches(IAccountStore store, string claimed, string tokenAccount)

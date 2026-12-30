@@ -8,3 +8,6 @@ ALTER TABLE account_device_tokens
 ALTER TABLE account_device_tokens
     ADD CONSTRAINT account_device_tokens_scope_check
     CHECK (scope IN ('game', 'web'));
+
+CREATE INDEX IF NOT EXISTS account_device_tokens_device_id_idx
+    ON account_device_tokens (device_id);

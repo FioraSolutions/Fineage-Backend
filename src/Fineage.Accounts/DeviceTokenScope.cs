@@ -17,11 +17,6 @@ public static class DeviceTokenScopeRules
     public static string ToStorageValue(DeviceTokenScope scope) =>
         scope == DeviceTokenScope.Web ? WebValue : GameValue;
 
-    public static DeviceTokenScope FromStorageValue(string? value) =>
-        string.Equals(value, WebValue, StringComparison.Ordinal)
-            ? DeviceTokenScope.Web
-            : DeviceTokenScope.Game;
-
     /// <summary>Parses HTTP login <c>scope</c>; unknown values are rejected.</summary>
     public static string? ParseRequestedScope(string? raw, out DeviceTokenScope scope)
     {

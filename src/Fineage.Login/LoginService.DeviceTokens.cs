@@ -150,20 +150,14 @@ public sealed partial class LoginService
 
     public LoginResult<bool> WebLogout(string? authorizationHeader, string? deviceId, string? claimedAccount)
     {
-        DeviceTokenValidator.Result auth = _webTokenValidator.AuthenticateWeb(
-            authorizationHeader,
-            deviceId,
-            claimedAccount);
-        if (auth.Kind == DeviceTokenValidator.Outcome.Banned)
-            return LoginResult<bool>.Fail("account_banned", auth.BanMessage ?? "This account is banned from login.");
-        if (auth.Kind != DeviceTokenValidator.Outcome.Authorized || auth.Account == null)
+        if (!_webTokenValidator.TryResolveWebToken(authorizationHeader, deviceId, claimedAccount, out string account))
             return LoginResult<bool>.Fail(DeviceTokenValidator.UnauthorizedErrorCode, "Unauthorized.");
 
         if (DeviceTokenIds.ValidateDeviceId(deviceId, out string validDevice) is { } deviceError)
             return LoginResult<bool>.Fail(deviceError, "Device id was rejected.");
 
         DateTimeOffset now = _time.GetUtcNow();
-        _store.RevokeDeviceToken(auth.Account, validDevice, now);
+        _store.RevokeDeviceToken(account, validDevice, now);
         return LoginResult<bool>.Success(true);
     }
 
