@@ -70,6 +70,12 @@ namespace Fineage.Net.Contract
         /// Absent on old peers — decode fills <see cref="MaxHp"/> (full) so select-target StatusUpdate is not a false hit.
         /// </summary>
         public int CurHp { get; set; }
+        /// <summary>
+        /// Client decode metadata (#2758 CL-7): true when <see cref="CurHp"/> was read from the optional wire tail
+        /// after <see cref="PvpFlag"/>; false when the decoder substituted <see cref="MaxHp"/> or 0 for a corpse.
+        /// Not serialized on the wire.
+        /// </summary>
+        public bool CurHpPresent { get; set; }
         // Optional tail (Block C): title and clan/ally badges (Mobius CharInfo).
         public string Title { get; set; } = "";
         public int ClanId { get; set; }
