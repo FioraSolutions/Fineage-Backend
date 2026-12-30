@@ -88,7 +88,7 @@ public interface IAccountStore
     /// monster race bet or the championship claim commits with the ledger rows that paid for it, or not at all. A
     /// document older than the stored one (lower revision) is skipped, never written over a newer one.
     /// </remarks>
-    void CommitEconomy(
+    EconomyCommitResult CommitEconomy(
         IReadOnlyList<LedgerEntry> entries,
         IReadOnlyList<EconomyBagWrite> bags,
         IReadOnlyList<WorldStateDocument>? worldState = null);

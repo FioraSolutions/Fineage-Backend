@@ -96,7 +96,7 @@ public sealed partial class MemoryAccountStore
         }
     }
 
-    public void CommitEconomy(
+    public EconomyCommitResult CommitEconomy(
         IReadOnlyList<LedgerEntry> entries,
         IReadOnlyList<EconomyBagWrite> bags,
         IReadOnlyList<WorldStateDocument>? worldState = null)
@@ -109,7 +109,7 @@ public sealed partial class MemoryAccountStore
         foreach (var document in worldState ?? [])
             document.Validate();
         if (bags.Count == 0 && worldState is not { Count: > 0 })
-            return;
+            return EconomyCommitResult.Ok;
         using var _ = EnterStore();
 
         // Apply every container, and put the previous rows back if a later write throws.
@@ -122,9 +122,12 @@ public sealed partial class MemoryAccountStore
                     ?? throw new InvalidOperationException(
                         $"item replace failed character={bag.CharacterId} account={bag.Account}: character missing");
                 AccountSessionFence fence = bag.SessionFence;
-                ReplaceContainer(bag.Account, bag.CharacterId, fence, bag.Inventory, current.Items, TryReplaceItems, undo);
-                ReplaceContainer(bag.Account, bag.CharacterId, fence, bag.Warehouse, current.Warehouse, TryReplaceWarehouse, undo);
-                ReplaceContainer(bag.Account, bag.CharacterId, fence, bag.Freight, current.Freight, TryReplaceFreight, undo);
+                if (!TryApplyBagReplace(bag, fence, current, undo) && fence.IsValid)
+                {
+                    for (int i = undo.Count - 1; i >= 0; i--)
+                        undo[i]();
+                    throw new EconomyFenceSupersededException([bag.CharacterId]);
+                }
             }
         }
         catch
@@ -141,9 +144,42 @@ public sealed partial class MemoryAccountStore
                 ApplyWorldStateLocked(document);
             Save();
         }
+
+        return EconomyCommitResult.Ok;
     }
 
-    void ReplaceContainer(
+    bool TryApplyBagReplace(
+        EconomyBagWrite bag,
+        AccountSessionFence fence,
+        CharacterRecord current,
+        List<Action> undo)
+    {
+        bool any = false;
+        if (bag.Inventory != null)
+        {
+            if (!ReplaceContainer(bag.Account, bag.CharacterId, fence, bag.Inventory, current.Items, TryReplaceItems, undo))
+                return false;
+            any = true;
+        }
+
+        if (bag.Warehouse != null)
+        {
+            if (!ReplaceContainer(bag.Account, bag.CharacterId, fence, bag.Warehouse, current.Warehouse, TryReplaceWarehouse, undo))
+                return false;
+            any = true;
+        }
+
+        if (bag.Freight != null)
+        {
+            if (!ReplaceContainer(bag.Account, bag.CharacterId, fence, bag.Freight, current.Freight, TryReplaceFreight, undo))
+                return false;
+            any = true;
+        }
+
+        return any || bag.Inventory == null && bag.Warehouse == null && bag.Freight == null;
+    }
+
+    bool ReplaceContainer(
         string account,
         int characterId,
         AccountSessionFence fence,
@@ -153,12 +189,12 @@ public sealed partial class MemoryAccountStore
         List<Action> undo)
     {
         if (next == null)
-            return;
+            return true;
         var prior = previous ?? [];
         if (!replace(account, characterId, fence, next))
-            throw new InvalidOperationException(
-                $"item replace failed character={characterId} account={account} items={next.Count}");
+            return false;
         undo.Add(() => replace(account, characterId, fence, prior));
+        return true;
     }
 
     public bool TrySavePresence(
