@@ -1,4 +1,5 @@
 using Fineage.Net.Contract;
+using Fineage.Protocol;
 
 namespace Fineage.QaBots.Sdk;
 
@@ -6,33 +7,48 @@ public sealed partial class QaActionChannel
 {
     public async Task<QaActionResult> PartyInviteAsync(int targetObjectId, TimeSpan budget, CancellationToken ct)
     {
-        DateTimeOffset deadline = DateTimeOffset.UtcNow + budget;
-        while (DateTimeOffset.UtcNow < deadline)
+        TrackPending("party_invite", budget, $"target={targetObjectId}");
+        try
         {
-            ct.ThrowIfCancellationRequested();
-            int afterFrames = _bot.ObservationLog.FrameCount;
-            TrackPending("party_invite", budget, $"target={targetObjectId}");
-            await _bot.SendTrackedZoneAsync(
-                NetOpcode.PartyInviteRequest,
-                NetCodec.EncodePartyInviteRequest(new PartyInviteRequestNetMsg { TargetObjectId = targetObjectId }),
-                ct,
-                targetObjectId);
-            await Task.Delay(120, ct);
-            if (_bot.ObservationLog.ContainsRejectAfter(afterFrames, out string? reject))
+            DateTimeOffset deadline = DateTimeOffset.UtcNow + budget;
+            var retryDelay = TimeSpan.FromMilliseconds(250);
+            while (DateTimeOffset.UtcNow < deadline)
             {
-                if (reject is "party_waiting" or "party_busy" && DateTimeOffset.UtcNow + TimeSpan.FromMilliseconds(350) < deadline)
+                ct.ThrowIfCancellationRequested();
+                int afterFrames = _bot.ObservationLog.FrameCount;
+                await _bot.SendTrackedZoneAsync(
+                    NetOpcode.PartyInviteRequest,
+                    NetCodec.EncodePartyInviteRequest(new PartyInviteRequestNetMsg { TargetObjectId = targetObjectId }),
+                    ct,
+                    targetObjectId);
+                await Task.Delay(120, ct);
+                if (_bot.ObservationLog.ContainsRejectAfter(afterFrames, out string? reject))
                 {
-                    await Task.Delay(250, ct);
-                    continue;
+                    if (reject == "party_waiting"
+                        && DateTimeOffset.UtcNow + TimeSpan.FromSeconds(RequestProtocol.TimeoutSeconds + 1) < deadline)
+                    {
+                        await Task.Delay(TimeSpan.FromSeconds(RequestProtocol.TimeoutSeconds + 1), ct);
+                        continue;
+                    }
+
+                    if (reject == "party_busy" && DateTimeOffset.UtcNow + retryDelay < deadline)
+                    {
+                        await Task.Delay(retryDelay, ct);
+                        continue;
+                    }
+
+                    return new QaActionResult.Refused(reject ?? "reject", "party invite rejected");
                 }
 
-                return new QaActionResult.Refused(reject ?? "reject", "party invite rejected");
+                return new QaActionResult.Ok("party invite sent");
             }
 
-            return new QaActionResult.Ok("party invite sent");
+            return new QaActionResult.Timeout("party invite still refused after retries");
         }
-
-        return new QaActionResult.Timeout("party invite still refused after retries");
+        finally
+        {
+            DropPending("party_invite");
+        }
     }
 
     public async Task<QaPartyAsk?> WaitPartyAskAsync(
@@ -66,57 +82,72 @@ public sealed partial class QaActionChannel
         DateTimeOffset answeredAt = DateTimeOffset.UtcNow;
         int afterFrames = _bot.ObservationLog.FrameCount;
         TrackPending("party_answer", budget, $"requestor={requestorObjectId} response={response}");
-        await _bot.SendTrackedZoneAsync(
-            NetOpcode.PartyAnswerJoinRequest,
-            NetCodec.EncodePartyAnswerJoinRequest(new PartyAnswerJoinRequestNetMsg
-            {
-                RequestorObjectId = requestorObjectId,
-                Response = response
-            }),
-            ct,
-            requestorObjectId);
-
-        DateTimeOffset deadline = DateTimeOffset.UtcNow + budget;
-        while (DateTimeOffset.UtcNow < deadline)
+        try
         {
-            ct.ThrowIfCancellationRequested();
-            if (response == 1 && _bot.ObservationLog.ContainsOpcodeAfter(afterFrames, NetOpcode.PartyMemberList))
-                return new QaActionResult.Ok("joined party");
-            if (response == 0)
-            {
-                // JoinResult is fanout to the requestor only; invitee waits for the answer round-trip so the
-                // inviter's pending request is cleared before the next party_invite step (avoids party_waiting).
-                if (DateTimeOffset.UtcNow >= answeredAt + TimeSpan.FromMilliseconds(450))
-                    return new QaActionResult.Ok("declined party invite");
-            }
-            if (_bot.ObservationLog.ContainsRejectAfter(afterFrames, out string? reject))
-                return new QaActionResult.Refused(reject ?? "reject", "party answer rejected");
-            await Task.Delay(80, ct);
-        }
+            await _bot.SendTrackedZoneAsync(
+                NetOpcode.PartyAnswerJoinRequest,
+                NetCodec.EncodePartyAnswerJoinRequest(new PartyAnswerJoinRequestNetMsg
+                {
+                    RequestorObjectId = requestorObjectId,
+                    Response = response
+                }),
+                ct,
+                requestorObjectId);
 
-        return new QaActionResult.Timeout("no party join result after answer");
+            DateTimeOffset deadline = DateTimeOffset.UtcNow + budget;
+            while (DateTimeOffset.UtcNow < deadline)
+            {
+                ct.ThrowIfCancellationRequested();
+                if (response == 1 && _bot.ObservationLog.ContainsOpcodeAfter(afterFrames, NetOpcode.PartyMemberList))
+                    return new QaActionResult.Ok("joined party");
+                if (response == 0)
+                {
+                    // JoinResult is fanout to the requestor only; invitee waits for the answer round-trip so the
+                    // inviter's pending request is cleared before the next party_invite step (avoids party_waiting).
+                    if (DateTimeOffset.UtcNow >= answeredAt + TimeSpan.FromSeconds(1))
+                        return new QaActionResult.Ok("declined party invite");
+                }
+
+                if (_bot.ObservationLog.ContainsRejectAfter(afterFrames, out string? reject))
+                    return new QaActionResult.Refused(reject ?? "reject", "party answer rejected");
+                await Task.Delay(80, ct);
+            }
+
+            return new QaActionResult.Timeout("no party join result after answer");
+        }
+        finally
+        {
+            DropPending("party_answer");
+        }
     }
 
     public async Task<QaActionResult> PartyLeaveAsync(TimeSpan budget, CancellationToken ct)
     {
         int framesBefore = _bot.ObservationLog.FrameCount;
         TrackPending("party_leave", budget, "leave");
-        await _bot.SendTrackedZoneAsync(
-            NetOpcode.PartyLeaveRequest,
-            NetCodec.EncodePartyLeaveRequest(),
-            ct);
-        DateTimeOffset deadline = DateTimeOffset.UtcNow + budget;
-        while (DateTimeOffset.UtcNow < deadline)
+        try
         {
-            ct.ThrowIfCancellationRequested();
-            if (QaFrameScan.TryPartyMemberListMemberCount(_bot, framesBefore, out int count) && count == 0)
-                return new QaActionResult.Ok("left party");
-            if (_bot.ObservationLog.ContainsRejectAfter(framesBefore, out string? reject))
-                return new QaActionResult.Refused(reject ?? "reject", "party leave rejected");
-            await Task.Delay(80, ct);
-        }
+            await _bot.SendTrackedZoneAsync(
+                NetOpcode.PartyLeaveRequest,
+                NetCodec.EncodePartyLeaveRequest(),
+                ct);
+            DateTimeOffset deadline = DateTimeOffset.UtcNow + budget;
+            while (DateTimeOffset.UtcNow < deadline)
+            {
+                ct.ThrowIfCancellationRequested();
+                if (QaFrameScan.TryPartyMemberListMemberCount(_bot, framesBefore, out int count) && count == 0)
+                    return new QaActionResult.Ok("left party");
+                if (_bot.ObservationLog.ContainsRejectAfter(framesBefore, out string? reject))
+                    return new QaActionResult.Refused(reject ?? "reject", "party leave rejected");
+                await Task.Delay(80, ct);
+            }
 
-        return new QaActionResult.Timeout("party leave not confirmed");
+            return new QaActionResult.Timeout("party leave not confirmed");
+        }
+        finally
+        {
+            DropPending("party_leave");
+        }
     }
 
     public async Task<QaActionResult> ClanCreateAsync(string clanName, TimeSpan budget, CancellationToken ct)

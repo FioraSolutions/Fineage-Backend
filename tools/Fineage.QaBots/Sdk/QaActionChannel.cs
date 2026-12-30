@@ -548,6 +548,8 @@ public sealed partial class QaActionChannel : IQaActionChannel
         _pending.Add(new QaPendingCommand(name, DateTimeOffset.UtcNow, budget, detail));
     }
 
+    void DropPending(string name) => _pending.RemoveAll(p => p.Name == name);
+
     static async Task<QaActionResult> WaitUntilAsync(
         TimeSpan budget,
         CancellationToken ct,
