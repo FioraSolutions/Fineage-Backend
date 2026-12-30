@@ -34,7 +34,9 @@ Live `PartyInvite` / `PartyAnswer` path grants solo template exp to the killer; 
 
 `scripts/ci-qa-smoke.sh`: smoke-1b → smoke-2a-mini → smoke-2b-party-mini → smoke-2b-clan-mini (`FINEAGE_QA_SKIP_2B_MINI=1` opt-out). Expect **qa-smoke** to fail on party XP until **#1595** (or later steps if mobs/targets flake in CI).
 
-CI `35ac5cc1`: 1b + 2a + **clan pass**; party failed `invite_expire` / `party_waiting` because `PartyAnswerAsync` returned on decline before the server cleared the inviter’s pending ask. Retries on `party_waiting` + ~450 ms settle after decline sent.
+CI `35ac5cc1`: 1b + 2a + **clan pass**; party failed `invite_expire` / `party_waiting` (fixed in `eafd4437`).
+
+CI `eafd4437`: invite chain OK; party failed `far_no_xp` because bot 1 (moved away) had no hunt mob in AOI — steps `far_no_xp` / `leaver_no_share` now use bot 0 kill + `verify_peer_no_xp` on bot 1; party kills poll for respawn like `fight` and bump `ProgressCounter`. because `PartyAnswerAsync` returned on decline before the server cleared the inviter’s pending ask. Retries on `party_waiting` + ~450 ms settle after decline sent.
 
 CI commit `b1fdf1ee` / `5096ea56` failed **before** 2b: `smoke-2a-mini` tripped `InventoryPersistenceInvariant` on three-bot parallel steps. **Root cause:** one shared `InventoryPersistenceInvariant` reused a single baseline across bots (bot 1’s adena compared to bot 0’s baseline). Fixed per-bot baseline tracking (`InventoryPersistenceInvariantTests`). Coordinator also notes the ledger at every step start.
 

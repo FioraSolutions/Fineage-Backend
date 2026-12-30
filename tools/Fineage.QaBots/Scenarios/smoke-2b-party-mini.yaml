@@ -60,7 +60,9 @@ steps:
     partyResponse: expect_gain
   - id: far_no_xp
     behavior: party_solo_kill_no_share
-    botId: 1
+    botId: 0
+    partyResponse: verify_peer_no_xp
+    targetBotId: 1
   - id: member_leave
     behavior: party_leave
     botId: 1
@@ -70,4 +72,6 @@ steps:
     partyResponse: expect_gain
   - id: leaver_no_share
     behavior: party_solo_kill_no_share
-    botId: 1
+    botId: 0
+    partyResponse: verify_peer_no_xp
+    targetBotId: 1

@@ -72,6 +72,81 @@ static class QaPeerApproach
     }
 }
 
+static class PartyMobEngage
+{
+    public static async Task<int> WaitForAttackTargetAsync(
+        QaBehaviorContext ctx,
+        int templateId,
+        string timeoutDetail,
+        CancellationToken ct)
+    {
+        DateTimeOffset deadline = DateTimeOffset.UtcNow + ctx.CommandBudget;
+        while (DateTimeOffset.UtcNow < deadline)
+        {
+            ct.ThrowIfCancellationRequested();
+            if (ctx.Bot.ObservationLog.TryPickAttackTarget(
+                    templateId,
+                    FightNpcBehavior.MeleePickRange,
+                    out int target))
+                return target;
+            await Task.Delay(250, ct);
+        }
+
+        _ = timeoutDetail;
+        return 0;
+    }
+
+    public static async Task<QaActionResult> KillTemplateNpcAsync(
+        QaBehaviorContext ctx,
+        int templateId,
+        string timeoutDetail,
+        CancellationToken ct)
+    {
+        DateTimeOffset deadline = DateTimeOffset.UtcNow + ctx.CommandBudget;
+        while (DateTimeOffset.UtcNow < deadline)
+        {
+            ct.ThrowIfCancellationRequested();
+            int target = await WaitForAttackTargetAsync(ctx, templateId, timeoutDetail, ct);
+            if (target <= 0)
+                return new QaActionResult.Timeout(timeoutDetail);
+
+            if (ctx.Bot.ObservationLog.TryGetEntityPosition(target, out int tx, out int ty, out int tz))
+            {
+                var self = await ctx.Channel.ObserveAsync(ct);
+                if (QaPeerApproachDistance(self.X, self.Y, tx, ty) > FightNpcBehavior.EngageMoveRange)
+                {
+                    var move = await ctx.Channel.MoveToAsync(tx, ty, tz, ctx.CommandBudget, ct);
+                    if (move is QaActionResult.Refused)
+                        return move;
+                }
+            }
+
+            int killsBefore = ctx.Bot.ObservationLog.Tracker.KillsBySelf;
+            var fight = await ctx.Channel.AttackUntilKillAsync(target, ctx.CommandBudget, ct);
+            if (fight is QaActionResult.Refused)
+                return fight;
+            if (ctx.Bot.ObservationLog.Tracker.KillsBySelf > killsBefore)
+            {
+                ctx.ProgressCounter++;
+                ctx.Ledger.Note(QaInventoryChangeCause.Loot, "party smoke kill");
+                return new QaActionResult.Ok("kill confirmed");
+            }
+
+            if (fight is QaActionResult.Timeout)
+                await Task.Delay(400, ct);
+        }
+
+        return new QaActionResult.Timeout(timeoutDetail);
+    }
+
+    static int QaPeerApproachDistance(int x1, int y1, int x2, int y2)
+    {
+        long dx = x1 - x2;
+        long dy = y1 - y2;
+        return (int)Math.Sqrt(dx * dx + dy * dy);
+    }
+}
+
 public sealed class PartyInviteBehavior : IQaBehavior
 {
     public string Name => "party_invite";
@@ -139,7 +214,12 @@ public sealed class PartySharedKillBehavior : IQaBehavior
             peer.LevelBeforeStep = snap.Level;
         }
 
-        if (!ctx.Bot.ObservationLog.TryPickAttackTarget(templateId, FightNpcBehavior.MeleePickRange, out int target))
+        int target = await PartyMobEngage.WaitForAttackTargetAsync(
+            ctx,
+            templateId,
+            "no attack target for party kill",
+            ct);
+        if (target <= 0)
             return new QaActionResult.Timeout("no attack target for party kill");
 
         var attacks = ctx.Fleet.Select(peer =>
@@ -147,6 +227,9 @@ public sealed class PartySharedKillBehavior : IQaBehavior
         var results = await Task.WhenAll(attacks);
         if (results.Any(r => r is QaActionResult.Refused))
             return results.First(r => r is QaActionResult.Refused)!;
+
+        ctx.ProgressCounter++;
+        ctx.Ledger.Note(QaInventoryChangeCause.Loot, "party shared kill");
 
         await Task.Delay(500, ct);
         var npc = QaNpcRewardOracle.Require(templateId);
@@ -197,7 +280,10 @@ public sealed class PartyMoveFarBehavior : IQaBehavior
         int away = ctx.CurrentStep?.MoveAwayUnits ?? AcisPartyXpOracle.DefaultPartyRange + 400;
         var snap = await ctx.Channel.ObserveAsync(ct);
         int destX = snap.X + away;
-        return await ctx.Channel.MoveToAsync(destX, snap.Y, snap.Z, ctx.CommandBudget, ct);
+        var move = await ctx.Channel.MoveToAsync(destX, snap.Y, snap.Z, ctx.CommandBudget, ct);
+        if (move is QaActionResult.Ok)
+            ctx.ProgressCounter++;
+        return move;
     }
 }
 
@@ -208,17 +294,36 @@ public sealed class PartySoloKillNoShareBehavior : IQaBehavior
     public async Task<QaActionResult> ExecuteAsync(QaBehaviorContext ctx, CancellationToken ct)
     {
         int templateId = ctx.CurrentStep?.FightNpcTemplateId ?? ctx.Scenario.FightNpcTemplateId ?? 18342;
-        long expBefore = (await ctx.Channel.ObserveAsync(ct)).Exp;
-        if (!ctx.Bot.ObservationLog.TryPickAttackTarget(templateId, FightNpcBehavior.MeleePickRange, out int target))
-            return new QaActionResult.Timeout("no solo kill target");
+        string? mode = ctx.CurrentStep?.PartyResponse?.ToLowerInvariant();
+        if (mode == "verify_peer_no_xp")
+        {
+            int observerBotId = ctx.CurrentStep?.TargetBotId
+                ?? throw new InvalidOperationException("verify_peer_no_xp requires targetBotId on step");
+            var observer = ctx.Peer(observerBotId)
+                ?? throw new InvalidOperationException($"verify_peer_no_xp: missing bot {observerBotId}");
+            long observerExpBefore = (await observer.Channel.ObserveAsync(ct)).Exp;
+            var peerKill = await PartyMobEngage.KillTemplateNpcAsync(
+                ctx,
+                templateId,
+                "no solo kill target for peer no-xp check",
+                ct);
+            if (peerKill is not QaActionResult.Ok)
+                return peerKill;
+            await Task.Delay(350, ct);
+            long observerGained = (await observer.Channel.ObserveAsync(ct)).Exp - observerExpBefore;
+            if (observerGained > 0)
+                return new QaActionResult.Refused("party_xp", $"peer bot {observerBotId} gained {observerGained} exp while out of range");
+            return new QaActionResult.Ok($"peer bot {observerBotId} gained no party exp");
+        }
 
-        var fight = await ctx.Channel.AttackUntilKillAsync(target, ctx.CommandBudget, ct);
-        if (fight is QaActionResult.Refused)
+        long expBefore = (await ctx.Channel.ObserveAsync(ct)).Exp;
+        var fight = await PartyMobEngage.KillTemplateNpcAsync(ctx, templateId, "no solo kill target", ct);
+        if (fight is not QaActionResult.Ok)
             return fight;
         await Task.Delay(350, ct);
         long gained = (await ctx.Channel.ObserveAsync(ct)).Exp - expBefore;
 
-        if (ctx.CurrentStep?.PartyResponse == "expect_gain")
+        if (mode == "expect_gain")
         {
             if (gained <= 0)
                 return new QaActionResult.Refused("party_xp", "killer gained no exp");
