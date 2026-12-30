@@ -47,13 +47,6 @@ public sealed class AssertAcisKillRewardBehavior : IQaBehavior
         if (after.KillsBySelf <= killsBefore)
             return new QaActionResult.Timeout("no kill observed for aCis reward assert");
 
-        if (after.SelfLevel != levelBefore)
-        {
-            return new QaActionResult.Refused(
-                "level_changed",
-                "aCis kill reward assert requires no level-up during the kill step (run at a lower band or higher level)");
-        }
-
         long observedExp = after.SelfExp - expBefore;
         int observedSp = after.SelfSp - spBefore;
         if (observedExp < 0)
@@ -79,7 +72,10 @@ public sealed class AssertAcisKillRewardBehavior : IQaBehavior
         ctx.Ledger.Note(
             QaInventoryChangeCause.Loot,
             $"aCis kill reward ok npc={npcTemplateId} +{observedExp}xp +{observedSp}sp");
+        string levelNote = after.SelfLevel != levelBefore
+            ? $" (level {levelBefore}->{after.SelfLevel})"
+            : "";
         return new QaActionResult.Ok(
-            $"kill reward matches aCis for npc {npcTemplateId}: +{observedExp} xp, +{observedSp} sp");
+            $"kill reward matches aCis for npc {npcTemplateId}: +{observedExp} xp, +{observedSp} sp{levelNote}");
     }
 }
