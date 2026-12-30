@@ -20,7 +20,7 @@ public sealed class ZoneTypeRegistryTests
     {
         Assert.True(Rules.CountOf("NoStoreZone") >= 28);
         Assert.True(Rules.CountOf("NoSummonFriendZone") >= 28);
-        Assert.True(Rules.CountOf("NoRestartZone") >= 69);
+        Assert.True(Rules.CountOf("NoRestartZone") >= 68); // was 69 before aCis C6 trim removed valakas_ground_zone
         Assert.True(Rules.CountOf("TaxZone") >= 122);
         Assert.True(Rules.CountOf("ConditionZone") >= 1080);
         Assert.True(Rules.CountOf("DerbyTrackZone") >= 8);
