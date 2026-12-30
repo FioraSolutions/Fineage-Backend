@@ -26,6 +26,11 @@ internal sealed class EconomyPersistService
     internal const string EconomyCommitFailed = "economy_commit_failed: auditable economy commit failed";
     public const int DefaultQueueCapacity = 64;
 
+    internal static int QueueCapacity =>
+        int.TryParse(Environment.GetEnvironmentVariable("FINEAGE_ECONOMY_PERSIST_QUEUE_CAPACITY"), out int cap) && cap > 0
+            ? cap
+            : DefaultQueueCapacity;
+
     public const string PersistQueueFullReject = "persist_queue_full";
 
     readonly IAccountStore? _store;
@@ -66,7 +71,7 @@ internal sealed class EconomyPersistService
         _affinity = affinity;
         _reservations = new EconomyReservation();
         _warn = ZoneLog.Warn;
-        _queue = Channel.CreateBounded<EconomyPersistWork>(new BoundedChannelOptions(DefaultQueueCapacity)
+        _queue = Channel.CreateBounded<EconomyPersistWork>(new BoundedChannelOptions(QueueCapacity)
         {
             FullMode = BoundedChannelFullMode.Wait,
             SingleReader = true,

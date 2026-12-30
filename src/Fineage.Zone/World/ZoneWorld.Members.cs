@@ -242,7 +242,7 @@ public sealed partial class ZoneWorld
     }
 
     /// <returns>False when nothing was detached (stale session / object id).</returns>
-    bool TryDetachPlayer(
+    internal bool TryDetachPlayer(
         ZoneSession session,
         bool capturePersist,
         out ZoneEntity? detached,

@@ -338,7 +338,7 @@ public sealed class StoredStateAuditTests
                         throw new InvalidOperationException("simulated disconnect after the economy commit landed");
                     }
 
-                    return null;
+                    return EconomyCommitResult.Ok;
                 }
 
                 try

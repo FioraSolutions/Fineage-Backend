@@ -44,18 +44,20 @@ public sealed class EconomyFlushPrA1576Tests
     [Fact]
     public async Task Superseded_fence_abandons_batch_without_restoring_superseded_bag()
     {
-        var capture = new CommitCaptureStore { SupersedeNextCommit = true };
+        var capture = new CommitCaptureStore();
         var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, accounts: capture.Store, store: capture.Inner);
         bench.World.StartEconomyPersist();
         var player = await bench.EnterAsync(items: [new StoredItem(Adena, 5, -1)]);
         Assert.True(bench.World.DrainEconomyPersist());
+        capture.SupersedeNextCommit = true;
         Assert.Null(await bench.World.TryGiveItemAsync(player.Session, Adena, 3, CancellationToken.None));
-        Assert.True(bench.World.TryFlushLedger());
         Assert.True(bench.World.DrainEconomyPersist());
 
         Assert.Equal(1, capture.SupersedeInvocations);
         Assert.Equal(5, player.Saved().Sum(i => i.ItemId == Adena ? i.Count : 0));
         Assert.False(bench.World.IsEconomyInFlight(player.ObjectId));
+        Assert.False(player.Session.InWorld);
+        Assert.False(player.Session.HasValidSessionFence);
         bench.World.StopEconomyPersist();
     }
 
