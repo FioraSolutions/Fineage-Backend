@@ -12,30 +12,24 @@ public static class ZonePlayerSpawnSettings
     /// <summary>aCis defers player <c>onTeleported</c> until <c>Appearing</c>; fallback if the packet never arrives.</summary>
     public const int ClientTeleportPendingTimeoutMs = 15_000;
 
-    static bool _initialized;
-    static int _spawnProtectionSeconds;
+    /// <summary>Production default when the env var is unset or empty.</summary>
+    public const int DefaultSpawnProtectionSeconds = 0;
 
-    /// <summary>Unit tests may override without touching the environment (same pattern as <see cref="ZoneCombatSettings"/>).</summary>
-    internal static int? TestOverrideSpawnProtectionSeconds { get; set; }
+    /// <summary>Read spawn-protection seconds from the environment (host startup).</summary>
+    public static int SpawnProtectionSecondsFromEnvironment() =>
+        ParseSpawnProtectionSeconds(Environment.GetEnvironmentVariable(SpawnProtectionSecondsVariable));
 
-    /// <summary>Seconds of spawn protection granted on <see cref="World.ZoneWorld.CompletePlayerTeleport"/> (0 = off).</summary>
-    public static int SpawnProtectionSeconds
+    /// <summary>
+    /// Non-negative seconds. Empty/unset → <see cref="DefaultSpawnProtectionSeconds"/>.
+    /// Invalid non-empty values throw (no silent fallback).
+    /// </summary>
+    public static int ParseSpawnProtectionSeconds(string? raw)
     {
-        get
-        {
-            if (TestOverrideSpawnProtectionSeconds is { } overridden)
-                return Math.Max(0, overridden);
-            EnsureInitialized();
-            return _spawnProtectionSeconds;
-        }
-    }
-
-    static void EnsureInitialized()
-    {
-        if (_initialized)
-            return;
-        string? raw = Environment.GetEnvironmentVariable(SpawnProtectionSecondsVariable);
-        _spawnProtectionSeconds = int.TryParse(raw, out int parsed) && parsed > 0 ? parsed : 0;
-        _initialized = true;
+        if (string.IsNullOrWhiteSpace(raw))
+            return DefaultSpawnProtectionSeconds;
+        if (!int.TryParse(raw, out int parsed) || parsed < 0)
+            throw new InvalidOperationException(
+                $"{SpawnProtectionSecondsVariable}='{raw}' must be a non-negative integer.");
+        return parsed;
     }
 }

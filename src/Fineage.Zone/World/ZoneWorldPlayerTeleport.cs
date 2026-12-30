@@ -5,6 +5,9 @@ namespace Fineage.Zone.World;
 
 public sealed partial class ZoneWorld
 {
+    readonly List<ZoneEntity> _clientTeleportPendingPlayers = [];
+    readonly List<ZoneEntity> _spawnProtectedPlayers = [];
+
     /// <summary>aCis <c>L2PcInstance.isSpawnProtected()</c> and <c>isTeleporting()</c> harm gate.</summary>
     internal bool IsPlayerSpawnShielded(ZoneEntity entity)
     {
@@ -25,6 +28,13 @@ public sealed partial class ZoneWorld
         return ActionProtocol.TeleportPending;
     }
 
+    internal string? RefuseClientTeleportPendingForSession(ZoneSession session)
+    {
+        if (!_byId.TryGetValue(session.ObjectId, out var player))
+            return null;
+        return RefuseIfClientTeleportPending(player);
+    }
+
     bool ShouldDeferPlayerClientTeleport(ZoneEntity entity, bool netTeleport) =>
         entity.Kind == ZoneEntityKind.Player
         && entity.Session is { InWorld: true }
@@ -36,27 +46,49 @@ public sealed partial class ZoneWorld
         long now = NowUnixMs();
         player.ClientTeleportPending = true;
         player.ClientTeleportPendingUntilMs = now + ZonePlayerSpawnSettings.ClientTeleportPendingTimeoutMs;
+        if (!_clientTeleportPendingPlayers.Contains(player))
+            _clientTeleportPendingPlayers.Add(player);
     }
 
     internal void DiscardClientTeleportPending(ZoneEntity player)
     {
         player.ClientTeleportPending = false;
         player.ClientTeleportPendingUntilMs = 0;
+        _clientTeleportPendingPlayers.Remove(player);
     }
 
     void TickClientTeleportPending(long now)
     {
-        foreach (var player in Players().ToList())
+        if (_clientTeleportPendingPlayers.Count == 0 && _spawnProtectedPlayers.Count == 0)
+            return;
+
+        for (int i = _clientTeleportPendingPlayers.Count - 1; i >= 0; i--)
         {
-            if (player.SpawnProtectedUntilMs > 0 && player.SpawnProtectedUntilMs <= now)
-                ClearSpawnProtection(player, timedOut: true);
-            if (!player.ClientTeleportPending)
+            ZoneEntity player = _clientTeleportPendingPlayers[i];
+            if (!player.ClientTeleportPending || player.Session is not { InWorld: true })
+            {
+                _clientTeleportPendingPlayers.RemoveAt(i);
                 continue;
+            }
+
             if (player.ClientTeleportPendingUntilMs > now)
                 continue;
             ZoneLog.Warn(
                 $"client teleport pending timeout object={player.ObjectId} completing onTeleported without Appearing");
             CompletePlayerTeleport(player, "timeout");
+        }
+
+        for (int i = _spawnProtectedPlayers.Count - 1; i >= 0; i--)
+        {
+            ZoneEntity player = _spawnProtectedPlayers[i];
+            if (player.SpawnProtectedUntilMs <= 0)
+            {
+                _spawnProtectedPlayers.RemoveAt(i);
+                continue;
+            }
+
+            if (player.SpawnProtectedUntilMs <= now)
+                ClearSpawnProtection(player, timedOut: true);
         }
     }
 
@@ -77,7 +109,7 @@ public sealed partial class ZoneWorld
             return;
         DiscardClientTeleportPending(player);
 
-        if (!player.Dead && ZonePlayerSpawnSettings.SpawnProtectionSeconds > 0)
+        if (!player.Dead && _playerSpawnProtectionSeconds > 0)
             GrantSpawnProtection(player);
 
         if (player.Session is not null && !_admin.IsGmAccount(player))
@@ -90,7 +122,9 @@ public sealed partial class ZoneWorld
     void GrantSpawnProtection(ZoneEntity player)
     {
         long now = NowUnixMs();
-        player.SpawnProtectedUntilMs = now + ZonePlayerSpawnSettings.SpawnProtectionSeconds * 1000L;
+        player.SpawnProtectedUntilMs = now + _playerSpawnProtectionSeconds * 1000L;
+        if (!_spawnProtectedPlayers.Contains(player))
+            _spawnProtectedPlayers.Add(player);
         SelfUserInfo(player);
     }
 
@@ -99,6 +133,7 @@ public sealed partial class ZoneWorld
         if (player.SpawnProtectedUntilMs <= 0)
             return;
         player.SpawnProtectedUntilMs = 0;
+        _spawnProtectedPlayers.Remove(player);
         if (player.Session is not null)
         {
             if (acted)

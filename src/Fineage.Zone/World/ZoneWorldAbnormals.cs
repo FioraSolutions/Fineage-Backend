@@ -35,10 +35,10 @@ public sealed partial class ZoneWorld
         byte? shieldDefenseOverride = null,
         bool acisReflectedDamageEffects = false)
     {
+        if (template.IsDebuff && target.Kind == ZoneEntityKind.Player && IsPlayerSpawnShielded(target))
+            return false;
         if (!force && template.IsDebuff && AcisDebuffLandCatalog.ServerForceApply(template.SkillId))
             force = true;
-        if (!force && template.IsDebuff && target.Kind == ZoneEntityKind.Player && IsPlayerSpawnShielded(target))
-            return false;
         if (!force && template.IsDebuff &&
             !RollDebuffLand(attacker, target, template, levelData, out _, debuffMAtkOverride, shieldDefenseOverride,
                 acisReflectedDamageEffects: acisReflectedDamageEffects))

@@ -1,8 +1,11 @@
 using System.Reflection;
+using Fineage.Accounts;
 using Fineage.Game;
 using Fineage.Game.Skills;
+using Fineage.Net.Contract;
 using Fineage.Protocol;
 using Fineage.Zone;
+using Fineage.Zone.Security;
 using Fineage.Zone.World;
 using Xunit;
 
@@ -15,9 +18,10 @@ public sealed class PlayerOnTeleportedTests
     const int SummonKat = 1111;
 
     static async Task<(NetTestKit Kit, NetBridgeRecorder Rec, ZoneSession Session, ZoneEntity Player)> EnterWithBridgeAsync(
-        int level = 40)
+        int level = 40, int spawnProtectionSeconds = 0, ZoneAdminPolicy? adminPolicy = null)
     {
-        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled,
+            playerSpawnProtectionSeconds: spawnProtectionSeconds, adminPolicy: adminPolicy);
         var (bridge, rec) = NetBridgeRecorder.Create();
         kit.World.NetBridge = bridge;
         var (session, player) = await kit.EnterAsync(classId: 7, level: level);
@@ -135,21 +139,13 @@ public sealed class PlayerOnTeleportedTests
     [Fact]
     public async Task Spawn_protection_blocks_damage_after_appearing_when_configured()
     {
-        ZonePlayerSpawnSettings.TestOverrideSpawnProtectionSeconds = 30;
-        try
-        {
-            var (kit, _, _, player) = await EnterWithBridgeAsync();
-            InvokeRelocate(kit.World, player, player.X + 90, player.Y, player.Z);
-            kit.World.CompletePlayerTeleportIfPending(player, "appearing");
-            Assert.True(kit.World.IsPlayerSpawnShielded(player));
-            int hp = player.CurHp;
-            kit.World.ApplyTargetDamage(player, null, 500);
-            Assert.Equal(hp, player.CurHp);
-        }
-        finally
-        {
-            ZonePlayerSpawnSettings.TestOverrideSpawnProtectionSeconds = null;
-        }
+        var (kit, _, _, player) = await EnterWithBridgeAsync(spawnProtectionSeconds: 30);
+        InvokeRelocate(kit.World, player, player.X + 90, player.Y, player.Z);
+        kit.World.CompletePlayerTeleportIfPending(player, "appearing");
+        Assert.True(kit.World.IsPlayerSpawnShielded(player));
+        int hp = player.CurHp;
+        kit.World.ApplyTargetDamage(player, null, 500);
+        Assert.Equal(hp, player.CurHp);
     }
 
     [Fact]
@@ -198,9 +194,85 @@ public sealed class PlayerOnTeleportedTests
     }
 
     [Fact]
-    public void Spawn_protection_config_defaults_to_acis_zero()
+    public async Task Double_net_relocate_keeps_pending_and_resets_timeout()
     {
-        ZonePlayerSpawnSettings.TestOverrideSpawnProtectionSeconds = null;
-        Assert.Equal(0, ZonePlayerSpawnSettings.SpawnProtectionSeconds);
+        var (kit, _, _, player) = await EnterWithBridgeAsync();
+        InvokeRelocate(kit.World, player, player.X + 40, player.Y, player.Z);
+        long firstDeadline = player.ClientTeleportPendingUntilMs;
+        InvokeRelocate(kit.World, player, player.X + 80, player.Y, player.Z);
+        Assert.True(player.ClientTeleportPending);
+        Assert.True(player.ClientTeleportPendingUntilMs >= firstDeadline);
+    }
+
+    [Fact]
+    public async Task Relocate_without_net_teleport_does_not_set_pending_or_stop_toggles()
+    {
+        var (kit, _, session, player) = await EnterWithBridgeAsync();
+        player.KnownSkills[SilentMove] = 1;
+        Assert.Null(await kit.World.TrySkillUseAsync(session, SilentMove, 0, CancellationToken.None));
+
+        InvokeRelocate(kit.World, player, player.X + 5, player.Y + 5, player.Z, netTeleport: false);
+        Assert.False(player.ClientTeleportPending);
+        Assert.Contains(player.Abnormals, a => a.Id == SilentMove);
+    }
+
+    [Fact]
+    public async Task Gm_keeps_toggle_skills_on_completed_teleport()
+    {
+        var gmPolicy = ZoneTestAdminPolicy.FromGrants([], new Dictionary<string, string> { ["KuK"] = "gm" });
+        var store = MemoryAccountStore.InMemory();
+        var kit = new NetTestKit(LoadTestCombatSettings.Disabled, store: store, adminPolicy: gmPolicy);
+        var (bridge, _) = NetBridgeRecorder.Create();
+        kit.World.NetBridge = bridge;
+        Assert.Equal(AddAccountStatus.Created, store.TryAddAccount("KuK", "hash", "salt", 1, null));
+        Assert.Equal(CreateCharacterStatus.Ok,
+            store.TryAddCharacter("KuK", "GmOne", classId: 7, race: 1, sex: 0, out var gmChar, level: 40,
+                maxHp: 100, hp: 100, maxMp: 80, mp: 80));
+        var (session, player) = await kit.EnterAsync(new NetTestKit.Character(gmChar!.Account, gmChar.Id, gmChar.Name, gmChar.ClassId));
+        player.KnownSkills[SilentMove] = 1;
+        Assert.Null(await kit.World.TrySkillUseAsync(session, SilentMove, 0, CancellationToken.None));
+
+        InvokeRelocate(kit.World, player, player.X + 200, player.Y, player.Z);
+        kit.World.CompletePlayerTeleportIfPending(player, "appearing");
+        Assert.Contains(player.Abnormals, a => a.Id == SilentMove);
+    }
+
+    [Fact]
+    public async Task Summon_attack_order_refused_while_owner_pending()
+    {
+        var (kit, _, session, player) = await EnterWithBridgeAsync();
+        _ = kit.World.SpawnServitor(player, SummonKat, 1);
+        InvokeRelocate(kit.World, player, player.X + 90, player.Y, player.Z);
+        var cmd = new SummonCommandNetMsg { Kind = SummonCommandKind.Attack, TargetObjectId = session.ObjectId };
+        Assert.Equal(ActionProtocol.TeleportPending,
+            await kit.World.TrySummonCommandAsync(session, cmd, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task Server_force_apply_debuff_still_blocked_while_spawn_shielded()
+    {
+        const int ForceApplyMute = 4215;
+        var (kit, _, _, player) = await EnterWithBridgeAsync(spawnProtectionSeconds: 30);
+        InvokeRelocate(kit.World, player, player.X + 60, player.Y, player.Z);
+        kit.World.CompletePlayerTeleportIfPending(player, "appearing");
+        Assert.True(kit.World.IsPlayerSpawnShielded(player));
+
+        var template = kit.Game.Skills.Find(ForceApplyMute);
+        Assert.NotNull(template);
+        Assert.True(template.IsDebuff);
+        Assert.True(template.TryLevelData(1, out var levelData));
+        long now = kit.Now.ToUnixTimeMilliseconds();
+        Assert.False(kit.World.TestApplyAbnormalFromSkill(template, levelData, player, now, player, force: false));
+    }
+
+    [Fact]
+    public async Task Use_item_refused_while_client_teleport_pending()
+    {
+        var (kit, _, session, player) = await EnterWithBridgeAsync();
+        var item = Assert.Single(player.Inventory!.Slots, s => !s.IsEquipped);
+        int objectId = item.ObjectId;
+        InvokeRelocate(kit.World, player, player.X + 55, player.Y, player.Z);
+        Assert.Equal(ActionProtocol.TeleportPending,
+            await kit.World.TryUseItemAsync(session, objectId, CancellationToken.None));
     }
 }

@@ -257,7 +257,7 @@ public sealed partial class ZoneWorld
         }
         // A jump away from the trade partner closes the window for both (Mobius teleToLocation → trade cancel).
         CancelTradeIfOutOfRange(entity.ObjectId);
-        if (entity.Kind == ZoneEntityKind.Player)
+        if (entity.Kind == ZoneEntityKind.Player && netTeleport)
         {
             if (ShouldDeferPlayerClientTeleport(entity, netTeleport))
                 BeginClientTeleportPending(entity);
