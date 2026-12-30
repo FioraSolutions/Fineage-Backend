@@ -1,4 +1,5 @@
 using System.Linq;
+using System.Reflection;
 using Fineage.Accounts;
 using Fineage.Game;
 using Fineage.Login;
@@ -34,6 +35,12 @@ public sealed class ServitorRunSpeedTests
 
     const float KatLiveRun = KatBaseRun * Dex30Bonus;
     const float KatLiveWalk = KatBaseWalk * Dex30Bonus;
+
+    /// <summary>Silvia 30003: aCis/mobius merchant row run 120 / walk 50 / DEX 30.</summary>
+    const int SilviaNpcId = 30003;
+
+    static (float Run, float Walk) AcisFoldedMove(NpcTemplate template) =>
+        (template.RunSpeed * Dex30Bonus, template.WalkSpeed * Dex30Bonus);
 
     static async Task<(NetTestKit Kit, ZoneEntity Player)> SetupOwnerAsync()
     {
@@ -213,6 +220,99 @@ public sealed class ServitorRunSpeedTests
         await kit.World.RunCombatTickAsync(CancellationToken.None);
         int travelledFast = kat.X - xBefore;
         Assert.True(travelledFast > travelledSlow + 10, $"buffed leg {travelledFast} should beat unbuffed {travelledSlow}");
+    }
+
+    [Fact]
+    public void BuildNpcPawn_folds_acis_run_and_walk_before_world_registration()
+    {
+        var world = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true,
+            trainerSpLearn: true, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
+        var template = NpcCatalog.LoadDefault().Get(SilviaNpcId);
+        var (acisRun, acisWalk) = AcisFoldedMove(template);
+        var def = SpawnCatalog.FromTemplate(objectId: 80_003, template, x: 0, y: 0, z: 0, heading: 0, attackable: false);
+        var mob = InvokeBuildNpcPawn(world, def);
+
+        Assert.False(world.TryGetEntityById(def.ObjectId, out _), "pawn must not be registered yet");
+        Assert.Equal(template.Dex, mob.Dex);
+        Assert.Equal(template.RunSpeed, mob.BaseRunSpeed, 3);
+        Assert.Equal(template.WalkSpeed, mob.BaseWalkSpeed, 3);
+        Assert.Equal(acisRun, mob.RunSpeed, 3);
+        Assert.Equal(acisWalk, mob.WalkSpeed, 3);
+        Assert.NotEqual(mob.WalkSpeed, mob.BaseWalkSpeed);
+    }
+
+    [Fact]
+    public void BuildNpcPawn_refresh_run_speed_does_not_fanout_packets()
+    {
+        var (bridge, rec) = NetBridgeRecorder.Create();
+        var world = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true,
+            trainerSpLearn: true, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate)
+        {
+            NetBridge = bridge
+        };
+        var template = NpcCatalog.LoadDefault().Get(SilviaNpcId);
+        var def = SpawnCatalog.FromTemplate(objectId: 80_004, template, x: 0, y: 0, z: 0, heading: 0);
+        InvokeBuildNpcPawn(world, def);
+        Assert.DoesNotContain(rec.Calls, c => c.Method == nameof(IWorldEventPublisher.FanoutChangeMoveType));
+    }
+
+    [Fact]
+    public async Task ApplyPetLevel_refresh_recomputes_acis_run_and_walk_when_live_speeds_stale()
+    {
+        const int WolfCollar = 2375;
+        const int Wolf = 12077;
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
+        var (session, player) = await kit.EnterAsync(classId: 0, level: 20);
+        player.Inventory?.AddRestored(99, WolfCollar, 1, 0);
+        int collarId = player.Inventory!.Items.Single(i => i.ItemId == WolfCollar).ObjectId;
+        player.CastingUntilMs = 0;
+        Assert.Null(await kit.World.TryUseItemAsync(session, collarId, CancellationToken.None));
+        kit.World.ResolvePendingHitNow(player);
+        var wolf = kit.World.SummonOfOnStep(player);
+        Assert.NotNull(wolf);
+
+        var npc = NpcCatalog.LoadDefault().Get(Wolf);
+        var (acisRun, acisWalk) = AcisFoldedMove(npc);
+        wolf!.SetLiveRunSpeed(0);
+        wolf.SetLiveWalkSpeed(0);
+        InvokeApplyPetLevel(kit.World, wolf, wolf.Summon!.Pet!, npc, wolf.Level);
+
+        Assert.Equal(acisRun, wolf.RunSpeed, 3);
+        Assert.Equal(acisWalk, wolf.WalkSpeed, 3);
+    }
+
+    [Fact]
+    public async Task Pet_collar_summon_and_level_up_keep_acis_run_and_walk()
+    {
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
+        var (session, player) = await kit.EnterAsync(classId: 0, level: 20);
+        const int WolfCollar = 2375;
+        const int Wolf = 12077;
+        player.Inventory?.AddRestored(99, WolfCollar, 1, 0);
+        int collarId = player.Inventory!.Items.Single(i => i.ItemId == WolfCollar).ObjectId;
+        player.CastingUntilMs = 0;
+        Assert.Null(await kit.World.TryUseItemAsync(session, collarId, CancellationToken.None));
+        kit.World.ResolvePendingHitNow(player);
+        var wolf = kit.World.SummonOfOnStep(player);
+        Assert.NotNull(wolf);
+
+        var template = NpcCatalog.LoadDefault().Get(Wolf);
+        var (run, walk) = AcisFoldedMove(template);
+        Assert.Equal(run, wolf!.RunSpeed, 3);
+        Assert.Equal(walk, wolf.WalkSpeed, 3);
+        Assert.Equal(run, wolf.BaseRunSpeed * Dex30Bonus, 3);
+        int levelBefore = wolf.Level;
+
+        var petTemplate = kit.World.Pets.ByItem(WolfCollar)!;
+        long need = petTemplate.ExpForLevel(levelBefore + 1) - wolf.Summon!.Pet!.Exp;
+        Assert.True(need > 0);
+        kit.World.AddPetExp(player, need + 1);
+        Assert.Equal(levelBefore + 1, wolf.Level);
+
+        Assert.Equal(run, wolf.RunSpeed, 3);
+        Assert.Equal(walk, wolf.WalkSpeed, 3);
+        Assert.Equal(template.RunSpeed, wolf.BaseRunSpeed, 3);
+        Assert.Equal(template.WalkSpeed, wolf.BaseWalkSpeed, 3);
     }
 
     [Fact]
@@ -423,5 +523,19 @@ public sealed class ServitorRunSpeedTests
         public DateTimeOffset Now { get; private set; } = start;
 
         public void Advance(TimeSpan delta) => Now += delta;
+    }
+
+    static ZoneEntity InvokeBuildNpcPawn(ZoneWorld world, SpawnNpcDefinition def)
+    {
+        var method = typeof(ZoneWorld).GetMethod("BuildNpcPawn", BindingFlags.Instance | BindingFlags.NonPublic)
+            ?? throw new InvalidOperationException("BuildNpcPawn not found");
+        return (ZoneEntity)method.Invoke(world, [def, null, null])!;
+    }
+
+    static void InvokeApplyPetLevel(ZoneWorld world, ZoneEntity entity, PetState pet, NpcTemplate npc, int level)
+    {
+        var method = typeof(ZoneWorld).GetMethod("ApplyPetLevel", BindingFlags.Instance | BindingFlags.NonPublic)
+            ?? throw new InvalidOperationException("ApplyPetLevel not found");
+        method.Invoke(world, [entity, pet, npc, level]);
     }
 }

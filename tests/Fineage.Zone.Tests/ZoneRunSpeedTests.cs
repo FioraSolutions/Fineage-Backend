@@ -217,8 +217,8 @@ public sealed class ZoneRunSpeedTests
             Kind = ZoneEntityKind.Npc,
             NpcId = 29019,
             Name = "Valakas",
-            RunSpeed = 300f,
-            WalkSpeed = 180f,
+            BaseRunSpeed = 300f,
+            BaseWalkSpeed = 180f,
             Dex = 30,
             Level = 80
         };
@@ -246,7 +246,7 @@ public sealed class ZoneRunSpeedTests
         Assert.Equal(ZoneCombat.MaxRunSpeed, kit.World.RunSpeedStat(player, CombatStatMods.None, runSpeedBoost: 500), 3);
 
         // NPCs get FuncMoveSpeed but not the player-only RUN_SPD_BOOST.
-        var npc = new ZoneEntity { ObjectId = 90_002, Kind = ZoneEntityKind.Npc, RunSpeed = 100f, Dex = 30 };
+        var npc = new ZoneEntity { ObjectId = 90_002, Kind = ZoneEntityKind.Npc, BaseRunSpeed = 100f, Dex = 30 };
         Assert.Equal(110f, kit.World.RunSpeedStat(npc, CombatStatMods.None, runSpeedBoost: 30), 3);
     }
 
