@@ -21,6 +21,7 @@ public sealed partial class NetZoneServer
         using var idle = new SessionIdleWatchdog(ct, _idleTimeout, _time);
         var rate = new MessageRateGate(_maxMessagesPerSecond);
         var pingRate = new PingRateGate();
+        var appearingRate = new AppearingRateGate();
         var economyRate = new EconomyOpcodeRateGate();
 
         try
@@ -368,6 +369,10 @@ public sealed partial class NetZoneServer
                             break;
                         case NetOpcode.ValidatePosition:
                             await _movement.OnValidatePositionAsync(conn, zoneSession, self, envelope, ct).ConfigureAwait(false);
+                            break;
+                        case NetOpcode.Appearing:
+                            await _movement.OnAppearingAsync(conn, zoneSession, envelope, appearingRate, idle.Token)
+                                .ConfigureAwait(false);
                             break;
                         case NetOpcode.RequestActionUse:
                             await _shortcutActions.OnActionUseAsync(conn, zoneSession, envelope, ct).ConfigureAwait(false);

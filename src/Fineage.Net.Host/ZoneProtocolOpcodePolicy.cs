@@ -8,6 +8,7 @@ public static class ZoneProtocolOpcodePolicy
     // Declared before Table: Build() reads this array during static initialization.
     static readonly ushort[] InWorldOpcodes =
     [
+            NetOpcode.Appearing,
             NetOpcode.AdminBossSchedule,
             NetOpcode.AdminCaptureCastle,
             NetOpcode.AdminReportOlympiadResult,

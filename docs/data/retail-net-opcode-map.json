@@ -7,15 +7,15 @@
   "notes": "Machine-readable retail Interlude opcode → Fineage NetOpcode mapping. A non-empty fineageOpcodes list is a name mapping only: it does not mean gameplay behaviour has been verified (see docs/mobius-parity-matrix.md). Handler cells are wiring coverage from docs/wire-coverage.md.",
   "summary": {
     "packets": 474,
-    "mapped": 386,
-    "unmapped": 88,
-    "uniqueFineageOpcodes": 242,
+    "mapped": 387,
+    "unmapped": 87,
+    "uniqueFineageOpcodes": 243,
     "counts": {
       "c2s": {
         "packets": 158,
-        "serverYes": 114,
+        "serverYes": 115,
         "serverPartial": 29,
-        "serverNo": 12,
+        "serverNo": 11,
         "serverNA": 3,
         "clientYes": 93,
         "clientContract": 28,
@@ -455,10 +455,12 @@
       "direction": "c2s",
       "retailOpcode": "0x30",
       "mobiusClass": "Appearing",
-      "serverHandler": "no",
+      "serverHandler": "yes",
       "clientHandler": "no",
-      "fineageOpcodes": [],
-      "gap": "post-teleport Appearing is not handled"
+      "fineageOpcodes": [
+        "Appearing"
+      ],
+      "gap": "empty C2S; owner-only UserInfo after client-local teleport (client send in Fineage#1873 PR 2)"
     },
     {
       "direction": "c2s",
