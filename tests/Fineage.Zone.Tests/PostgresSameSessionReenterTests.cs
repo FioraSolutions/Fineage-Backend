@@ -48,11 +48,11 @@ public sealed class PostgresSameSessionReenterTests
         await using var pump = env.StartCommandPump(TimeSpan.FromSeconds(30));
         Assert.Null(await env.World.TryGiveItemAsync(env.Session, Adena, 1, CancellationToken.None));
         Assert.True(env.World.DrainEconomyPersist());
-        Assert.Null(await env.World.TryGiveItemAsync(env.Session, Adena, 3, CancellationToken.None));
         env.World.RunOnWorldThread(() =>
         {
             Assert.True(env.World.TryGetLivePlayer(env.Session, out var live));
-            env.World.StageDeferredInventory(env.Session, live.Inventory!);
+            live.Inventory!.AddPieces(Adena, 3);
+            env.World.StageDeferredInventory(env.Session, live.Inventory);
         });
         journal.ArmFailures(1);
         Assert.False(await env.World.TryEnterAsync(env.Session, CancellationToken.None));
@@ -141,6 +141,7 @@ public sealed class PostgresSameSessionReenterTests
     sealed class PostgresReenterEnv : IAsyncDisposable
     {
         readonly LoginService _login;
+        readonly IAccountStore _inner;
         readonly string _zoneId;
 
         public PostgresTestSchema Db { get; }
@@ -157,6 +158,7 @@ public sealed class PostgresSameSessionReenterTests
             string account,
             int characterId,
             LoginService login,
+            IAccountStore inner,
             string zoneId,
             DelayingCommitStore? delayStore)
         {
@@ -166,6 +168,7 @@ public sealed class PostgresSameSessionReenterTests
             Account = account;
             CharacterId = characterId;
             _login = login;
+            _inner = inner;
             _zoneId = zoneId;
             DelayStore = delayStore;
         }
@@ -214,7 +217,7 @@ public sealed class PostgresSameSessionReenterTests
             ZoneHandoffTestKit.BindSessionFromHandoff(
                 session, inner, zoneId, play.Value!, DateTimeOffset.UtcNow, world);
             Assert.True(await world.TryEnterAsync(session, CancellationToken.None));
-            return new PostgresReenterEnv(db, world, session, account, charId, loginSvc, zoneId, delay);
+            return new PostgresReenterEnv(db, world, session, account, charId, loginSvc, inner, zoneId, delay);
         }
 
         public async Task<(ZoneSession Session, int CharacterId)> AddAndEnterSecondAsync(string accountSuffix, string heroName)
@@ -231,13 +234,13 @@ public sealed class PostgresSameSessionReenterTests
                 Assert.NotNull(created);
             }
 
-            int charId;
-            using (var lookup = Db.OpenStore())
-                charId = lookup.FindByName(account, heroName)!.Id;
+            int charId = _inner.FindByName(account, heroName)!.Id;
             await using var pump = StartCommandPump(TimeSpan.FromSeconds(15));
+            var play = _login.Select(account, charId);
+            Assert.True(play.Ok && play.Value != null, play.Message);
             var session = new ZoneSession();
-            ZoneHandoffTestKit.BindSessionFromFreshSelect(
-                session, Db.OpenStore(), _zoneId, account, charId, DateTimeOffset.UtcNow, World);
+            ZoneHandoffTestKit.BindSessionFromHandoff(
+                session, _inner, _zoneId, play.Value!, DateTimeOffset.UtcNow, World);
             Assert.True(await World.TryEnterAsync(session, CancellationToken.None), session.EnterRefusal);
             return (session, charId);
         }
