@@ -59,6 +59,8 @@ internal sealed class PartyActor : GlobalActor<PartyFrame>
     readonly Dictionary<int, (int X, int Y, int Z)> _positionSent = [];
     int _nextPartyId = 1;
     long _positionNextAtMs;
+    int _catalogGeneration;
+    PartyMembershipCatalog _membershipCatalog = PartyMembershipCatalog.Empty;
 
     public PartyActor(IPartyMembers members)
         : base(StageName, ActorTime.Simulation)
@@ -82,6 +84,9 @@ internal sealed class PartyActor : GlobalActor<PartyFrame>
     /// Writes and the coalesced bars/positions still require the actor thread.
     /// </summary>
     void RequireMemberRead() => RequireActorThread(readOnly: true);
+
+    /// <summary>Immutable roster for kill XP / loot / quest credit; updated after every membership write.</summary>
+    public PartyMembershipCatalog MembershipCatalog => Volatile.Read(ref _membershipCatalog);
 
     public ZoneParty? Of(int objectId)
     {
@@ -122,6 +127,7 @@ internal sealed class PartyActor : GlobalActor<PartyFrame>
         party.MemberIds.Add(leaderObjectId);
         _parties[party.PartyId] = party;
         _byPlayer[leaderObjectId] = party.PartyId;
+        PublishMembershipCatalog();
         return party;
     }
 
@@ -134,6 +140,7 @@ internal sealed class PartyActor : GlobalActor<PartyFrame>
             throw new InvalidOperationException($"player {objectId} already is in party {_byPlayer[objectId]}");
         party.MemberIds.Add(objectId);
         _byPlayer[objectId] = party.PartyId;
+        PublishMembershipCatalog();
     }
 
     /// <summary>Takes the member out of its party; the party is dropped from the roster once it has no members.</summary>
@@ -145,6 +152,7 @@ internal sealed class PartyActor : GlobalActor<PartyFrame>
         Forget(objectId);
         if (party.MemberIds.Count == 0)
             _parties.Remove(party.PartyId);
+        PublishMembershipCatalog();
     }
 
     /// <summary>A player whose party is gone from the roster: only the stale index entry is dropped.</summary>
@@ -152,6 +160,20 @@ internal sealed class PartyActor : GlobalActor<PartyFrame>
     {
         RequireActorThread();
         _byPlayer.Remove(objectId);
+        PublishMembershipCatalog();
+    }
+
+    /// <summary>Leader transfer and any roster-order change that does not go through <see cref="Join"/>/<see cref="Remove"/>.</summary>
+    internal void NotifyRosterMetadataChanged()
+    {
+        RequireActorThread();
+        PublishMembershipCatalog();
+    }
+
+    void PublishMembershipCatalog()
+    {
+        int generation = ++_catalogGeneration;
+        Volatile.Write(ref _membershipCatalog, PartyMembershipCatalog.Build(_parties.Values, generation));
     }
 
     /// <summary>The member's vitals changed; its bars go out at the next step once its window passed.</summary>

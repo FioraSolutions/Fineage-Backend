@@ -52,10 +52,14 @@ if (scenarioPath == null)
 
 string reportDir = Arg(args, "--report-dir") ?? Path.Combine("local-logs", "qa", DateTime.UtcNow.ToString("yyyyMMdd-HHmmss"));
 string runId = Arg(args, "--run-id") ?? Guid.NewGuid().ToString("N")[..8];
+bool requirePerfGates = args.Any(a => string.Equals(a, "--require-perf-gates", StringComparison.OrdinalIgnoreCase));
+int? zonePid = int.TryParse(Arg(args, "--zone-pid"), out int pid) ? pid : null;
 var runOptions = new QaRunOptions
 {
     LoginLogPath = Arg(args, "--login-log"),
-    ZoneLogPath = Arg(args, "--zone-log")
+    ZoneLogPath = Arg(args, "--zone-log"),
+    ZonePid = zonePid,
+    RequirePerfGates = requirePerfGates
 };
 
 var scenario = QaScenarioLoader.Load(scenarioPath);

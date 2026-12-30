@@ -251,7 +251,7 @@ public sealed class PostgresClanZoneHydrationTests
         {
             var loaded = zoneLoad.FindById(account, charId);
             Assert.NotNull(loaded);
-            var adena = Assert.Single(loaded!.Items!.Where(i => i.ItemId == 57));
+            var adena = Assert.Single(loaded!.Items!, i => i.ItemId == 57);
             Assert.Equal(500, adena.Count);
 
             var clan = zoneLoad.FindClan(clanId)!;
@@ -260,7 +260,7 @@ public sealed class PostgresClanZoneHydrationTests
             ]));
 
             loaded = zoneLoad.FindById(account, charId);
-            adena = Assert.Single(loaded!.Items!.Where(i => i.ItemId == 57));
+            adena = Assert.Single(loaded!.Items!, i => i.ItemId == 57);
             Assert.Equal(500, adena.Count);
         }
     }
