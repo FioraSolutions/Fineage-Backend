@@ -34,6 +34,8 @@ Live `PartyInvite` / `PartyAnswer` path grants solo template exp to the killer; 
 
 `scripts/ci-qa-smoke.sh`: smoke-1b → smoke-2a-mini → smoke-2b-party-mini → smoke-2b-clan-mini (`FINEAGE_QA_SKIP_2B_MINI=1` opt-out). Expect **qa-smoke** to fail on party XP until **#1595**.
 
+CI commit `b1fdf1ee` failed **before** 2b: `smoke-2a-mini` tripped `InventoryPersistenceInvariant` on multi-bot `skill_rotation` (bots without a ledger note on skip paths). Coordinator now notes the ledger at **every** step start so 2a/2b clan run in CI.
+
 Log gate unchanged: #918, #1580, #1582–#1585.
 
 ## Nightly #1568

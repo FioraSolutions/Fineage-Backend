@@ -122,13 +122,9 @@ public sealed class QaRunCoordinator
                 {
                     ctx.CurrentStepId = step.Id;
                     ctx.CurrentStep = step;
-                    if (step.Behavior.StartsWith("clan_", StringComparison.OrdinalIgnoreCase)
-                        || step.Behavior.StartsWith("party_", StringComparison.OrdinalIgnoreCase))
-                    {
-                        ctx.Ledger.Note(
-                            QaInventoryChangeCause.UseItem,
-                            $"social step {step.Id} ({step.Behavior})");
-                    }
+                    ctx.Ledger.Note(
+                        QaInventoryChangeCause.UseItem,
+                        $"step {step.Id} ({step.Behavior})");
 
                     return (ctx, await behavior.ExecuteAsync(ctx, ct));
                 });
