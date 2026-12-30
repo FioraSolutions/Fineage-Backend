@@ -268,7 +268,6 @@ public sealed partial class ZoneWorld
             Pet = pet
         };
         ApplyPetLevel(entity, pet, npc, level);
-        RefreshRunSpeed(entity);
         if (stored != null)
         {
             entity.CurHp = Math.Min(entity.MaxHp, stored.CurHp);
@@ -332,6 +331,7 @@ public sealed partial class ZoneWorld
         s.CurHp = s.MaxHp;
         s.CurMp = s.MaxMp;
         s.Summon!.Skills = PetSkillsAt(pet.Template, level);
+        RefreshRunSpeed(s);
     }
 
     /// <summary>Mobius <c>Pet.getSkillLevel</c>: level / 10, past 70 seven plus one per 5 levels; attack skills only.</summary>
