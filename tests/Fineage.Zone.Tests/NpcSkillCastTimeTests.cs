@@ -134,9 +134,9 @@ public sealed class NpcSkillCastTimeTests
             .Select(c => Assert.IsType<MagicSkillUseMsg>(c[1]))
             .Single(m => m.SkillId == BossMight && m.CasterObjectId == mob.ObjectId);
         Assert.Equal(0, TestCatalogs.Game.Skills.Require(BossMight).MagicType);
-        // Folded PAtkSpd (~410 for Ant Patrol dex), not capped Cspd (~1999): 1500×300/410 = 1097.
-        Assert.Equal(1097, use.HitTimeMs);
-        Assert.Equal(1097, use.CastTimeMs);
+        // Folded PAtkSpd (~410 for Ant Patrol dex), not capped Cspd (~1999): 1500×333/410 = 1218.
+        Assert.Equal(1218, use.HitTimeMs);
+        Assert.Equal(1218, use.CastTimeMs);
     }
 
     [Fact]
@@ -158,7 +158,7 @@ public sealed class NpcSkillCastTimeTests
         Assert.Equal(cool, def.CoolTimeMsAt(level));
 
         var use = await RunAttackSkillCastAsync(kit, rec, mob, SoulBreaker, level);
-        Assert.Equal(1520, use.HitTimeMs);
-        Assert.Equal(1942, use.CastTimeMs);
+        Assert.Equal(1687, use.HitTimeMs);
+        Assert.Equal(2156, use.CastTimeMs);
     }
 }

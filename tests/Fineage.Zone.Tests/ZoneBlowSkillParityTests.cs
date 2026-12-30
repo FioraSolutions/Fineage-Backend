@@ -1,9 +1,11 @@
 using Fineage.Accounts;
 using Fineage.Game;
 using Fineage.Game.RequiredData;
+using Fineage.Game.Skills;
 using Fineage.Zone.Combat;
 using Fineage.Zone.Geo;
 using Fineage.Zone.Npcs;
+using Fineage.Zone.Simulation;
 using Fineage.Zone.Spawns;
 using Fineage.Zone.World;
 using Xunit;
@@ -239,8 +241,7 @@ public sealed class ZoneBlowSkillParityTests
         rolls.UnderMillion.Enqueue(0);
 
         Assert.Null(await kit.World.TrySkillUseAsync(attackerSession, Backstab, t.ObjectId, CancellationToken.None));
-        // Backstab's hitTime is 1080 ms; the combat tick that is due resolves the pending hit.
-        await TickUntilAsync(kit, 1_080);
+        await TickUntilPlayerSkillHitAsync(kit, a, Backstab);
 
         // calcBackstabDamage: base = 77·(power 1107 + pAtk)/pDef · ss1.00; then
         // · CRITICAL_DAMAGE (the attacker's critDmg) · proximity 1.2 (behind) · PVP_PHYS_SKILL_DMG 1.1,
@@ -302,7 +303,7 @@ public sealed class ZoneBlowSkillParityTests
         rolls.UnderMillion.Enqueue(0);  // Lethal: 0.0 % < fullLethal 6 % → full
 
         Assert.Null(await kit.World.TrySkillUseAsync(attackerSession, LethalShot, t.ObjectId, CancellationToken.None));
-        await TickUntilAsync(kit, 4_000);
+        await TickUntilPlayerSkillHitAsync(kit, a, LethalShot);
 
         Assert.True(t.CurCp == 1 && t.CurHp == 1,
             $"a full Lethal must write CP and HP to 1 (Lethal.java:76-82), got cp={t.CurCp}/{t.MaxCp} hp={t.CurHp}/{t.MaxHp}");
@@ -344,7 +345,7 @@ public sealed class ZoneBlowSkillParityTests
         rolls.UnderMillion.Enqueue(70_000);
 
         Assert.Null(await kit.World.TrySkillUseAsync(attackerSession, LethalShot, t.ObjectId, CancellationToken.None));
-        await TickUntilAsync(kit, 4_000);
+        await TickUntilPlayerSkillHitAsync(kit, a, LethalShot);
 
         Assert.Equal(1, t.CurCp);
         // HP only moved by the damage row, which is far below the bar: no Lethal HP write happened.
@@ -395,7 +396,7 @@ public sealed class ZoneBlowSkillParityTests
         rolls.UnderMillion.Enqueue(0);      // a second roll of the same row would be a full lethal
 
         Assert.Null(await kit.World.TrySkillUseAsync(attackerSession, LethalShot, t.ObjectId, CancellationToken.None));
-        await TickUntilAsync(kit, 4_000);
+        await TickUntilPlayerSkillHitAsync(kit, a, LethalShot);
 
         Assert.Equal(1, t.CurCp);
         Assert.True(t.CurHp > 1,
@@ -434,7 +435,7 @@ public sealed class ZoneBlowSkillParityTests
         rolls.Reset();
         rolls.UnderMillion.Enqueue(0);   // Lethal: 0.00 % < fullLethal 25 % → full
         Assert.Null(await kit.World.TrySkillUseAsync(session, BanishUndead, mob.ObjectId, CancellationToken.None));
-        await TickUntilAsync(kit, 2_000);          // hitTime 2000
+        await TickUntilPlayerSkillHitAsync(kit, caster, BanishUndead);
 
         Assert.Equal(1, mob.CurHp);
         Assert.False(mob.Dead, "a full lethal leaves the monster on 1 HP, it does not kill it");
@@ -489,7 +490,7 @@ public sealed class ZoneBlowSkillParityTests
         var refusal = await kit.World.TrySkillUseAsync(attackerSession, LethalShot, summon.ObjectId,
             CancellationToken.None, ctrlPressed: true);
         Assert.True(refusal == null, $"the cast on a summon must be accepted, got '{refusal}'");
-        await TickUntilAsync(kit, 4_000);
+        await TickUntilPlayerSkillHitAsync(kit, a, LethalShot);
 
         Assert.Equal(1, summon.CurHp);
         Assert.Equal(0, summon.CurCp);
@@ -501,6 +502,35 @@ public sealed class ZoneBlowSkillParityTests
     {
         kit.AdvanceToTickCovering(kit.Now.ToUnixTimeMilliseconds() + milliseconds);
         await kit.World.RunCombatTickAsync(CancellationToken.None);
+    }
+
+    /// <summary>
+    /// Scaled hit moment for a player cast (<see cref="ZoneCombat.AcisPlayerSkillCastTimes"/>), same path as live
+    /// <c>CastTimesOf</c> for attack/debuff skills.
+    /// </summary>
+    static int ScaledPlayerSkillHitMs(NetTestKit kit, ZoneEntity player, int skillId, int level = 1)
+    {
+        SkillDefinition template = kit.Game.Skills.Require(skillId);
+        if (template.MagicType == 2)
+            return template.HitTimeMsAt(level);
+        var ps = kit.World.PlayerStats(player);
+        bool magic = template.MagicType == 1;
+        return ZoneCombat.AcisPlayerSkillCastTimes(
+            template.HitTimeMsAt(level),
+            template.CoolTimeMsAt(level),
+            magic,
+            ps.MAtkSpd,
+            ps.PAtkSpd,
+            spiritshotChargedAtCastStart: false,
+            template.StaticHitTime,
+            effectWhileCasting: false).HitMs;
+    }
+
+    /// <summary>Waits one simulation step past the player's scaled skill hit time so the pending hit resolves.</summary>
+    static Task TickUntilPlayerSkillHitAsync(NetTestKit kit, ZoneEntity caster, int skillId, int level = 1)
+    {
+        int hitMs = ScaledPlayerSkillHitMs(kit, caster, skillId, level);
+        return TickUntilAsync(kit, hitMs + ZoneSimulationSettings.StepMilliseconds);
     }
 
     /// <summary>Every hit row the server published for a target, in order.</summary>
