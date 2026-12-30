@@ -308,6 +308,8 @@ public sealed class BotObservationLog
         int _selfCurMp;
         int _selfMaxMp;
         int _selfLevel = 1;
+        long _selfExp;
+        int _selfSp;
         readonly List<(DateTimeOffset At, string Code)> _rejectLog = [];
         readonly List<int> _selfAbnormalSkillIds = [];
         int _skillEffectsObserved;
@@ -324,6 +326,8 @@ public sealed class BotObservationLog
         public int SelfCurMp => _selfCurMp;
         public int SelfMaxMp => _selfMaxMp;
         public int SelfLevel => _selfLevel;
+        public long SelfExp => _selfExp;
+        public int SelfSp => _selfSp;
         public IReadOnlyList<(DateTimeOffset At, string Code)> RejectLog => _rejectLog;
         public IReadOnlyList<int> SelfAbnormalSkillIds => _selfAbnormalSkillIds;
         public int SkillEffectsObserved => _skillEffectsObserved;
@@ -461,6 +465,8 @@ public sealed class BotObservationLog
                             _selfCurMp = u.CurMp;
                             _selfMaxMp = u.MaxMp;
                             _selfLevel = Math.Max(1, u.Level);
+                            _selfExp = u.Exp;
+                            _selfSp = u.Sp;
                         }
 
                         break;
@@ -725,7 +731,13 @@ public sealed class BotObservationLog
                                         selfOnly = true;
                                         break;
                                     case InterludeStatus.Exp:
+                                        if (_selfEntityValue == key)
+                                            _selfExp = st.Values[i];
+                                        selfOnly = true;
+                                        break;
                                     case InterludeStatus.Sp:
+                                        if (_selfEntityValue == key)
+                                            _selfSp = st.Values[i];
                                         selfOnly = true;
                                         break;
                                 }

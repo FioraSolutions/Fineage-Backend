@@ -12,7 +12,7 @@ PR **1a** covers movement, combat, loot, equip, rest, relog, and persistence che
 
 PR **2a** adds aCis-only class/skill oracles (`ref/acis-382-stable/data/xml/classes/` + skill XML), multi-bot hunting lanes, skill verification (MP + effect + reuse gate), weapon refusal checks, mandatory server log gate, and scenarios **smoke-2a-mini** (3 bots, runs after **smoke-1b** in CI by default) and **smoke-2a-starters** (9 base classes, local/nightly).
 
-PR **2c-2a** adds grind/economy/travel **aCis oracles** (npc kill XP/SP + level-gap penalty, death exp loss, `HuntingGroundCatalog`, `GatekeeperRoutes` vs `teleportLocations.xml`, `AcisShopPriceOracle`) and `QaActionChannel` travel/economy/shot SDK helpers. Scenario brain (**2c-2b**) follows. See `docs/qa/phase-2c-2a-oracles.md`.
+PR **2c-2a** adds grind/economy/travel **aCis oracles** (npc kill XP/SP + level-gap penalty, death exp loss, `HuntingGroundCatalog`, `GatekeeperRoutes` vs `teleportLocations.xml`, `AcisShopPriceOracle`) and `QaActionChannel` travel/economy/shot SDK helpers. PR **2c-2b** wires the scenario brain (`assert_acis_kill_reward`, `grind_hunting_ground`, merchant buy, soulshot verify, optional `gatekeeper_travel`) and **smoke-2c-mini** in CI. See `docs/qa/phase-2c-2a-oracles.md` and `docs/qa/phase-2c-2b-scenario-brain.md`.
 
 ## Command success criteria (`QaActionChannel`)
 
@@ -53,8 +53,8 @@ Reports never include passwords, tokens, or handoff secrets.
 ## CI
 
 - `Fineage.QaBots.Tests` runs in the fast unit matrix on every `dev` PR.
-- `qa-smoke` runs `scripts/ci-qa-smoke.sh` with **smoke-1b** then **smoke-2a-mini**. Login/Zone logs are scanned (`QaServerLogGate`) on full message bodies from `message="…"` (not truncated templates). Any distinct `Error` fails unless every substring in a `QaServerLogGate.AllowlistedErrors` entry matches (#918, #1580, #1582–#1585 — see `docs/qa/phase-2a-evidence.md`). Failures list all unallowlisted messages. `Fineage.QaBots.Runner scan-server-logs` prints distinct errors for CI diagnostics. Load-test combat and teleport env vars must stay off.
-- `qa-smoke` runs **smoke-2a-mini** after **smoke-1b** by default (≤6 minutes total). Set `FINEAGE_QA_SKIP_2A_MINI=1` to skip 2a only.
+- `qa-smoke` runs `scripts/ci-qa-smoke.sh` with **smoke-1b**, then **smoke-2a-mini**, then **smoke-2c-mini**. Login/Zone logs are scanned (`QaServerLogGate`) on full message bodies from `message="…"` (not truncated templates). Any distinct `Error` fails unless every substring in a `QaServerLogGate.AllowlistedErrors` entry matches (#918, #1580, #1582–#1585 — see `docs/qa/phase-2a-evidence.md`). Failures list all unallowlisted messages. `Fineage.QaBots.Runner scan-server-logs` prints distinct errors for CI diagnostics. Load-test combat and teleport env vars must stay off.
+- `qa-smoke` runs **smoke-2a-mini** after **smoke-1b** and **smoke-2c-mini** after **smoke-2a-mini** by default (≤6 minutes total). Set `FINEAGE_QA_SKIP_2A_MINI=1` or `FINEAGE_QA_SKIP_2C_MINI=1` to skip those legs.
 - **q101-full** is local/nightly only: `FINEAGE_STARTING_LEVEL=1` and `tools/Fineage.QaBots/Scenarios/q101-full.yaml` (long run).
 
 Q101 expected rewards/ids are in `tools/Fineage.QaBots/Oracle/Q101QuestOracle.cs` (Mobius/gen + game tests). Pinned `ref/acis-382-stable` ships npc/skill XML only (no quest datapack).

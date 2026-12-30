@@ -17,6 +17,11 @@ public static class QaBehaviorCatalog
         [new SkillRotationBehavior().Name] = new SkillRotationBehavior(),
         [new SkillWeaponRefusalBehavior().Name] = new SkillWeaponRefusalBehavior(),
         [new AssertAcisSkillsBehavior().Name] = new AssertAcisSkillsBehavior(),
+        [new AssertAcisKillRewardBehavior().Name] = new AssertAcisKillRewardBehavior(),
+        [new GrindHuntingGroundBehavior().Name] = new GrindHuntingGroundBehavior(),
+        [new BuyMerchantSupplyBehavior().Name] = new BuyMerchantSupplyBehavior(),
+        [new VerifySoulshotBehavior().Name] = new VerifySoulshotBehavior(),
+        [new GatekeeperTravelBehavior().Name] = new GatekeeperTravelBehavior(),
     };
 
     public static IQaBehavior Resolve(string name) =>

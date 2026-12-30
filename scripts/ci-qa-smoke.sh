@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# CI: smoke-1b then smoke-2a-mini (3 bots). Requires Postgres on 5432. Set FINEAGE_QA_SKIP_2A_MINI=1 to skip 2a.
+# CI: smoke-1b, smoke-2a-mini, smoke-2c-mini. Requires Postgres on 5432. FINEAGE_QA_SKIP_2A_MINI=1 / FINEAGE_QA_SKIP_2C_MINI=1 skip legs.
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
@@ -25,6 +25,7 @@ unset FINEAGE_ZONE_LOADTEST_COMBAT FINEAGE_ZONE_LOADTEST_TELEPORT FINEAGE_QA_CI_
 
 SCENARIO="${ROOT}/tools/Fineage.QaBots/Scenarios/smoke-1b.yaml"
 SCENARIO_2A_MINI="${ROOT}/tools/Fineage.QaBots/Scenarios/smoke-2a-mini.yaml"
+SCENARIO_2C_MINI="${ROOT}/tools/Fineage.QaBots/Scenarios/smoke-2c-mini.yaml"
 RUNNER_DLL="${ROOT}/tools/Fineage.QaBots.Runner/bin/Release/net10.0/Fineage.QaBots.Runner.dll"
 LOGIN_LOG="${ROOT}/local-logs/login-net.log"
 ZONE_LOG="${ROOT}/local-logs/zone-net.log"
@@ -69,6 +70,21 @@ if [[ "${FINEAGE_QA_SKIP_2A_MINI:-0}" != "1" && "$SMOKE_OK" -eq 1 ]]; then
     --scenario "$SCENARIO_2A_MINI" \
     --report-dir "$OUT_2A" \
     --run-id "$RUN_ID_2A" \
+    --login-log "$LOGIN_LOG" \
+    --zone-log "$ZONE_LOG"; then
+    SMOKE_OK=0
+    print_qa_log_gate_diagnostics
+  fi
+fi
+
+if [[ "${FINEAGE_QA_SKIP_2C_MINI:-0}" != "1" && "$SMOKE_OK" -eq 1 ]]; then
+  RUN_ID_2C="ci-2c-$(date +%s)"
+  OUT_2C="${REPORT_ROOT}/${RUN_ID_2C}"
+  mkdir -p "$OUT_2C"
+  if ! dotnet "$RUNNER_DLL" run \
+    --scenario "$SCENARIO_2C_MINI" \
+    --report-dir "$OUT_2C" \
+    --run-id "$RUN_ID_2C" \
     --login-log "$LOGIN_LOG" \
     --zone-log "$ZONE_LOG"; then
     SMOKE_OK=0

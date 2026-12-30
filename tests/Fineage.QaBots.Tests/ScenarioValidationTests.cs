@@ -49,6 +49,26 @@ public sealed class ScenarioValidationTests
         Assert.DoesNotContain(scenario.Steps, s => s.Behavior == "assert_acis_skills");
     }
 
+    [Fact]
+    public void Smoke_2c_mini_yaml_loads_grind_economy_steps()
+    {
+        string path = RepoScenario("smoke-2c-mini.yaml");
+        var scenario = QaScenarioLoader.Load(path);
+        Assert.Equal("smoke-2c-mini", scenario.Name);
+        Assert.Contains(scenario.Steps, s => s.Behavior == "assert_acis_kill_reward");
+        Assert.Contains(scenario.Steps, s => s.Behavior == "buy_merchant_supply");
+        Assert.Contains(scenario.Steps, s => s.Behavior == "verify_soulshot");
+    }
+
+    [Fact]
+    public void Grind_2c_ti_yaml_loads_hunting_ground()
+    {
+        string path = RepoScenario("grind-2c-ti.yaml");
+        var scenario = QaScenarioLoader.Load(path);
+        Assert.Equal("ti_gremlins", scenario.HuntingGroundId);
+        Assert.Contains(scenario.Steps, s => s.Behavior == "grind_hunting_ground");
+    }
+
     internal static string RepoScenario(string file)
     {
         string? dir = AppContext.BaseDirectory;

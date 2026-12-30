@@ -32,6 +32,8 @@ public sealed class QaScenario
     public int? FightNpcTemplateId { get; set; } = 20001;
     /// <summary>Used by <c>grind_level</c> (level 1→N before quests).</summary>
     public int? TargetLevel { get; set; }
+    /// <summary>Optional override for <c>grind_hunting_ground</c> (defaults to level band).</summary>
+    public string? HuntingGroundId { get; set; }
     public string Password { get; set; } = "";
 }
 
@@ -70,4 +72,13 @@ public sealed class QaScenarioStep
     public string? LinkLabelContains { get; set; }
     public bool ExpectCompleted { get; set; }
     public List<QaWaypoint>? Waypoints { get; set; }
+    public string? HuntingGroundId { get; set; }
+    public int? GatekeeperNpcTemplateId { get; set; }
+    public string? TeleportList { get; set; }
+    public int? TeleportDestinationId { get; set; }
+    public int? MerchantNpcTemplateId { get; set; }
+    public int? BuyListId { get; set; }
+    public int? BuyItemId { get; set; }
+    public int? BuyCount { get; set; }
+    public int? ShotItemId { get; set; }
 }
