@@ -36,7 +36,7 @@ export FINEAGE_LOGIN_LOADTEST_ACCOUNT_PREFIX=qabot
 export FINEAGE_LOGIN_LOADTEST_PASSWORD="$(openssl rand -base64 24 | tr -d '\n')"
 export FINEAGE_STARTING_LEVEL=10
 export FINEAGE_TRAINER_SP_LEARN=0
-# Do not set FINEAGE_ZONE_LOADTEST_COMBAT or FINEAGE_ZONE_LOADTEST_TELEPORT
+# Do not set FINEAGE_ZONE_LOADTEST_COMBAT. For smoke-2b-* only: FINEAGE_ZONE_LOADTEST_TELEPORT=1 (see requireLoadtestSpawnRelocate in YAML).
 ./scripts/run-local-net.sh start
 dotnet build tools/Fineage.QaBots.Runner -c Release
 dotnet tools/Fineage.QaBots.Runner/bin/Release/net10.0/Fineage.QaBots.Runner.dll run \
@@ -53,7 +53,7 @@ Reports never include passwords, tokens, or handoff secrets.
 ## CI
 
 - `Fineage.QaBots.Tests` runs in the fast unit matrix on every `dev` PR.
-- `qa-smoke` runs `scripts/ci-qa-smoke.sh` with **smoke-1b** then **smoke-2a-mini**. Login/Zone logs are scanned (`QaServerLogGate`) on full message bodies from `message="…"` (not truncated templates). Any distinct `Error` fails unless every substring in a `QaServerLogGate.AllowlistedErrors` entry matches (#918, #1580, #1582–#1585 — see `docs/qa/phase-2a-evidence.md`). Failures list all unallowlisted messages. `Fineage.QaBots.Runner scan-server-logs` prints distinct errors for CI diagnostics. Load-test combat and teleport env vars must stay off.
+- `qa-smoke` runs `scripts/ci-qa-smoke.sh` (smoke-1b → 2a-mini → 2b party/clan). Login/Zone log gate: #918, #1580, #1582–#1585. **Combat** teleport stays off; **CI sets `FINEAGE_ZONE_LOADTEST_TELEPORT=1`** so 2b bots co-spawn (clan invite AOI). Manual 1b/2a must not set teleport unless running 2b scenarios.
 - `qa-smoke` runs **smoke-1b**, **smoke-2a-mini**, **smoke-2b-party-mini**, **smoke-2b-clan-mini** by default (≤6 minutes target). Set `FINEAGE_QA_SKIP_2A_MINI=1` / `FINEAGE_QA_SKIP_2B_MINI=1` to skip 2a or 2b.
 - **q101-full** is local/nightly only: `FINEAGE_STARTING_LEVEL=1` and `tools/Fineage.QaBots/Scenarios/q101-full.yaml` (long run).
 

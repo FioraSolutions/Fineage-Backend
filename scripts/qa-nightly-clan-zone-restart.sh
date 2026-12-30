@@ -12,6 +12,7 @@ fineage_ensure_loadtest_net_tls
 export DOTNET_ROOT="${DOTNET_ROOT:-$HOME/.dotnet}"
 export PATH="${DOTNET_ROOT}:$PATH"
 export FINEAGE_STARTING_LEVEL=10 FINEAGE_TRAINER_SP_LEARN=0 FINEAGE_GEODATA_REQUIRED=0
+export FINEAGE_ZONE_LOADTEST_TELEPORT=1
 RUN_ID="${QA_CLAN_RESTART_RUN_ID:-clan-restart-$(date +%s)}"
 export QA_CLAN_RESTART_RUN_ID="$RUN_ID"
 PHASE1="${ROOT}/tools/Fineage.QaBots/Scenarios/nightly-clan-zone-restart-phase1.yaml"

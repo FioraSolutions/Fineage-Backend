@@ -43,6 +43,7 @@ public sealed class ScenarioValidationTests
     {
         var scenario = QaScenarioLoader.Load(RepoScenario("smoke-2b-party-mini.yaml"));
         Assert.Equal(2, scenario.BotCount);
+        Assert.True(scenario.RequireLoadtestSpawnRelocate);
         Assert.Contains(scenario.Steps, s => s.Behavior == "party_shared_kill");
     }
 
@@ -50,7 +51,8 @@ public sealed class ScenarioValidationTests
     public void Smoke_2b_clan_mini_loads()
     {
         var scenario = QaScenarioLoader.Load(RepoScenario("smoke-2b-clan-mini.yaml"));
-        Assert.Contains(scenario.Steps, s => s.Behavior == "clan_member_leave_penalty");
+        Assert.True(scenario.RequireLoadtestSpawnRelocate);
+        Assert.Contains(scenario.Steps, s => s.Behavior == "clan_invite_expect_join_penalty");
     }
 
     [Fact]

@@ -31,6 +31,7 @@ public sealed partial class QaActionChannel : IQaActionChannel
         const int minProgress = 35;
         const int maxHop = 180;
 
+        int moveStartFrames = _bot.ObservationLog.FrameCount;
         DateTimeOffset deadline = DateTimeOffset.UtcNow + budget;
         while (DateTimeOffset.UtcNow < deadline)
         {
@@ -38,12 +39,13 @@ public sealed partial class QaActionChannel : IQaActionChannel
             if (Distance(now.X, now.Y, x, y) <= arrivalRadius)
                 return new QaActionResult.Ok("within arrival radius of destination");
 
-            if (_bot.ObservationLog.ContainsRejectAfter(0, out string? reject))
+            if (_bot.ObservationLog.ContainsRejectAfter(moveStartFrames, out string? reject))
                 return new QaActionResult.Refused(reject ?? "reject", "move rejected");
 
             (int hopX, int hopY) = HopToward(now.X, now.Y, x, y, maxHop);
             int hopZ = HopZ(now.Z, z);
 
+            int hopStartFrames = _bot.ObservationLog.FrameCount;
             TrackPending("move", budget, $"{hopX},{hopY},{hopZ}->{x},{y},{z}");
             Trace.Record("out", nameof(NetOpcode.MoveInput), $"hop={hopX},{hopY},{hopZ}", DateTimeOffset.UtcNow);
             var before = QaWorldProjector.Project(_bot);
@@ -64,7 +66,7 @@ public sealed partial class QaActionChannel : IQaActionChannel
                     return new QaActionResult.Ok("within arrival radius of destination");
                 if (Distance(now.X, now.Y, before.X, before.Y) >= minProgress)
                     break;
-                if (_bot.ObservationLog.ContainsRejectAfter(0, out reject))
+                if (_bot.ObservationLog.ContainsRejectAfter(hopStartFrames, out reject))
                     return new QaActionResult.Refused(reject ?? "reject", "move rejected");
                 await Task.Delay(100, ct);
             }

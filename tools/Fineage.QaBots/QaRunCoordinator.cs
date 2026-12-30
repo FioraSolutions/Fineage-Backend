@@ -58,7 +58,8 @@ public sealed class QaRunCoordinator
                 LoginHost = scenario.LoginHost,
                 LoginPort = scenario.LoginPort,
                 ZonePort = scenario.ZonePort,
-                ActionWeights = new Dictionary<string, double> { ["sit"] = 1 }
+                ActionWeights = new Dictionary<string, double> { ["sit"] = 1 },
+                TeleportToSpawnOnEnter = scenario.RequireLoadtestSpawnRelocate
             };
 
             for (int i = 0; i < scenario.BotCount; i++)
@@ -121,6 +122,14 @@ public sealed class QaRunCoordinator
                 {
                     ctx.CurrentStepId = step.Id;
                     ctx.CurrentStep = step;
+                    if (step.Behavior.StartsWith("clan_", StringComparison.OrdinalIgnoreCase)
+                        || step.Behavior.StartsWith("party_", StringComparison.OrdinalIgnoreCase))
+                    {
+                        ctx.Ledger.Note(
+                            QaInventoryChangeCause.UseItem,
+                            $"social step {step.Id} ({step.Behavior})");
+                    }
+
                     return (ctx, await behavior.ExecuteAsync(ctx, ct));
                 });
                 foreach (var finished in await Task.WhenAll(tasks))
@@ -166,6 +175,12 @@ public sealed class QaRunCoordinator
         }
 
     Finish:
+        if (failure is null && collector.Anomalies.Count > 0)
+        {
+            var first = collector.Anomalies[0];
+            failure = $"{first.Invariant}/{first.ErrorCode}: {first.Summary}";
+        }
+
         inventoryInvariant.SetLedgerViolations(
             QaServerValidator.ReadLedgerViolations(await metricsSampler.SampleZoneOnceAsync(ct)));
         if (options is not null)

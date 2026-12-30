@@ -7,15 +7,57 @@ namespace Fineage.QaBots.Behaviors;
 
 static class QaPeerApproach
 {
+    public static async Task<bool> WaitForPeerVisibleAsync(
+        QaBehaviorContext observer,
+        int peerObjectId,
+        TimeSpan budget,
+        CancellationToken ct)
+    {
+        DateTimeOffset deadline = DateTimeOffset.UtcNow + budget;
+        while (DateTimeOffset.UtcNow < deadline)
+        {
+            ct.ThrowIfCancellationRequested();
+            if (TryFindEntity(observer, peerObjectId, out _))
+                return true;
+            await Task.Delay(100, ct);
+        }
+
+        return false;
+    }
+
+    static bool TryFindEntity(QaBehaviorContext observer, int objectId, out (int X, int Y, int Z) pos)
+    {
+        foreach (var ent in observer.Bot.ObservationLog.Tracker.Entities.Values)
+        {
+            if (ent.Despawned || ent.ObjectId != objectId)
+                continue;
+            pos = (ent.X, ent.Y, ent.Z);
+            return true;
+        }
+
+        pos = default;
+        return false;
+    }
+
     public static async Task<QaActionResult> MoveNearPeerAsync(
         QaBehaviorContext ctx,
         QaBehaviorContext peer,
         CancellationToken ct)
     {
-        var peerSnap = await peer.Channel.ObserveAsync(ct);
-        int tx = peerSnap.HasFinitePosition ? peerSnap.X : peer.Scenario.SpawnX;
-        int ty = peerSnap.HasFinitePosition ? peerSnap.Y : peer.Scenario.SpawnY;
-        int tz = peerSnap.HasFinitePosition ? peerSnap.Z : peer.Scenario.SpawnZ;
+        int tx;
+        int ty;
+        int tz;
+        if (TryFindEntity(ctx, peer.Bot.SelfObjectId, out var seen))
+        {
+            (tx, ty, tz) = seen;
+        }
+        else
+        {
+            var peerSnap = await peer.Channel.ObserveAsync(ct);
+            tx = peerSnap.HasFinitePosition ? peerSnap.X : peer.Scenario.SpawnX;
+            ty = peerSnap.HasFinitePosition ? peerSnap.Y : peer.Scenario.SpawnY;
+            tz = peerSnap.HasFinitePosition ? peerSnap.Z : peer.Scenario.SpawnZ;
+        }
         var self = await ctx.Channel.ObserveAsync(ct);
         if (Distance(self.X, self.Y, tx, ty) <= 350)
             return new QaActionResult.Ok("already near peer");
@@ -236,6 +278,19 @@ public sealed class ClanInviteBehavior : IQaBehavior
         int targetBotId = ctx.CurrentStep?.TargetBotId
             ?? throw new InvalidOperationException("clan_invite requires targetBotId");
         var peer = ctx.Peer(targetBotId)!;
+        _ = await QaPeerApproach.WaitForPeerVisibleAsync(
+            ctx,
+            peer.Bot.SelfObjectId,
+            TimeSpan.FromSeconds(15),
+            ct);
+        var invite = await ctx.PartyClanChannel.ClanInviteAsync(peer.Bot.SelfObjectId, ctx.CommandBudget, ct);
+        if (invite is QaActionResult.Ok)
+            return invite;
+        if (invite is QaActionResult.Refused(var code, _) &&
+            !string.Equals(code, ClanProtocol.Target, StringComparison.Ordinal) &&
+            !string.Equals(code, ClanProtocol.TargetClan, StringComparison.Ordinal))
+            return invite;
+
         var near = await QaPeerApproach.MoveNearPeerAsync(ctx, peer, ct);
         if (near is not QaActionResult.Ok)
             return near;
@@ -284,25 +339,33 @@ public sealed class ClanLeaderLeaveRefusedBehavior : IQaBehavior
     }
 }
 
-public sealed class ClanMemberLeavePenaltyBehavior : IQaBehavior
+public sealed class ClanMemberLeaveBehavior : IQaBehavior
 {
-    public string Name => "clan_member_leave_penalty";
+    public string Name => "clan_member_leave";
 
     public async Task<QaActionResult> ExecuteAsync(QaBehaviorContext ctx, CancellationToken ct)
     {
         var before = await ctx.Channel.ObserveAsync(ct);
         if (before.ClanId is null or 0)
             return new QaActionResult.Refused("clan", "not in clan before leave");
+        return await ctx.PartyClanChannel.ClanLeaveAsync(ctx.CommandBudget, ct);
+    }
+}
 
-        var leave = await ctx.PartyClanChannel.ClanLeaveAsync(ctx.CommandBudget, ct);
-        if (leave is not QaActionResult.Ok)
-            return leave;
-        await Task.Delay(200, ct);
-        string retryName = AcisClanOracle.UniqueClanNameForRun(ctx.RunId + "b", ctx.Bot.BotId);
-        var retry = await ctx.PartyClanChannel.ClanCreateAsync(retryName, ctx.CommandBudget, ct);
-        if (retry is QaActionResult.Refused(var code, _) && code == ClanProtocol.CreatePenalty)
-            return new QaActionResult.Ok("clan rejoin create penalty active");
-        return new QaActionResult.Refused("clan", $"expected create penalty after leave, got {retry}");
+public sealed class ClanInviteExpectJoinPenaltyBehavior : IQaBehavior
+{
+    public string Name => "clan_invite_expect_join_penalty";
+
+    public async Task<QaActionResult> ExecuteAsync(QaBehaviorContext ctx, CancellationToken ct)
+    {
+        int targetBotId = ctx.CurrentStep?.TargetBotId
+            ?? throw new InvalidOperationException("clan_invite_expect_join_penalty requires targetBotId");
+        var peer = ctx.Peer(targetBotId)!;
+        _ = await QaPeerApproach.WaitForPeerVisibleAsync(ctx, peer.Bot.SelfObjectId, TimeSpan.FromSeconds(15), ct);
+        var invite = await ctx.PartyClanChannel.ClanInviteAsync(peer.Bot.SelfObjectId, ctx.CommandBudget, ct);
+        if (invite is QaActionResult.Refused(var code, _) && code == ClanProtocol.JoinPenalty)
+            return new QaActionResult.Ok("clan join penalty blocks reinvite (aCis)");
+        return new QaActionResult.Refused("clan", $"expected {ClanProtocol.JoinPenalty} on reinvite, got {invite}");
     }
 }
 

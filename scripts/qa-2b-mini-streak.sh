@@ -15,6 +15,7 @@ export PATH="${DOTNET_ROOT}:$PATH"
 export FINEAGE_STARTING_LEVEL="${FINEAGE_STARTING_LEVEL:-10}"
 export FINEAGE_TRAINER_SP_LEARN=0
 export FINEAGE_GEODATA_REQUIRED=0
+export FINEAGE_ZONE_LOADTEST_TELEPORT=1
 SCENARIO="${ROOT}/tools/Fineage.QaBots/Scenarios/smoke-2b-party-mini.yaml"
 RUNNER_DLL="${ROOT}/tools/Fineage.QaBots.Runner/bin/Release/net10.0/Fineage.QaBots.Runner.dll"
 dotnet build "$ROOT/tools/Fineage.QaBots.Runner" -c Release -v q -nologo

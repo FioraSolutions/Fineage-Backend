@@ -14,6 +14,9 @@ expectedStartingLevel: 10
 progressStallSeconds: 45
 commandTimeoutSeconds: 90
 forbidLoadtestCombat: true
+requireLoadtestSpawnRelocate: true
+huntingLaneSpacingX: 0
+huntingLaneSpacingY: 0
 waypoints:
   - { x: -71338, y: 258271, z: -3104 }
 steps:
@@ -32,6 +35,10 @@ steps:
     behavior: clan_answer
     botId: 1
     inviterBotId: 0
-  - id: member_leave_penalty
-    behavior: clan_member_leave_penalty
+  - id: member_leave
+    behavior: clan_member_leave
     botId: 1
+  - id: reinvite_join_penalty
+    behavior: clan_invite_expect_join_penalty
+    botId: 0
+    targetBotId: 1

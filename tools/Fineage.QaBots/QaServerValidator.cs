@@ -27,12 +27,20 @@ public static class QaServerValidator
                 $"{LoadTestCombatEnv} is set; QA scenarios require retail progression.");
         }
 
-        if (scenario.ForbidLoadtestCombat && EnvEnabled(LoadTestTeleportEnv))
+        if (scenario.ForbidLoadtestCombat && EnvEnabled(LoadTestTeleportEnv) && !scenario.RequireLoadtestSpawnRelocate)
         {
             return new QaServerValidationResult(
                 false,
                 "loadtest_teleport_enabled",
                 $"{LoadTestTeleportEnv} is set; QA scenarios must not rely on test teleports.");
+        }
+
+        if (scenario.RequireLoadtestSpawnRelocate && !EnvEnabled(LoadTestTeleportEnv))
+        {
+            return new QaServerValidationResult(
+                false,
+                "loadtest_teleport_required",
+                $"{LoadTestTeleportEnv}=1 required for {scenario.Name} (clan AOI / co-spawn); start zone with load-test teleport enabled.");
         }
 
         return new QaServerValidationResult(true, null, null);

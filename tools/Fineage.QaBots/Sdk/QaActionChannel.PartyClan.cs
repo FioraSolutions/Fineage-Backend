@@ -116,6 +116,26 @@ public sealed partial class QaActionChannel
             var snap = QaWorldProjector.Project(_bot);
             if (snap.ClanId is > 0)
                 return new QaActionResult.Ok($"clan created id={snap.ClanId}");
+            int frameIdx = 0;
+            foreach (var frame in _bot.ObservationLog.Snapshot())
+            {
+                frameIdx++;
+                if (frameIdx <= afterFrames)
+                    continue;
+                if (frame.Opcode == NetOpcode.PledgeStatus)
+                {
+                    var pledge = NetCodec.DecodePledgeStatus(frame.Payload);
+                    if (pledge.ClanId > 0)
+                        return new QaActionResult.Ok($"clan created id={pledge.ClanId}");
+                }
+                else if (frame.Opcode == NetOpcode.PledgeMemberList)
+                {
+                    var roster = NetCodec.DecodePledgeMemberList(frame.Payload);
+                    if (roster.ClanId > 0)
+                        return new QaActionResult.Ok($"clan created id={roster.ClanId}");
+                }
+            }
+
             if (_bot.ObservationLog.ContainsRejectAfter(afterFrames, out string? reject))
                 return new QaActionResult.Refused(reject ?? "reject", $"clan create rejected ({clanName})");
             await Task.Delay(80, ct);
@@ -180,6 +200,20 @@ public sealed partial class QaActionChannel
             var snap = QaWorldProjector.Project(_bot);
             if (clanBefore > 0 && (snap.ClanId ?? 0) == 0)
                 return new QaActionResult.Ok("left clan");
+            int frameIdx = 0;
+            foreach (var frame in _bot.ObservationLog.Snapshot())
+            {
+                frameIdx++;
+                if (frameIdx <= afterFrames)
+                    continue;
+                if (frame.Opcode == NetOpcode.PledgeStatus)
+                {
+                    var pledge = NetCodec.DecodePledgeStatus(frame.Payload);
+                    if (pledge.ClanId == 0)
+                        return new QaActionResult.Ok("left clan");
+                }
+            }
+
             if (_bot.ObservationLog.ContainsRejectAfter(afterFrames, out string? reject))
                 return new QaActionResult.Refused(reject ?? "reject", "clan leave rejected");
             await Task.Delay(80, ct);

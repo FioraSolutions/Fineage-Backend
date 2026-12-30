@@ -26,6 +26,11 @@ public sealed class QaScenario
     public int ProgressStallSeconds { get; set; } = 30;
     public int CommandTimeoutSeconds { get; set; } = 12;
     public bool ForbidLoadtestCombat { get; set; } = true;
+    /// <summary>
+    /// Bots send load-test <c>TeleportToLocation</c> on enter (zone needs <c>FINEAGE_ZONE_LOADTEST_TELEPORT=1</c>).
+    /// Required for party/clan smokes: clan invite checks AOI visibility; party does not.
+    /// </summary>
+    public bool RequireLoadtestSpawnRelocate { get; set; }
     public List<QaWaypoint> Waypoints { get; set; } = [];
     public List<QaScenarioStep> Steps { get; set; } = [];
     /// <summary>TI gremlin template (Cedric hall / village road, npc 20001).</summary>

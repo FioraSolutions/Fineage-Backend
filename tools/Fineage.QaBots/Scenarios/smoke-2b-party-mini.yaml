@@ -14,6 +14,9 @@ expectedStartingLevel: 10
 progressStallSeconds: 45
 commandTimeoutSeconds: 90
 forbidLoadtestCombat: true
+requireLoadtestSpawnRelocate: true
+huntingLaneSpacingX: 0
+huntingLaneSpacingY: 0
 fightNpcTemplateId: 18342
 waypoints:
   - { x: -71338, y: 258271, z: -3104 }
