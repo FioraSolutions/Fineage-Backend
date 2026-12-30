@@ -133,6 +133,48 @@ namespace Fineage.Net.Contract
         public string Code { get; set; } = "";
     }
 
+    /// <summary>Opcode <c>ListServers</c>. Empty body, like <see cref="ListCharactersMsg"/>.</summary>
+    public sealed class ListServersMsg
+    {
+    }
+
+    /// <summary>
+    /// Interlude Server Select row: name, traffic, type, and dial target for client-side ping (#3037).
+    /// </summary>
+    public sealed class GameServerEntryNet
+    {
+        public int ServerId { get; set; }
+        public string Name { get; set; } = "";
+        public string Host { get; set; } = "";
+        public int Port { get; set; }
+        /// <summary><c>online</c>, <c>offline</c>, <c>traffic</c>, or <c>unknown</c> — never invented.</summary>
+        public string Status { get; set; } = "unknown";
+        /// <summary>Retail traffic column: <c>good</c>, <c>normal</c>, <c>busy</c>, <c>full</c>, or <c>unknown</c>.</summary>
+        public string Traffic { get; set; } = "unknown";
+        /// <summary>Retail type column (e.g. <c>normal</c>).</summary>
+        public string Type { get; set; } = "normal";
+    }
+
+    public sealed class ServerListMsg
+    {
+        /// <summary>Last chosen <see cref="GameServerEntryNet.ServerId"/> for this account (0 when never chosen).</summary>
+        public int LastServerId { get; set; }
+        public GameServerEntryNet[] Servers { get; set; } = System.Array.Empty<GameServerEntryNet>();
+    }
+
+    public sealed class SelectServerMsg
+    {
+        public int ServerId { get; set; }
+    }
+
+    public sealed class SelectServerResultMsg
+    {
+        public bool Ok { get; set; }
+        public string Code { get; set; } = "";
+        public string Message { get; set; } = "";
+        public int ServerId { get; set; }
+    }
+
     public sealed class HandoffMsg
     {
         public string Account { get; set; } = "";

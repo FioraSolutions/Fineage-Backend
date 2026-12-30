@@ -16,6 +16,9 @@ public sealed partial class NetLoginServer
             return;
         }
 
+        if (!await EnsureServerChosenAsync(conn, account, ct).ConfigureAwait(false))
+            return;
+
         var req = NetCodec.DecodeCreateCharacter(envelope.Payload);
         var created = _service.CreateHuman(
             account,
@@ -72,6 +75,9 @@ public sealed partial class NetLoginServer
             return;
         }
 
+        if (!await EnsureServerChosenAsync(conn, account, ct).ConfigureAwait(false))
+            return;
+
         var req = NetCodec.DecodeSelectCharacter(envelope.Payload);
         var selected = _service.Select(account, req.CharacterId, req.Name, req.Slot);
         if (!selected.Ok)
@@ -124,6 +130,9 @@ public sealed partial class NetLoginServer
             return;
         }
 
+        if (!await EnsureServerChosenAsync(conn, account, ct).ConfigureAwait(false))
+            return;
+
         var req = NetCodec.DecodeDeleteCharacter(envelope.Payload);
         var result = _service.Delete(account, req.Slot, req.CharacterId);
         if (!result.Ok || result.Value == null)
@@ -158,6 +167,9 @@ public sealed partial class NetLoginServer
             await RejectAsync(conn, "auth_required", "Login required.", ct, account).ConfigureAwait(false);
             return;
         }
+
+        if (!await EnsureServerChosenAsync(conn, account, ct).ConfigureAwait(false))
+            return;
 
         var req = NetCodec.DecodeRestoreCharacter(envelope.Payload);
         var result = _service.RestoreOutcome(account, req.Slot, req.CharacterId);

@@ -19,6 +19,15 @@ public static class NetCodecLimits
     /// <summary>Lobby character roster slots (Interlude).</summary>
     public const int MaxCharacterRosterEntries = 7;
 
+    /// <summary>Game servers shown on the Interlude server-select list.</summary>
+    public const int MaxServerListEntries = 32;
+
+    public const int MaxServerStatusUtf8Bytes = 16;
+    public const int MaxServerTrafficUtf8Bytes = 16;
+    public const int MaxServerTypeUtf8Bytes = 32;
+    public const int MaxGameServerNameUtf8Bytes = 64;
+    public const int MaxGameServerHostUtf8Bytes = 128;
+
     /// <summary>Lines in one shop buy/sell request (Mobius lists are small; cap abuse).</summary>
     public const int MaxShopRequestLines = 64;
 

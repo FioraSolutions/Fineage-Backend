@@ -121,6 +121,12 @@ public sealed class NetConnection : IAsyncDisposable
     }
     public uint FeatureFlags { get; set; }
 
+    /// <summary>Login: game server chosen on server select (0 until chosen when <see cref="ProtocolCapabilities.FeatureServerSelect"/> is on).</summary>
+    public int LoginSelectedServerId { get; set; }
+
+    /// <summary>Zone: Hello negotiated <see cref="ProtocolCapabilities.FeatureZoneHealthProbe"/>; allows Ping before auth.</summary>
+    public bool ZoneHealthProbe { get; set; }
+
     /// <summary>SEC-9 / #1314 explicit protocol session state for opcode admission.</summary>
     public ProtocolSessionStateHolder SessionState { get; } = new();
 
