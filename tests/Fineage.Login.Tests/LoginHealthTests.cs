@@ -12,6 +12,8 @@ using Fineage.Net.Host;
 namespace Fineage.Login.Tests;
 
 /// <summary>#989: Login liveness vs readiness.</summary>
+[Collection(nameof(PostgresLoginIntegrationCollection))]
+[Trait("Category", "Postgres")]
 public sealed class LoginHealthTests
 {
     [Fact]

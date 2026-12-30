@@ -39,7 +39,8 @@ docker run -d --name "$container" \
     exec docker-entrypoint.sh postgres \
       -c ssl=on \
       -c ssl_cert_file=/var/lib/postgresql/tls/server.crt \
-      -c ssl_key_file=/var/lib/postgresql/tls/server.key
+      -c ssl_key_file=/var/lib/postgresql/tls/server.key \
+      -c max_connections=300
   ' >/dev/null
 
 if ! bash "$root/scripts/postgres-wait-tcp.sh" \

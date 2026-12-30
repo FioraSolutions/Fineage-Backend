@@ -18,6 +18,8 @@ namespace Fineage.Login.Tests;
 /// </para>
 /// </summary>
 [Trait("Category", "Integration")]
+[Collection(nameof(PostgresLoginIntegrationCollection))]
+[Trait("Category", "Postgres")]
 public sealed class RecipesAndSocialHydrationLossTests
 {
     [Fact]

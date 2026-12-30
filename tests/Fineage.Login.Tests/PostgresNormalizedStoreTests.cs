@@ -16,6 +16,8 @@ namespace Fineage.Login.Tests;
 /// (<see cref="PostgresTestSchema"/>); nothing here reads or writes the database a server runs on.
 /// </summary>
 [Trait("Category", "Integration")]
+[Collection(nameof(PostgresLoginIntegrationCollection))]
+[Trait("Category", "Postgres")]
 public class PostgresNormalizedStoreTests
 {
     [Fact]

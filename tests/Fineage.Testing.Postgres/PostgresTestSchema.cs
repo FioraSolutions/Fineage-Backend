@@ -41,17 +41,22 @@ public sealed class PostgresTestSchema : IDisposable
     static readonly HashSet<PostgresTestSchema> Live = [];
     static bool _processExitHooked;
 
+    /// <summary>Default per-<see cref="NpgsqlDataSource"/> pool cap for login integration tests.</summary>
+    public const int DefaultTestMaxPoolSize = 5;
+
     /// <summary>Serializes cluster-wide <c>ALTER ROLE fineage_zone</c> across parallel integration tests.</summary>
     static readonly object ZoneRolePasswordSync = new();
 
     readonly string _baseConnectionString;
+    readonly int _maxPoolSize;
     bool _disposed;
 
-    PostgresTestSchema(string baseConnectionString, string schema, string connectionString)
+    PostgresTestSchema(string baseConnectionString, string schema, string connectionString, int maxPoolSize)
     {
         _baseConnectionString = baseConnectionString;
         Schema = schema;
         ConnectionString = connectionString;
+        _maxPoolSize = maxPoolSize;
     }
 
     /// <summary>Name of the throwaway schema this test owns.</summary>
@@ -75,19 +80,30 @@ public sealed class PostgresTestSchema : IDisposable
     /// Creates an empty schema, sweeps leftovers of dead runs, and fails the test with
     /// <see cref="SkipException"/> when PostgreSQL is not reachable.
     /// </summary>
-    public static PostgresTestSchema Create()
+    public static void ResetConnectionTelemetryPeak() => PostgresTestConnectionTelemetry.ResetPeak();
+
+    public static void TraceConnectionTelemetryReport() =>
+        PostgresTestConnectionTelemetry.TraceReport(RequiredBaseConnectionString());
+
+    public static PostgresTestSchema Create(int maxPoolSize = DefaultTestMaxPoolSize)
     {
+        ArgumentOutOfRangeException.ThrowIfLessThan(maxPoolSize, 1);
         string baseUrl = RequiredBaseConnectionString();
         SweepStale(baseUrl, TimeSpan.FromHours(2));
 
         string schema = Prefix + DateTime.UtcNow.ToString("yyyyMMddHHmmss", CultureInfo.InvariantCulture)
                         + "_" + Guid.NewGuid().ToString("n")[..8];
         Execute(baseUrl, $"CREATE SCHEMA {schema}");
-        var scoped = new NpgsqlConnectionStringBuilder(baseUrl) { SearchPath = schema }.ConnectionString;
-        var db = new PostgresTestSchema(baseUrl, schema, scoped);
+        var scoped = new NpgsqlConnectionStringBuilder(baseUrl)
+        {
+            SearchPath = schema,
+            MaxPoolSize = maxPoolSize,
+        }.ConnectionString;
+        var db = new PostgresTestSchema(baseUrl, schema, scoped, maxPoolSize);
         HookProcessExit();
         lock (Live)
             Live.Add(db);
+        PostgresTestConnectionTelemetry.Sample(baseUrl);
         return db;
     }
 
@@ -101,6 +117,7 @@ public sealed class PostgresTestSchema : IDisposable
         var conn = new NpgsqlConnection(ConnectionString);
         conn.Open();
         RequireSchema(conn, Schema);
+        PostgresTestConnectionTelemetry.Sample(_baseConnectionString);
         return conn;
     }
 
@@ -113,6 +130,7 @@ public sealed class PostgresTestSchema : IDisposable
         {
         }
 
+        PostgresTestConnectionTelemetry.Sample(_baseConnectionString);
         return PostgresAccountStore.Open(ConnectionString);
     }
 
@@ -135,6 +153,7 @@ public sealed class PostgresTestSchema : IDisposable
         var migrate = new NpgsqlConnectionStringBuilder(AccountStoreFactory.ResolveConnectionString())
         {
             SearchPath = Schema,
+            MaxPoolSize = _maxPoolSize,
         };
         PostgresConnectionStrings.EnforceTlsPolicy(migrate);
 
@@ -160,7 +179,9 @@ public sealed class PostgresTestSchema : IDisposable
         var runtime = new NpgsqlConnectionStringBuilder(migrate.ConnectionString)
         {
             Username = PostgresConnectionStrings.ZoneRuntimeRole,
+            MaxPoolSize = _maxPoolSize,
         };
+        PostgresTestConnectionTelemetry.Sample(_baseConnectionString);
         return PostgresAccountStore.Open(runtime.ConnectionString, migrateConnectionString: migrate.ConnectionString);
     }
 
@@ -246,6 +267,8 @@ public sealed class PostgresTestSchema : IDisposable
         _disposed = true;
         lock (Live)
             Live.Remove(this);
+
+        PostgresTestConnectionTelemetry.Sample(_baseConnectionString);
 
         // Never throw from Dispose: it runs while a failed assertion unwinds and must not mask that failure.
         try

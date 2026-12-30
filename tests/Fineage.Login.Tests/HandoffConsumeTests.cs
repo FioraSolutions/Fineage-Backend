@@ -12,6 +12,8 @@ using Fineage.Net.Host;
 namespace Fineage.Login.Tests;
 
 /// <summary>Opaque Login→Zone handoff tickets (SEC-3 #1308).</summary>
+[Collection(nameof(PostgresLoginIntegrationCollection))]
+[Trait("Category", "Postgres")]
 public sealed class HandoffConsumeTests
 {
     static CharacterRecord Hero(string account = "hero", int id = 1, string name = "HeroOne") =>
