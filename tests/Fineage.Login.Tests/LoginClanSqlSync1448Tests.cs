@@ -180,7 +180,13 @@ public sealed class LoginClanSqlSync1448Tests
 
         string payload = db.ScalarText("SELECT payload::text FROM store_snapshot WHERE id = 1") ?? "";
         Assert.Contains(clanName, payload, StringComparison.Ordinal);
-        Assert.Contains("\"ownerClanId\":7", payload, StringComparison.Ordinal);
+        using (var doc = JsonDocument.Parse(payload))
+        {
+            int owner = doc.RootElement.GetProperty("castles").EnumerateArray()
+                .First(c => c.GetProperty("id").GetInt32() == 1)
+                .GetProperty("ownerClanId").GetInt32();
+            Assert.Equal(7, owner);
+        }
     }
 
     [Fact]

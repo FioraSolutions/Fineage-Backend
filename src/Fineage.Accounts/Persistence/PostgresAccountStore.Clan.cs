@@ -67,6 +67,7 @@ public sealed partial class PostgresAccountStore
 
     public bool UpdateClan(ClanRecord clan, IReadOnlyList<CharacterClanState> characters)
     {
+        EnsureCharacterClanStatesHydratedFromSql(characters);
         if (!_inner.UpdateClan(clan, characters))
             return false;
         Mirror(conn =>
@@ -80,6 +81,7 @@ public sealed partial class PostgresAccountStore
 
     public bool DeleteClan(int clanId, IReadOnlyList<CharacterClanState> characters)
     {
+        EnsureCharacterClanStatesHydratedFromSql(characters);
         if (!_inner.DeleteClan(clanId, characters))
             return false;
         Mirror(conn =>
@@ -279,6 +281,20 @@ public sealed partial class PostgresAccountStore
             if (record == null)
                 throw new InvalidOperationException(
                     $"clan member character {member.CharacterId} for account {member.Account} is missing from normalized SQL");
+        }
+    }
+
+    void EnsureCharacterClanStatesHydratedFromSql(IReadOnlyList<CharacterClanState> characters)
+    {
+        ArgumentNullException.ThrowIfNull(characters);
+        foreach (var state in characters)
+        {
+            if (_inner.FindById(state.Account, state.CharacterId) != null)
+                continue;
+            var record = FindById(state.Account, state.CharacterId);
+            if (record == null)
+                throw new InvalidOperationException(
+                    $"clan state character {state.CharacterId} for account {state.Account} is missing from normalized SQL");
         }
     }
 
