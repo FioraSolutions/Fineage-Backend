@@ -38,9 +38,10 @@ public sealed partial class ZoneWorld
 
     bool ShouldDeferPlayerClientTeleport(ZoneEntity entity, bool netTeleport) =>
         entity.Kind == ZoneEntityKind.Player
-        && entity.Session is { InWorld: true }
+        && entity.Session is { InWorld: true, AwaitClientAppearingAfterTeleport: true }
         && netTeleport
-        && NetBridge != null;
+        && NetBridge != null
+        && !_admin.IsGmAccount(entity);
 
     internal void BeginClientTeleportPending(ZoneEntity player)
     {

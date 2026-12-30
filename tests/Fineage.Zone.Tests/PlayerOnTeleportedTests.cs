@@ -40,6 +40,7 @@ public sealed class PlayerOnTeleportedTests
         var (bridge, rec) = NetBridgeRecorder.Create();
         kit.World.NetBridge = bridge;
         var (session, player) = await kit.EnterAsync(classId: 7, level: level);
+        session.AwaitClientAppearingAfterTeleport = true;
         return (kit, rec, session, player);
     }
 
