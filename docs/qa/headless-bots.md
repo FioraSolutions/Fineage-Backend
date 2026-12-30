@@ -10,6 +10,8 @@ Deterministic, zero-LLM C# bots that exercise the real Login + Zone Net protocol
 
 PR **1a** covers movement, combat, loot, equip, rest, relog, and persistence checks. PR **1b** adds server-HTML NPC dialog navigation, quest-step observation (`QuestList`), smoke **smoke-1b** (Q101 start at level 10 — Roien is blocked by T0 at level 9), and nightly/local **q101-full** (level 1→complete).
 
+PR **2a** adds aCis-only class/skill oracles (`ref/acis-382-stable/data/xml/classes/` + skill XML), multi-bot hunting lanes, skill verification (MP + effect + reuse gate), weapon refusal checks, mandatory server log gate, and scenarios **smoke-2a-mini** (3 bots, runs after **smoke-1b** in CI by default) and **smoke-2a-starters** (9 base classes, local/nightly).
+
 ## Command success criteria (`QaActionChannel`)
 
 `Ok` means an **observed effect**, not merely that a packet was sent.
@@ -48,7 +50,8 @@ Reports never include passwords, tokens, or handoff secrets.
 ## CI
 
 - `Fineage.QaBots.Tests` runs in the fast unit matrix on every `dev` PR.
-- `qa-smoke` runs `scripts/ci-qa-smoke.sh` with **smoke-1b** (Q101 quest start, level 9). Load-test combat and teleport env vars must stay off.
+- `qa-smoke` runs `scripts/ci-qa-smoke.sh` with **smoke-1b** (Q101 quest start, level 10). Login/Zone logs are scanned (`QaServerLogGate`); any `[ERR]`/Error fails the run. Load-test combat and teleport env vars must stay off.
+- `qa-smoke` runs **smoke-2a-mini** after **smoke-1b** by default (≤6 minutes total). Set `FINEAGE_QA_SKIP_2A_MINI=1` to skip 2a only.
 - **q101-full** is local/nightly only: `FINEAGE_STARTING_LEVEL=1` and `tools/Fineage.QaBots/Scenarios/q101-full.yaml` (long run).
 
 Q101 expected rewards/ids are in `tools/Fineage.QaBots/Oracle/Q101QuestOracle.cs` (Mobius/gen + game tests). Pinned `ref/acis-382-stable` ships npc/skill XML only (no quest datapack).

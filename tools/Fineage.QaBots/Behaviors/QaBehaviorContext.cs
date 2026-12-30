@@ -32,4 +32,5 @@ public sealed class QaBehaviorContext
     public string CurrentStepId { get; set; } = "";
     public QaScenarioStep? CurrentStep { get; set; }
     public string? CurrentQuestIdForReport => CurrentStep?.QuestId?.ToString();
+    public HashSet<string> AllowedRejectCodes { get; } = new(StringComparer.OrdinalIgnoreCase);
 }
