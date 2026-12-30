@@ -653,7 +653,11 @@ public sealed class BossZoneProfile : ZoneTypeProfile
         RejectUnknownStats(TypeName, shape.Name, stats, "default_enabled", "InvadeTime", "oustX", "oustY", "oustZ");
         if (IsDisabled(stats))
             return;
-        // aCis BossZone _oustLoc defaults to 0; Valakas Boss XML has InvadeTime only (BossZone.java L36, L106-109).
+        // aCis BossZone _oustLoc defaults to 0 when all oust stats are absent (BossZone.java L36, L106-109).
+        bool anyOust = stats.ContainsKey("oustX") || stats.ContainsKey("oustY") || stats.ContainsKey("oustZ");
+        if (anyOust
+            && (!TryInt(stats, "oustX", out _) || !TryInt(stats, "oustY", out _) || !TryInt(stats, "oustZ", out _)))
+            ZoneLog.Error($"[zone] BossZone '{shape.Name}' incomplete or invalid oustX/oustY/oustZ");
         Applied(shape);
     }
 

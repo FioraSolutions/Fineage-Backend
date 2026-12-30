@@ -98,7 +98,7 @@ public sealed class QaServerLogGateTests
                 path,
                 """
                 2026-01-01 level=Error cat=Fineage.Zone event=log message="[zone] EffectZone 'Den of Evil 4' missing skillIdLvl — effects not applied"
-                2026-01-01 level=Error cat=Fineage.Zone event=log message="[zone] BossZone 'Valakas Boss' missing oustX/oustY/oustZ"
+                2026-01-01 level=Error cat=Fineage.Zone event=log message="[zone] BossZone 'bad boss' incomplete or invalid oustX/oustY/oustZ"
                 """);
             var fail = QaServerLogGate.Validate([path]);
             Assert.NotNull(fail);

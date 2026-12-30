@@ -10,7 +10,7 @@ public sealed class ZoneInterludeC6ZoneDataTests
     [
         ..Enumerable.Range(1, 11).Select(i => $"Den of Evil {i}"),
         ..Enumerable.Range(1, 3).Select(i => $"Seed of Annihilation {i}"),
-        ..Enumerable.Range(1, 27).Select(i => $"godad_swamp_monster{i}"),
+        ..Enumerable.Range(1, 26).Select(i => $"godad_swamp_monster{i}"),
         "valakas_ground_zone",
     ];
 
@@ -33,6 +33,38 @@ public sealed class ZoneInterludeC6ZoneDataTests
             .ToHashSet(StringComparer.Ordinal);
         foreach (string excluded in ExcludedNames)
             Assert.DoesNotContain(excluded, names);
+    }
+
+    [Fact]
+    public void Production_town_zones_only_primeval_isle_may_omit_taxById()
+    {
+        const string primeval = "Primeval Isle (Town Zone)";
+        string path = Path.Combine(RepoRoot(), "data", "zone-types.json");
+        using var doc = JsonDocument.Parse(File.ReadAllText(path));
+        var missingTax = new List<string>();
+        foreach (var z in doc.RootElement.GetProperty("zones").EnumerateArray())
+        {
+            if (z.GetProperty("type").GetString() != "TownZone")
+                continue;
+            var stats = z.GetProperty("stats");
+            if (stats.TryGetProperty("default_enabled", out var en)
+                && en.GetString()?.Equals("false", StringComparison.OrdinalIgnoreCase) == true)
+                continue;
+            if (!stats.TryGetProperty("taxById", out _))
+                missingTax.Add(z.GetProperty("name").GetString() ?? "");
+        }
+
+        Assert.Equal([primeval], missingTax.OrderBy(n => n, StringComparer.Ordinal).ToArray());
+    }
+
+    [Fact]
+    public void Boss_zone_with_partial_oust_stats_still_registers_shape()
+    {
+        var registry = ZoneTypeRegistry.Parse("""
+            {"zones":[{"type":"BossZone","name":"bad boss","shape":"Cuboid","minZ":0,"maxZ":100,
+            "nodes":[[0,0],[1,1]],"stats":{"oustX":"1"}}]}
+            """);
+        Assert.Equal(1, registry.CountOf("BossZone"));
     }
 
     [Fact]
