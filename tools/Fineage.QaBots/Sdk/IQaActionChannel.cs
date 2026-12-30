@@ -1,3 +1,6 @@
+using Fineage.LoadTest.Travel;
+using Fineage.QaBots.Behaviors;
+
 namespace Fineage.QaBots.Sdk;
 
 public interface IQaActionChannel
@@ -20,6 +23,27 @@ public interface IQaActionChannel
         int? expectCond,
         int? expectItemId,
         string? linkLabelContains,
+        TimeSpan budget,
+        CancellationToken ct);
+    Task<QaActionResult> GatekeeperTravelAsync(
+        int gatekeeperNpcTemplateId,
+        string teleportList,
+        int destinationId,
+        TeleportDestination expected,
+        TimeSpan budget,
+        CancellationToken ct);
+    Task<QaActionResult> BuyFromMerchantAsync(
+        int merchantNpcTemplateId,
+        int buyListId,
+        int itemId,
+        int count,
+        QaInventoryLedger ledger,
+        TimeSpan budget,
+        CancellationToken ct);
+    Task<QaActionResult> EnableAutoSoulshotAsync(int shotItemId, bool enable, TimeSpan budget, CancellationToken ct);
+    Task<QaActionResult> VerifyShotConsumptionAsync(
+        int shotItemId,
+        int targetObjectId,
         TimeSpan budget,
         CancellationToken ct);
     IReadOnlyList<QaPendingCommand> PendingCommands { get; }
