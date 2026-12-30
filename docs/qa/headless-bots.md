@@ -39,7 +39,7 @@ dotnet tools/Fineage.QaBots.Runner/bin/Release/net10.0/Fineage.QaBots.Runner.dll
 ./scripts/run-local-net.sh stop
 ```
 
-Each run appends a unique id to the account prefix so characters are fresh. The scenario **seed** fixes bot-side `Random` only; server RNG and timing remain nondeterministic, so repro commands are **best effort**.
+Each run derives a unique **alphanumeric** account namespace from the run id (stable hash when the id is not already short alphanumerics) so Login’s 3–16 account rule holds and characters stay fresh per run. The scenario **seed** fixes bot-side `Random` only; server RNG and timing remain nondeterministic, so repro commands are **best effort**.
 
 Reports never include passwords, tokens, or handoff secrets.
 

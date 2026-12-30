@@ -36,9 +36,10 @@ public sealed class QaRunCoordinator
                 goto Finish;
             }
 
-            string prefix = scenario.AppendRunIdToAccountPrefix
-                ? $"{scenario.AccountPrefix}{runId}"
-                : scenario.AccountPrefix;
+            string prefix = QaAccountPrefix.ForRun(
+                scenario.AccountPrefix,
+                runId,
+                scenario.AppendRunIdToAccountPrefix);
 
             var loadScenario = new LoadScenario
             {
