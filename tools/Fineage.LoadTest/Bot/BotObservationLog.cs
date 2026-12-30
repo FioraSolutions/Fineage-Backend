@@ -304,6 +304,15 @@ public sealed class BotObservationLog
 
         int _killsBySelf;
         int _deathsSeen;
+        readonly Dictionary<int, int> _knownSkills = new();
+        int _selfCurMp;
+        int _selfMaxMp;
+        int _selfLevel = 1;
+        readonly List<(DateTimeOffset At, string Code)> _rejectLog = [];
+        readonly List<int> _selfAbnormalSkillIds = [];
+        int _skillEffectsObserved;
+        int _pendingSkillTarget;
+        int _pendingSkillTargetHp;
         /// <summary>EntityDie frames naming this bot as the killer (real kills, not inferred from HP).</summary>
         public int KillsBySelf => _killsBySelf;
         /// <summary>EntityDie frames for any watched entity.</summary>
@@ -311,6 +320,13 @@ public sealed class BotObservationLog
         public int SkillSampleCount => _skillSampleCount;
         public int AttackTimeoutCount => _attackTimeoutCount;
         public int SkillTimeoutCount => _skillTimeoutCount;
+        public IReadOnlyDictionary<int, int> KnownSkills => _knownSkills;
+        public int SelfCurMp => _selfCurMp;
+        public int SelfMaxMp => _selfMaxMp;
+        public int SelfLevel => _selfLevel;
+        public IReadOnlyList<(DateTimeOffset At, string Code)> RejectLog => _rejectLog;
+        public IReadOnlyList<int> SelfAbnormalSkillIds => _selfAbnormalSkillIds;
+        public int SkillEffectsObserved => _skillEffectsObserved;
 
         public IReadOnlyDictionary<ulong, TrackedEntity> Entities => _byValue;
 
@@ -378,6 +394,9 @@ public sealed class BotObservationLog
             _selfEntityValue = 0;
             _activeQuests.Clear();
             _npcHtmlByObjectId.Clear();
+            _knownSkills.Clear();
+            _rejectLog.Clear();
+            _selfAbnormalSkillIds.Clear();
         }
 
         public EntityTracker Clone()
@@ -407,6 +426,14 @@ public sealed class BotObservationLog
                 t._npcHtmlByObjectId[oid] = page;
             foreach (var (oid, rev) in _npcHtmlRevisionByObjectId)
                 t._npcHtmlRevisionByObjectId[oid] = rev;
+            foreach (var (id, lvl) in _knownSkills)
+                t._knownSkills[id] = lvl;
+            t._selfCurMp = _selfCurMp;
+            t._selfMaxMp = _selfMaxMp;
+            t._selfLevel = _selfLevel;
+            t._rejectLog.AddRange(_rejectLog);
+            t._selfAbnormalSkillIds.AddRange(_selfAbnormalSkillIds);
+            t._skillEffectsObserved = _skillEffectsObserved;
             return t;
         }
 
@@ -418,6 +445,46 @@ public sealed class BotObservationLog
                 case SessionBoundaryOpcode:
                     BeginSession();
                     break;
+                case NetOpcode.SkillList:
+                    {
+                        var list = NetCodec.DecodeSkillList(payload);
+                        _knownSkills.Clear();
+                        foreach (var row in list.Skills ?? [])
+                            _knownSkills[row.SkillId] = Math.Max(_knownSkills.GetValueOrDefault(row.SkillId), row.Level);
+                        break;
+                    }
+                case NetOpcode.UserInfo:
+                    {
+                        var u = NetCodec.DecodeUserInfo(payload);
+                        if (_selfEntityValue != 0 && u.EntityValue == _selfEntityValue)
+                        {
+                            _selfCurMp = u.CurMp;
+                            _selfMaxMp = u.MaxMp;
+                            _selfLevel = Math.Max(1, u.Level);
+                        }
+
+                        break;
+                    }
+                case NetOpcode.Reject:
+                    {
+                        var reject = NetCodec.DecodeReject(payload);
+                        _rejectLog.Add((at, reject.Code));
+                        break;
+                    }
+                case NetOpcode.AbnormalStatusUpdate:
+                    {
+                        var ab = NetCodec.DecodeAbnormalStatusUpdate(payload);
+                        if (_selfEntityValue != 0 && (ulong)(uint)ab.ObjectId == _selfEntityValue)
+                        {
+                            foreach (var eff in ab.Effects ?? [])
+                            {
+                                if (eff.Id > 0 && !_selfAbnormalSkillIds.Contains(eff.Id))
+                                    _selfAbnormalSkillIds.Add(eff.Id);
+                            }
+                        }
+
+                        break;
+                    }
                 case NetOpcode.QuestList:
                     {
                         var list = NetCodec.DecodeQuestList(payload);
@@ -644,6 +711,19 @@ public sealed class BotObservationLog
                                         sawHp = true;
                                         break;
                                     case InterludeStatus.Level:
+                                        _selfLevel = Math.Max(1, st.Values[i]);
+                                        selfOnly = true;
+                                        break;
+                                    case InterludeStatus.CurMp:
+                                        if (_selfEntityValue == key)
+                                            _selfCurMp = st.Values[i];
+                                        selfOnly = true;
+                                        break;
+                                    case InterludeStatus.MaxMp:
+                                        if (_selfEntityValue == key)
+                                            _selfMaxMp = st.Values[i];
+                                        selfOnly = true;
+                                        break;
                                     case InterludeStatus.Exp:
                                     case InterludeStatus.Sp:
                                         selfOnly = true;
@@ -687,6 +767,9 @@ public sealed class BotObservationLog
                                 p => p.CommandOpcode == NetOpcode.UseSkill && (p.SkillId == 0 || p.SkillId == c.SkillId));
                         }
 
+                        if (_selfEntityValue != 0 && (ulong)(uint)c.CasterObjectId == (ulong)(uint)_selfEntityValue)
+                            NoteTargetHpDropAfterCast(c.SkillId, at);
+
                         break;
                     }
                 case NetOpcode.SocialAction:
@@ -720,6 +803,8 @@ public sealed class BotObservationLog
             else if (opcode == NetOpcode.UseSkill)
             {
                 _lastCommandTargetDistance = DistanceToTarget(targetObjectId);
+                _pendingSkillTarget = targetObjectId;
+                _pendingSkillTargetHp = TryGetEntityCurHp(targetObjectId) ?? 0;
                 _pendingCombat.Add(new PendingCommand(
                     NetOpcode.UseSkill,
                     NetOpcode.MagicSkillUse,
@@ -728,6 +813,33 @@ public sealed class BotObservationLog
                     Stopwatch.GetTimestamp(),
                     at));
             }
+        }
+
+        public bool TryGetEntityCurHp(int objectId, out int curHp)
+        {
+            curHp = 0;
+            foreach (var ent in _byValue.Values)
+            {
+                if (ent.ObjectId != objectId || ent.Despawned)
+                    continue;
+                curHp = ent.CurHp;
+                return true;
+            }
+
+            return false;
+        }
+
+        int? TryGetEntityCurHp(int objectId) =>
+            TryGetEntityCurHp(objectId, out int hp) ? hp : null;
+
+        void NoteTargetHpDropAfterCast(int skillId, DateTimeOffset at)
+        {
+            _ = skillId;
+            _ = at;
+            if (_pendingSkillTarget <= 0)
+                return;
+            if (TryGetEntityCurHp(_pendingSkillTarget, out int hp) && hp < _pendingSkillTargetHp && _pendingSkillTargetHp > 0)
+                _skillEffectsObserved++;
         }
 
         int DistanceToTarget(int targetObjectId)

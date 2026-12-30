@@ -1,0 +1,31 @@
+name: smoke-2a-starters
+seed: 1565
+botCount: 9
+durationSeconds: 900
+rampUpSeconds: 20
+classId: 0
+race: 0
+spawnX: -71338
+spawnY: 258271
+spawnZ: -3104
+accountPrefix: qabot2a9
+appendRunIdToAccountPrefix: true
+expectedStartingLevel: 10
+progressStallSeconds: 60
+commandTimeoutSeconds: 120
+forbidLoadtestCombat: true
+fightNpcTemplateId: 18342
+huntingLaneSpacingX: 520
+huntingLaneSpacingY: 380
+waypoints:
+  - { x: -71338, y: 258271, z: -3104 }
+  - { x: -71292, y: 258524, z: -3148 }
+steps:
+  - id: walk_lane
+    behavior: waypoints
+  - id: assert_acis_skills
+    behavior: assert_acis_skills
+  - id: skill_weapon_refusal
+    behavior: skill_weapon_refusal
+  - id: skill_rotation
+    behavior: skill_rotation

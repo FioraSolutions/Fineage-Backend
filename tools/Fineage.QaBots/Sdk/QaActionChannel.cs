@@ -4,7 +4,7 @@ using Fineage.Net.Contract;
 
 namespace Fineage.QaBots.Sdk;
 
-public sealed class QaActionChannel : IQaActionChannel
+public sealed partial class QaActionChannel : IQaActionChannel
 {
     readonly FineageBotClient _bot;
     readonly List<QaPendingCommand> _pending = [];

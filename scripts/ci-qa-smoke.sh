@@ -23,7 +23,10 @@ export FINEAGE_STARTING_LEVEL=10
 unset FINEAGE_ZONE_LOADTEST_COMBAT FINEAGE_ZONE_LOADTEST_TELEPORT FINEAGE_QA_CI_SMOKE
 
 SCENARIO="${ROOT}/tools/Fineage.QaBots/Scenarios/smoke-1b.yaml"
+SCENARIO_2A_MINI="${ROOT}/tools/Fineage.QaBots/Scenarios/smoke-2a-mini.yaml"
 RUNNER_DLL="${ROOT}/tools/Fineage.QaBots.Runner/bin/Release/net10.0/Fineage.QaBots.Runner.dll"
+LOGIN_LOG="${ROOT}/local-logs/login-net.log"
+ZONE_LOG="${ROOT}/local-logs/zone-net.log"
 REPORT_ROOT="${REPORT_ROOT:-$ROOT/local-logs/ci-qa-smoke}"
 RUN_ID="ci-$(date +%s)"
 OUT="${REPORT_ROOT}/${RUN_ID}"
@@ -48,9 +51,26 @@ SMOKE_OK=1
 if ! dotnet "$RUNNER_DLL" run \
   --scenario "$SCENARIO" \
   --report-dir "$OUT" \
-  --run-id "$RUN_ID"; then
+  --run-id "$RUN_ID" \
+  --login-log "$LOGIN_LOG" \
+  --zone-log "$ZONE_LOG"; then
   SMOKE_OK=0
   print_local_net_log_tails
+fi
+
+if [[ "${FINEAGE_QA_RUN_2A_MINI:-0}" == "1" && "$SMOKE_OK" -eq 1 ]]; then
+  RUN_ID_2A="ci-2a-$(date +%s)"
+  OUT_2A="${REPORT_ROOT}/${RUN_ID_2A}"
+  mkdir -p "$OUT_2A"
+  if ! dotnet "$RUNNER_DLL" run \
+    --scenario "$SCENARIO_2A_MINI" \
+    --report-dir "$OUT_2A" \
+    --run-id "$RUN_ID_2A" \
+    --login-log "$LOGIN_LOG" \
+    --zone-log "$ZONE_LOG"; then
+    SMOKE_OK=0
+    print_local_net_log_tails
+  fi
 fi
 
 ./scripts/run-local-net.sh stop >/dev/null 2>&1 || true

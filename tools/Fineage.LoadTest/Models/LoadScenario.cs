@@ -21,6 +21,8 @@ public sealed class LoadScenario
     public int ZonePort { get; set; } = 9777;
     public int ClassId { get; set; } = 0;
     public int Race { get; set; } = HumanClasses.RaceHuman;
+    /// <summary>Per-fleet-index class, race, and spawn overrides (QA multi-class fleets).</summary>
+    public Dictionary<int, QaBotSpawnProfile> BotProfiles { get; set; } = new();
     /// <summary>Mobius skill id for load combat skill actions. 0 = <see cref="ResolveCombatSkillId"/>.</summary>
     public int CombatSkillId { get; set; }
     /// <summary>When true, the run fails if no UseSkill→MagicSkillUse oracle samples were collected.</summary>
@@ -146,6 +148,18 @@ public sealed class LoadScenario
                 return (eco.ManufacturerClassId, eco.ManufacturerRace);
         }
 
+        if (BotProfiles.TryGetValue(botId, out var profile))
+            return (profile.ClassId, profile.Race);
+
         return (ClassId, Race);
     }
+}
+
+public sealed class QaBotSpawnProfile
+{
+    public int ClassId { get; set; }
+    public int Race { get; set; } = HumanClasses.RaceHuman;
+    public int SpawnX { get; set; }
+    public int SpawnY { get; set; }
+    public int SpawnZ { get; set; }
 }

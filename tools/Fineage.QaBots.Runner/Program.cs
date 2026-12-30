@@ -8,7 +8,7 @@ if (args.Length > 0 && string.Equals(args[0], "run", StringComparison.OrdinalIgn
 
 if (args.Length == 0 || args.Contains("-h") || args.Contains("--help"))
 {
-    Console.WriteLine("Fineage.QaBots.Runner — run --scenario <yaml> [--report-dir dir] [--run-id id]");
+    Console.WriteLine("Fineage.QaBots.Runner — run --scenario <yaml> [--report-dir dir] [--run-id id] [--login-log path] [--zone-log path]");
     return;
 }
 
@@ -22,6 +22,11 @@ if (scenarioPath == null)
 
 string reportDir = Arg(args, "--report-dir") ?? Path.Combine("local-logs", "qa", DateTime.UtcNow.ToString("yyyyMMdd-HHmmss"));
 string runId = Arg(args, "--run-id") ?? Guid.NewGuid().ToString("N")[..8];
+var runOptions = new QaRunOptions
+{
+    LoginLogPath = Arg(args, "--login-log"),
+    ZoneLogPath = Arg(args, "--zone-log")
+};
 
 var scenario = QaScenarioLoader.Load(scenarioPath);
 string commit = ResolveCommit();
@@ -37,7 +42,7 @@ QaReport report;
 try
 {
     var coordinator = new QaRunCoordinator();
-    report = await coordinator.RunAsync(scenario, runId, commit, cts.Token);
+    report = await coordinator.RunAsync(scenario, runId, commit, cts.Token, runOptions);
 }
 catch (Exception ex)
 {
