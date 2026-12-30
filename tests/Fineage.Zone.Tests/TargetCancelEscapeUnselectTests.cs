@@ -9,7 +9,10 @@ using Xunit;
 
 namespace Fineage.Zone.Tests;
 
-/// <summary>BE-2 (#1426): <c>TargetCancelRequest</c> Escape vs Unselect and aftercast protection.</summary>
+/// <summary>
+/// BE-2 (#1426): <c>TargetCancelRequest</c> Escape vs Unselect and aftercast protection.
+/// BE-11 (#1426): death during cast before hit, revive hygiene, and target death before hit.
+/// </summary>
 [Trait("Category", "Integration")]
 public sealed class TargetCancelEscapeUnselectTests
 {
@@ -45,6 +48,19 @@ public sealed class TargetCancelEscapeUnselectTests
         kit.World.NetBridge = bridge;
         player.KnownSkills[WindStrike] = 1;
         player.CurMp = player.MaxMp = 5000;
+        Assert.Null(await kit.World.TrySelectTargetAsync(session, MobId, default));
+        return (kit, session, player, rec);
+    }
+
+    /// <summary>Level 40 caster so death does not clamp MP after <see cref="ZoneWorld.RefreshPlayerMaxima"/>.</summary>
+    static async Task<(NetTestKit Kit, ZoneSession Session, ZoneEntity Player, NetBridgeRecorder Rec)> SetupWindStrikeDeathCastAsync()
+    {
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Map(NetTestKit.ElfX, NetTestKit.ElfY, NetTestKit.ElfZ), "targets");
+        var (session, player) = await kit.EnterAsync(classId: 25, level: 40);
+        var (bridge, rec) = NetBridgeRecorder.Create();
+        kit.World.NetBridge = bridge;
+        player.KnownSkills[WindStrike] = 1;
+        player.CurMp = player.MaxMp;
         Assert.Null(await kit.World.TrySelectTargetAsync(session, MobId, default));
         return (kit, session, player, rec);
     }
@@ -268,6 +284,114 @@ public sealed class TargetCancelEscapeUnselectTests
         Assert.True(kit.World.ApplyAbnormalFromSkill(template, data, player, force: true, attacker: player));
 
         Assert.Equal(0, player.CastingUntilMs);
+    }
+
+    static void KillPlayerWithIncomingDamage(NetTestKit kit, ZoneEntity attacker, ZoneEntity victim)
+    {
+        long now = kit.Now.ToUnixTimeMilliseconds();
+        kit.World.ApplyNpcSkillDamageOnStep(attacker, victim, victim.MaxHp + victim.MaxCp + 10_000, now);
+        Assert.True(victim.Dead);
+    }
+
+    static void AssertWindStrikeCastStartEconomyOnly(int mpAtCastStart, ZoneEntity player, long reuseNotBefore)
+    {
+        Assert.Equal(mpAtCastStart, player.CurMp);
+        Assert.True(player.SkillReuseUntilMs.GetValueOrDefault(WindStrike) > reuseNotBefore);
+    }
+
+    [Fact]
+    public async Task Caster_death_before_hit_aborts_cast_clears_state_and_fans_out_one_skill_canceled()
+    {
+        var (kit, session, player, rec) = await SetupWindStrikeDeathCastAsync();
+        Assert.True(kit.World.TryGetEntityById(MobId, out var mob));
+        int mobHpBefore = mob.CurHp;
+        int mpBefore = player.CurMp;
+        long reuseFloor = kit.Now.ToUnixTimeMilliseconds();
+        var (_, hitDue) = await StartWindStrikeCastAsync(kit, session, player);
+        int mpAtCastStart = player.CurMp;
+        Assert.Equal(mpBefore - 2, mpAtCastStart);
+        AssertWindStrikeCastStartEconomyOnly(mpAtCastStart, player, reuseFloor);
+        Assert.True(hitDue > kit.Now.ToUnixTimeMilliseconds());
+        rec.Calls.Clear();
+
+        KillPlayerWithIncomingDamage(kit, mob, player);
+
+        Assert.Null(player.PendingHit);
+        Assert.Equal(0, player.CastingUntilMs);
+        Assert.Equal(0, player.CastAbortUntilMs);
+        Assert.Equal(0, player.Intent.PendingCastSkillId);
+        Assert.Equal(0, player.Intent.PendingCastTargetId);
+        Assert.Equal(0, player.Intent.PendingCastAtUnixMs);
+        AssertWindStrikeCastStartEconomyOnly(mpAtCastStart, player, reuseFloor);
+        Assert.Single(rec.Of(nameof(IWorldEventPublisher.FanoutMagicSkillCanceled)));
+
+        kit.Now = DateTimeOffset.FromUnixTimeMilliseconds(hitDue + 50);
+        kit.World.ResolvePendingHitNow(player);
+        Assert.Equal(mobHpBefore, mob.CurHp);
+    }
+
+    [Fact]
+    public async Task Revive_after_caster_death_before_hit_does_not_late_launch_or_spend_launch_costs()
+    {
+        var (kit, session, player, rec) = await SetupWindStrikeDeathCastAsync();
+        Assert.True(kit.World.TryGetEntityById(MobId, out var mob));
+        int mobHpBefore = mob.CurHp;
+        int mpBefore = player.CurMp;
+        long reuseFloor = kit.Now.ToUnixTimeMilliseconds();
+        var (_, hitDue) = await StartWindStrikeCastAsync(kit, session, player);
+        int mpAtCastStart = player.CurMp;
+        Assert.Equal(mpBefore - 2, mpAtCastStart);
+        AssertWindStrikeCastStartEconomyOnly(mpAtCastStart, player, reuseFloor);
+        rec.Calls.Clear();
+
+        KillPlayerWithIncomingDamage(kit, mob, player);
+        Assert.Single(rec.Of(nameof(IWorldEventPublisher.FanoutMagicSkillCanceled)));
+
+        Assert.Null(await kit.World.TryReviveAsync(session, DeathProtocol.ReviveToVillage, CancellationToken.None));
+        Assert.False(player.Dead);
+        int mpAfterDeath = player.CurMp;
+        long reuseUntil = player.SkillReuseUntilMs.GetValueOrDefault(WindStrike);
+
+        rec.Calls.Clear();
+        kit.Now = DateTimeOffset.FromUnixTimeMilliseconds(hitDue + 5_000);
+        kit.World.ResolvePendingHitNow(player);
+        await kit.World.CompleteCastNowAsync(session);
+
+        Assert.Equal(mobHpBefore, mob.CurHp);
+        Assert.Null(player.PendingHit);
+        Assert.Equal(0, player.CastingUntilMs);
+        Assert.Equal(mpAfterDeath, player.CurMp);
+        Assert.Equal(reuseUntil, player.SkillReuseUntilMs.GetValueOrDefault(WindStrike));
+        Assert.Empty(rec.Of(nameof(IWorldEventPublisher.FanoutMagicSkillCanceled)));
+    }
+
+    [Fact]
+    public async Task Target_death_before_hit_aborts_at_launch_with_one_cancel_and_cast_start_economy_only()
+    {
+        var (kit, session, player, rec) = await SetupWindStrikeDeathCastAsync();
+        Assert.True(kit.World.TryGetEntityById(MobId, out var mob));
+        mob.MaxHp = mob.CurHp = 30;
+        int mpBefore = player.CurMp;
+        long reuseFloor = kit.Now.ToUnixTimeMilliseconds();
+        var (_, hitDue) = await StartWindStrikeCastAsync(kit, session, player);
+        int mpAtCastStart = player.CurMp;
+        Assert.Equal(mpBefore - 2, mpAtCastStart);
+        AssertWindStrikeCastStartEconomyOnly(mpAtCastStart, player, reuseFloor);
+        rec.Calls.Clear();
+
+        kit.World.ApplyNpcDamageOnStep(player, mob, mob.MaxHp);
+        Assert.True(mob.Dead);
+        Assert.Empty(rec.Of(nameof(IWorldEventPublisher.FanoutMagicSkillCanceled)));
+
+        Assert.True(hitDue > kit.Now.ToUnixTimeMilliseconds(), "launch check runs before hitTime");
+        kit.World.ResolvePendingHitNow(player);
+
+        Assert.Null(player.PendingHit);
+        Assert.Equal(0, player.CastingUntilMs);
+        Assert.Equal(0, player.CastAbortUntilMs);
+        Assert.Equal(0, mob.CurHp);
+        AssertWindStrikeCastStartEconomyOnly(mpAtCastStart, player, reuseFloor);
+        Assert.Single(rec.Of(nameof(IWorldEventPublisher.FanoutMagicSkillCanceled)));
     }
 
     [Fact]
