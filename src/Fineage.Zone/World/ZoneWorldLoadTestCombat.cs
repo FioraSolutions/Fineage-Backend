@@ -17,8 +17,19 @@ public sealed partial class ZoneWorld
         ApplyLoadTestCombatProfile(player);
     }
 
-    /// <summary>Ungated body of <see cref="TryApplyLoadTestCombatProfile"/>; throws when the datapack cannot build the profile.</summary>
     internal void ApplyLoadTestCombatProfile(ZoneEntity player)
+    {
+        if (player.Kind != ZoneEntityKind.Player || player.Session == null)
+            throw new InvalidOperationException($"loadtest combat profile: object {player.ObjectId} is not a live player.");
+        if (!_loadTestCombat.AppliesToAccount(player.Session.Account))
+            return;
+        bool changed = ApplyLoadTestCombatProfileBody(player);
+        if (changed)
+            SaveInventory(player.Session, player.Inventory!);
+    }
+
+    /// <summary>Mutates the live player toward the load-test combat profile. Returns whether any inventory row changed.</summary>
+    bool ApplyLoadTestCombatProfileBody(ZoneEntity player)
     {
         if (player.Kind != ZoneEntityKind.Player || player.Session == null)
             throw new InvalidOperationException($"loadtest combat profile: object {player.ObjectId} is not a live player.");
@@ -31,6 +42,24 @@ public sealed partial class ZoneWorld
                 $"loadtest combat profile: polearm item {LoadTestCombatSettings.PolearmItemId} is missing from the datapack.");
         if (player.Inventory == null)
             throw new InvalidOperationException($"loadtest combat profile: player {player.ObjectId} has no inventory.");
+
+        bool inventoryChanged = false;
+        bool already =
+            player.ClassId == LoadTestCombatSettings.WarlordClassId
+            && player.Level >= LoadTestCombatSettings.CombatLevel
+            && player.Inventory.FindByItemId(LoadTestCombatSettings.PolearmItemId) is { IsEquipped: true }
+            && player.Inventory.CountOf(ShopTrade.AdenaItemId) > 0;
+        foreach (int skillId in LoadTestCombatSettings.RequiredSkillIds)
+        {
+            if (!player.KnownSkills.ContainsKey(skillId))
+            {
+                already = false;
+                break;
+            }
+        }
+
+        if (already)
+            return false;
 
         player.Level = LoadTestCombatSettings.CombatLevel;
         // Level and Exp must agree, or the next Exp change (kill, death penalty) recomputes a different level.
@@ -57,27 +86,29 @@ public sealed partial class ZoneWorld
                     "the perf scenario skillRotation would be rejected as skill_unknown.");
         }
 
-        // Relogs keep the pole from the previous enter: add one only when the bag has none.
         var weapon = player.Inventory.FindByItemId(LoadTestCombatSettings.PolearmItemId);
         if (weapon == null)
         {
             player.Inventory.Add(LoadTestCombatSettings.PolearmItemId, 1);
+            inventoryChanged = true;
             weapon = player.Inventory.FindByItemId(LoadTestCombatSettings.PolearmItemId)
                 ?? throw new InvalidOperationException(
                     $"loadtest combat profile: polearm {LoadTestCombatSettings.PolearmItemId} not in bag after add.");
         }
 
         if (!weapon.IsEquipped)
+        {
             player.Inventory.Equip(weapon);
+            inventoryChanged = true;
+        }
 
-        // Fee-paying flows (gatekeeper teleport, shop, private store, freight) need funds; a blank purse turns every
-        // one of them into a refusal and the perf run measures the rejection path instead of the pipeline.
         if (player.Inventory.CountOf(ShopTrade.AdenaItemId) <= 0)
+        {
             player.Inventory.Add(ShopTrade.AdenaItemId, LoadTestCombatSettings.StartingAdena);
+            inventoryChanged = true;
+        }
 
-        SaveInventory(player.Session, player.Inventory);
-
-        ZoneLog.Info($"loadtest combat profile object={player.ObjectId} class={player.ClassId} level={player.Level}");
+        return inventoryChanged;
     }
 
     /// <summary>

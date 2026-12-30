@@ -5,6 +5,7 @@ using Fineage.Accounts;
 using Fineage.Game;
 using Fineage.Game.Economy;
 using Fineage.Protocol.Telemetry;
+using EconomyFenceSupersededException = Fineage.Accounts.EconomyFenceSupersededException;
 
 namespace Fineage.Zone.World;
 
@@ -163,12 +164,12 @@ internal sealed class EconomyPersistService
                 Batch = batch,
                 EnqueuedAt = Stopwatch.GetTimestamp(),
             };
-            bool committed = Apply(inline);
-            if (!committed)
-                Interlocked.Increment(ref _commitFailures);
             var inlinePending = new PendingBatch(batch, discardWithoutPublish, heldReplies?.ToList(), []);
             _pending[inlineId] = inlinePending;
-            _completions.Enqueue(new EconomyPersistCompletion(inlineId, committed));
+            var outcome = Apply(inline);
+            if (outcome.Kind == EconomyPersistCompletionKind.Failed)
+                Interlocked.Increment(ref _commitFailures);
+            _completions.Enqueue(new EconomyPersistCompletion(inlineId, outcome.Kind, outcome.SupersededCharacterIds));
             _completed.Writer.TryWrite(true);
             finished = inlinePending.Finished.Task;
             return EconomyFlushResult.Queued;
@@ -346,24 +347,28 @@ internal sealed class EconomyPersistService
             return;
 
         _reservations.Release(pending.CharacterIds);
-        if (completion.Success)
+        switch (completion.Kind)
         {
-            world.PublishStolenEconomyInternal(pending.Batch, pending.DiscardWithoutPublish);
-            if (pending.HeldReplies is { Count: > 0 })
-                ZoneCommandIngress.Complete(pending.HeldReplies);
+            case EconomyPersistCompletionKind.Written:
+                world.PublishStolenEconomyInternal(pending.Batch, pending.DiscardWithoutPublish);
+                if (pending.HeldReplies is { Count: > 0 })
+                    ZoneCommandIngress.Complete(pending.HeldReplies);
+                pending.Finished.TrySetResult(true);
+                break;
+            case EconomyPersistCompletionKind.FenceSuperseded:
+                world.AbandonSupersededEconomyBatch(
+                    pending.Batch, completion.SupersededCharacterIds ?? [], pending.HeldReplies);
+                pending.Finished.TrySetResult(false);
+                break;
+            default:
+                world.RestoreDirtyEconomyInternal(pending.Batch);
+                ReleaseHoldBack(completion.BatchId);
+                if (pending.HeldReplies is { Count: > 0 })
+                    ZoneCommandIngress.AnswerAfterFlush(
+                        pending.HeldReplies, committed: false, pending.CharacterIds.ToHashSet(), EconomyCommitFailed);
+                pending.Finished.TrySetResult(false);
+                break;
         }
-        else
-        {
-            world.RestoreDirtyEconomyInternal(pending.Batch);
-            ReleaseHoldBack(completion.BatchId);
-            // Only the characters whose economy write was in this batch hear the failure; a command from anyone else
-            // that merely shared the step still answers with its own result.
-            if (pending.HeldReplies is { Count: > 0 })
-                ZoneCommandIngress.AnswerAfterFlush(
-                    pending.HeldReplies, committed: false, pending.CharacterIds.ToHashSet(), EconomyCommitFailed);
-        }
-
-        pending.Finished.TrySetResult(completion.Success);
     }
 
     static List<int> CharacterIdsOf(EconomyPersistBatch batch)
@@ -394,10 +399,10 @@ internal sealed class EconomyPersistService
                 if (_queued == 0)
                     Volatile.Write(ref _oldestEnqueueTimestamp, 0);
 
-                bool ok = Apply(work);
-                if (!ok)
+                var outcome = Apply(work);
+                if (outcome.Kind == EconomyPersistCompletionKind.Failed)
                     Interlocked.Increment(ref _commitFailures);
-                _completions.Enqueue(new EconomyPersistCompletion(work.BatchId, ok));
+                _completions.Enqueue(new EconomyPersistCompletion(work.BatchId, outcome.Kind, outcome.SupersededCharacterIds));
                 _completed.Writer.TryWrite(true);
                 Interlocked.Decrement(ref _inFlight);
             }
@@ -415,107 +420,100 @@ internal sealed class EconomyPersistService
             // The worker loop counts its reads down; this drain has to as well, or PendingCount stays above zero
             // forever after a stop and a shutdown reconcile reads a quiescent economy as in flight.
             Interlocked.Decrement(ref _queued);
-            bool ok = Apply(work);
-            if (!ok)
+            var outcome = Apply(work);
+            if (outcome.Kind == EconomyPersistCompletionKind.Failed)
                 Interlocked.Increment(ref _commitFailures);
-            _completions.Enqueue(new EconomyPersistCompletion(work.BatchId, ok));
+            _completions.Enqueue(new EconomyPersistCompletion(work.BatchId, outcome.Kind, outcome.SupersededCharacterIds));
             _completed.Writer.TryWrite(true);
         }
     }
 
-    /// <summary>
-    /// Logout commits may run after a handoff bumped the lease; those use the offline fence path. Other batches keep
-    /// fail-closed fencing and throw so the batch is restored and retried after the store matches again.
-    /// </summary>
-    List<EconomyBagWrite> ResolveBagsForApply(ulong batchId, IReadOnlyList<EconomyBagWrite> bags)
+    /// <summary>Logout commits may clear an invalid captured fence; never adopt a newer active fence (#1576).</summary>
+    static IReadOnlyList<EconomyBagWrite> BagsForCommit(IReadOnlyList<EconomyBagWrite> bags, PendingBatch? pendingBatch)
     {
-        if (_store == null || bags.Count == 0)
-            return bags.ToList();
-        if (!_pending.TryGetValue(batchId, out PendingBatch? pending))
-            return bags.ToList();
-
-        int? logoutCharacterId = pending.DiscardWithoutPublish;
-        var resolved = new List<EconomyBagWrite>(bags.Count);
-        foreach (EconomyBagWrite bag in bags)
+        int? logoutCharacterId = pendingBatch?.DiscardWithoutPublish;
+        if (logoutCharacterId == null)
+            return bags;
+        var copy = new List<EconomyBagWrite>(bags.Count);
+        foreach (var bag in bags)
         {
-            AccountSessionFence fence = bag.SessionFence;
-            if (!fence.IsValid
-                || !_store.TryRefreshAccountSessionLease(bag.Account, fence))
+            if (logoutCharacterId == bag.CharacterId && !bag.SessionFence.IsValid)
             {
-                if (logoutCharacterId == bag.CharacterId)
+                copy.Add(new EconomyBagWrite(bag.Account, bag.CharacterId)
                 {
-                    fence = default;
-                }
-                else if (_store.TryGetActiveSessionFence(bag.Account, bag.CharacterId, out AccountSessionFence active)
-                         && active.IsValid
-                         && _store.TryRefreshAccountSessionLease(bag.Account, active))
-                {
-                    fence = active;
-                }
-                else if (!_store.TryGetActiveSessionFence(bag.Account, bag.CharacterId, out _))
-                {
-                    // Lease gone (leave completed, or start-up recovery cleared a crashed zone's rows): evict flush path.
-                    fence = default;
-                }
-                else
-                {
-                    throw new InvalidOperationException(
-                        $"item replace failed character={bag.CharacterId} account={bag.Account} items={bag.Inventory?.Count ?? 0}");
-                }
+                    Inventory = bag.Inventory,
+                    Warehouse = bag.Warehouse,
+                    Freight = bag.Freight,
+                    SessionFence = default,
+                });
             }
-
-            if (fence.Equals(bag.SessionFence))
-            {
-                resolved.Add(bag);
-                continue;
-            }
-
-            resolved.Add(new EconomyBagWrite(bag.Account, bag.CharacterId)
-            {
-                Inventory = bag.Inventory,
-                Warehouse = bag.Warehouse,
-                Freight = bag.Freight,
-                SessionFence = fence,
-            });
+            else
+                copy.Add(bag);
         }
 
-        return resolved;
+        return copy;
     }
 
-    bool Apply(EconomyPersistWork work)
+    ApplyOutcome Apply(EconomyPersistWork work)
     {
         long started = Stopwatch.GetTimestamp();
         try
         {
             LastWriterThreadId = Environment.CurrentManagedThreadId;
             if (_store == null)
-                return true;
+                return new ApplyOutcome(EconomyPersistCompletionKind.Written, null);
             if (HeldBack(work.BatchId) is { } failed)
             {
                 _warn($"economy persist batch={work.BatchId} held back: batch={failed} failed and its bags are not restored yet");
-                return false;
+                return new ApplyOutcome(EconomyPersistCompletionKind.Failed, null);
             }
 
-            IReadOnlyList<EconomyBagWrite> bags = ResolveBagsForApply(work.BatchId, work.Batch.Bags);
+            _pending.TryGetValue(work.BatchId, out PendingBatch? pending);
+            IReadOnlyList<EconomyBagWrite> bags = BagsForCommit(work.Batch.Bags, pending);
+            long commitStart = Stopwatch.GetTimestamp();
             _journal.CommitThrough(
                 work.Batch.LedgerThrough,
                 entries => _store.CommitEconomy(entries, bags, work.Batch.WorldState));
+            ZoneWorld.RecordEconomyFlushSubphase(ZoneWorld.PhaseFlushLeaseRefresh, commitStart);
             FineageTelemetry.EconomyPersistBatches.Add(1, new KeyValuePair<string, object?>("result", "written"));
             FineageTelemetry.PersistWriteMilliseconds.Record(
                 Stopwatch.GetElapsedTime(started).TotalMilliseconds,
                 new KeyValuePair<string, object?>("kind", "economy"));
-            return true;
+            return new ApplyOutcome(EconomyPersistCompletionKind.Written, null);
+        }
+        catch (EconomyFenceSupersededException ex)
+        {
+            FineageTelemetry.EconomyPersistBatches.Add(1,
+                new KeyValuePair<string, object?>("result", "fence_superseded"));
+            return new ApplyOutcome(EconomyPersistCompletionKind.FenceSuperseded, ex.CharacterIds);
         }
         catch (Exception ex)
         {
             HoldBackAfter(work.BatchId);
+            int? blame = BlameCharacterFromException(ex, work.Batch.Bags);
             _warn(
-                $"economy persist failed batch={work.BatchId} bags={work.Batch.Bags.Count}: {ex.GetType().Name}: {ex.Message}");
+                $"economy persist failed batch={work.BatchId} bags={work.Batch.Bags.Count}" +
+                (blame is { } id ? $" character={id}" : "") +
+                $": {ex.GetType().Name}: {ex.Message}");
             FineageTelemetry.EconomyPersistFailures.Add(1, new KeyValuePair<string, object?>("reason", ex.GetType().Name));
             FineageTelemetry.LedgerFlushFailures.Add(1, new KeyValuePair<string, object?>("pending", 0));
-            return false;
+            return new ApplyOutcome(EconomyPersistCompletionKind.Failed, null);
         }
     }
+
+    static int? BlameCharacterFromException(Exception ex, IReadOnlyList<EconomyBagWrite> bags)
+    {
+        string message = ex.Message;
+        foreach (var bag in bags)
+        {
+            if (message.Contains($"character={bag.CharacterId}", StringComparison.Ordinal))
+                return bag.CharacterId;
+        }
+
+        return null;
+    }
+
+    readonly record struct ApplyOutcome(EconomyPersistCompletionKind Kind, IReadOnlyList<int>? SupersededCharacterIds);
 
     sealed class EconomyPersistWork
     {
@@ -524,7 +522,17 @@ internal sealed class EconomyPersistService
         public long EnqueuedAt { get; init; }
     }
 
-    readonly record struct EconomyPersistCompletion(ulong BatchId, bool Success);
+    enum EconomyPersistCompletionKind
+    {
+        Written,
+        Failed,
+        FenceSuperseded,
+    }
+
+    readonly record struct EconomyPersistCompletion(
+        ulong BatchId,
+        EconomyPersistCompletionKind Kind,
+        IReadOnlyList<int>? SupersededCharacterIds);
 
     sealed class PendingBatch(
         EconomyPersistBatch batch,

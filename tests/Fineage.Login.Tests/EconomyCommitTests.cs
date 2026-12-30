@@ -117,6 +117,28 @@ public sealed class EconomyCommitTests
         }
     }
 
+    [Fact]
+    [Trait("Category", "Integration")]
+    public void Commit_with_superseded_fence_writes_nothing()
+    {
+        using var db = PostgresTestSchema.Create();
+        using var store = db.OpenStore();
+        Assert.Equal(AddAccountStatus.Created, store.TryAddAccount("eco", "hash", "salt", 1, null));
+        Assert.Equal(CreateCharacterStatus.Ok, store.TryAddCharacter(
+            "eco", "Eco", 0, 0, 0, out var created, items: [new StoredItem(57, 8, -1, 0, 100_001)]));
+        Assert.NotNull(created);
+        var stale = new AccountSessionFence(Guid.NewGuid(), 1);
+        var ex = Assert.Throws<EconomyFenceSupersededException>(() => store.CommitEconomy(
+            [],
+            [new EconomyBagWrite("eco", created.Id)
+            {
+                Inventory = [new StoredItem(57, 1, -1, 0, 100_001)],
+                SessionFence = stale,
+            }]));
+        Assert.Contains(created.Id, ex.CharacterIds);
+        Assert.Equal(8, store.FindById("eco", created.Id)!.Items!.Single().Count);
+    }
+
     static LedgerTransaction Tx(int characterId, long tick, int sequence, params LedgerPosting[] postings) =>
         new(new LedgerTxId(tick, sequence), LedgerTxKind.ShopBuy, characterId, 30001, tick * 200, postings);
 }

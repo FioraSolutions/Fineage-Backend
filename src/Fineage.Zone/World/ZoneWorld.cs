@@ -171,6 +171,9 @@ public sealed partial class ZoneWorld
     internal bool InSimulationStep => SimulationThreadMarker.Active;
 
     bool InventoryPersistDeferred => _deferInventoryPersistDepth > 0;
+
+    /// <summary>Tests: nesting depth of <see cref="BeginInventoryPersistDeferScope"/> / ApplyCommands defer.</summary>
+    internal int InventoryPersistDeferDepth => _deferInventoryPersistDepth;
     readonly TrackedLock _economyLock = new("economy");
     readonly Dictionary<int, (ZoneSession Session, PlayerInventory Inventory)> _dirtyInventories = [];
     readonly Dictionary<int, ZoneEntity> _dirtyWarehouses = [];
