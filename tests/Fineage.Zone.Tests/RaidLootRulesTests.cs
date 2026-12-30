@@ -1,3 +1,4 @@
+using Fineage.Zone.Combat;
 using Fineage.Zone.Drops;
 using Fineage.Zone.Party;
 using Fineage.Zone.World;
@@ -36,11 +37,13 @@ public sealed class RaidLootRulesTests
         party.MemberIds.Add(leader.ObjectId);
         party.MemberIds.Add(member.ObjectId);
 
+        var catalog = PartyMembershipCatalog.Build(new[] { party }, 1);
         int owner = ZoneWorld.RaidLootOwnerObjectId(
             npc,
             killer: member,
             id => lookup.GetValueOrDefault(id),
-            id => id is 1 or 2 ? party : null);
+            catalog,
+            _ => ZoneCombat.PlayerCollisionRadius);
 
         Assert.Equal(leader.ObjectId, owner);
     }

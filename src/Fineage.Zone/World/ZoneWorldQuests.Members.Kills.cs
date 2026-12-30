@@ -12,20 +12,20 @@ namespace Fineage.Zone.World;
 
 public sealed partial class ZoneWorld
 {
-    void GrantKillReward(ZoneEntity killer, ZoneEntity npc)
+    void GrantKillReward(ZoneEntity killer, ZoneEntity npc, PartyMembershipCatalog catalog)
     {
         if (killer.Kind != ZoneEntityKind.Player || killer.Session == null || npc.Kind != ZoneEntityKind.Npc)
             return;
-        ApplyQuestKill(killer, npc);
+        ApplyQuestKill(killer, npc, catalog);
         LevelSoulCrystals(killer, npc);
-        DistributeKillReward(npc);
+        DistributeKillReward(npc, catalog);
     }
 
     /// <summary>
     /// Mobius <c>Attackable.calculateRewards</c>: exp/SP come from the monster template and are shared by the damage
     /// share (not paid to the last hit). Zero outside <c>MonsterExpMaxLevelDifference</c>.
     /// </summary>
-    void DistributeKillReward(ZoneEntity npc)
+    void DistributeKillReward(ZoneEntity npc, PartyMembershipCatalog catalog)
     {
         if (IsTreasureBox(npc.NpcId))
             return;
@@ -34,7 +34,7 @@ public sealed partial class ZoneWorld
         if (rewardExp <= 0 && rewardSp <= 0)
             return;
 
-        // Mobius: damage above 1 counts, and the attacker has to be in ALT_PARTY_RANGE of the corpse.
+        // aCis calculateRewards: damage above 1 counts; attacker must be within PartyRange (3D + collision) of corpse.
         var damage = new Dictionary<int, long>();
         long totalDamage = 0;
         foreach (var (id, dealt) in npc.DamageBy)
@@ -42,7 +42,7 @@ public sealed partial class ZoneWorld
             if (dealt <= 1 || !_byId.TryGetValue(id, out var attacker) || attacker.Kind != ZoneEntityKind.Player ||
                 attacker.Session == null || attacker.Dead)
                 continue;
-            if (!ZoneCombat.Within(npc.X, npc.Y, attacker.X, attacker.Y, QuestPartyRange))
+            if (!InPartyKillRangeFromCorpse(npc, attacker))
                 continue;
             damage[id] = dealt;
             totalDamage += dealt;
@@ -58,10 +58,17 @@ public sealed partial class ZoneWorld
             if (settled.Contains(id) || !_byId.TryGetValue(id, out var attacker) || attacker.Session == null)
                 continue;
 
-            if (_party.Of(id) is { } party)
+            if (catalog.TryGetRoster(id, out var roster))
             {
-                SharePartyKill(party, npc, damage, totalDamage, rewardExp, rewardSp, maxLevelDifference, settled);
+                SharePartyKill(roster, npc, damage, totalDamage, rewardExp, rewardSp, maxLevelDifference, settled, catalog);
                 continue;
+            }
+
+            if (_party.InParty(id))
+            {
+                ZoneLog.Warn(
+                    $"party_kill_reward_solo_while_in_party attacker={id} npc={npc.NpcId} npcObj={npc.ObjectId} " +
+                    $"catalogGen={catalog.Generation} damage={dealt} cause=missing_or_stale_membership_snapshot");
             }
 
             settled.Add(id);
@@ -86,37 +93,58 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>
-    /// Mobius <c>Party.distributeXpAndSp</c> over the members of one party that took part in the kill.
+    /// Mobius <c>Party.distributeXpAndSp</c> / aCis over the members of one party that took part in the kill.
     /// Vitality points and <c>useVitalityRate</c> from Mobius are not ported (Interlude Fineage has no vitality system).
     /// </summary>
     void SharePartyKill(
-        ZoneParty party,
+        PartyKillRoster roster,
         ZoneEntity npc,
         Dictionary<int, long> damage,
         long totalDamage,
         long rewardExp,
         int rewardSp,
         int maxLevelDifference,
-        HashSet<int> settled)
+        HashSet<int> settled,
+        PartyMembershipCatalog catalog)
     {
-        var members = new List<ZoneEntity>(party.MemberIds.Count);
+        var members = new List<ZoneEntity>(roster.MemberIds.Length);
         long partyDamage = 0;
         int partyLevel = 0;
-        foreach (int memberId in party.MemberIds)
+        int inRangeCount = 0;
+        int outOfRangeCount = 0;
+        foreach (int memberId in roster.MemberIds)
         {
             if (!_byId.TryGetValue(memberId, out var member) || member.Kind != ZoneEntityKind.Player ||
                 member.Session == null || member.Dead)
                 continue;
-            if (!ZoneCombat.Within(npc.X, npc.Y, member.X, member.Y, QuestPartyRange))
+            if (!InPartyKillRangeFromCorpse(npc, member))
+            {
+                outOfRangeCount++;
                 continue;
+            }
+
+            inRangeCount++;
             members.Add(member);
             settled.Add(memberId);
             partyDamage += damage.GetValueOrDefault(memberId);
             partyLevel = Math.Max(partyLevel, member.Level);
         }
 
-        if (members.Count == 0 || partyDamage <= 0)
+        if (members.Count == 0)
+        {
+            ZoneLog.Info(
+                $"party_kill_reward_none_in_range party={roster.PartyId} npc={npc.NpcId} catalogGen={catalog.Generation} " +
+                $"mates_out_of_range={outOfRangeCount}");
             return;
+        }
+
+        if (partyDamage <= 0)
+        {
+            ZoneLog.Info(
+                $"party_kill_reward_no_damage_in_party party={roster.PartyId} npc={npc.NpcId} catalogGen={catalog.Generation} " +
+                $"in_range={inRangeCount}");
+            return;
+        }
 
         // Mobius PartyXpCutoffMethod = level: members more than PartyXpCutoffLevel below the top level earn nothing.
         var valid = members.Where(m => partyLevel - m.Level <= KillRewardFormula.PartyXpCutoffLevel).ToList();
@@ -247,6 +275,10 @@ public sealed partial class ZoneWorld
         player = null!;
         return false;
     }
+
+    /// <summary>Reads the catalog once at reward time (callers that already captured a snapshot should use the overload).</summary>
+    void GrantKillReward(ZoneEntity killer, ZoneEntity npc) =>
+        GrantKillReward(killer, npc, _party.MembershipCatalog);
 
     /// <summary>
     /// Mobius <c>Npc.canInteract</c>: <c>isInsideRadius3D(player, INTERACTION_DISTANCE)</c> — the talk gate, and the gate

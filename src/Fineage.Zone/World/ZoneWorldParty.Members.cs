@@ -60,7 +60,10 @@ public sealed partial class ZoneWorld
         }
 
         if (wasLeader)
+        {
             party.LeaderObjectId = party.MemberIds[0];
+            _party.NotifyRosterMetadataChanged();
+        }
 
         if (wasLeader && (PartyRules.AllowLeaderLeaveWithoutDisband || kind == PartyLeaveKind.Disconnected))
             FanPartyLeaderChange(party);
