@@ -15,7 +15,7 @@ These are two different checks. Do not read a `yes` in the tables below, or a na
 | **Wire / contract agreement** | Fineage Login+Zone speak `PacketEnvelope` 1.0. Client and backend share `Fineage.Net.Contract`. Retail Interlude packets are mapped to `NetOpcode` names in this file and in the JSON map. | This file, [`data/retail-net-opcode-map.json`](data/retail-net-opcode-map.json), [`adr/0001-custom-net-wire.md`](adr/0001-custom-net-wire.md), `scripts/check-net-contract-sync.py` |
 | **Gameplay / behavioural parity** | A handler's behaviour matches Mobius CT_0 Interlude (and has evidence). | [`mobius-parity-matrix.md`](mobius-parity-matrix.md) only |
 
-**Wire mapping counts** (name present in the `Fineage opcode` column, not "the packet is implemented" and not "the behaviour is verified"): **386** retail packets map to at least one `NetOpcode`; **88** have no Fineage name yet (gap, n/a, or unused). Those 386 mappings collapse onto **237** distinct `NetOpcode` names, because several retail packets fold into one Fineage message.
+**Wire mapping counts** (name present in the `Fineage opcode` column, not "the packet is implemented" and not "the behaviour is verified"): **387** retail packets map to at least one `NetOpcode`; **87** have no Fineage name yet (gap, n/a, or unused). Those 387 mappings collapse onto **243** distinct `NetOpcode` names, because several retail packets fold into one Fineage message.
 
 Client and backend `NetOpcode` constants are **not** currently identical. Backend `NetOpcode` has **293** constants; the Unity client `dev` tree is behind, and the pending file list is [`data/net-contract-client-gap.txt`](data/net-contract-client-gap.txt). Backend CI compares the two trees with the client's `scripts/sync-net-contract.py`.
 
@@ -29,7 +29,7 @@ match a recount of the tables (enforced by `tools/check_retail_opcode_map.py`).
 
 | Direction | Packets | Server handler | partial | no | n/a | Client handler | contract-only | client no | client n/a |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| C2S | 158 | 114 | 29 | 12 | 3 | 93 | 28 | 34 | 3 |
+| C2S | 158 | 115 | 29 | 11 | 3 | 93 | 28 | 34 | 3 |
 | C2S extended (0xD0) | 46 | 34 | 5 | 7 | 0 | 15 | 23 | 8 | 0 |
 | S2C | 270 | 186 | 54 | 23 | 7 | 218 | 6 | 39 | 7 |
 
@@ -82,7 +82,7 @@ Retail opcode ids below are Mobius `ClientPackets` / `ExClientPackets` / `Server
 | 0x2b | RequestWithDrawalParty | yes | yes | PartyLeaveRequest |  |
 | 0x2c | RequestOustPartyMember | yes | yes | PartyKickRequest |  |
 | 0x2f | RequestMagicSkillUse | yes | yes | UseSkill |  |
-| 0x30 | Appearing | no | no |  | post-teleport Appearing is not handled |
+| 0x30 | Appearing | yes | no | Appearing | empty C2S; owner-only UserInfo after client-local teleport (client send in Fineage#1873 PR 2) |
 | 0x31 | SendWareHouseDepositList | yes | yes | WarehouseDepositRequest |  |
 | 0x32 | SendWareHouseWithDrawList | yes | yes | WarehouseWithdrawRequest |  |
 | 0x33 | RequestShortcutReg | yes | yes | RequestShortCutReg |  |

@@ -538,6 +538,8 @@ public static class MetricsText
     internal static readonly IReadOnlyList<(string Instrument, string Family, string Help)> OperationalCounters =
     [
         ("fineage.data.silent_fallback", "fineage_data_silent_fallback_total", "Silent fallbacks of required game data; target is zero"),
+        ("fineage.appearing.rate_limited", "fineage_appearing_rate_limited_total",
+            "Client Appearing (0x30) requests dropped by per-session burst cap"),
         ("fineage.fanout.reliable.audience_shed", "fineage_fanout_reliable_audience_shed_total",
             "Sealed batches whose recipients above the retained-work limit were disconnected instead of growing the queue"),
         ("fineage.state.audit_issues", "fineage_state_audit_issues_total",

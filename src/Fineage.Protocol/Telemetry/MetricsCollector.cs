@@ -121,6 +121,7 @@ public sealed class MetricsCollector : IDisposable
     internal static readonly IReadOnlyDictionary<string, string[]> OperationalCounterTags = new Dictionary<string, string[]>(StringComparer.Ordinal)
     {
         ["fineage.data.silent_fallback"] = ["kind"],
+        ["fineage.appearing.rate_limited"] = [],
         ["fineage.fanout.reliable.audience_shed"] = [],
         ["fineage.state.audit_issues"] = ["code", "container", "severity"],
         ["fineage.economy.persist.batches"] = ["result"],

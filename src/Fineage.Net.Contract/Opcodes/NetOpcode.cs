@@ -539,6 +539,11 @@ namespace Fineage.Net.Contract
         /// <summary>Zone → client: Mobius <c>ExPCCafePointInfo</c> (wire 0xFE 0x31). ServerPackets.java:257.</summary>
         public const ushort ExPCCafePointInfo = unchecked((ushort)(NetOpcodeMobius.ExServerBase | 0x31));
         /// <summary>
+        /// Client → zone: retail / Mobius / aCis <c>Appearing</c>, opcode <c>0x30</c>, empty body.
+        /// aCis <c>Appearing.java</c> replies with <c>UserInfo</c> after a client-local teleport.
+        /// </summary>
+        public const ushort Appearing = 0x0030;
+        /// <summary>
         /// Client → zone: Interlude C2S <c>RequestItemList</c>, opcode <c>0x0F</c>, empty body.
         /// Mobius CT_0 Interlude <c>ClientPackets.REQUEST_ITEM_LIST(0x0F, RequestItemList::new)</c>
         /// (<c>L2J_Mobius_CT_0_Interlude/.../network/ClientPackets.java</c>). On that table <c>0x14</c> is

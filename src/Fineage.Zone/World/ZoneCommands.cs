@@ -105,6 +105,17 @@ public sealed record ValidatePositionCommand(int ClientX, int ClientY, int Clien
             : null;
 }
 
+/// <summary>
+/// Retail <c>Appearing</c> (opcode <c>0x30</c>): owner-only <c>UserInfo</c> at the authoritative position after teleport.
+/// </summary>
+public sealed record AppearingCommand : ZoneCommand
+{
+    internal override ZoneCommandClass IngressClass => ZoneCommandClass.Interactive;
+
+    internal override string? Apply(ZoneWorld world, ZoneSession session, TickContext tick) =>
+        world.TryAppearing(session);
+}
+
 public sealed record AttackCommand(int TargetObjectId, bool Forced) : ZoneCommand
 {
     internal override string? Apply(ZoneWorld world, ZoneSession session, TickContext tick) =>

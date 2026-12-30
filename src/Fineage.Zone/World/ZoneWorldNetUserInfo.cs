@@ -110,6 +110,19 @@ public sealed partial class ZoneWorld
     /// <summary>Legacy name used by clan / gear paths; same as <see cref="BuildUserInfo"/>.</summary>
     internal UserInfoMsg NetUserInfo(ZoneEntity e) => BuildUserInfo(e);
 
+    /// <summary>
+    /// aCis <c>Appearing.runImpl</c>: <c>UserInfo</c> to the owner only (no <c>onTeleported</c> side effects here).
+    /// </summary>
+    internal string? TryAppearing(ZoneSession session)
+    {
+        if (!session.InWorld)
+            return "not_in_world";
+        if (!_byId.TryGetValue(session.ObjectId, out var player))
+            return "world";
+        SelfUserInfo(player);
+        return null;
+    }
+
     /// <summary>Mobius <c>sendPacket(new UserInfo)</c>: the owner's sheet only, straight to its Net client.</summary>
     void SelfUserInfo(ZoneEntity entity)
     {
