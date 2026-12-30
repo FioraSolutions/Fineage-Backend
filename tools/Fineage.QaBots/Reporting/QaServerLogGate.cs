@@ -16,7 +16,8 @@ public static class QaServerLogGate
             // #918 — optional-geodata CI/load boots log missing region files as Error; production uses fetch-geodata + REQUIRED=1.
             ["918"] = "[geo] missing required region file(s):",
             // #1580 — EffectZone kit gaps at startup (skillIdLvl missing); fix in zone data.
-            ["1580"] = "missing skillIdLvl — effects not applied",
+            // TemplateOf truncates at 120 chars; match the stable prefix before "applied" is cut off.
+            ["1580"] = "missing skillIdLvl — effects not",
         };
 
     public static QaLogGateFailure? Validate(IEnumerable<string> logPaths)

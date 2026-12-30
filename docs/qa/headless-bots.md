@@ -50,7 +50,7 @@ Reports never include passwords, tokens, or handoff secrets.
 ## CI
 
 - `Fineage.QaBots.Tests` runs in the fast unit matrix on every `dev` PR.
-- `qa-smoke` runs `scripts/ci-qa-smoke.sh` with **smoke-1b** (Q101 quest start, level 10). Login/Zone logs are scanned (`QaServerLogGate`): any `Error` (or `ERR`) in those logs fails the run unless the message template is on the short allowlist in `QaServerLogGate.AllowlistedErrorTemplates`, each entry tied to a GitHub issue (#918 optional-geodata missing regions, #1580 EffectZone `skillIdLvl` gaps). Load-test combat and teleport env vars must stay off.
+- `qa-smoke` runs `scripts/ci-qa-smoke.sh` with **smoke-1b** (Q101 quest start, level 10). Login/Zone logs are scanned (`QaServerLogGate`): any `Error` (or `ERR`) in those logs fails the run unless the message template is on the short allowlist in `QaServerLogGate.AllowlistedErrorTemplates`, each entry tied to a GitHub issue (#918 optional-geodata missing regions, #1580 EffectZone missing `skillIdLvl` prefix). Load-test combat and teleport env vars must stay off.
 - `qa-smoke` runs **smoke-2a-mini** after **smoke-1b** by default (≤6 minutes total). Set `FINEAGE_QA_SKIP_2A_MINI=1` to skip 2a only.
 - **q101-full** is local/nightly only: `FINEAGE_STARTING_LEVEL=1` and `tools/Fineage.QaBots/Scenarios/q101-full.yaml` (long run).
 
