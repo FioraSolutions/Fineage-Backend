@@ -250,14 +250,16 @@ public sealed partial class PostgresAccountStore
     public void CommitEconomy(
         IReadOnlyList<LedgerEntry> entries,
         IReadOnlyList<EconomyBagWrite> bags,
-        IReadOnlyList<WorldStateDocument>? worldState = null)
+        IReadOnlyList<WorldStateDocument>? worldState = null,
+        IReadOnlyList<EconomyPetBagWrite>? petBags = null)
     {
         ArgumentNullException.ThrowIfNull(entries);
         ArgumentNullException.ThrowIfNull(bags);
         worldState ??= [];
+        petBags ??= [];
         foreach (var document in worldState)
             document.Validate();
-        if (entries.Count == 0 && bags.Count == 0 && worldState.Count == 0)
+        if (entries.Count == 0 && bags.Count == 0 && worldState.Count == 0 && petBags.Count == 0)
             return;
 
         // One connection and one transaction: the ledger insert and every item replace commit together.
@@ -295,6 +297,31 @@ public sealed partial class PostgresAccountStore
                 CharacterInventory.Validate(bag.Freight);
                 NormalizedStoreWriter.ReplaceFreight(conn, tx, bag.CharacterId, bag.Freight);
             }
+        }
+
+        foreach (var pet in petBags)
+        {
+            if (pet.DeletePetRow)
+            {
+                if (!NormalizedStoreWriter.TryBeginCharacterWrite(conn, tx, pet.OwnerCharacterId, pet.SessionFence))
+                {
+                    throw new InvalidOperationException(
+                        $"session fence rejected economy pet delete control={pet.ControlObjectId} owner={pet.OwnerCharacterId} account={pet.Account}");
+                }
+
+                NormalizedStoreWriter.DeletePetRow(conn, tx, pet.ControlObjectId);
+                continue;
+            }
+
+            if (pet.Items == null)
+                continue;
+            if (!NormalizedStoreWriter.TryBeginCharacterWrite(conn, tx, pet.OwnerCharacterId, pet.SessionFence))
+            {
+                throw new InvalidOperationException(
+                    $"session fence rejected economy pet bag control={pet.ControlObjectId} owner={pet.OwnerCharacterId} account={pet.Account}");
+            }
+
+            NormalizedStoreWriter.ReplacePetItems(conn, tx, pet.ControlObjectId, pet.OwnerCharacterId, pet.Items);
         }
 
         // #996: the world subsystems this batch changed (a lottery ticket, a race bet) commit with the ledger rows.

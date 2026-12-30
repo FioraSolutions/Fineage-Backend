@@ -379,6 +379,8 @@ internal sealed class EconomyPersistService
             ids.Add(bag.CharacterId);
         foreach (var bag in batch.Bags)
             ids.Add(bag.CharacterId);
+        foreach (var pet in batch.PetBags)
+            ids.Add(pet.OwnerCharacterId);
         return ids.ToList();
     }
 
@@ -499,7 +501,7 @@ internal sealed class EconomyPersistService
             IReadOnlyList<EconomyBagWrite> bags = ResolveBagsForApply(work.BatchId, work.Batch.Bags);
             _journal.CommitThrough(
                 work.Batch.LedgerThrough,
-                entries => _store.CommitEconomy(entries, bags, work.Batch.WorldState));
+                entries => _store.CommitEconomy(entries, bags, work.Batch.WorldState, work.Batch.PetBags));
             FineageTelemetry.EconomyPersistBatches.Add(1, new KeyValuePair<string, object?>("result", "written"));
             FineageTelemetry.PersistWriteMilliseconds.Record(
                 Stopwatch.GetElapsedTime(started).TotalMilliseconds,
@@ -549,6 +551,7 @@ internal sealed class EconomyPersistBatch
     public List<(int ObjectId, ZoneEntity Player)> Warehouses { get; } = [];
     public List<(int ObjectId, ZoneEntity Player)> Freight { get; } = [];
     public List<EconomyBagWrite> OfflineBags { get; } = [];
+    public List<EconomyPetBagWrite> PetBags { get; } = [];
     public List<EconomyBagWrite> Bags { get; set; } = [];
 
     /// <summary>

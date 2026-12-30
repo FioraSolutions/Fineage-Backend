@@ -76,7 +76,7 @@ public sealed partial class ZoneWorld
         if (!DisarmWeaponsForMount(player))
             return MountProtocol.Blocked;
 
-        StorePet(player, summon);
+        StorePet(player, summon, commitBag: true);
         int collarId = pet.ControlObjectId;
         UnsummonPet(player, summon, 0);
 
@@ -92,7 +92,7 @@ public sealed partial class ZoneWorld
     {
         if (player.Session is not { } session)
             return;
-        StorePet(player, striderSummon);
+        StorePet(player, striderSummon, commitBag: true);
         int collarId = pet.ControlObjectId;
         UnsummonPet(player, striderSummon, 0);
         var rules = MountRules;

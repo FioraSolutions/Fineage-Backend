@@ -29,7 +29,7 @@ public sealed partial class PostgresAccountStore
             () => _inner.SavePet(pet),
             conn =>
             {
-                NormalizedStoreWriter.UpsertPet(conn, null, pet);
+                NormalizedStoreWriter.UpsertPetVitals(conn, null, pet);
                 return true;
             });
 
@@ -60,6 +60,7 @@ static partial class NormalizedStoreWriter
 {
     static readonly JsonSerializerOptions PetJson = new(JsonSerializerDefaults.Web);
 
+    /// <summary>Full row (bootstrap / snapshot sync). Normal gameplay uses vitals + economy bag writes separately.</summary>
     public static void UpsertPet(NpgsqlConnection conn, NpgsqlTransaction? tx, StoredPet pet)
     {
         using var cmd = conn.CreateCommand();
@@ -70,6 +71,58 @@ static partial class NormalizedStoreWriter
             "ON CONFLICT (control_object_id) DO UPDATE SET owner_character_id = excluded.owner_character_id, " +
             "npc_id = excluded.npc_id, name = excluded.name, level = excluded.level, exp = excluded.exp, " +
             "cur_hp = excluded.cur_hp, cur_mp = excluded.cur_mp, fed = excluded.fed, items = excluded.items, updated_at = now()";
+        BindPetRow(cmd, pet);
+        cmd.Parameters.AddWithValue("items", JsonSerializer.Serialize(pet.Items ?? [], PetJson));
+        cmd.ExecuteNonQuery();
+    }
+
+    /// <summary>Vitals and metadata only; never overwrites <c>items</c> on update (#1574).</summary>
+    public static void UpsertPetVitals(NpgsqlConnection conn, NpgsqlTransaction? tx, StoredPet pet)
+    {
+        using var cmd = conn.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.CommandText =
+            "INSERT INTO pets (control_object_id, owner_character_id, npc_id, name, level, exp, cur_hp, cur_mp, fed, items, updated_at) " +
+            "VALUES (@id, @owner, @npc, @name, @level, @exp, @hp, @mp, @fed, '[]'::jsonb, now()) " +
+            "ON CONFLICT (control_object_id) DO UPDATE SET owner_character_id = excluded.owner_character_id, " +
+            "npc_id = excluded.npc_id, name = excluded.name, level = excluded.level, exp = excluded.exp, " +
+            "cur_hp = excluded.cur_hp, cur_mp = excluded.cur_mp, fed = excluded.fed, updated_at = now()";
+        BindPetRow(cmd, pet);
+        cmd.ExecuteNonQuery();
+    }
+
+    public static void ReplacePetItems(
+        NpgsqlConnection conn,
+        NpgsqlTransaction? tx,
+        int controlObjectId,
+        int ownerCharacterId,
+        IReadOnlyList<StoredItem> items)
+    {
+        CharacterInventory.Validate(items);
+        using var cmd = conn.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.CommandText =
+            "INSERT INTO pets (control_object_id, owner_character_id, npc_id, name, level, exp, cur_hp, cur_mp, fed, items, updated_at) " +
+            "VALUES (@id, @owner, 0, '', 1, 0, 0, 0, 0, @items::jsonb, now()) " +
+            "ON CONFLICT (control_object_id) DO UPDATE SET owner_character_id = excluded.owner_character_id, " +
+            "items = excluded.items, updated_at = now()";
+        cmd.Parameters.AddWithValue("id", controlObjectId);
+        cmd.Parameters.AddWithValue("owner", ownerCharacterId);
+        cmd.Parameters.AddWithValue("items", JsonSerializer.Serialize(items, PetJson));
+        cmd.ExecuteNonQuery();
+    }
+
+    public static void DeletePetRow(NpgsqlConnection conn, NpgsqlTransaction? tx, int controlObjectId)
+    {
+        using var cmd = conn.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.CommandText = "DELETE FROM pets WHERE control_object_id = @id";
+        cmd.Parameters.AddWithValue("id", controlObjectId);
+        cmd.ExecuteNonQuery();
+    }
+
+    static void BindPetRow(NpgsqlCommand cmd, StoredPet pet)
+    {
         cmd.Parameters.AddWithValue("id", pet.ControlObjectId);
         cmd.Parameters.AddWithValue("owner", pet.OwnerCharacterId);
         cmd.Parameters.AddWithValue("npc", pet.NpcId);
@@ -79,8 +132,6 @@ static partial class NormalizedStoreWriter
         cmd.Parameters.AddWithValue("hp", pet.CurHp);
         cmd.Parameters.AddWithValue("mp", pet.CurMp);
         cmd.Parameters.AddWithValue("fed", pet.Fed);
-        cmd.Parameters.AddWithValue("items", JsonSerializer.Serialize(pet.Items ?? [], PetJson));
-        cmd.ExecuteNonQuery();
     }
 
     public static StoredPet? LoadPet(NpgsqlConnection conn, int controlObjectId)

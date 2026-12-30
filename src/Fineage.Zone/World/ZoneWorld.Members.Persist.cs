@@ -156,6 +156,7 @@ public sealed partial class ZoneWorld
         || _dirtyWarehouses.Count > 0
         || _dirtyFreight.Count > 0
         || _dirtyOfflineBags.Count > 0
+        || _dirtyPetBags.Count > 0
         || _worldState.HasDirty;
 
     /// <summary>
@@ -288,7 +289,11 @@ public sealed partial class ZoneWorld
         PublishStolenEconomy(stolen, discardWithoutPublish);
         _worldState.Committed(stolen.WorldState);
         using (_economyLock.Enter())
+        {
+            foreach (var pet in stolen.PetBags)
+                _petBagSnapshotsInFlight.Remove(pet.ControlObjectId);
             EndInFlightLocked(stolen);
+        }
     }
 
     /// <summary>
@@ -397,10 +402,18 @@ public sealed partial class ZoneWorld
         foreach (var (objectId, player) in _dirtyFreight)
             stolen.Freight.Add((objectId, player));
         stolen.OfflineBags.AddRange(_dirtyOfflineBags);
+        foreach (var (_, petWrite) in _dirtyPetBags)
+            stolen.PetBags.Add(petWrite);
         _dirtyInventories.Clear();
         _dirtyWarehouses.Clear();
         _dirtyFreight.Clear();
         _dirtyOfflineBags.Clear();
+        _dirtyPetBags.Clear();
+        foreach (var pet in stolen.PetBags)
+        {
+            if (pet.Items != null)
+                _petBagSnapshotsInFlight[pet.ControlObjectId] = pet.Items.ToArray();
+        }
         SyncStolenSessionFences(stolen);
         stolen.WorldState = _worldState.Steal();
         // Taken with the bags, under the economy lock: the rows up to here are exactly the moves these bags show.
@@ -424,6 +437,12 @@ public sealed partial class ZoneWorld
             // Stolen writes are older than anything queued since: they go first so a later snapshot of the same
             // character still wins in BagsOf, and a different character's write is never dropped.
             _dirtyOfflineBags.InsertRange(0, stolen.OfflineBags);
+            foreach (var pet in stolen.PetBags)
+            {
+                _dirtyPetBags.TryAdd(pet.ControlObjectId, pet);
+                if (pet.Items != null)
+                    _petBagSnapshotsInFlight[pet.ControlObjectId] = pet.Items.ToArray();
+            }
             _worldState.Restore(stolen.WorldState);
             // Dirty again in the same lock hold, so a reply check never sees the change as neither dirty nor in flight.
             EndInFlightLocked(stolen);

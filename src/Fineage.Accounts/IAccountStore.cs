@@ -91,7 +91,8 @@ public interface IAccountStore
     void CommitEconomy(
         IReadOnlyList<LedgerEntry> entries,
         IReadOnlyList<EconomyBagWrite> bags,
-        IReadOnlyList<WorldStateDocument>? worldState = null);
+        IReadOnlyList<WorldStateDocument>? worldState = null,
+        IReadOnlyList<EconomyPetBagWrite>? petBags = null);
 
     /// <summary>Every saved world subsystem document (#996). Read at zone start and by the login ban gate.</summary>
     IReadOnlyList<WorldStateDocument> LoadWorldState();
@@ -333,7 +334,10 @@ public interface IAccountStore
     /// <summary>The pet behind a collar (Mobius <c>Pet.restore</c> by control item object id), or null for a new pet.</summary>
     StoredPet? FindPet(int controlObjectId);
 
-    /// <summary>Inserts or replaces the pet row (Mobius <c>Pet.storeMe</c>).</summary>
+    /// <summary>
+    /// Inserts or updates pet vitals and metadata (Mobius <c>Pet.storeMe</c> without touching the bag).
+    /// Pet <see cref="StoredPet.Items"/> are written only through <see cref="CommitEconomy"/>.
+    /// </summary>
     bool SavePet(StoredPet pet);
 
     /// <summary>Deletes the pet row (Mobius <c>destroyControlItem</c> / decayed corpse).</summary>
