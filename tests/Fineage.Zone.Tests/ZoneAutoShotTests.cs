@@ -130,7 +130,7 @@ public sealed class ZoneAutoShotTests
     public async Task Soulshot_charge_emits_exactly_one_MagicSkillUse_per_charge()
     {
         // TryChargeShot must fan out the glow once to NetWatchersOf(player). A duplicate call doubled every viewer's packets (#3049).
-        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Adjacent(), "ss-glow-dedup");
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Adjacent(), "ss-timing");
         var rec = kit.Record();
         var (session, player) = await kit.EnterAsync(classId: 0, race: 0);
         var bag = player.Inventory!;
