@@ -9,8 +9,8 @@ public sealed class QaScenario
     public int RampUpSeconds { get; set; } = 5;
     public int ClassId { get; set; } = 0;
     public int Race { get; set; } = Fineage.Accounts.HumanClasses.RaceHuman;
-    public int SpawnX { get; set; } = -71384;
-    public int SpawnY { get; set; } = 258304;
+    public int SpawnX { get; set; } = -71338;
+    public int SpawnY { get; set; } = 258271;
     public int SpawnZ { get; set; } = -3104;
     public string AccountPrefix { get; set; } = "qabot";
     public bool AppendRunIdToAccountPrefix { get; set; } = true;

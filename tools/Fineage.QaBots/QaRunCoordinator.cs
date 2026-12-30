@@ -70,6 +70,7 @@ public sealed class QaRunCoordinator
             foreach (var client in clients)
             {
                 await client.ConnectAndEnterAsync(ct);
+                await WaitForSelfTrackedAsync(client, ct);
                 accounts.Add(client.Account);
                 var trace = new QaTraceRingBuffer();
                 var channel = new QaActionChannel(client, trace);
@@ -139,6 +140,22 @@ public sealed class QaRunCoordinator
         inventoryInvariant.SetLedgerViolations(
             QaServerValidator.ReadLedgerViolations(await metricsSampler.SampleZoneOnceAsync(ct)));
         return BuildReport(scenario, runId, commitSha, started, accounts, collector, failure);
+    }
+
+    static async Task WaitForSelfTrackedAsync(FineageBotClient client, CancellationToken ct)
+    {
+        DateTimeOffset deadline = DateTimeOffset.UtcNow.AddSeconds(12);
+        ulong self = client.ObservationLog.Tracker.SelfEntityValue;
+        while (DateTimeOffset.UtcNow < deadline)
+        {
+            ct.ThrowIfCancellationRequested();
+            if (client.SelfObjectId != 0 && client.ObservationLog.Tracker.Entities.ContainsKey(self))
+                return;
+            await Task.Delay(50, ct);
+        }
+
+        throw new InvalidOperationException(
+            $"bot {client.BotId}: enter world did not produce a tracked self entity within 12s");
     }
 
     static void RecordStepFailure(

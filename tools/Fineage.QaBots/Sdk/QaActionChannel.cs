@@ -26,29 +26,68 @@ public sealed class QaActionChannel : IQaActionChannel
 
     public async Task<QaActionResult> MoveToAsync(int x, int y, int z, TimeSpan budget, CancellationToken ct)
     {
-        var before = QaWorldProjector.Project(_bot);
-        TrackPending("move", budget, $"{x},{y},{z}");
-        Trace.Record("out", nameof(NetOpcode.MoveInput), $"dest={x},{y},{z}", DateTimeOffset.UtcNow);
-        await _bot.SendTrackedZoneAsync(
-            NetOpcode.MoveInput,
-            NetCodec.EncodeMoveInput(new MoveInputMsg { DestX = x, DestY = y, DestZ = z }),
-            ct);
-        return await WaitUntilAsync(
-            budget,
-            ct,
-            () =>
+        const int arrivalRadius = 200;
+        const int minProgress = 35;
+        const int maxHop = 180;
+
+        DateTimeOffset deadline = DateTimeOffset.UtcNow + budget;
+        while (DateTimeOffset.UtcNow < deadline)
+        {
+            var now = QaWorldProjector.Project(_bot);
+            if (Distance(now.X, now.Y, x, y) <= arrivalRadius)
+                return new QaActionResult.Ok("within arrival radius of destination");
+
+            if (_bot.ObservationLog.ContainsRejectAfter(0, out string? reject))
+                return new QaActionResult.Refused(reject ?? "reject", "move rejected");
+
+            (int hopX, int hopY) = HopToward(now.X, now.Y, x, y, maxHop);
+            int hopZ = HopZ(now.Z, z);
+
+            TrackPending("move", budget, $"{hopX},{hopY},{hopZ}->{x},{y},{z}");
+            Trace.Record("out", nameof(NetOpcode.MoveInput), $"hop={hopX},{hopY},{hopZ}", DateTimeOffset.UtcNow);
+            var before = QaWorldProjector.Project(_bot);
+            await _bot.SendTrackedZoneAsync(
+                NetOpcode.MoveInput,
+                NetCodec.EncodeMoveInput(new MoveInputMsg { DestX = hopX, DestY = hopY, DestZ = hopZ }),
+                ct);
+
+            DateTimeOffset hopDeadline = DateTimeOffset.UtcNow + TimeSpan.FromSeconds(2.5);
+            if (hopDeadline > deadline)
+                hopDeadline = deadline;
+
+            while (DateTimeOffset.UtcNow < hopDeadline)
             {
-                var now = QaWorldProjector.Project(_bot);
-                if (Distance(now.X, now.Y, x, y) <= 180)
-                    return new QaActionResult.Ok("within 180 world units of destination");
-                if (Distance(now.X, now.Y, before.X, before.Y) >= 40)
-                    return new QaActionResult.Ok("position advanced toward waypoint");
-                if (_bot.ObservationLog.ContainsRejectAfter(0, out string? code))
-                    return new QaActionResult.Refused(code ?? "reject", "move rejected");
-                return null;
-            },
-            "move did not advance position");
+                ct.ThrowIfCancellationRequested();
+                now = QaWorldProjector.Project(_bot);
+                if (Distance(now.X, now.Y, x, y) <= arrivalRadius)
+                    return new QaActionResult.Ok("within arrival radius of destination");
+                if (Distance(now.X, now.Y, before.X, before.Y) >= minProgress)
+                    break;
+                if (_bot.ObservationLog.ContainsRejectAfter(0, out reject))
+                    return new QaActionResult.Refused(reject ?? "reject", "move rejected");
+                await Task.Delay(100, ct);
+            }
+        }
+
+        var final = QaWorldProjector.Project(_bot);
+        if (Distance(final.X, final.Y, x, y) <= arrivalRadius)
+            return new QaActionResult.Ok("within arrival radius of destination");
+        return new QaActionResult.Timeout("move did not advance position");
     }
+
+    static (int x, int y) HopToward(int fromX, int fromY, int toX, int toY, int maxHop)
+    {
+        long dx = toX - fromX;
+        long dy = toY - fromY;
+        long dist = (long)Math.Sqrt(dx * dx + dy * dy);
+        if (dist <= maxHop)
+            return (toX, toY);
+        double scale = maxHop / (double)dist;
+        return (fromX + (int)(dx * scale), fromY + (int)(dy * scale));
+    }
+
+    static int HopZ(int fromZ, int toZ) =>
+        Math.Abs(toZ - fromZ) <= 64 ? toZ : fromZ;
 
     public async Task<QaActionResult> AttackAsync(int targetObjectId, TimeSpan budget, CancellationToken ct)
     {

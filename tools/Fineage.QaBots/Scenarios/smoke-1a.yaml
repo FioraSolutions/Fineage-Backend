@@ -5,8 +5,8 @@ durationSeconds: 180
 rampUpSeconds: 5
 classId: 0
 race: 0
-spawnX: -71384
-spawnY: 258304
+spawnX: -71338
+spawnY: 258271
 spawnZ: -3104
 accountPrefix: qabot
 appendRunIdToAccountPrefix: true
@@ -16,8 +16,10 @@ commandTimeoutSeconds: 12
 forbidLoadtestCombat: true
 fightNpcTemplateId: 18342
 waypoints:
-  - { x: -71384, y: 258304, z: -3104 }
-  - { x: -71200, y: 258320, z: -3148 }
+  - { x: -71338, y: 258271, z: -3104 }
+  - { x: -71290, y: 258285, z: -3104 }
+  - { x: -71240, y: 258300, z: -3104 }
+  - { x: -71190, y: 258315, z: -3104 }
   - { x: -71156, y: 258327, z: -3148 }
 steps:
   - id: walk_hall
