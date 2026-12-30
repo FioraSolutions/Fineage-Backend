@@ -5,6 +5,30 @@ using Fineage.QaBots.Sdk;
 
 namespace Fineage.QaBots.Behaviors;
 
+static class QaPeerApproach
+{
+    public static async Task<QaActionResult> MoveNearPeerAsync(
+        QaBehaviorContext ctx,
+        QaBehaviorContext peer,
+        CancellationToken ct)
+    {
+        var peerSnap = await peer.Channel.ObserveAsync(ct);
+        if (!peerSnap.HasFinitePosition)
+            return new QaActionResult.Timeout("peer position unknown for approach");
+        var self = await ctx.Channel.ObserveAsync(ct);
+        if (Distance(self.X, self.Y, peerSnap.X, peerSnap.Y) <= 350)
+            return new QaActionResult.Ok("already near peer");
+        return await ctx.Channel.MoveToAsync(peerSnap.X, peerSnap.Y, peerSnap.Z, ctx.CommandBudget, ct);
+    }
+
+    static int Distance(int x1, int y1, int x2, int y2)
+    {
+        long dx = x1 - x2;
+        long dy = y1 - y2;
+        return (int)Math.Sqrt(dx * dx + dy * dy);
+    }
+}
+
 public sealed class PartyInviteBehavior : IQaBehavior
 {
     public string Name => "party_invite";
@@ -211,6 +235,9 @@ public sealed class ClanInviteBehavior : IQaBehavior
         int targetBotId = ctx.CurrentStep?.TargetBotId
             ?? throw new InvalidOperationException("clan_invite requires targetBotId");
         var peer = ctx.Peer(targetBotId)!;
+        var near = await QaPeerApproach.MoveNearPeerAsync(ctx, peer, ct);
+        if (near is not QaActionResult.Ok)
+            return near;
         return await ctx.PartyClanChannel.ClanInviteAsync(peer.Bot.SelfObjectId, ctx.CommandBudget, ct);
     }
 }
