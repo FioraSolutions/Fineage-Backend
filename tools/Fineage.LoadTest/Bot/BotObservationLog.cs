@@ -435,6 +435,8 @@ public sealed class BotObservationLog
             t._selfCurMp = _selfCurMp;
             t._selfMaxMp = _selfMaxMp;
             t._selfLevel = _selfLevel;
+            t._selfExp = _selfExp;
+            t._selfSp = _selfSp;
             t._rejectLog.AddRange(_rejectLog);
             t._selfAbnormalSkillIds.AddRange(_selfAbnormalSkillIds);
             t._skillEffectsObserved = _skillEffectsObserved;

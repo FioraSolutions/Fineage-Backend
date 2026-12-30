@@ -19,15 +19,15 @@ public sealed class AssertAcisKillRewardBehavior : IQaBehavior
             ?? ctx.Scenario.FightNpcTemplateId
             ?? throw new InvalidOperationException("assert_acis_kill_reward requires fightNpcTemplateId");
 
-        var tracker = ctx.Bot.ObservationLog.Tracker;
-        int levelBefore = tracker.SelfLevel;
-        long expBefore = tracker.SelfExp;
-        int spBefore = tracker.SelfSp;
+        var log = ctx.Bot.ObservationLog;
+        int levelBefore = log.Tracker.SelfLevel;
+        long expBefore = log.Tracker.SelfExp;
+        int spBefore = log.Tracker.SelfSp;
+        int killsBefore = log.Tracker.KillsBySelf;
 
         var rates = QaZoneRates.FromEnvironment();
         var oracle = new AcisNpcRewardOracle(AcisClassSkillOracle.FindRepoRoot(), rates.RateXp, rates.RateSp);
         var fight = new FightNpcBehavior();
-        int killsBefore = tracker.KillsBySelf;
         var priorStep = ctx.CurrentStep;
         ctx.CurrentStep = new QaScenarioStep { FightNpcTemplateId = npcTemplateId };
         QaActionResult fightResult;
@@ -42,25 +42,25 @@ public sealed class AssertAcisKillRewardBehavior : IQaBehavior
 
         if (fightResult is QaActionResult.Refused)
             return fightResult;
-        if (tracker.KillsBySelf <= killsBefore)
+
+        var after = log.Tracker;
+        if (after.KillsBySelf <= killsBefore)
             return new QaActionResult.Timeout("no kill observed for aCis reward assert");
 
-        if (tracker.SelfLevel != levelBefore)
+        if (after.SelfLevel != levelBefore)
         {
             return new QaActionResult.Refused(
                 "level_changed",
                 "aCis kill reward assert requires no level-up during the kill step (run at a lower band or higher level)");
         }
 
-        long expAfter = tracker.SelfExp;
-        int spAfter = tracker.SelfSp;
-        long observedExp = expAfter - expBefore;
-        int observedSp = spAfter - spBefore;
+        long observedExp = after.SelfExp - expBefore;
+        int observedSp = after.SelfSp - spBefore;
         if (observedExp < 0)
         {
             return new QaActionResult.Refused(
                 "exp_regressed",
-                $"observed exp {expBefore}->{expAfter} after solo kill on npc {npcTemplateId}");
+                $"observed exp {expBefore}->{after.SelfExp} after solo kill on npc {npcTemplateId}");
         }
 
         if (!oracle.MatchesObservedKillReward(
@@ -76,7 +76,9 @@ public sealed class AssertAcisKillRewardBehavior : IQaBehavior
         }
 
         ctx.ProgressCounter++;
-        ctx.Ledger.Note(QaInventoryChangeCause.Loot, $"aCis kill reward ok npc={npcTemplateId} +{observedExp}xp +{observedSp}sp");
+        ctx.Ledger.Note(
+            QaInventoryChangeCause.Loot,
+            $"aCis kill reward ok npc={npcTemplateId} +{observedExp}xp +{observedSp}sp");
         return new QaActionResult.Ok(
             $"kill reward matches aCis for npc {npcTemplateId}: +{observedExp} xp, +{observedSp} sp");
     }
