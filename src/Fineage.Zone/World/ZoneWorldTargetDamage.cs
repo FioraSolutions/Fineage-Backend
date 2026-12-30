@@ -19,20 +19,25 @@ public sealed partial class ZoneWorld
     /// Summon incoming damage follows <c>SummonStatus.reduceHp</c>. Healing, death/respawn,
     /// max-vital setup and admin writes never call here.
     /// </summary>
-    internal DamageSplit ApplyTargetDamage(ZoneEntity target, ZoneEntity? attacker, int damage, bool ignoreCp = false)
+    internal TargetDamageOutcome ApplyTargetDamage(ZoneEntity target, ZoneEntity? attacker, int damage, bool ignoreCp = false)
     {
         if (damage <= 0 || target.Dead)
-            return DamageSplit.None;
+            return TargetDamageOutcome.None;
 
+        int transferPainToServitor = 0;
         if (attacker is not null && attacker.ObjectId != target.ObjectId)
         {
             if (target.Kind == ZoneEntityKind.Player)
-                damage = ApplyPlayerRedirects(target, attacker, damage);
+            {
+                var redirect = ApplyPlayerRedirects(target, attacker, damage);
+                damage = redirect.Remaining;
+                transferPainToServitor = redirect.TransferPainToServitor;
+            }
             else if (target.Summon is not null)
                 damage = ApplySummonRedirects(target, attacker, damage);
 
             if (damage <= 0)
-                return DamageSplit.None;
+                return new TargetDamageOutcome(DamageSplit.None, transferPainToServitor, 0);
         }
 
         bool cpAbsorbs = target.Kind == ZoneEntityKind.Player && AttackerAbsorbsCp(attacker, target);
@@ -41,29 +46,15 @@ public sealed partial class ZoneWorld
             target.CurCp = Math.Max(0, target.CurCp - split.CpLoss);
         if (split.HpLoss > 0)
             target.CurHp = Math.Max(0, target.CurHp - split.HpLoss);
-        return split;
+        return new TargetDamageOutcome(split, transferPainToServitor, damage);
     }
 
-    int ApplyPlayerRedirects(ZoneEntity target, ZoneEntity attacker, int damage)
-    {
-        var stats = PlayerStats(target);
-        ZoneEntity? servitor = ServitorOf(target);
-        bool servitorInRange = servitor is not null &&
-            IncomingDamage.InRange3d(target.X, target.Y, target.Z, servitor.X, servitor.Y, servitor.Z);
-        ZoneEntity? caster = EligiblePlayerTransferCaster(target);
-        int members = caster is null ? 0 : PartyMembersInRangeOfCaster(caster, includeZ: false);
+    readonly record struct PlayerRedirectResult(int Remaining, int TransferPainToServitor);
 
-        var plan = IncomingDamage.PlanPlayer(
-            damage,
-            (int)stats.TransDam,
-            servitorInRange ? servitor!.CurHp : 0,
-            (int)stats.ManaShield,
-            target.CurMp,
-            (int)stats.TransDamToPlayer,
-            caster is { Dead: false } ? caster.CurHp : 0,
-            members,
-            caster is { Dead: false } ? caster.CurCp : 0,
-            caster is not null && AttackerAbsorbsCp(attacker, caster));
+    PlayerRedirectResult ApplyPlayerRedirects(ZoneEntity target, ZoneEntity attacker, int damage)
+    {
+        var plan = BuildPlayerRedirectPlan(target, attacker, damage);
+        ZoneEntity? servitor = ServitorOf(target);
 
         if (plan.ToServitor > 0 && servitor is not null)
             ApplyTargetDamage(servitor, attacker, plan.ToServitor);
@@ -76,13 +67,41 @@ public sealed partial class ZoneWorld
         }
 
         if (plan.ShieldAbsorbed)
-            return 0;
+            return new PlayerRedirectResult(0, plan.ToServitor);
 
+        ZoneEntity? caster = EligiblePlayerTransferCaster(target);
         if ((plan.CpOnCaster > 0 || plan.PartyShare > 0) && caster is not null)
             ApplyTransferredToCaster(caster, attacker, plan);
 
-        return plan.Remaining;
+        return new PlayerRedirectResult(plan.Remaining, plan.ToServitor);
     }
+
+    IncomingDamagePlan BuildPlayerRedirectPlan(ZoneEntity target, ZoneEntity attacker, int damage)
+    {
+        var stats = PlayerStats(target);
+        ZoneEntity? servitor = ServitorOf(target);
+        bool servitorInRange = servitor is not null && ServitorInTransferPainRange(target, servitor);
+        ZoneEntity? caster = EligiblePlayerTransferCaster(target);
+        int members = caster is null ? 0 : PartyMembersInRangeOfCaster(caster, includeZ: false);
+
+        return IncomingDamage.PlanPlayer(
+            damage,
+            (int)stats.TransDam,
+            servitorInRange ? servitor!.CurHp : 0,
+            (int)stats.ManaShield,
+            target.CurMp,
+            (int)stats.TransDamToPlayer,
+            caster is { Dead: false } ? caster.CurHp : 0,
+            members,
+            caster is { Dead: false } ? caster.CurCp : 0,
+            caster is not null && AttackerAbsorbsCp(attacker, caster));
+    }
+
+    static bool ServitorInTransferPainRange(ZoneEntity owner, ZoneEntity servitor) =>
+        IncomingDamage.InRange3d(
+            owner.X, owner.Y, owner.Z, servitor.X, servitor.Y, servitor.Z,
+            IncomingDamage.TransferPainRange,
+            exclusive: true);
 
     int ApplySummonRedirects(ZoneEntity summon, ZoneEntity attacker, int damage)
     {
@@ -196,11 +215,16 @@ public sealed partial class ZoneWorld
         return before - target.CurCp;
     }
 
-    internal DamageSplit ApplyTargetDamageOnStep(ZoneEntity target, ZoneEntity? attacker, int damage, bool ignoreCp = false) =>
+    internal TargetDamageOutcome ApplyTargetDamageOnStep(ZoneEntity target, ZoneEntity? attacker, int damage, bool ignoreCp = false) =>
         ApplyTargetDamage(target, attacker, damage, ignoreCp);
 
-    internal DamageSplit ApplySkillDamageToPlayerOnStep(ZoneEntity attacker, ZoneEntity target, int damage, long now) =>
-        ApplySkillDamageToPlayer(attacker, target, damage, now);
+    internal TargetDamageOutcome ApplySkillDamageToPlayerOnStep(ZoneEntity attacker, ZoneEntity target, int damage, long now, byte flags = 0) =>
+        ApplySkillDamageToPlayer(attacker, target, damage, now, flags);
+
+    internal void ApplyNpcSkillDamageOnStep(ZoneEntity npc, ZoneEntity target, int damage, long now, int skillId = 0) =>
+        ApplyNpcSkillDamage(npc, target, damage, now, skillId);
+
+    internal void ResolveMeleeHitOnStep(PendingMeleeHit hit, long now) => ResolveMeleeHit(hit, now);
 
     internal static int ReduceCpOnTarget(ZoneEntity target, int value) => ReduceCp(target, value);
 }

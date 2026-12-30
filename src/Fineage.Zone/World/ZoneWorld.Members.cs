@@ -30,22 +30,22 @@ public sealed partial class ZoneWorld
     static bool WithinMoveRequest(int fromX, int fromY, int toX, int toY) =>
         MoveLimits.WithinStep(fromX, fromY, toX, toY);
 
-    string? TryMove(ZoneSession session, int destX, int destY, int destZ)
+    MoveTryResult TryMove(ZoneSession session, int destX, int destY, int destZ)
     {
         if (!IsLive(session))
-            return "world";
+            return MoveTryResult.Other("world");
 
         var entity = _byId[session.ObjectId];
         if (entity.Dead)
-            return InventoryProtocol.Dead;
+            return MoveTryResult.Other(InventoryProtocol.Dead);
         // Mobius Creature.isMovementDisabled → isAlikeDead → Player.isAlikeDead includes _isFakeDeath, so a prone pawn
         // simply does not move; the move request is refused without standing it up.
         if (entity.FakeDeath)
-            return ActionProtocol.Blocked;
+            return MoveTryResult.Other(ActionProtocol.Blocked);
         if (IsImmobilized(entity))
-            return ActionProtocol.Immobilized;
+            return MoveTryResult.Immobilized;
         if (entity.Sitting)
-            return ActionProtocol.Sitting;
+            return MoveTryResult.Sitting;
 
         // Mobius MoveBackwardToLocation.java:115-127: a GM click-teleport (Player.getTeleMode() > 0,
         // armed by admin_teleto / admin_instant_move) turns the ground click into a teleport to the
@@ -55,7 +55,7 @@ public sealed partial class ZoneWorld
         {
             if (session.TeleMode == 1)
                 session.TeleMode = 0;
-            return AdminRelocate(session, entity, destX, destY, destZ, message: null);
+            return MoveTryResult.FromOptionalError(AdminRelocate(session, entity, destX, destY, destZ, message: null));
         }
 
         // Origin/ObjectId filled here so Net and tests only pass destination; MoveToMsg remains the internal/ack shape.
@@ -74,7 +74,7 @@ public sealed partial class ZoneWorld
         {
             // Mobius PlayerAI.onIntentionMoveTo: casting → ActionFailed + saveNextIntention(MOVE_TO); runs after the cast.
             entity.Intent.QueuedMove = move;
-            return null;
+            return MoveTryResult.Ok;
         }
         long moveNow = NowUnixMs();
         if (entity.Attack.IsAttackingNow(moveNow))
@@ -88,13 +88,13 @@ public sealed partial class ZoneWorld
                 CombatTrace.Write("combat.move-queued",
                     ("t", moveNow), ("atk", entity.ObjectId), ("dest", $"{move.DestX},{move.DestY}"),
                     ("swingEnd", entity.Attack.SwingEndUnixMs));
-            return null;
+            return MoveTryResult.Ok;
         }
         entity.Intent.QueuedMove = null;
         // Sanity clamp for a single client move request, not a region gate: a click can be far away
         // (click-to-move across a village) and the same code runs for every spawn map.
         if (!WithinMoveRequest(entity.X, entity.Y, move.DestX, move.DestY))
-            return "range";
+            return MoveTryResult.Other("range");
 
         // Mobius PlayerAI.setIntentionMoveTo: every MoveToLocation replaces ATTACK / CAST / PICK_UP. The client only
         // sends MoveTo for a ground click or a keyboard step (position sync is ValidatePosition), so there is no
@@ -103,7 +103,7 @@ public sealed partial class ZoneWorld
         // Mobius NextAction(EVT_ARRIVED, MOVE_TO, sitDown): a fresh move order cancels the pending sit.
         entity.Intent.SitOnArrive = false;
         if (NetBridge != null)
-            return StartTimedMove(entity, session, move);
+            return MoveTryResult.FromOptionalError(StartTimedMove(entity, session, move));
 
         // No Net client attached (unit-level world / selftest): keep the old snap so the caller's position is final.
         entity.X = move.DestX;
@@ -114,12 +114,12 @@ public sealed partial class ZoneWorld
         session.Z = entity.Z;
         ReconcileKnownlist(entity, ack: null);
         RecordBehavioralMove(session, move.DestX, move.DestY, move.DestZ);
-        return null;
+        return MoveTryResult.Ok;
     }
 
     /// <summary>
     /// After <paramref name="entity"/> moved: AOI move, CharInfo to newly visible, MoveToAck to self + stayed,
-    /// DeleteObject only past the forget radius and never for a pair locked in combat (Mobius knownlist).
+    /// DeleteObject past the forget radius with <see cref="RangeAoi.ForgetSlack"/> hysteresis (Mobius knownlist).
     /// </summary>
     void ReconcileKnownlist(ZoneEntity entity, MoveToMsg? ack, HashSet<int>? captureAfter = null) =>
         ReconcileKnownlist(entity, ack, out _, captureAfter);
@@ -144,7 +144,7 @@ public sealed partial class ZoneWorld
         foreach (int id in before)
         {
             if (!after.Contains(id) && _byId.TryGetValue(id, out var other) && other.InstanceId == entity.InstanceId &&
-                (_aoi.StillKnown(entity.ObjectId, id) || CombatPinned(entity, other)))
+                _aoi.StillKnown(entity.ObjectId, id))
                 after.Add(id);
         }
 
@@ -162,8 +162,17 @@ public sealed partial class ZoneWorld
                 netWatchers?.Add(other.ObjectId);
         }
 
-        foreach (int id in SortedExcept(before, after))
-            Forget(entity, id);
+        BeginTargetLossBatch();
+        try
+        {
+            foreach (int id in SortedExcept(before, after))
+                Forget(entity, id);
+            FlushTargetLossBatch();
+        }
+        finally
+        {
+            EndTargetLossBatch();
+        }
 
         // The anchor advances with the reconcile, not with the AOI store: a move-start shortcut compares the
         // destination cell against this value, so it must name the cell whose watch set is actually in Knownlist.
@@ -177,16 +186,12 @@ public sealed partial class ZoneWorld
                 NetBridge.FanoutMoveState(
                     netWatchers,
                     entity.ObjectId,
+                    RequireWireGeneration(entity),
                     ack.OriginX, ack.OriginY, ack.OriginZ,
                     ack.DestX, ack.DestY, ack.DestZ,
                     entity.Running);
         }
     }
-
-    static bool CombatPinned(ZoneEntity a, ZoneEntity b) =>
-        (a.Session != null && (a.Intent.AutoAttackTargetId == b.ObjectId || a.Session.SelectedTargetId == b.ObjectId)) ||
-        (b.Session != null && (b.Intent.AutoAttackTargetId == a.ObjectId || b.Session.SelectedTargetId == a.ObjectId)) ||
-        a.AggroTargetId == b.ObjectId || b.AggroTargetId == a.ObjectId;
 
     void LinkSeen(ZoneEntity self, int otherId)
     {
@@ -210,13 +215,30 @@ public sealed partial class ZoneWorld
 
     void Forget(ZoneEntity self, int otherId)
     {
-        if (self.Session == null)
-            return;
+        bool selfRemoved = false;
+        if (self.Session != null)
+        {
+            if (self.Knownlist.Remove(otherId))
+            {
+                UntrackWatcher(self.ObjectId, otherId);
+                selfRemoved = true;
+            }
+        }
 
-        if (self.Knownlist.Remove(otherId))
-            UntrackWatcher(self.ObjectId, otherId);
-        if (_byId.TryGetValue(otherId, out var other) && other.Knownlist.Remove(self.ObjectId))
+        if (!_byId.TryGetValue(otherId, out var other))
+        {
+            if (selfRemoved)
+                QueueKnownlistTargetLoss(self, otherId);
+            return;
+        }
+        bool otherRemoved = other.Knownlist.Remove(self.ObjectId);
+        if (otherRemoved)
             UntrackWatcher(other.ObjectId, self.ObjectId);
+
+        if (selfRemoved)
+            QueueKnownlistTargetLoss(self, otherId);
+        if (otherRemoved && other.Session != null)
+            QueueKnownlistTargetLoss(other, self.ObjectId);
     }
 
     /// <returns>False when nothing was detached (stale session / object id).</returns>
@@ -240,16 +262,50 @@ public sealed partial class ZoneWorld
             return false;
         }
 
-        var seen = entity.Knownlist.ToArray();
-        foreach (int id in seen)
+        session.InWorld = false;
+        session.SelectedTargetId = 0;
+        entity.Intent.AutoAttackTargetId = 0;
+        entity.Intent.ClearApproach();
+        entity.Intent.PendingCastSkillId = 0;
+        entity.Intent.PendingCastTargetId = 0;
+        entity.Intent.PendingCastAtUnixMs = 0;
+
+        int leaverId = session.ObjectId;
+        int[] seen = entity.Knownlist.ToArray();
+        BeginTargetLossBatch();
+        try
         {
-            if (!_byId.TryGetValue(id, out var other))
-                continue;
-            if (other.Knownlist.Remove(session.ObjectId))
-                UntrackWatcher(other.ObjectId, session.ObjectId);
+            foreach (var player in Players())
+            {
+                if (player.Session is not { InWorld: true } ps || ps.ObjectId == leaverId)
+                    continue;
+                if (ps.SelectedTargetId == leaverId
+                    || player.Intent.AutoAttackTargetId == leaverId
+                    || player.Intent.ApproachTargetId == leaverId
+                    || player.Intent.PendingCastTargetId == leaverId)
+                    QueueKnownlistTargetLoss(player, leaverId);
+            }
+
+            foreach (int id in seen)
+            {
+                if (!_byId.TryGetValue(id, out var other))
+                    continue;
+                if (other.Knownlist.Remove(leaverId))
+                {
+                    UntrackWatcher(other.ObjectId, leaverId);
+                    if (other.Session is { InWorld: true })
+                        QueueKnownlistTargetLoss(other, leaverId);
+                }
+            }
+            FlushTargetLossBatch();
+        }
+        finally
+        {
+            EndTargetLossBatch();
         }
 
         EndNpcTalkSession(entity);
+        AbortCast(entity, "logout", notify: false, force: true);
         NoteOlympiadDisconnect(entity);
         UnsummonOnLeave(entity);
         RemoveAllCubics(entity, broadcast: false);
@@ -274,7 +330,7 @@ public sealed partial class ZoneWorld
         session.InWorld = false;
         _chat.Left(session.ObjectId);
 
-        PartyPlayerLeftWorld(session.ObjectId);
+        PartyPlayerLeftWorld(session.ObjectId, session.Name);
         ClearPartyMatchOnLeave(session.ObjectId);
         TradePlayerLeftWorld(session.ObjectId);
         ForgetRuleZoneState(session.ObjectId);

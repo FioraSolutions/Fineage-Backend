@@ -23,6 +23,14 @@ env:
   FINEAGE_DEVICE_TOKEN_TTL_DAYS: "30"
 
 jobs:
+  no-committed-postgres-tls:
+    name: no-committed-postgres-tls
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Reject tracked postgres TLS keys/certs
+        run: bash scripts/ci-no-committed-postgres-tls.sh
+
   fast-unit-tests:
     name: unit-${{ matrix.id }}
     runs-on: ubuntu-latest
@@ -40,6 +48,8 @@ jobs:
             project: tests/Fineage.Agent.Gate.Tests/Fineage.Agent.Gate.Tests.csproj
           - id: game
             project: tests/Fineage.Game.Tests/Fineage.Game.Tests.csproj
+          - id: protocol
+            project: tests/Fineage.Protocol.Tests/Fineage.Protocol.Tests.csproj
           - id: net
             project: tests/Fineage.Net.Tests/Fineage.Net.Tests.csproj
           - id: login
@@ -50,6 +60,8 @@ jobs:
             project: tests/Fineage.Zone.Tests/Fineage.Zone.Tests.csproj
           - id: mobiusdiff
             project: tests/Fineage.MobiusDiff.Tests/Fineage.MobiusDiff.Tests.csproj
+          - id: qa-bots
+            project: tests/Fineage.QaBots.Tests/Fineage.QaBots.Tests.csproj
     steps:
       - uses: actions/checkout@v7
 
@@ -78,8 +90,75 @@ jobs:
     if: ${{ github.event_name == 'pull_request' && github.base_ref == 'dev' }}
     uses: ./.github/workflows/dotnet-test-with-postgres.yml
     with:
-      test_filter: FullyQualifiedName~HandoffConsumeTests|FullyQualifiedName~NetZoneAuthTests|FullyQualifiedName~PostgresRolePrivilegeTests|FullyQualifiedName~PostgresStoreSnapshotCredentialTests|FullyQualifiedName~PostgresStoreSnapshotGhostTests|FullyQualifiedName~PostgresClanWorldPersistenceTests|FullyQualifiedName~ClanWorldMigration034Tests
+      test_filter: Category=Postgres|FullyQualifiedName~NetZoneAuthTests|FullyQualifiedName~RestartHandoffNewSocketTests
       verbosity: minimal
+
+  # Fineage.Zone.Tests Category=Integration (~17 min serial). Sharded + non-blocking until PR2 fixes land (Refs #1487).
+  zone-integration-discover:
+    name: zone-integration-discover
+    if: ${{ github.event_name == 'pull_request' && github.base_ref == 'dev' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+          cache: true
+          cache-dependency-path: |
+            **/*.csproj
+            Fineage.Backend.slnx
+
+      - name: Verify Zone Integration test count baseline
+        run: |
+          chmod +x scripts/ci-zone-integration-count-check.sh
+          ./scripts/ci-zone-integration-count-check.sh
+
+  zone-integration:
+    name: zone-integration-${{ matrix.shard }}
+    if: ${{ github.event_name == 'pull_request' && github.base_ref == 'dev' }}
+    needs: zone-integration-discover
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: PostgreSQL with TLS (VerifyFull)
+        uses: ./.github/actions/postgres-tls-verifyfull
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+          cache: true
+          cache-dependency-path: |
+            **/*.csproj
+            Fineage.Backend.slnx
+
+      - name: Build Zone tests
+        run: dotnet build tests/Fineage.Zone.Tests/Fineage.Zone.Tests.csproj --configuration Release
+
+      - name: Run Integration shard
+        env:
+          CI: 'true'
+        run: |
+          chmod +x scripts/ci-zone-integration-shard.sh
+          ./scripts/ci-zone-integration-shard.sh ${{ matrix.shard }} 4
+
+      - name: Upload shard results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: zone-integration-shard-${{ matrix.shard }}
+          path: local-logs/zone-integration-shard-${{ matrix.shard }}/
+          retention-days: 7
 
   integration-tests:
     name: integration-postgres
@@ -143,6 +222,41 @@ jobs:
 
       - name: Zone parallel region tests
         run: dotnet test tests/Fineage.Zone.Tests/Fineage.Zone.Tests.csproj --configuration Release --verbosity normal --filter FullyQualifiedName~RegionParallelWorldTests
+
+  qa-smoke:
+    name: qa-smoke
+    if: ${{ github.event_name == 'pull_request' && github.base_ref == 'dev' }}
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: PostgreSQL with TLS (VerifyFull)
+        uses: ./.github/actions/postgres-tls-verifyfull
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+          cache: true
+          cache-dependency-path: |
+            **/*.csproj
+            Fineage.Backend.slnx
+
+      - name: Make QA smoke script executable
+        run: chmod +x scripts/ci-qa-smoke.sh
+
+      - name: QA smoke (smoke-1a, 1 bot)
+        run: timeout 6m ./scripts/ci-qa-smoke.sh
+
+      - name: Upload QA smoke artifacts
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: qa-smoke
+          path: local-logs/ci-qa-smoke/
+          retention-days: 14
 
   load-test-smoke:
     name: load-test-smoke

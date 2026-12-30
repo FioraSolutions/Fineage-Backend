@@ -56,9 +56,12 @@ public sealed class NetEnchantAuditTests
         Assert.Equal("Smith has successfully enchanted a +7 Saber.", announce.Line.Text);
         Assert.Contains(smith.ObjectId, announce.To);
         Assert.Contains(watcher.ObjectId, announce.To);
-        var firework = Assert.Single(Casts(bench));
-        Assert.Equal(EnchantProtocol.FireworkSkillId, firework.Cast.SkillId);
-        Assert.Contains(watcher.ObjectId, firework.To);
+        // BE-6 FanoutCombatDelivery: actor and bystanders get separate MagicSkillUse batches (same cast).
+        var fireworkCasts = Casts(bench).Where(c => c.Cast.SkillId == EnchantProtocol.FireworkSkillId).ToList();
+        Assert.Equal(2, fireworkCasts.Count);
+        Assert.All(fireworkCasts, c => Assert.Equal(EnchantProtocol.FireworkSkillId, c.Cast.SkillId));
+        Assert.Contains(watcher.ObjectId, fireworkCasts.SelectMany(c => c.To));
+        Assert.Contains(smith.ObjectId, fireworkCasts.SelectMany(c => c.To));
 
         // Mobius broadcastUserInfo → CharInfo; the remote pawn carries getEnchantEffect for the glow.
         Assert.Contains(bench.Rec.Of(nameof(IWorldEventPublisher.FanoutCharInfo)),

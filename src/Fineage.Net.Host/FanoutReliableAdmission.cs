@@ -45,4 +45,18 @@ public sealed class FanoutReliableAdmission
         }
         return admitted;
     }
+
+    /// <summary>Disconnects every live recipient after an unrecoverable fan-out send failure (BE-6 #1426).</summary>
+    public void ShedAudienceOnSendFailure(IReadOnlyList<int> objectIds, ushort? opcode, string reason)
+    {
+        if (_capture == null || objectIds.Count == 0)
+            return;
+
+        var audience = _capture(objectIds, opcode);
+        foreach (var handle in audience.Handles)
+        {
+            if (handle.Connection.IsBoundTo(handle))
+                handle.Connection.ShedReliableAudience(reason);
+        }
+    }
 }

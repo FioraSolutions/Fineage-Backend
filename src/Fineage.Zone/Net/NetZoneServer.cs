@@ -19,7 +19,7 @@ public sealed partial class NetZoneServer
     readonly CharacterLobbyService _lobby;
     readonly ZoneWorld _world;
     readonly TimeProvider _time;
-    readonly EntityIdMap _ids = new();
+    readonly EntityIdMap _ids;
     readonly NetPresenceHub _presence;
     readonly Func<DateTimeOffset> _clock;
     readonly int _maxMessagesPerSecond;
@@ -78,6 +78,9 @@ public sealed partial class NetZoneServer
         _accounts = accounts ?? throw new ArgumentNullException(nameof(accounts));
         _lobby = lobby ?? throw new ArgumentNullException(nameof(lobby));
         _world = world;
+        _ids = world.EntityWireGenerations as EntityIdMap
+               ?? throw new InvalidOperationException(
+                   $"{nameof(ZoneWorld)}.{nameof(ZoneWorld.EntityWireGenerations)} must be an {nameof(EntityIdMap)}.");
         _time = time ?? throw new ArgumentNullException(nameof(time));
         _authThrottle = authThrottle ?? throw new ArgumentNullException(nameof(authThrottle));
         // Character durable state is loaded by ZoneWorld.TryEnterAsync via the shared store.
@@ -110,7 +113,7 @@ public sealed partial class NetZoneServer
         _skillLearn = new SkillLearnPacketHandler(_world, RejectAsync);
         _skillEnchant = new SkillEnchantPacketHandler(_world, RejectAsync);
         _recipes = new RecipePacketHandler(_world, RejectAsync);
-        _userCommands = new UserCommandPacketHandler(_world, RejectAsync);
+        _userCommands = new UserCommandPacketHandler(_world);
         _chat = new ChatPacketHandler(_world, RejectAsync);
         _worldEvents = new WorldEventPacketHandler(_world, _adminCommands, RejectAsync);
         _knownlist = new NetKnownlistFanout(_world, _ids, _presence, PlayerSpawnPAtkSpd, PlayerSpawnMAtkSpd);
@@ -131,6 +134,9 @@ public sealed partial class NetZoneServer
             WorldStatePunishments.Gate(_accounts));
         _events = new NetWorldEventPublisher(_world, _ids, _presence, _knownlist, PlayerSpawnPAtkSpd, PlayerSpawnMAtkSpd);
         _world.NetBridge = _events;
+        if (!ReferenceEquals(_ids, world.EntityWireGenerations))
+            throw new InvalidOperationException(
+                $"{nameof(NetZoneServer)} requires {nameof(ZoneWorld)}.{nameof(ZoneWorld.EntityWireGenerations)} to be the same {nameof(EntityIdMap)} instance.");
     }
 
     int PlayerSpawnPAtkSpd(ZoneEntity entity) =>

@@ -39,7 +39,8 @@ public sealed partial class ZoneWorld
         }
         npc.Heading = ZoneCombat.HeadingFrom(npc.X, npc.Y, player.X, player.Y);
         // Mobius doAttack: the swing carries the charge rechargeShots left on the NPC (Attack isChargedShot).
-        bool ss = npc.NpcSoulshotCharged;
+        bool ownedSummon = npc.Summon != null;
+        bool ss = ownedSummon ? npc.SoulshotCharged : npc.NpcSoulshotCharged;
         var position = ZoneCombat.PositionOf(npc.X, npc.Y, player.X, player.Y, player.Heading);
         var roll = ZoneCombat.RollMelee(Rng(_combatRandom, npc), StatMods(npc).Apply(CombatStat.PAtk, npc.PAtk), pDef, NpcAccuracy(npc), evasion,
             NpcCritPermille(npc), npc.RandomDamage, ss, 0, shieldRate, shieldDef, false,
@@ -50,7 +51,12 @@ public sealed partial class ZoneWorld
             proximity: ZoneCombat.ProximityBonus(position));
         // Mobius Creature.doAttack: "If we didn't miss the hit, discharge the soulshots" — a miss keeps the charge.
         if (ss && ZoneCombat.HitLanded(roll.Flags))
-            npc.NpcSoulshotCharged = false;
+        {
+            if (ownedSummon)
+                npc.SoulshotCharged = false;
+            else
+                npc.NpcSoulshotCharged = false;
+        }
         return roll;
     }
 
@@ -125,11 +131,20 @@ public sealed partial class ZoneWorld
         var session = player.Session;
         if (session == null || player.Intent.AutoAttackTargetId <= 0)
             return;
+        // Mobius thinkAttack / notifyActionReadyToAct: an ATTACK intention waits out the cast — no moveToPawn,
+        // no doAttack, until !isCastingNow().
+        if (IsCasting(player, now))
+            return;
         Advance(player);
         int targetId = player.Intent.AutoAttackTargetId;
         if (player.Dead || !_byId.TryGetValue(targetId, out var target) || target.CurHp <= 0 || session.SelectedTargetId != targetId)
         {
             AbortAttack(player, "target-lost");
+            return;
+        }
+        if (target.InstanceId != player.InstanceId)
+        {
+            AbortAttack(player, "target-instance");
             return;
         }
         if (!VisibleTo(player.ObjectId, targetId))
@@ -199,10 +214,14 @@ public sealed partial class ZoneWorld
         }
         player.Intent.ClearApproach();
         // Mobius thinkAttack: Ctrl / forced is decided on the initial attack click only; the running ATTACK
-        // intention keeps swinging with the forced path until it is cleared.
-        var outcome = TryAttack(session, targetId, forced: true, advanceMoves: !settledByStage);
-        if (outcome.Kind == AttackOutcomeKind.Refused && outcome.Error != null)
-            AbortAttack(player, "swing-refused:" + outcome.Error);
+        // intention keeps swinging until cleared. Re-run the white-player / own-summon gate only after a cast wait.
+        bool revalidateForce = player.Intent.PendingForceRevalidate;
+        var outcome = TryAttack(session, targetId, forced: player.Intent.AutoAttackForced,
+            advanceMoves: !settledByStage, checkForceGate: revalidateForce);
+        if (outcome.Kind == AttackOutcomeKind.Swung)
+            player.Intent.PendingForceRevalidate = false;
+        if (outcome.Kind == AttackOutcomeKind.Refused)
+            AbortAttack(player, revalidateForce ? "force-revalidate-failed" : "swing-refused:" + outcome.Error);
 
         void Advance(ZoneEntity mover)
         {
@@ -216,6 +235,7 @@ public sealed partial class ZoneWorld
     static StatusUpdateMsg StatusFor(ZoneEntity entity) => new()
     {
         ObjectId = entity.ObjectId,
+        WireGeneration = RequireWireGeneration(entity),
         AttributeIds = [InterludeStatus.CurHp, InterludeStatus.MaxHp],
         Values = [entity.CurHp, entity.MaxHp]
     };
@@ -239,6 +259,32 @@ public sealed partial class ZoneWorld
         NetBridge.FanoutSystemMessage(
             [attacker.ObjectId],
             Localize(attacker, CombatLines.HitTarget(target.Name, damage)));
+    }
+
+    /// <summary>
+    /// Mobius/aCis hit-time chat after redirects: victim sees owner damage after transfer pain; a playable attacker in PvP
+    /// with transfer pain gets <c>GIVEN_S1_DAMAGE_TO_YOUR_TARGET_AND_S2_DAMAGE_TO_SERVITOR</c> (1130).
+    /// </summary>
+    void FanoutPlayableHitMessages(ZoneEntity attacker, ZoneEntity victim, TargetDamageOutcome outcome, byte flags = 0)
+    {
+        if (victim.Kind != ZoneEntityKind.Player || victim.Session == null)
+            return;
+
+        int ownerDamage = outcome.OwnerDamageAfterRedirects;
+        SendVictimHitLines(attacker, victim, ownerDamage, flags);
+
+        if (outcome.TransferPainToServitor <= 0 || ownerDamage <= 0 || NetBridge == null)
+            return;
+        if (!AttackerAbsorbsCp(attacker, victim))
+            return;
+
+        // aCis: 1130 is additive to the normal attacker damage line (QueueAttackerDamageLine), not a replacement.
+        var attackerPc = CreditOf(attacker);
+        if (attackerPc.Session == null)
+            return;
+        NetBridge.FanoutSystemMessage(
+            [attackerPc.ObjectId],
+            Localize(attackerPc, CombatLines.GivenTargetAndServitorDamage(ownerDamage, outcome.TransferPainToServitor)));
     }
 
     /// <summary>

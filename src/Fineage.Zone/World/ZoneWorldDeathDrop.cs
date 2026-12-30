@@ -50,14 +50,7 @@ public sealed partial class ZoneWorld
         if (toDrop.Count == 0)
             return;
 
-        var watchers = new List<ZoneEntity> { player };
-        foreach (var other in Players())
-        {
-            if (ReferenceEquals(other, player))
-                continue;
-            if (other.Knownlist.Contains(player.ObjectId) || VisibleTo(other.ObjectId, player.ObjectId))
-                watchers.Add(other);
-        }
+        var watchers = GroundDropWatchers(player);
 
         var bag = LedgerAccount.Inventory(player.ObjectId);
         var move = BeginLedgerMove(LedgerTxKind.DeathDrop, player.ObjectId, killerObjectId);

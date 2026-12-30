@@ -24,6 +24,7 @@
     <Content Include="..\..\data\items.json" Link="data\items.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\data\recipes.json" Link="data\recipes.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\data\starter-kits.json" Link="data\starter-kits.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\data\initial-shortcuts.json" Link="data\initial-shortcuts.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\data\classes.json" Link="data\classes.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\data\experience.json" Link="data\experience.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\data\pledge-skills.json" Link="data\pledge-skills.json" CopyToOutputDirectory="PreserveNewest" />
@@ -40,6 +41,7 @@
     <Content Include="..\..\data\stat-bonuses.json" Link="data\stat-bonuses.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\data\quests\**\*.*" Link="data\quests\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\data\skills.json" Link="data/skills.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\data\debuff-land-rate-acis-audit.json" Link="data/debuff-land-rate-acis-audit.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\data\interlude-skill-ids.tsv" Link="data/interlude-skill-ids.tsv" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\data\skill-trees.json" Link="data/skill-trees.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\data\skill-transfer-trees.json" Link="data/skill-transfer-trees.json" CopyToOutputDirectory="PreserveNewest" />
@@ -83,6 +85,7 @@
     <Content Include="..\..\data\walking-routes.json" Link="data\walking-routes.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\data\boats.json" Link="data\boats.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\data\xp-percent-lost.json" Link="data\xp-percent-lost.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\data\karma-loss.json" Link="data\karma-loss.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\data\death-drop.json" Link="data\death-drop.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\data\event-drops.json" Link="data\event-drops.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\data\cursed-weapons.json" Link="data\cursed-weapons.json" CopyToOutputDirectory="PreserveNewest" />
@@ -94,9 +97,11 @@
     <Content Include="..\..\data\herbs.json" Link="data\herbs.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\data\soul-crystals.json" Link="data\soul-crystals.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\data\summons.json" Link="data\summons.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\data\summon-actions.json" Link="data\summon-actions.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\data\pets.json" Link="data\pets.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\data\mounts.json" Link="data\mounts.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\data\cubics.json" Link="data\cubics.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\data\debuff-land-rate-acis-audit.json" Link="data\debuff-land-rate-acis-audit.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\data\skill-combat.json" Link="data\skill-combat.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\data\skill-passives.json" Link="data\skill-passives.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\data\skill-dots.json" Link="data\skill-dots.json" CopyToOutputDirectory="PreserveNewest" />

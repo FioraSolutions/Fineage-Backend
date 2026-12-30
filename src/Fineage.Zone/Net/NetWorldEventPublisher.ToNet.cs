@@ -27,7 +27,7 @@ sealed partial class NetWorldEventPublisher
         return new UserInfoNetMsg
         {
             EntityValue = (ulong)(uint)info.ObjectId,
-            EntityGeneration = 1,
+            EntityGeneration = info.WireGeneration,
             Name = info.Name ?? "",
             ClassId = info.ClassId,
             Race = info.Race,
@@ -99,8 +99,9 @@ sealed partial class NetWorldEventPublisher
         if (watcherObjectIds.Count == 0 || !_world.TryGetEntityById(objectId, out var entity) ||
             entity.Kind != ZoneEntityKind.Player)
             return frames.Send;
-        var id = _ids.AllocateOrGet(objectId);
-        var payload = NetCodec.EncodeEntitySpawn(NetEnterWorldProjector.BuildRemoteSpawn(entity, id, _playerSpawnPAtkSpd(entity), _playerSpawnMAtkSpd(entity)));
+        var id = EntityWireRefs.FromEntity(entity);
+        var payload = NetCodec.EncodeEntitySpawn(NetEnterWorldProjector.BuildRemoteSpawn(
+            entity, id, _playerSpawnPAtkSpd(entity), _playerSpawnMAtkSpd(entity)));
         // A re-sent CharInfo rebuilds the remote pawn; keep it sitting / running instead of snapping to idle.
         var followUps = NetEnterWorldProjector.BuildPresenceFollowUps(entity, id, _world);
         foreach (int watcher in watcherObjectIds)
@@ -119,12 +120,15 @@ sealed partial class NetWorldEventPublisher
 
     void IWorldEventPublisher.FanoutAttackState(IReadOnlyList<int> watcherObjectIds, Fineage.Protocol.AttackMsg attack)
     {
+        if (EntityWireEncodeGuard.ShouldDrop(attack.AttackerWireGeneration, "AttackState(attacker)", attack.AttackerObjectId)
+            || EntityWireEncodeGuard.ShouldDrop(attack.TargetWireGeneration, "AttackState(target)", attack.TargetObjectId))
+            return;
         var payload = NetCodec.EncodeAttackState(new AttackStateMsg
         {
             AttackerValue = (ulong)(uint)attack.AttackerObjectId,
-            AttackerGeneration = 1,
+            AttackerGeneration = attack.AttackerWireGeneration,
             TargetValue = (ulong)(uint)attack.TargetObjectId,
-            TargetGeneration = 1,
+            TargetGeneration = attack.TargetWireGeneration,
             Damage = attack.Damage,
             Flags = attack.Flags,
             AttackerX = attack.AttackerX,
@@ -133,9 +137,9 @@ sealed partial class NetWorldEventPublisher
             TargetX = attack.TargetX,
             TargetY = attack.TargetY,
             TargetZ = attack.TargetZ,
-            ExtraHits = BuildAttackExtraHits(attack)
+            ExtraHits = AttackFanoutEncoding.BuildExtraHits(attack)
         });
-        _presence.TryBroadcast(watcherObjectIds, NetOpcode.AttackState, payload);
+        _presence.TryBroadcastCombat(watcherObjectIds, NetOpcode.AttackState, payload, attack.AttackerObjectId, allRecipientsReliable: false);
     }
 
     void IWorldEventPublisher.FanoutMagicSkillLaunched(IReadOnlyList<int> watcherObjectIds, int casterObjectId, int skillId, int skillLevel, int[] targetObjectIds,
@@ -149,13 +153,13 @@ sealed partial class NetWorldEventPublisher
             TargetObjectIds = targetObjectIds,
             Hits = hits.Select(h => new SkillHitNet { TargetObjectId = h.TargetObjectId, Damage = h.Damage, Flags = h.Flags }).ToArray()
         });
-        _presence.TryBroadcast(watcherObjectIds, NetOpcode.MagicSkillLaunched, payload);
+        _presence.TryBroadcastCombat(watcherObjectIds, NetOpcode.MagicSkillLaunched, payload, casterObjectId, allRecipientsReliable: false);
     }
 
     void IWorldEventPublisher.FanoutMagicSkillCanceled(IReadOnlyList<int> watcherObjectIds, int objectId)
     {
         var payload = NetCodec.EncodeMagicSkillCanceled(new MagicSkillCanceledNetMsg { ObjectId = objectId });
-        _presence.TryBroadcast(watcherObjectIds, NetOpcode.MagicSkillCanceled, payload);
+        _presence.TryBroadcastCombat(watcherObjectIds, NetOpcode.MagicSkillCanceled, payload, objectId, allRecipientsReliable: true);
     }
 
     void IWorldEventPublisher.FanoutPlaySound(IReadOnlyList<int> watcherObjectIds, int type, string file, int objectId, int x, int y, int z, int delayMs)
@@ -175,10 +179,12 @@ sealed partial class NetWorldEventPublisher
 
     void IWorldEventPublisher.FanoutStatusUpdate(IReadOnlyList<int> watcherObjectIds, Fineage.Protocol.StatusUpdateMsg status)
     {
+        if (EntityWireEncodeGuard.ShouldDrop(status.WireGeneration, "StatusUpdate", status.ObjectId))
+            return;
         var payload = NetCodec.EncodeStatusUpdate(new StatusUpdateNetMsg
         {
             EntityValue = (ulong)(uint)status.ObjectId,
-            EntityGeneration = 1,
+            EntityGeneration = status.WireGeneration,
             AttributeIds = status.AttributeIds ?? [],
             Values = status.Values ?? [],
             HpIsSkillCost = status.HpIsSkillCost
@@ -186,12 +192,14 @@ sealed partial class NetWorldEventPublisher
         _presence.TryBroadcast(watcherObjectIds, NetOpcode.StatusUpdate, payload);
     }
 
-    void IWorldEventPublisher.FanoutDie(IReadOnlyList<int> watcherObjectIds, int objectId, int killerObjectId, int restartFlags)
+    void IWorldEventPublisher.FanoutDie(IReadOnlyList<int> watcherObjectIds, int objectId, uint entityGeneration, int killerObjectId, int restartFlags)
     {
+        if (EntityWireEncodeGuard.ShouldDrop(entityGeneration, "EntityDie", objectId))
+            return;
         var payload = NetCodec.EncodeEntityDie(new EntityDieMsg
         {
             EntityValue = (ulong)(uint)objectId,
-            EntityGeneration = 1,
+            EntityGeneration = entityGeneration,
             KillerObjectId = killerObjectId,
             RestartFlags = restartFlags
         });
@@ -200,11 +208,13 @@ sealed partial class NetWorldEventPublisher
 
     void IWorldEventPublisher.FanoutDropItem(IReadOnlyList<int> watcherObjectIds, Fineage.Protocol.DropItemMsg drop)
     {
+        if (EntityWireEncodeGuard.ShouldDrop(drop.WireGeneration, "DropItem", drop.ObjectId))
+            return;
         var payload = NetCodec.EncodeDropItem(new DropItemNetMsg
         {
             DropperObjectId = drop.CharObjectId,
             EntityValue = (ulong)(uint)drop.ObjectId,
-            EntityGeneration = 1,
+            EntityGeneration = drop.WireGeneration,
             ItemId = drop.ItemId,
             X = drop.X,
             Y = drop.Y,
@@ -228,12 +238,14 @@ sealed partial class NetWorldEventPublisher
         _presence.TryBroadcastCritical(watcherObjectIds, NetOpcode.GetItem, payload);
     }
 
-    void IWorldEventPublisher.FanoutEntityDespawn(IReadOnlyList<int> watcherObjectIds, int objectId)
+    void IWorldEventPublisher.FanoutEntityDespawn(IReadOnlyList<int> watcherObjectIds, int objectId, uint entityGeneration)
     {
+        if (EntityWireEncodeGuard.ShouldDrop(entityGeneration, "EntityDespawn", objectId))
+            return;
         var payload = NetCodec.EncodeEntityDespawn(new EntityDespawnMsg
         {
             EntityValue = (ulong)(uint)objectId,
-            EntityGeneration = 1
+            EntityGeneration = entityGeneration
         });
         _presence.TryBroadcastCritical(watcherObjectIds, NetOpcode.EntityDespawn, payload);
     }
@@ -250,10 +262,4 @@ sealed partial class NetWorldEventPublisher
     void IWorldEventPublisher.FanoutVehicleDeparture(IReadOnlyList<int> watcherObjectIds, VehicleDepartureNetMsg departure) =>
         SendAll(watcherObjectIds, NetOpcode.VehicleDeparture, NetCodec.EncodeVehicleDeparture(departure));
 
-    static AttackHitNet[] BuildAttackExtraHits(AttackMsg attack)
-    {
-        if (attack.SecondHit is not { } second)
-            return [];
-        return [new AttackHitNet { Damage = second.Damage, Flags = second.Flags }];
-    }
 }

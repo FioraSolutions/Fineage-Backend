@@ -42,6 +42,7 @@ sealed partial class NetWorldEventPublisher : IWorldEventPublisher
     void IWorldEventPublisher.FanoutMoveState(
         IReadOnlyList<int> watcherObjectIds,
         int moverObjectId,
+        uint moverGeneration,
         int originX,
         int originY,
         int originZ,
@@ -50,7 +51,9 @@ sealed partial class NetWorldEventPublisher : IWorldEventPublisher
         int destZ,
         bool running)
     {
-        var mover = _ids.AllocateOrGet(moverObjectId);
+        if (EntityWireEncodeGuard.ShouldDrop(moverGeneration, "MoveState", moverObjectId))
+            return;
+        var mover = EntityWireRefs.FromObject(moverObjectId, moverGeneration);
         var payload = NetCodec.EncodeMoveState(new MoveStateMsg
         {
             EntityValue = mover.Value,
@@ -74,16 +77,19 @@ sealed partial class NetWorldEventPublisher : IWorldEventPublisher
 
     PreparedFanout IWorldEventPublisher.PrepareKnownlistDiff(int selfObjectId, IReadOnlyList<int> added, IReadOnlyList<int> removed)
     {
-        var prepared = _knownlist.PrepareKnownlistDiff(selfObjectId, added, removed);
+        var prepared = _knownlist.PrepareKnownlistDiff(
+            selfObjectId,
+            added,
+            KnownlistRemoval.Capture(_world, removed));
         KnownlistSpawnCountAtDrain = _knownlist.LastSpawnCount;
         return new PreparedFanout(
             () => prepared.Send(),
             prepared.AudienceIds);
     }
 
-    void IWorldEventPublisher.FanoutChangeMoveType(IReadOnlyList<int> watcherObjectIds, int moverObjectId, bool running, float runSpeed, float walkSpeed, bool inWater)
+    void IWorldEventPublisher.FanoutChangeMoveType(IReadOnlyList<int> watcherObjectIds, int moverObjectId, uint moverGeneration, bool running, float runSpeed, float walkSpeed, bool inWater)
     {
-        var mover = _ids.AllocateOrGet(moverObjectId);
+        var mover = EntityWireRefs.FromObject(moverObjectId, moverGeneration);
         var payload = NetCodec.EncodeChangeMoveType(new ChangeMoveTypeNetMsg
         {
             EntityValue = mover.Value,
@@ -96,9 +102,9 @@ sealed partial class NetWorldEventPublisher : IWorldEventPublisher
         _presence.TryBroadcast(watcherObjectIds, NetOpcode.ChangeMoveType, payload);
     }
 
-    void IWorldEventPublisher.FanoutPositionCorrection(IReadOnlyList<int> watcherObjectIds, int objectId, int x, int y, int z, int heading)
+    void IWorldEventPublisher.FanoutPositionCorrection(IReadOnlyList<int> watcherObjectIds, int objectId, uint entityGeneration, int x, int y, int z, int heading)
     {
-        var id = _ids.AllocateOrGet(objectId);
+        var id = EntityWireRefs.FromObject(objectId, entityGeneration);
         var payload = NetCodec.EncodePositionCorrection(new PositionCorrectionMsg
         {
             EntityValue = id.Value,
@@ -111,12 +117,12 @@ sealed partial class NetWorldEventPublisher : IWorldEventPublisher
         _presence.TryBroadcast(watcherObjectIds, NetOpcode.PositionCorrection, payload);
     }
 
-    void IWorldEventPublisher.FanoutAttackStance(IReadOnlyList<int> watcherObjectIds, int objectId, bool inStance)
+    void IWorldEventPublisher.FanoutAttackStance(IReadOnlyList<int> watcherObjectIds, int objectId, uint entityGeneration, bool inStance)
     {
-        var id = _ids.AllocateOrGet(objectId);
+        var id = EntityWireRefs.FromObject(objectId, entityGeneration);
         var payload = NetCodec.EncodeAttackStance(new AttackStanceNetMsg { EntityValue = id.Value, EntityGeneration = id.Generation });
         ushort opcode = inStance ? NetOpcode.AutoAttackStart : NetOpcode.AutoAttackStop;
-        _presence.TryBroadcast(watcherObjectIds, opcode, payload);
+        _presence.TryBroadcastCombat(watcherObjectIds, opcode, payload, objectId, allRecipientsReliable: false);
     }
 
     void IWorldEventPublisher.FanoutAutoSoulShot(IReadOnlyList<int> watcherObjectIds, int itemId, bool enabled)
@@ -127,6 +133,8 @@ sealed partial class NetWorldEventPublisher : IWorldEventPublisher
 
     void IWorldEventPublisher.FanoutUserInfo(IReadOnlyList<int> watcherObjectIds, Fineage.Protocol.UserInfoMsg info)
     {
+        if (EntityWireEncodeGuard.ShouldDrop(info.WireGeneration, "UserInfo", info.ObjectId))
+            return;
         var payload = NetCodec.EncodeUserInfo(ToNetUserInfo(info));
         _presence.TryBroadcastCritical(watcherObjectIds, NetOpcode.UserInfo, payload);
     }

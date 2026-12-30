@@ -331,6 +331,7 @@ public sealed partial class ZoneWorld
         s.CurHp = s.MaxHp;
         s.CurMp = s.MaxMp;
         s.Summon!.Skills = PetSkillsAt(pet.Template, level);
+        RefreshRunSpeed(s);
     }
 
     /// <summary>Mobius <c>Pet.getSkillLevel</c>: level / 10, past 70 seven plus one per 5 levels; attack skills only.</summary>
@@ -410,7 +411,7 @@ public sealed partial class ZoneWorld
     {
         var session = owner.Session!;
         var row = pet.Template.At(s.Level);
-        int use = s.CombatUntilUnixMs > now ? row.MealBattle : row.MealNormal;
+        int use = owner.CombatUntilUnixMs > now ? row.MealBattle : row.MealNormal;
         pet.Fed = pet.Fed > use ? pet.Fed - use : 0;
         if (pet.Fed <= 0)
         {
@@ -570,7 +571,7 @@ public sealed partial class ZoneWorld
                 s.CurMp = (int)Math.Min(s.MaxMp, mp);
             }
             if (up && NetBridge != null && KnownWatchers(s.ObjectId) is { Count: > 0 } watchers)
-                NetBridge.FanoutSocialAction(watchers, s.ObjectId, SocialActionId.LevelUp);
+                NetBridge.FanoutSocialAction(watchers, s.ObjectId, RequireWireGeneration(s), SocialActionId.LevelUp);
             FanoutVitals(s, StatusFor(s));
             SetCollarLevel(owner, pet, level);
             StorePet(owner, s);
@@ -877,7 +878,7 @@ public sealed partial class ZoneWorld
             player.SkillReuseUntilMs[skillId] = now + reuseMs;
         var cast = BuildCast(player, target, skillId, level, hitMs, castMs, reuseMs);
         StopForCast(player, target, now);
-        FanoutSkill(player, target, cast, targetStatus: null, casterStatus!);
+        FanoutSkill(player, target, cast, targetStatus: null, casterStatus);
         player.CastingUntilMs = now + Math.Max(0, castMs);
         ScheduleEffect(player, player, template, level, now, hitMs, (_, _) =>
         {

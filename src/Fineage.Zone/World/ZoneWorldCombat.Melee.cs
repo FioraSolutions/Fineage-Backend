@@ -18,6 +18,8 @@ public sealed partial class ZoneWorld
         // Mobius onHitTimer: recharge auto shots at hit time — also when the target died or left reach meanwhile.
         if (hit.RechargeShots && attacker.Kind == ZoneEntityKind.Player)
             RechargeAutoShots(attacker);
+        else if (hit.RechargeShots && attacker.Summon != null && OwnerOf(attacker) is { } beastOwner)
+            RechargeBeastShots(beastOwner, physical: true, magic: false);
         else if (hit.RechargeShots && attacker.Kind == ZoneEntityKind.Npc && attacker.Summon == null)
             NpcRechargeShots(attacker, physical: true, magic: false);
         if (!_byId.TryGetValue(hit.TargetId, out var target) || target.CurHp <= 0 || target.Dead)
@@ -35,8 +37,8 @@ public sealed partial class ZoneWorld
                 ("dist", (int)Math.Sqrt(Math.Pow(attacker.X - (double)target.X, 2) + Math.Pow(attacker.Y - (double)target.Y, 2))));
             return;
         }
-        // Mobius onHitTimer -> sendDamageMessage: the attacker's own damage / miss / crit lines at hit time.
-        if (hit.AttackerLine)
+        // Mobius onHitTimer -> sendDamageMessage: attacker lines at hit time on mobs/servitors use the rolled amount.
+        if (hit.AttackerLine && target.Kind != ZoneEntityKind.Player)
             QueueAttackerDamageLine(attacker, target, hit.Damage, hit.Flags);
         if (CombatTrace.Enabled)
             CombatTrace.Write("combat.hit",
@@ -52,17 +54,25 @@ public sealed partial class ZoneWorld
         if (attackerPc.Kind == ZoneEntityKind.Player && targetPc.Kind == ZoneEntityKind.Player && !ReferenceEquals(attackerPc, targetPc))
             UpdatePvPStatus(attackerPc, targetPc, now);
 
-        SendVictimHitLines(attacker, target, hit.Damage, hit.Damage <= 0 ? (byte)(hit.Flags | ZoneCombat.HitFlagMiss) : hit.Flags);
-
+        byte victimFlags = hit.Damage <= 0 ? (byte)(hit.Flags | ZoneCombat.HitFlagMiss) : hit.Flags;
         if (hit.Damage <= 0)
         {
+            if (hit.AttackerLine)
+            {
+                if (target.Kind == ZoneEntityKind.Player)
+                    QueueAttackerDamageLine(attacker, target, hit.Damage, hit.Flags);
+            }
+            SendVictimHitLines(attacker, target, hit.Damage, victimFlags);
             // Miss (Attack carried HitFlagMiss): no HP change / StatusUpdate. Mobius onHitTimer on a miss only sends
             // EVT_EVADED to the target AI (a no-op in CreatureAI/AttackableAI, Creature.java:4842-4848); EVT_ATTACKED,
             // reduceCurrentHp and so hate sit inside `if (!miss && damage > 0)` (Creature.java:4886, 4955-4959). So a
             // miss starts the attacker's stance (doAttack) and, against a player, that player's auto-attack stance
             // (onHitTimer clientStartAutoAttack), but never puts hate on an NPC. An aggressive mob still aggros by range.
-            attacker.CombatUntilUnixMs = now + ClanProtocol.CombatStanceMillis;
-            target.CombatUntilUnixMs = now + ClanProtocol.CombatStanceMillis;
+            RefreshCombatStanceActor(attacker, now);
+            if (target.Summon != null && OwnerOf(target) is { } summonOwner)
+                RefreshSharedOwnerCombatStance(summonOwner, now);
+            else if (target.Summon == null)
+                target.CombatUntilUnixMs = now + ClanProtocol.CombatStanceMillis;
             return;
         }
 
@@ -87,7 +97,11 @@ public sealed partial class ZoneWorld
         // stands it up before the damage lands.
         if (target.FakeDeath)
             WakeUpFromFakeDeath(target, "damage");
-        ApplyTargetDamage(target, attacker, hit.Damage);
+        var outcome = ApplyTargetDamage(target, attacker, hit.Damage);
+        if (hit.AttackerLine)
+            QueueAttackerDamageLine(attacker, target, outcome.OwnerDamageAfterRedirects, hit.Flags);
+        if (target.Kind == ZoneEntityKind.Player)
+            FanoutPlayableHitMessages(attacker, target, outcome, hit.Flags);
         ApplyReflectAndAbsorb(attacker, target, hit.Damage);
         if (_olympiadArena.Contains(attacker.ObjectId))
             _olympiad.Board.NoteDamage(attacker.ObjectId, hit.Damage);
@@ -131,7 +145,7 @@ public sealed partial class ZoneWorld
         // Mobius FolkStatus.reduceHp: swing may land, but Folk/Merchant/Trainer take no damage and never hate.
         if (!ZoneCombat.TakesNpcCombatDamage(target.NpcType, target.Attackable))
         {
-            attacker.CombatUntilUnixMs = now + ClanProtocol.CombatStanceMillis;
+            RefreshCombatStanceActor(attacker, now);
             return;
         }
 
@@ -144,12 +158,13 @@ public sealed partial class ZoneWorld
         ApplyReflectAndAbsorb(attacker, target, damage);
         FanoutVitals(target, StatusFor(target));
         RecordDamage(target, credit, damage);
+        NoteHighestAttackerLevelForDrops(target, attacker);
         TryApplyRaidCurse(target, attacker, magicSkill: false, now);
         ApplyQuestAttack(credit, target, byPet: attacker.Summon?.Pet != null);
         AddHate(target, attacker, DamageHate(damage, target.Level));
         if (IsGuard(target))
             CallGuardHelp(target, attacker);
-        attacker.CombatUntilUnixMs = now + ClanProtocol.CombatStanceMillis;
+        RefreshCombatStanceActor(attacker, now);
         if (target.CurHp <= 0)
         {
             if (attacker.Summon != null)
@@ -180,6 +195,7 @@ public sealed partial class ZoneWorld
         NoteBossDeath(npc);
         NoteRaidBossPoints(npc, killer);
         int objectId = npc.ObjectId;
+        uint dieGeneration = RequireWireGeneration(npc);
         int npcId = npc.NpcId;
         int x = npc.X;
         int y = npc.Y;
@@ -219,15 +235,17 @@ public sealed partial class ZoneWorld
 
         if (netWatchers is { Count: > 0 } && NetBridge != null)
         {
-            NetBridge.FanoutDie(netWatchers, objectId, killer?.ObjectId ?? 0);
+            NetBridge.FanoutDie(netWatchers, objectId, dieGeneration, killer?.ObjectId ?? 0);
         }
 
         npc.SweepItems.Clear();
         bool raid = npc.NpcType is "RaidBoss" or "GrandBoss";
-        int killerLevel = killer?.Level ?? npc.Level;
+        int dropAttackerLevel = npc.HighestAttackerLevel > 0
+            ? npc.HighestAttackerLevel
+            : killer?.Level ?? npc.Level;
         if (npc.SpoilerObjectId != 0 && _dropCatalog.TryGet(npcId, out var definition))
         {
-            foreach (var stack in DropRoller.RollCorpse(definition, Rng(_dropRandom, npc), _dropRates, npc.Level, killerLevel, raid))
+            foreach (var stack in DropRoller.RollCorpse(definition, Rng(_dropRandom, npc), _dropRates, npc.Level, dropAttackerLevel, raid))
                 npc.SweepItems.Add(stack);
         }
 
@@ -235,8 +253,9 @@ public sealed partial class ZoneWorld
         int lootOwner = raid
             ? RaidLootOwnerObjectId(npc, killer, id => _byId.TryGetValue(id, out var e) ? e : null, _party.Of)
             : killer?.ObjectId ?? 0;
-        SpawnDeathDrops(dropNpcId, x, y, z, killer, watchers, npc.Level, raid, seeded: npc.Seeded, lootOwnerObjectId: lootOwner);
-        CheckCursedDropOnMobDeath(npc, killer, Rng(_dropRandom, npc));
+        SpawnDeathDrops(dropNpcId, x, y, z, killer, watchers, npc.Level, dropAttackerLevel, raid, seeded: npc.Seeded,
+            lootOwnerObjectId: lootOwner);
+        CheckCursedDropOnMobDeath(npc, killer, Rng(_dropRandom, npc), watchers);
         // Mobius DecayTaskManager: a seeded corpse gets the same extension as a spoiled one (time to harvest).
         bool spoiled = npc.SpoilerObjectId != 0 || npc.Seeded;
         npc.CorpseAwaitingSweep = npc.SweepItems.Count > 0;
@@ -272,7 +291,11 @@ public sealed partial class ZoneWorld
     void DespawnNpc(ZoneEntity npc)
     {
         int objectId = npc.ObjectId;
+        uint despawnGeneration = RequireWireGeneration(npc);
         _signets.Remove(objectId);
+
+        if ((npc.ActiveSets & ActiveSets.Thinking) != 0)
+            DequeueThink(npc);
 
         _aoi.Leave(objectId);
         NoteNpcDespawned();
@@ -288,26 +311,37 @@ public sealed partial class ZoneWorld
         npc.LastAiTickMs = 0;
         ScheduleRespawn(objectId);
 
-        // Every player, not only watchers: a target selected before the NPC left view must be cleared too.
+        // Every player, not only watchers: corpse despawn must clear selection and combat intents that still name this id.
         List<int>? netWatchers = null;
-        foreach (var player in Players())
+        BeginTargetLossBatch();
+        try
         {
-            if (player.Session == null)
-                continue;
-            if (player.Knownlist.Remove(objectId))
+            foreach (var player in Players())
             {
-                UntrackWatcher(player.ObjectId, objectId);
-                netWatchers ??= [];
-                netWatchers.Add(player.ObjectId);
+                if (player.Session == null)
+                    continue;
+                if (player.Knownlist.Remove(objectId))
+                {
+                    UntrackWatcher(player.ObjectId, objectId);
+                    netWatchers ??= [];
+                    netWatchers.Add(player.ObjectId);
+                }
+                if (player.Session.SelectedTargetId == objectId
+                    || player.Intent.AutoAttackTargetId == objectId
+                    || player.Intent.ApproachTargetId == objectId
+                    || player.Intent.PendingCastTargetId == objectId)
+                    QueueKnownlistTargetLoss(player, objectId);
             }
-            if (player.Session.SelectedTargetId == objectId)
-                player.Session.SelectedTargetId = 0;
+
+            FlushTargetLossBatch();
+        }
+        finally
+        {
+            EndTargetLossBatch();
         }
 
         if (netWatchers is { Count: > 0 } && NetBridge != null)
-        {
-            NetBridge.FanoutEntityDespawn(netWatchers, objectId);
-        }
+            NetBridge.FanoutEntityDespawn(netWatchers, objectId, despawnGeneration);
     }
 
     internal void ApplyNpcDamageOnStep(ZoneEntity attacker, ZoneEntity target, int damage)
@@ -320,6 +354,16 @@ public sealed partial class ZoneWorld
     {
         if (!SameInstance(observerId, otherId))
             return false;
+        // AOI never lists the observer on itself; callers that allow self-target gate earlier when they must.
+        if (observerId == otherId)
+            return true;
+        if (!_byId.TryGetValue(observerId, out var observer))
+            return false;
+        // Players see through the knownlist (Mobius watch/forget hysteresis), not the tighter enter radius.
+        // Combat reach and skill cast range stay in their own gates — a wider forget band must not extend them.
+        // First-contact knownlist linking (spawn fanout, RefreshNpcWatchers) uses _aoi.CanSee directly, not here.
+        if (observer.Kind == ZoneEntityKind.Player)
+            return observer.Knownlist.Contains(otherId);
         return _aoi.CanSee(observerId, otherId);
     }
 }

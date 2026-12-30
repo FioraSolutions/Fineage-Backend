@@ -28,14 +28,25 @@ public sealed class ShortcutActionPacketHandler
         CancellationToken ct)
     {
         var use = NetCodec.DecodeActionUse(envelope.Payload);
+        if (SummonActionTable.TryGet(use.ActionId, out _))
+        {
+            string? summonError = await _world.ExecuteAsync(
+                zoneSession,
+                new SummonActionUseCommand(use.ActionId, use.CtrlPressed, use.ShiftPressed),
+                ct).ConfigureAwait(false);
+            if (summonError != null)
+                await _reject(conn, summonError, "Action failed.", ct).ConfigureAwait(false);
+            return;
+        }
+
         // Net renders sit/stand (ChangeWaitType), the walk/run toggle (ChangeMoveType),
         // next-target (MyTargetSelected), panel Attack (AttackRequest) and the three social
-        // gestures (SocialAction); the rest of Mobius' action table is still V2-only.
+        // gestures (SocialAction). Summon RequestActionUse ids, including specials, route above.
         if (use.ActionId is not (ActionProtocol.SitStand or ActionProtocol.WalkRun
             or ActionProtocol.Attack or ActionProtocol.NextTarget or ActionProtocol.RideMount)
             && !ActionProtocol.IsPanelSocial(use.ActionId))
         {
-            await _reject(conn, ActionProtocol.Unsupported, $"action {use.ActionId} not on Net yet", ct).ConfigureAwait(false);
+            ZoneGameplayIngressRefusal.LogActionRefused(zoneSession, use.ActionId, ActionProtocol.Unsupported);
             return;
         }
 

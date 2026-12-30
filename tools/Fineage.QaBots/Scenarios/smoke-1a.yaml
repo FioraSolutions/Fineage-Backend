@@ -1,0 +1,37 @@
+name: smoke-1a
+seed: 1565
+botCount: 1
+durationSeconds: 180
+rampUpSeconds: 5
+classId: 0
+race: 0
+# Human Fighter class spawn (data/classes.json); bot walks to TI road gremlins.
+spawnX: -71338
+spawnY: 258271
+spawnZ: -3104
+accountPrefix: qabot
+appendRunIdToAccountPrefix: true
+expectedStartingLevel: 1
+progressStallSeconds: 30
+commandTimeoutSeconds: 45
+forbidLoadtestCombat: true
+# training_hall_gremlins (18342): Mobius droplist adena; template 20001 has no drops.
+fightNpcTemplateId: 18342
+waypoints:
+  - { x: -71338, y: 258271, z: -3104 }
+  - { x: -71292, y: 258524, z: -3148 }
+steps:
+  - id: walk_hall
+    behavior: waypoints
+  - id: kill_gremlin
+    behavior: fight
+  - id: loot_drop
+    behavior: loot
+  - id: equip_item
+    behavior: equip
+  - id: rest
+    behavior: rest
+  - id: relog
+    behavior: relog
+  - id: assert_persisted
+    behavior: assert_persisted

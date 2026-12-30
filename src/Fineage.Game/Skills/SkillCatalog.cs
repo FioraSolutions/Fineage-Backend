@@ -65,6 +65,16 @@ public sealed class SkillCatalog
             Find(skillId),
             $"skill {skillId} is missing from {FileName}");
 
+    /// <summary>Test/catalog helper: same rows as <paramref name="catalog"/> with listed skills replaced by id.</summary>
+    public static SkillCatalog WithOverrides(SkillCatalog catalog, params SkillDefinition[] overrides)
+    {
+        ArgumentNullException.ThrowIfNull(catalog);
+        var byId = catalog.Skills.ToDictionary(static s => s.SkillId);
+        foreach (var skill in overrides ?? [])
+            byId[skill.SkillId] = skill;
+        return new SkillCatalog(byId.Values.ToList(), catalog.Source + "+override");
+    }
+
     public static SkillCatalog Load(string path)
     {
         if (!File.Exists(path))
@@ -138,6 +148,8 @@ public sealed class SkillCatalog
             }
 
             var (affectScalar, affectLevels) = ParseAffectRange(row.AffectRange);
+            var (activateScalar, activateLevels) = ParseActivateRate(row.ActivateRate, row.SkillId);
+            var (effectScalar, effectLevels) = ParseEffectPower(row.EffectPower, row.SkillId);
 
             skills.Add(new SkillDefinition(
                 row.SkillId,
@@ -158,9 +170,17 @@ public sealed class SkillCatalog
                 AbnormalType = (row.AbnormalType ?? "").Trim(),
                 AbnormalVisualEffect = (row.AbnormalVisualEffect ?? "").Trim(),
                 Trait = (row.Trait ?? "").Trim().ToUpperInvariant(),
-                ActivateRate = row.ActivateRate,
+                ActivateRate = activateScalar,
+                ActivateRateLevels = activateLevels,
                 LvlBonusRate = row.LvlBonusRate <= 0 ? 1 : row.LvlBonusRate,
                 BasicProperty = (row.BasicProperty ?? "").Trim().ToUpperInvariant(),
+                LevelDepend = row.LevelDepend,
+                IgnoreResists = row.IgnoreResists,
+                Element = (row.Element ?? "").Trim().ToUpperInvariant(),
+                EffectType = (row.EffectType ?? "").Trim().ToUpperInvariant(),
+                EffectPower = effectScalar,
+                EffectPowerLevels = effectLevels,
+                LandEffectTemplates = ReadLandEffectTemplates(row.LandEffectTemplates),
                 EffectPoints = row.EffectPoint is { Count: > 0 } ep ? ep : [],
                 UsingKinds = (row.UsingKinds ?? []).Where(k => !string.IsNullOrWhiteSpace(k)).Select(k => k.Trim().ToUpperInvariant()).ToArray(),
                 CastCondition = row.CastCondition is { ValueKind: JsonValueKind.Object } cc
@@ -170,13 +190,82 @@ public sealed class SkillCatalog
                 ChannelingTickMs = row.ChannelingTickInterval > 0 ? row.ChannelingTickInterval * 1000 : 0,
                 MpPerChanneling = Math.Max(0, row.MpPerChanneling),
                 ChannelingSkillId = Math.Max(0, row.ChannelingSkillId),
-                CanBeDispeled = row.CanBeDispeled
+                CanBeDispeled = row.CanBeDispeled,
+                StaticHitTime = row.StaticHitTime,
+                StaticReuse = row.StaticReuse,
+                AcisSkillType = (row.AcisSkillType ?? "").Trim().ToUpperInvariant(),
+                CanBeReflected = row.CanBeReflected,
+                AcisCastRange = row.AcisCastRange,
             });
+        }
+
+        var reflectErrors = AcisSkillReflectMetadata.CollectValidationErrors(skills);
+        if (reflectErrors.Count > 0)
+        {
+            throw new InvalidDataException(
+                $"{where} aCis skill reflect metadata invalid: {string.Join("; ", reflectErrors.Take(8))}"
+                + (reflectErrors.Count > 8 ? $" … and {reflectErrors.Count - 8} more" : ""));
         }
 
         return new SkillCatalog(skills, where);
     }
 
+
+    static IReadOnlyList<AcisLandEffectTemplate> ReadLandEffectTemplates(List<LandEffectTemplateDto>? rows)
+    {
+        if (rows is not { Count: > 0 })
+            return [];
+        var list = new List<AcisLandEffectTemplate>(rows.Count);
+        foreach (var row in rows)
+        {
+            string name = (row.Name ?? "").Trim();
+            if (name.Length == 0)
+                continue;
+            list.Add(new AcisLandEffectTemplate(
+                name,
+                row.RawEffectPower,
+                row.RawEffectType,
+                row.ResolvedEffectPower,
+                string.IsNullOrWhiteSpace(row.ResolvedEffectType) ? null : row.ResolvedEffectType.Trim().ToUpperInvariant()));
+        }
+        return list;
+    }
+
+    static (int Scalar, int[] Levels) ParseEffectPower(JsonElement raw, int skillId)
+    {
+        if (raw.ValueKind is JsonValueKind.Undefined or JsonValueKind.Null)
+            return (0, []);
+        if (raw.ValueKind == JsonValueKind.Number)
+            return (raw.GetInt32(), []);
+        if (raw.ValueKind != JsonValueKind.Array)
+            throw new InvalidDataException(
+                $"skills.json skill {skillId} effectPower must be a number or array, got {raw.ValueKind}.");
+        var levels = new int[raw.GetArrayLength()];
+        int i = 0;
+        foreach (var item in raw.EnumerateArray())
+            levels[i++] = item.GetInt32();
+        if (levels.Length == 0)
+            return (0, []);
+        return levels.All(v => v == levels[0]) ? (levels[0], []) : (levels[0], levels);
+    }
+
+    static (int Scalar, int[] Levels) ParseActivateRate(JsonElement raw, int skillId)
+    {
+        if (raw.ValueKind is JsonValueKind.Undefined or JsonValueKind.Null)
+            return (0, []);
+        if (raw.ValueKind == JsonValueKind.Number)
+            return (raw.GetInt32(), []);
+        if (raw.ValueKind != JsonValueKind.Array)
+            throw new InvalidDataException(
+                $"skills.json skill {skillId} activateRate must be a number or array, got {raw.ValueKind}.");
+        var levels = new int[raw.GetArrayLength()];
+        int i = 0;
+        foreach (var item in raw.EnumerateArray())
+            levels[i++] = item.GetInt32();
+        if (levels.Length == 0)
+            return (0, []);
+        return levels.All(v => v == levels[0]) ? (levels[0], []) : (levels[0], levels);
+    }
 
     static (int Scalar, int[] Levels) ParseAffectRange(JsonElement? raw)
     {
@@ -232,9 +321,16 @@ public sealed class SkillCatalog
         public string? AbnormalType { get; set; }
         public string? AbnormalVisualEffect { get; set; }
         public string? Trait { get; set; }
-        public int ActivateRate { get; set; }
+        public JsonElement ActivateRate { get; set; }
         public int LvlBonusRate { get; set; } = 1;
         public string? BasicProperty { get; set; }
+        public int? LevelDepend { get; set; }
+        public bool IgnoreResists { get; set; }
+        /// <summary>aCis <c>L2Skill.getElement()</c> name (WIND, WATER, …).</summary>
+        public string? Element { get; set; }
+        public string? EffectType { get; set; }
+        public JsonElement EffectPower { get; set; }
+        public List<LandEffectTemplateDto>? LandEffectTemplates { get; set; }
         public int MagicType { get; set; }
         public int EffectRange { get; set; }
         public JsonElement? AffectRange { get; set; }
@@ -246,8 +342,22 @@ public sealed class SkillCatalog
         public int ChannelingTickInterval { get; set; }
         public int MpPerChanneling { get; set; }
         public int ChannelingSkillId { get; set; }
+        public bool StaticHitTime { get; set; }
+        public bool StaticReuse { get; set; }
+        public string? AcisSkillType { get; set; }
+        public bool CanBeReflected { get; set; } = true;
+        public int AcisCastRange { get; set; } = -1;
         public List<PlayerConditionDto>? PlayerConditions { get; set; }
         public List<LevelDto>? LevelData { get; set; }
+    }
+
+    sealed class LandEffectTemplateDto
+    {
+        public string? Name { get; set; }
+        public string? RawEffectPower { get; set; }
+        public string? RawEffectType { get; set; }
+        public int? ResolvedEffectPower { get; set; }
+        public string? ResolvedEffectType { get; set; }
     }
 
     sealed class PlayerConditionDto

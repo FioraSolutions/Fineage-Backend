@@ -357,7 +357,7 @@ public sealed partial class ZoneWorld
 
         if (watchers.Count > 0 && NetBridge != null)
         {
-            NetBridge.FanoutDie(watchers, door.ObjectId, attacker.ObjectId);
+            NetBridge.FanoutDie(watchers, door.ObjectId, RequireWireGeneration(door), attacker.ObjectId);
             NetBridge.FanoutSystemMessage(watchers, new SystemMessageMsg
             {
                 Id = SiegeProtocol.GateBroken,
@@ -511,7 +511,7 @@ public sealed partial class ZoneWorld
             player.SkillReuseUntilMs[skillId] = now + reuseMs;
         var cast = BuildCast(player, target, skillId, level, hitMs, castMs, reuseMs);
         StopForCast(player, target, now);
-        FanoutSkill(player, target, cast, targetStatus: null, casterStatus!);
+        FanoutSkill(player, target, cast, targetStatus: null, casterStatus);
         player.CastingUntilMs = now + castMs;
         if (!ReferenceEquals(player, target))
             SetPlayerCombatTarget(session, player, target);

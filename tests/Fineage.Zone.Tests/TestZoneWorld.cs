@@ -1,3 +1,4 @@
+using Fineage.Zone.Net;
 using Fineage.Zone.World;
 
 namespace Fineage.Zone.Tests;

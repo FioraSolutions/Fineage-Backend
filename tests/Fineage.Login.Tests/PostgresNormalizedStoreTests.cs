@@ -16,6 +16,8 @@ namespace Fineage.Login.Tests;
 /// (<see cref="PostgresTestSchema"/>); nothing here reads or writes the database a server runs on.
 /// </summary>
 [Trait("Category", "Integration")]
+[Collection(nameof(PostgresLoginIntegrationCollection))]
+[Trait("Category", "Postgres")]
 public class PostgresNormalizedStoreTests
 {
     [Fact]
@@ -188,6 +190,37 @@ public class PostgresNormalizedStoreTests
         Assert.Equal(1, row!.Race);
         Assert.Equal(HumanClasses.Mystic, row.ClassId);
         Assert.True(row.Items is { Count: > 0 });
+    }
+
+    [Fact]
+    public void Create_seeds_initial_shortcuts_with_tutorial_guide_object_id()
+    {
+        using var db = PostgresTestSchema.Create();
+
+        string suffix = Guid.NewGuid().ToString("n")[..8];
+        string account = "pginit" + suffix;
+        using var store = db.OpenStore();
+        var service = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
+        Assert.True(service.Register(account, "secretsecret1").Ok);
+        var created = service.CreateHuman(account, "Ini" + suffix, HumanClasses.Fighter);
+        Assert.True(created.Ok, created.Message);
+
+        var guide = Assert.Single(created.Value!.Items!, i => i.ItemId == 5588);
+        var sit = Assert.Single(created.Value.Shortcuts!, s => s.Type == StoredShortcut.TypeAction && s.Id == 0);
+        Assert.Equal(10, sit.Slot);
+        var guideShortcut = Assert.Single(created.Value.Shortcuts!, s => s.Slot == 11);
+        Assert.Equal(guide.ObjectId, guideShortcut.Id);
+        Assert.Equal(5588, guideShortcut.Level);
+
+        using var conn = db.OpenConnection();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText =
+            "SELECT shortcut_id, level FROM character_shortcuts WHERE character_id = @id AND slot = 11 AND page = 0";
+        cmd.Parameters.AddWithValue("id", created.Value.Id);
+        using var reader = cmd.ExecuteReader();
+        Assert.True(reader.Read());
+        Assert.Equal(guide.ObjectId, reader.GetInt32(0));
+        Assert.Equal(5588, reader.GetInt32(1));
     }
 
     [Fact]

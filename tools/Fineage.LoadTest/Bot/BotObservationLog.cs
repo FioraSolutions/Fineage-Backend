@@ -186,11 +186,63 @@ public sealed class BotObservationLog
         }
     }
 
-    public bool TryPickAttackTarget(out int targetObjectId)
+    public bool TryGetEntityPosition(int objectId, out int x, out int y, out int z)
     {
         lock (_stateGate)
         {
-            targetObjectId = _tracker.PickAttackableNpc(MaxAttackRange, out int dist);
+            foreach (var ent in _tracker.Entities.Values)
+            {
+                if (ent.ObjectId != objectId || ent.Despawned)
+                    continue;
+                x = ent.X;
+                y = ent.Y;
+                z = ent.Z;
+                return true;
+            }
+        }
+
+        x = y = z = 0;
+        return false;
+    }
+
+    public bool TryPickInteractNpc(int? templateId, int maxRange, out int objectId, out int distance)
+    {
+        lock (_stateGate)
+        {
+            objectId = _tracker.PickInteractNpc(maxRange, out distance, templateId);
+            return objectId != 0;
+        }
+    }
+
+    public bool TryGetQuestCond(int questId, out int cond)
+    {
+        lock (_stateGate)
+            return _tracker.TryGetQuestCond(questId, out cond);
+    }
+
+    public bool TryGetNpcHtml(int npcObjectId, out string html)
+    {
+        lock (_stateGate)
+            return _tracker.TryGetNpcHtml(npcObjectId, out html!);
+    }
+
+    public int NpcHtmlRevision(int npcObjectId)
+    {
+        lock (_stateGate)
+            return _tracker.NpcHtmlRevision(npcObjectId);
+    }
+
+    public bool TryPickAttackTarget(out int targetObjectId) =>
+        TryPickAttackTarget(requiredTemplateId: null, out targetObjectId);
+
+    public bool TryPickAttackTarget(int? requiredTemplateId, out int targetObjectId) =>
+        TryPickAttackTarget(requiredTemplateId, MaxAttackRange, out targetObjectId);
+
+    public bool TryPickAttackTarget(int? requiredTemplateId, int maxRange, out int targetObjectId)
+    {
+        lock (_stateGate)
+        {
+            targetObjectId = _tracker.PickAttackableNpc(maxRange, out int dist, requiredTemplateId);
             _lastPickedTarget = targetObjectId;
             LastPickedTargetDistance = dist;
             return targetObjectId > 0;
@@ -219,6 +271,9 @@ public sealed class BotObservationLog
         readonly List<LatencySample> _skillSamples = [];
         readonly List<LatencySample> _legacyCommandToFanoutSamples = [];
         readonly List<SpawnObservation> _spawnObservations = [];
+        readonly List<QuestJournalEntryNet> _activeQuests = [];
+        readonly Dictionary<int, string> _npcHtmlByObjectId = new();
+        readonly Dictionary<int, int> _npcHtmlRevisionByObjectId = new();
         ulong _selfEntityValue;
         public ulong SelfEntityValue => _selfEntityValue;
         int _attackSampleCount;
@@ -271,6 +326,28 @@ public sealed class BotObservationLog
         /// </summary>
         public IReadOnlyList<SpawnObservation> SpawnObservations => _spawnObservations;
 
+        public IReadOnlyList<QuestJournalEntryNet> ActiveQuests => _activeQuests;
+
+        public bool TryGetNpcHtml(int npcObjectId, out string html) =>
+            _npcHtmlByObjectId.TryGetValue(npcObjectId, out html!);
+
+        public int NpcHtmlRevision(int npcObjectId) =>
+            _npcHtmlRevisionByObjectId.GetValueOrDefault(npcObjectId);
+
+        public bool TryGetQuestCond(int questId, out int cond)
+        {
+            foreach (var row in _activeQuests)
+            {
+                if (row.QuestId != questId)
+                    continue;
+                cond = row.Cond;
+                return true;
+            }
+
+            cond = 0;
+            return false;
+        }
+
         public void SetSelfEntity(ulong entityValue) => _selfEntityValue = entityValue;
 
         /// <summary>
@@ -299,6 +376,8 @@ public sealed class BotObservationLog
 
             _pendingCombat.Clear();
             _selfEntityValue = 0;
+            _activeQuests.Clear();
+            _npcHtmlByObjectId.Clear();
         }
 
         public EntityTracker Clone()
@@ -323,6 +402,11 @@ public sealed class BotObservationLog
             foreach (var (skill, ready) in _skillReadyAt)
                 t._skillReadyAt[skill] = ready;
             t._spawnObservations.AddRange(_spawnObservations);
+            t._activeQuests.AddRange(_activeQuests);
+            foreach (var (oid, page) in _npcHtmlByObjectId)
+                t._npcHtmlByObjectId[oid] = page;
+            foreach (var (oid, rev) in _npcHtmlRevisionByObjectId)
+                t._npcHtmlRevisionByObjectId[oid] = rev;
             return t;
         }
 
@@ -334,6 +418,56 @@ public sealed class BotObservationLog
                 case SessionBoundaryOpcode:
                     BeginSession();
                     break;
+                case NetOpcode.QuestList:
+                    {
+                        var list = NetCodec.DecodeQuestList(payload);
+                        _activeQuests.Clear();
+                        if (list.Active is { Length: > 0 })
+                            _activeQuests.AddRange(list.Active);
+                        break;
+                    }
+                case NetOpcode.NpcHtml:
+                    {
+                        var page = NetCodec.DecodeNpcHtml(payload);
+                        if (page.NpcObjectId > 0)
+                        {
+                            _npcHtmlByObjectId[page.NpcObjectId] = page.Html;
+                            _npcHtmlRevisionByObjectId[page.NpcObjectId] =
+                                _npcHtmlRevisionByObjectId.GetValueOrDefault(page.NpcObjectId) + 1;
+                        }
+
+                        break;
+                    }
+                case NetOpcode.DropItem:
+                    {
+                        var d = NetCodec.DecodeDropItem(payload);
+                        ulong key = d.EntityValue;
+                        _byValue[key] = new TrackedEntity
+                        {
+                            ObjectId = (int)key,
+                            EntityGeneration = d.EntityGeneration,
+                            Kind = EntityKindNet.Item,
+                            X = d.X,
+                            Y = d.Y,
+                            Z = d.Z,
+                            PositionUpdatedAt = at,
+                            Despawned = false
+                        };
+                        break;
+                    }
+                case NetOpcode.GetItem:
+                    {
+                        var g = NetCodec.DecodeGetItem(payload);
+                        foreach (var (key, ent) in _byValue.ToList())
+                        {
+                            if (ent.ObjectId != g.ItemObjectId)
+                                continue;
+                            _byValue[key] = ent with { Despawned = true };
+                            break;
+                        }
+
+                        break;
+                    }
                 case NetOpcode.EntitySpawn:
                     {
                         var s = NetCodec.DecodeEntitySpawn(payload);
@@ -352,6 +486,7 @@ public sealed class BotObservationLog
                             EntityGeneration = s.EntityGeneration,
                             Kind = s.Kind,
                             Name = s.Name,
+                            TemplateId = s.TemplateId,
                             Attackable = s.Attackable,
                             Alive = !s.Dead,
                             X = s.X,
@@ -659,7 +794,7 @@ public sealed class BotObservationLog
         /// Nearest living attackable NPC within <paramref name="maxRange"/> of the observer.
         /// The observer is the entity whose spawn was marked <c>IsSelf</c>.
         /// </summary>
-        public int PickAttackableNpc(int maxRange, out int distance)
+        public int PickAttackableNpc(int maxRange, out int distance, int? requiredTemplateId = null)
         {
             distance = -1;
             if (_selfEntityValue == 0 || !_byValue.TryGetValue(_selfEntityValue, out var self))
@@ -670,6 +805,40 @@ public sealed class BotObservationLog
             foreach (var ent in _byValue.Values)
             {
                 if (ent.Despawned || !ent.Attackable || ent.Kind != EntityKindNet.Npc || !ent.Alive)
+                    continue;
+                if (requiredTemplateId is int tid && ent.TemplateId != tid)
+                    continue;
+                int dist = Distance(self.X, self.Y, ent.X, ent.Y);
+                if (dist > maxRange)
+                    continue;
+                if (dist < bestDist || (dist == bestDist && (bestId == 0 || ent.ObjectId < bestId)))
+                {
+                    bestDist = dist;
+                    bestId = ent.ObjectId;
+                }
+            }
+
+            if (bestId == 0)
+                return 0;
+
+            distance = bestDist;
+            return bestId;
+        }
+
+        /// <summary>Nearest living NPC within talk range (attackable or not).</summary>
+        public int PickInteractNpc(int maxRange, out int distance, int? requiredTemplateId = null)
+        {
+            distance = -1;
+            if (_selfEntityValue == 0 || !_byValue.TryGetValue(_selfEntityValue, out var self))
+                return 0;
+
+            int bestId = 0;
+            int bestDist = int.MaxValue;
+            foreach (var ent in _byValue.Values)
+            {
+                if (ent.Despawned || ent.Kind != EntityKindNet.Npc || !ent.Alive)
+                    continue;
+                if (requiredTemplateId is int tid && ent.TemplateId != tid)
                     continue;
                 int dist = Distance(self.X, self.Y, ent.X, ent.Y);
                 if (dist > maxRange)
@@ -726,6 +895,7 @@ public sealed class BotObservationLog
         public uint EntityGeneration { get; init; }
         public EntityKindNet Kind { get; init; }
         public string Name { get; init; } = "";
+        public int TemplateId { get; init; }
         public bool Attackable { get; init; }
         public bool Alive { get; init; } = true;
         public int X { get; set; }

@@ -37,7 +37,7 @@ public sealed class GrantLedgerTests
         var play = login.Select("grant", created.Id);
         Assert.True(play.Ok && play.Value != null, play.Message);
         var session = new ZoneSession();
-        ZoneHandoffTestKit.BindSessionFromHandoff(session, bench.Store, bench.World.SessionOwner, play.Value!, bench.Now(), play.Value.Race, play.Value.Sex);
+        ZoneHandoffTestKit.BindSessionFromHandoff(session, bench.Store, bench.World.SessionOwner, play.Value!, bench.Now(), bench.World, play.Value.Race, play.Value.Sex);
         Assert.True(await bench.World.TryEnterAsync(session, CancellationToken.None));
         Assert.True(bench.World.TryGetLivePlayer(session, out var live));
         var actor = new BenchPlayer(bench.World, bench.Store, session, live, play.Value);
@@ -93,7 +93,7 @@ public sealed class GrantLedgerTests
             var play = login.Select("grant", created.Value.Id);
             Assert.True(play.Ok && play.Value != null, play.Message);
             var session = new ZoneSession();
-            ZoneHandoffTestKit.BindSessionFromHandoff(session, bench.Store, bench.World.SessionOwner, play.Value!, bench.Now());
+            ZoneHandoffTestKit.BindSessionFromHandoff(session, bench.Store, bench.World.SessionOwner, play.Value!, bench.Now(), bench.World);
             Assert.True(await bench.World.TryEnterAsync(session, CancellationToken.None));
             Assert.True(bench.World.TryGetLivePlayer(session, out var live));
 

@@ -78,9 +78,16 @@ public sealed partial class ZoneWorld
         if (NetBridge == null || _pendingPacketMoveFanout is not { } pending)
             return;
         _pendingPacketMoveFanout = null;
+        if (!_byId.TryGetValue(pending.Ack.ObjectId, out var mover))
+        {
+            ZoneLog.Warn($"pending packet move fanout has no entity objectId={pending.Ack.ObjectId}");
+            return;
+        }
+
         NetBridge.FanoutMoveState(
             pending.Watchers,
             pending.Ack.ObjectId,
+            RequireWireGeneration(mover),
             pending.Ack.OriginX, pending.Ack.OriginY, pending.Ack.OriginZ,
             pending.Ack.DestX, pending.Ack.DestY, pending.Ack.DestZ,
             pending.Running);

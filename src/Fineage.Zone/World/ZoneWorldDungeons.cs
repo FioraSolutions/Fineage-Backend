@@ -177,16 +177,9 @@ public sealed partial class ZoneWorld
         var session = entity.Session;
         if (session == null)
             return;
-        // Mobius teleToLocation: abortCast + intention IDLE — no hit lands across a teleport, queued cast/pickup dropped.
-        AbortCast(entity, "teleport", notify: false);
+        ApplyMobiusTeleportRelocationReset(entity);
         if (heading is int face)
             entity.Heading = face;
-        entity.Intent.PendingPickupId = 0;
-        entity.Intent.PendingPickupAtUnixMs = 0;
-        AbortAttack(entity, "teleport");
-        // A running path must not keep ticking from the old cell after the snap.
-        SetMoveActive(entity, false);
-        entity.MovePath.Clear();
 
         var ack = new MoveToMsg
         {
@@ -205,6 +198,7 @@ public sealed partial class ZoneWorld
         entity.X = x;
         entity.Y = y;
         entity.Z = z;
+        entity.ClearMoveGeoHeightCache();
         session.X = x;
         session.Y = y;
         session.Z = z;
@@ -233,10 +227,19 @@ public sealed partial class ZoneWorld
             }
         }
 
-        foreach (int id in SortedExcept(before, after))
+        BeginTargetLossBatch();
+        try
         {
-            Forget(entity, id);
-            removed.Add(id);
+            foreach (int id in SortedExcept(before, after))
+            {
+                Forget(entity, id);
+                removed.Add(id);
+            }
+            FlushTargetLossBatch();
+        }
+        finally
+        {
+            EndTargetLossBatch();
         }
 
         // Teleport reconciled the knownlist at the landing cell; later move starts use this as their anchor so a

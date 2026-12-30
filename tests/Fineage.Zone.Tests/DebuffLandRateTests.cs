@@ -6,48 +6,35 @@ using Xunit;
 
 namespace Fineage.Zone.Tests;
 
-/// <summary>Mobius calcEffectSuccess + jewelry DefenceTrait (Queen Ant poison/hold).</summary>
+/// <summary>aCis calcSkillSuccess / calcEffectSuccess + jewellery defenceTraits.</summary>
 public sealed class DebuffLandRateTests
 {
     const int RingOfQueenAnt = 6660;
+    static readonly StatBonusTable Bonuses = GameData.LoadDefault().Classes!.StatBonuses;
 
     [Fact]
-    public void Poison_defence_trait_lowers_general_resistance_bonus()
+    public void Vuln_multiplier_scales_land_chance()
     {
-        Assert.Equal(1d, ZoneCombat.GeneralResistanceBonus(null, null, "POISON"));
-        var defence = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase)
-        {
-            ["poison"] = 1.30 // +30% Queen Ant
-        };
-        Assert.Equal(0.70, ZoneCombat.GeneralResistanceBonus(null, defence, "POISON"), 3);
-        Assert.Equal(1d, ZoneCombat.GeneralResistanceBonus(null, defence, "HOLD"), 3); // missing → 1 until hold present
-        defence["hold"] = 1.20;
-        Assert.Equal(0.80, ZoneCombat.GeneralResistanceBonus(null, defence, "HOLD"), 3);
-    }
-
-    [Fact]
-    public void Debuff_land_chance_scales_with_trait_mod()
-    {
-        double bare = ZoneCombat.DebuffLandChance(
-            activateRate: 70, basicProperty: "CON", magicLevel: 20, lvlBonusRate: 1,
-            targetLevel: 20, targetBaseStat: 21, traitMod: 1d);
-        double resisted = ZoneCombat.DebuffLandChance(
-            activateRate: 70, basicProperty: "CON", magicLevel: 20, lvlBonusRate: 1,
-            targetLevel: 20, targetBaseStat: 21, traitMod: 0.70);
+        double bare = Land(80, 1d);
+        double resisted = Land(80, 0.7);
         Assert.True(bare > resisted, $"bare {bare} should exceed resisted {resisted}");
-        Assert.True(resisted >= ZoneCombat.MinAbnormalSuccessRate);
+        Assert.True(resisted >= ZoneCombat.AcisMinLandRate);
     }
 
     [Fact]
-    public void Debuff_land_chance_scales_with_skill_magic_level()
+    public void Debuff_land_chance_scales_with_target_MEN_via_stat_modifier()
     {
-        double low = ZoneCombat.DebuffLandChance(
-            activateRate: 40, basicProperty: "MEN", magicLevel: 20, lvlBonusRate: 2,
-            targetLevel: 40, targetBaseStat: 30, traitMod: 1d);
-        double high = ZoneCombat.DebuffLandChance(
-            activateRate: 40, basicProperty: "MEN", magicLevel: 60, lvlBonusRate: 2,
-            targetLevel: 40, targetBaseStat: 30, traitMod: 1d);
-        Assert.True(high > low, $"ml60 {high} should exceed ml20 {low}");
+        double lowMen = Land(80, 1d, men: 20);
+        double highMen = Land(80, 1d, men: 40);
+        Assert.True(lowMen > highMen, $"lower MEN should land more often: {lowMen} vs {highMen}");
+    }
+
+    [Fact]
+    public void Debuff_land_chance_scales_with_level_depend()
+    {
+        double tight = Land(80, 1d, magicLvl: 14, lvlDep: 2, tgtLvl: 80);
+        double loose = Land(80, 1d, magicLvl: 70, lvlDep: 0, tgtLvl: 80);
+        Assert.True(loose > tight, $"loose {loose} vs tight {tight}");
     }
 
     [Fact]
@@ -73,4 +60,15 @@ public sealed class DebuffLandRateTests
         Assert.Equal(1.30, traits!["poison"], 3);
         Assert.Equal(1.20, traits["hold"], 3);
     }
+
+    static double Land(
+        double baseChance,
+        double vuln,
+        int men = 40,
+        int magicLvl = 70,
+        int lvlDep = 1,
+        int tgtLvl = 80) =>
+        ZoneCombat.CalcEffectSuccessChancePercent(new ZoneCombat.AcisDebuffLandRequest(
+            baseChance, "DEBUFF", true, 80, tgtLvl, magicLvl, lvlDep, 43, men, 200, 200,
+            false, false, vuln, 0, false, -1, Bonuses));
 }

@@ -1,15 +1,11 @@
 #!/usr/bin/env python3
-"""Patch data/skills.json with Mobius abnormal / land-rate metadata.
+"""DEPRECATED — use sync_debuff_land_meta_from_mobius.py instead.
 
-Adds:
-  - abnormalType (POISON, TURN_FLEE, …) → ZoneAbnormalEntry.Slot
-  - trait (POISON, HOLD, DERANGEMENT, …) → calcGeneralTraitBonus type=3
-  - activateRate / lvlBonusRate / basicProperty → calcSkillSuccess
-  - per-level magicLevel in levelData when the XML table exists
+That script uses sync_skill_defs_from_mobius.parse_mobius_skills (Mobius CT0 xsd:
+toLevel + <value level=\"n\"> tables) against L2J_Mobius_CT_0_Interlude/dist/game/data/stats/skills.
 
-Same enrichment pattern as gen_skill_cast_meta.py.
-
-Usage: gen_skill_abnormal_meta.py <mobius dist/game/data/stats/skills dir>
+This legacy helper only understood old <set name=\"val\"> rows and must not be run on the
+current Mobius tree (it would strip metadata). Kept for reference.
 """
 import json, re, sys, pathlib, xml.etree.ElementTree as ET
 

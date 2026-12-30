@@ -209,8 +209,12 @@ public sealed partial class ZoneWorld
             ShutdownSaveOnlinePlayers();
             // Logouts already handed to the lane finish while the persist workers still run.
             StopPersistWorkers();
-            FlushLedgerOnShutdown();
-            AnswerCarriedEconomyRepliesOnShutdown();
+            using (_affinity.Step())
+                _economyPersist?.DrainCompletions(this);
+            bool economyFlushed = FlushLedgerOnShutdown(TimeSpan.FromSeconds(30));
+            if (!economyFlushed)
+                ZoneLog.Error("simulation shutdown: economy quiescence flush failed; unsaved economy remains dirty");
+            AnswerCarriedEconomyRepliesOnShutdown(economyFlushed);
             CloseCommandIngress($"the zone simulation stopped at tick {_simulationTicks.Tick}");
         }
     }

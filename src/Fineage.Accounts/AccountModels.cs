@@ -78,7 +78,15 @@ public sealed record StoredShortcut(int Slot, int Page, int Type, int Id, int Le
         Slot >= 0 && Slot < SlotsPerPage &&
         Page >= 0 && Page < MaxPages &&
         Type >= TypeItem && Type <= TypeRecipe &&
-        Id > 0 && Level >= 0;
+        IdValidForType && Level >= 0;
+
+    /// <summary>Mobius sit/stand is action id 0; item and skill ids must stay positive.</summary>
+    bool IdValidForType => Type switch
+    {
+        TypeAction => Id >= 0,
+        TypeItem or TypeSkill => Id > 0,
+        _ => Id > 0
+    };
 }
 
 /// <summary>

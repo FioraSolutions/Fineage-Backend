@@ -34,7 +34,7 @@ public sealed class EnterSpawnDeterminismTests
         var (session, self) = await kit.EnterAsync();
 
         var fanout = new NetKnownlistFanout(kit.World, new EntityIdMap(), new NetPresenceHub(), _ => 300, _ => 0);
-        var selfId = EntityId.FromObjectId(self.ObjectId);
+        var selfId = EntityId.FromObjectId(self.ObjectId, 1u);
 
         var before = new HashSet<int> { self.ObjectId };
         var afterA = new HashSet<int> { mob2.ObjectId, self.ObjectId, mob1.ObjectId };

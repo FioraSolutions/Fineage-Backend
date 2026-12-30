@@ -174,6 +174,13 @@ sealed partial class ZoneEntity
     /// </summary>
     public Dictionary<int, long> DamageBy => EnsureAggro().DamageBy;
 
+    /// <summary>Max attacker level seen on this mob for deep-blue drop/spoil rolls (survives attacker despawn).</summary>
+    public int HighestAttackerLevel
+    {
+        get => Aggro?.HighestAttackerLevel ?? 0;
+        set => EnsureAggro().HighestAttackerLevel = value;
+    }
+
     public long NextAggroScanMs
     {
         get => Aggro?.NextAggroScanMs ?? 0;
@@ -295,6 +302,24 @@ sealed partial class ZoneEntity
     {
         get => Status?.SpiritshotCharge ?? 0;
         set => EnsureStatus().SpiritshotCharge = value;
+    }
+
+    /// <summary>
+    /// Spirit charge captured for the in-flight magic effect (debuff land / heal bonus). 0 = none; read only during effect.
+    /// </summary>
+    public int EffectSpiritshotCharge
+    {
+        get => Status?.EffectSpiritshotCharge ?? 0;
+        set
+        {
+            if (value <= 0)
+            {
+                if (Status != null)
+                    Status.EffectSpiritshotCharge = 0;
+                return;
+            }
+            EnsureStatus().EffectSpiritshotCharge = value;
+        }
     }
 
     /// <summary>Mobius RollingDice flood protector: unix ms when the next dice roll is allowed.</summary>

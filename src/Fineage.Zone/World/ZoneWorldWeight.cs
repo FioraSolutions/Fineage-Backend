@@ -115,7 +115,11 @@ public sealed partial class ZoneWorld
             return;
         RefreshWeightPenalty(entity);
         // Gauge numbers change even when the penalty level does not — keep CurrWeight/MaxWeight in sync.
-        if (session.InWorld)
+        if (!session.InWorld)
+            return;
+        if (InventoryPersistDeferred)
+            MarkPendingDeferredWeightUserInfo(entity);
+        else
             SelfUserInfo(entity);
     }
 
@@ -125,6 +129,7 @@ public sealed partial class ZoneWorld
     /// </summary>
     internal static Fineage.Protocol.EtcStatusUpdateMsg EtcStatusOf(ZoneEntity player, bool dangerArea = false) => new()
     {
+        WireGeneration = RequireWireGeneration(player),
         Charges = player.ForceCharges,
         WeightPenalty = player.WeightPenaltyLevel,
         ChatBlocked = false,

@@ -34,7 +34,7 @@ public sealed class ZoneAutoShotTests
 , adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
         ZoneHandoffTestKit.ReassertZoneId(zoneId);
         var session = new ZoneSession();
-        ZoneHandoffTestKit.BindSessionFromHandoff(session, store, zoneId, ticket.Value!, DateTimeOffset.UtcNow);
+        ZoneHandoffTestKit.BindSessionFromHandoff(session, store, zoneId, ticket.Value!, DateTimeOffset.UtcNow, world);
         Assert.True(await world.TryEnterAsync(session, CancellationToken.None));
         Assert.True(world.TryGetLivePlayer(session, out var player));
         return (world, session, player);
@@ -110,17 +110,41 @@ public sealed class ZoneAutoShotTests
     [Fact]
     public async Task Beast_shot_auto_requires_a_summon_and_does_not_charge_the_player()
     {
+        const int SummonKat = 1111;
         var (world, session, player) = await Enter();
         player.Inventory!.Add(6645, 100);
         Assert.Equal(ShotRules.NoSummon, await world.TryAutoSoulShotAsync(session, 6645, true, CancellationToken.None));
         Assert.DoesNotContain(6645, player.AutoShots);
 
-        player.SummonObjectId = 1;
+        player.KnownSkills[SummonKat] = 1;
+        var kat = world.SpawnServitor(player, SummonKat, 1)!;
         Assert.Null(await world.TryAutoSoulShotAsync(session, 6645, true, CancellationToken.None));
         Assert.Contains(6645, player.AutoShots);
         Assert.False(player.SoulshotCharged);
         Assert.Equal(0, player.SpiritshotCharge);
-        Assert.Equal(100, player.Inventory.FindByItemId(6645)!.Count);
+        Assert.True(kat.SoulshotCharged);
+        Assert.Equal(99, player.Inventory.FindByItemId(6645)!.Count);
+    }
+
+    [Fact]
+    public async Task Soulshot_charge_emits_exactly_one_MagicSkillUse_per_charge()
+    {
+        // TryChargeShot must fan out the glow once to NetWatchersOf(player). A duplicate call doubled every viewer's packets (#3049).
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Adjacent(), "ss-timing");
+        var rec = kit.Record();
+        var (session, player) = await kit.EnterAsync(classId: 0, race: 0);
+        var bag = player.Inventory!;
+        if (bag.GetEquipped(PaperdollSlot.RHand)?.Template.Soulshots is not > 0)
+            bag.Equip(bag.Add(219));
+        bag.Add(1835, 100);
+
+        Assert.Null(await kit.World.TryAutoSoulShotAsync(session, 1835, true, CancellationToken.None));
+
+        var soulGlows = rec.Of(nameof(IWorldEventPublisher.FanoutMagicSkillUse))
+            .Select(a => (MagicSkillUseMsg)a[1]!)
+            .Where(m => m.CasterObjectId == player.ObjectId && m.SkillId == 2039)
+            .ToList();
+        Assert.Single(soulGlows);
     }
 
     [Fact]

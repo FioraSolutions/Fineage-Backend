@@ -1,5 +1,6 @@
 using Fineage.Net.Contract;
 using Fineage.Protocol;
+using Fineage.Zone.Chat;
 using Fineage.Zone.World;
 using Xunit;
 
@@ -20,13 +21,15 @@ public sealed class NetChatChannelTests
 
     sealed record Scene(NetTestKit Kit, NetBridgeRecorder Rec);
 
-    static Scene New()
+    static Scene New(ChatSettings? chatSettings = null)
     {
-        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, chatSettings: chatSettings);
         var (bridge, rec) = NetBridgeRecorder.Create();
         kit.World.NetBridge = bridge;
         return new Scene(kit, rec);
     }
+
+    static readonly ChatSettings MobiusLevelGates = new() { ShoutMinLevel = 20, TradeMinLevel = 20 };
 
     static List<(IReadOnlyList<int> Watchers, CreatureSayMsg Line)> Says(NetBridgeRecorder rec) =>
         rec.Of(nameof(IWorldEventPublisher.FanoutCreatureSay))
@@ -62,12 +65,12 @@ public sealed class NetChatChannelTests
     }
 
     [Fact]
-    public async Task Shout_and_trade_reach_the_speakers_map_region_only_and_trade_needs_level_20()
+    public async Task Shout_and_trade_reach_the_speakers_map_region_only_and_respect_configured_min_levels()
     {
         var regions = Fineage.Game.Services.MapRegionCatalog.LoadDefault();
         Assert.NotEqual(regions.At(NetTestKit.ElfX, NetTestKit.ElfY)?.LocId ?? 0, regions.At(GludinX, GludinY)?.LocId ?? 0);
 
-        var (kit, rec) = New();
+        var (kit, rec) = New(MobiusLevelGates);
         var (s, speaker) = await kit.EnterAsync(level: 20);
         var (_, sameRegionFar) = await kit.EnterAsync(x: NetTestKit.ElfX + 6000, y: NetTestKit.ElfY);
         var (_, otherRegion) = await kit.EnterAsync(x: GludinX, y: GludinY, z: GludinZ);
@@ -231,7 +234,7 @@ public sealed class NetChatChannelTests
     [Fact]
     public async Task Chat_ban_closes_general_shout_trade_hero_and_whisper_but_not_party()
     {
-        var (kit, rec) = New();
+        var (kit, rec) = New(MobiusLevelGates);
         var (s, speaker) = await kit.EnterAsync(level: 20);
         var (_, mate) = await kit.EnterAsync(x: NetTestKit.ElfX + 50, y: NetTestKit.ElfY);
         speaker.Hero = true;

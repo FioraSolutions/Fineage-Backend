@@ -118,33 +118,89 @@ public sealed class DropRollerTests
         Assert.InRange(stack.Count, 7, 13);
     }
 
-    [Fact]
-    public void Level_gap_cuts_adena_once_the_killer_is_far_above_the_mob()
+    [Theory]
+    [InlineData(8, 100)]
+    [InlineData(9, 100d * 91 / 300)]
+    [InlineData(10, 100d * 82 / 300)]
+    [InlineData(19, 100d / 300)]
+    [InlineData(20, 0)]
+    [InlineData(46, 0)]
+    public void Deep_blue_allow_percent_matches_acis_interlude(int gap, double expectedPercent)
     {
-        var definition = Adena(chance: 100);
-        int full = 0;
-        int gapped = 0;
-        for (int seed = 0; seed < 200; seed++)
-        {
-            if (DropRoller.RollDeath(definition, new Random(seed), victimLevel: 10, killerLevel: 10).Count > 0)
-                full++;
-            if (DropRoller.RollDeath(definition, new Random(seed), victimLevel: 10, killerLevel: 40).Count > 0)
-                gapped++;
-        }
-
-        Assert.Equal(200, full);
-        Assert.InRange(gapped, 8, 40);
-        Assert.Equal(10, DropRoller.LevelGapChance(10, 40, adena: true));
-        Assert.Equal(100, DropRoller.LevelGapChance(10, 10, adena: false));
-
+        const int victim = 40;
+        int attacker = victim + gap;
+        Assert.Equal(expectedPercent, DropRoller.DeepBlueAllowPercent(victim, attacker, adena: false), 8);
+        Assert.Equal(expectedPercent, DropRoller.DeepBlueAllowPercent(victim, attacker, adena: true), 8);
     }
 
     [Fact]
-    public void Raid_death_ignores_level_gap()
+    public void Deep_blue_adena_extra_divisor_uses_item_drop_rate_not_adena_amount_rate()
     {
-        var definition = Adena(chance: 100);
-        for (int seed = 0; seed < 100; seed++)
-            Assert.NotEmpty(DropRoller.RollDeath(definition, new Random(seed), victimLevel: 10, killerLevel: 40, raid: true));
+        const int victim = 40;
+        const int attacker = victim + 9;
+        var rates = new DropRates { DeathDropChanceMultiplier = 2, AdenaAmountMultiplier = 5 };
+        double itemAllow = DropRoller.DeepBlueAllowPercent(victim, attacker, adena: false, rates: rates);
+        double adenaAllow = DropRoller.DeepBlueAllowPercent(victim, attacker, adena: true, rates: rates);
+        Assert.Equal(itemAllow / 2, adenaAllow, 8);
+    }
+
+    [Fact]
+    public void Deep_blue_zero_gap_never_rolls_death_adena_or_spoil()
+    {
+        const int victim = 40;
+        int attacker = victim + 20;
+        var deathAdena = Adena(chance: 100);
+        var spoil = SpoilItem(chance: 100);
+        for (int seed = 0; seed < 50; seed++)
+        {
+            Assert.Empty(DropRoller.RollDeath(deathAdena, new Random(seed), victimLevel: victim, attackerLevel: attacker));
+            Assert.Empty(DropRoller.RollCorpse(spoil, new Random(seed), victimLevel: victim, attackerLevel: attacker));
+        }
+    }
+
+    [Fact]
+    public void Victim_level_zero_skips_deep_blue_penalty()
+    {
+        const int attacker = 80;
+        Assert.Equal(100, DropRoller.DeepBlueAllowPercent(victimLevel: 0, attacker, adena: false));
+        var deathAdena = Adena(chance: 100);
+        Assert.Single(DropRoller.RollDeath(deathAdena, new Random(7), victimLevel: 0, attackerLevel: attacker));
+    }
+
+    [Fact]
+    public void Ten_item_group_at_gap_nine_drops_at_group_allow_rate_not_per_item()
+    {
+        const int victim = 5;
+        const int attacker = victim + 9;
+        double allow = DropRoller.DeepBlueAllowFraction(victim, attacker, adena: false, DropRates.Retail);
+        Assert.InRange(allow, 0.302, 0.304);
+
+        var items = new List<DropItemDefinition>();
+        for (int i = 0; i < 10; i++)
+            items.Add(new DropItemDefinition { ItemId = 1000 + i, Min = 1, Max = 1, Chance = 10 });
+
+        var definition = new DropNpcDefinition
+        {
+            NpcId = 99,
+            Death = new DropDeathDefinition
+            {
+                Groups =
+                [
+                    new DropGroupDefinition { Chance = 100, Items = items }
+                ]
+            }
+        };
+
+        int hits = 0;
+        const int trials = 20_000;
+        for (int seed = 0; seed < trials; seed++)
+        {
+            if (DropRoller.RollDeath(definition, new Random(seed), victimLevel: victim, attackerLevel: attacker).Count > 0)
+                hits++;
+        }
+
+        double rate = (double)hits / trials;
+        Assert.InRange(rate, allow - 0.03, allow + 0.03);
     }
 
     [Fact]
@@ -166,7 +222,7 @@ public sealed class DropRollerTests
             NpcId = 2,
             Death = new DropDeathDefinition { Groups = groups }
         };
-        var stacks = DropRoller.RollDeath(definition, new Random(3), victimLevel: 20, killerLevel: 20);
+        var stacks = DropRoller.RollDeath(definition, new Random(3), victimLevel: 20, attackerLevel: 20);
         Assert.InRange(stacks.Count, 1, DropRoller.DropMaxOccurrencesNormal);
     }
 
@@ -183,6 +239,16 @@ public sealed class DropRollerTests
                     Items = [new DropItemDefinition { ItemId = 57, Min = 1, Max = 1, Chance = 100 }]
                 }
             ]
+        }
+    };
+
+    static DropNpcDefinition SpoilItem(double chance) => new()
+    {
+        NpcId = 1,
+        Death = new DropDeathDefinition { Groups = [] },
+        Corpse = new DropCorpseDefinition
+        {
+            Items = [new DropItemDefinition { ItemId = 1864, Min = 1, Max = 1, Chance = chance }]
         }
     };
 

@@ -34,10 +34,25 @@ public sealed partial class ZoneWorld
             return RestartRules.Refuse(new RestartFacts(
                 Enchanting: player.ActiveEnchantObjectId != 0,
                 StoreOpen: player.PrivateStoreType != PrivateStoreProtocol.TypeNone,
-                InCombat: player.CombatUntilUnixMs > now,
+                InCombat: PlayerInLeaveCombat(player, now),
                 Festival: festival));
         }, ct).ConfigureAwait(false);
     }
+
+    /// <summary>
+    /// Mobius logout / restart combat gate: owner shared timer; servitor still fighting counts when its target is set.
+    /// </summary>
+    internal bool PlayerInLeaveCombat(ZoneEntity player, long now)
+    {
+        if (player.CombatUntilUnixMs > now)
+            return true;
+        if (SummonOf(player) is { Summon: { } st } summon && !summon.Dead && summon.CurHp > 0 && st.TargetId > 0)
+            return true;
+        return false;
+    }
+
+    internal Task<string?> LogoutRefusalAsync(ZoneSession session, CancellationToken ct) =>
+        RestartRefusalAsync(session, ct);
 
     /// <summary>
     /// The account's character rows after the world leave has persisted. An empty list is logged

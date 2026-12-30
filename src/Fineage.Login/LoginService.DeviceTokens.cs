@@ -5,17 +5,27 @@ using Fineage.Net.Host;
 
 namespace Fineage.Login;
 
-public sealed record HttpLoginSuccess(string Username, DeviceTokenGrant? RememberDevice);
+public sealed record HttpLoginSuccess(
+    string Username,
+    DeviceTokenGrant? RememberDevice,
+    DeviceTokenScope TokenScope);
 
 public sealed partial class LoginService
 {
-    DeviceTokenGrant IssueDeviceToken(string account, string deviceId, string? deviceName)
+    DeviceTokenGrant IssueDeviceToken(
+        string account,
+        string deviceId,
+        string? deviceName,
+        DeviceTokenScope scope)
     {
         DateTimeOffset now = _time.GetUtcNow();
         string token = DeviceTokenHasher.IssueToken();
         byte[] hash = _deviceTokens.Hasher.HashToken(token);
-        DateTimeOffset expires = now.Add(_deviceTokens.Ttl);
-        if (!_store.UpsertDeviceToken(account, deviceId, deviceName, hash, now, expires))
+        TimeSpan ttl = scope == DeviceTokenScope.Web
+            ? DeviceTokenScopeRules.WebTokenLifetime
+            : _deviceTokens.Ttl;
+        DateTimeOffset expires = now.Add(ttl);
+        if (!_store.UpsertDeviceToken(account, deviceId, deviceName, hash, now, expires, scope))
             throw new InvalidOperationException($"device_token_store_failed account={account} deviceId={deviceId}");
         return new DeviceTokenGrant(deviceId, token, expires);
     }
@@ -25,6 +35,7 @@ public sealed partial class LoginService
         string? password,
         string? deviceId,
         string? deviceName,
+        DeviceTokenScope deviceScope,
         EndPoint remote,
         CancellationToken cancellationToken = default)
     {
@@ -51,9 +62,9 @@ public sealed partial class LoginService
 
         DeviceTokenGrant? remember = null;
         if (validDevice != null)
-            remember = IssueDeviceToken(core.Value, validDevice, validName);
+            remember = IssueDeviceToken(core.Value, validDevice, validName, deviceScope);
 
-        return LoginResult<HttpLoginSuccess>.Success(new HttpLoginSuccess(core.Value, remember));
+        return LoginResult<HttpLoginSuccess>.Success(new HttpLoginSuccess(core.Value, remember, deviceScope));
     }
 
     public async Task<LoginResult<HttpLoginSuccess>> LoginLandingDeviceTokenAsync(
@@ -133,7 +144,21 @@ public sealed partial class LoginService
 
         _authThrottle.RegisterSuccess(remote, cred.AccountName);
         var grant = new DeviceTokenGrant(validDevice, newPlain, storedExpires);
-        return LoginResult<HttpLoginSuccess>.Success(new HttpLoginSuccess(cred.AccountName, grant));
+        return LoginResult<HttpLoginSuccess>.Success(
+            new HttpLoginSuccess(cred.AccountName, grant, DeviceTokenScope.Game));
+    }
+
+    public LoginResult<bool> WebLogout(string? authorizationHeader, string? deviceId, string? claimedAccount)
+    {
+        if (!_webTokenValidator.TryResolveWebToken(authorizationHeader, deviceId, claimedAccount, out string account))
+            return LoginResult<bool>.Fail(DeviceTokenValidator.UnauthorizedErrorCode, "Unauthorized.");
+
+        if (DeviceTokenIds.ValidateDeviceId(deviceId, out string validDevice) is { } deviceError)
+            return LoginResult<bool>.Fail(deviceError, "Device id was rejected.");
+
+        DateTimeOffset now = _time.GetUtcNow();
+        _store.RevokeDeviceToken(account, validDevice, now);
+        return LoginResult<bool>.Success(true);
     }
 
     public LoginResult<int> RevokeDeviceTokenLanding(

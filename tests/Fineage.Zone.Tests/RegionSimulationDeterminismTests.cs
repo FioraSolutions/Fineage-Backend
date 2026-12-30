@@ -162,6 +162,7 @@ public sealed class RegionSimulationDeterminismTests
         var (kit, recorder, tracked, attacker) = await SetupAsync(GridRegionPartition.MapTiles, new StageObserver());
         Assert.True(kit.World.TryGetEntityById(FirstMobId, out var target));
         int targetHp = target.CurHp;
+        Assert.Null(await kit.World.TrySelectTargetAsync(attacker, FirstMobId, CancellationToken.None));
         Assert.Null(await kit.World.TryAttackAsync(attacker, FirstMobId, CancellationToken.None));
         for (int step = 0; step < CombatSteps; step++)
         {

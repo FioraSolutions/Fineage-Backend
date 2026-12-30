@@ -1,0 +1,42 @@
+{
+  "minusOneSkillIds": [
+    28,
+    1231,
+    2234,
+    4992,
+    5145
+  ],
+  "sources": {
+    "28": {
+      "mobiusFile": "L2J_Mobius_CT_0_Interlude/dist/game/data/stats/skills/00000-00099.xml",
+      "mobiusLine": 1796,
+      "reason": "no skill-level activateRate; debuff lands via effect <chance> (see lines [1937, 1940, 1947, 1950])",
+      "effectChanceLines": [
+        1937,
+        1940,
+        1947,
+        1950
+      ]
+    },
+    "1231": {
+      "mobiusFile": "L2J_Mobius_CT_0_Interlude/dist/game/data/stats/skills/01200-01299.xml",
+      "mobiusLine": 1898,
+      "reason": "no skill-level activateRate or basicProperty (Mobius calcEffectSuccess skipped)"
+    },
+    "2234": {
+      "mobiusFile": "L2J_Mobius_CT_0_Interlude/dist/game/data/stats/skills/02200-02299.xml",
+      "mobiusLine": 1728,
+      "reason": "no skill-level activateRate or basicProperty (Mobius calcEffectSuccess skipped)"
+    },
+    "4992": {
+      "mobiusFile": "L2J_Mobius_CT_0_Interlude/dist/game/data/stats/skills/04900-04999.xml",
+      "mobiusLine": 650,
+      "reason": "no skill-level activateRate or basicProperty (Mobius calcEffectSuccess skipped)"
+    },
+    "5145": {
+      "mobiusFile": "L2J_Mobius_CT_0_Interlude/dist/game/data/stats/skills/05100-05199.xml",
+      "mobiusLine": 808,
+      "reason": "no skill-level activateRate or basicProperty (Mobius calcEffectSuccess skipped)"
+    }
+  }
+}

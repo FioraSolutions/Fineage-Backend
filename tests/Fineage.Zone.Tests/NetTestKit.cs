@@ -6,6 +6,7 @@ using Fineage.Zone;
 using Fineage.Zone.Combat;
 using Fineage.Zone.Simulation;
 using Fineage.Zone.Net;
+using Fineage.Zone.Chat;
 using Fineage.Zone.World;
 using Xunit;
 
@@ -98,7 +99,7 @@ internal sealed class NetTestKit : IDisposable
 {
     public const int ElfX = 46045, ElfY = 41251, ElfZ = -3440;
     public MemoryAccountStore Store { get; }
-    public GameData Game { get; } = TestCatalogs.Game;
+    public GameData Game { get; }
     public ZoneWorld World { get; }
 
     public Fineage.Game.Economy.MemoryLedgerJournal Ledger { get; } = new();
@@ -137,7 +138,9 @@ internal sealed class NetTestKit : IDisposable
         Random? combatRandom = null,
         Random? spawnRandom = null,
         Random? dropRandom = null,
+        Fineage.Zone.Drops.DropCatalog? dropCatalog = null,
         Fineage.Game.DeathRuleCatalog? deathRules = null,
+        Fineage.Game.KarmaLossCatalog? karmaLoss = null,
         Fineage.Game.Services.DeathDropRules? deathDrop = null,
         Fineage.Game.Services.ItemWeights? weights = null,
         MemoryAccountStore? store = null,
@@ -152,6 +155,8 @@ internal sealed class NetTestKit : IDisposable
         ZoneGameTime? gameTime = null,
         Fineage.Zone.Combat.SkillEffectCatalog? skillEffects = null,
         ZoneAdminPolicy? adminPolicy = null,
+        ChatSettings? chatSettings = null,
+        GameData? game = null,
         bool expertisePenalty = TestHostDefaults.ProductionExpertisePenalty,
         bool trainerSpLearn = TestHostDefaults.ProductionTrainerSpLearn,
         /// <summary>
@@ -161,6 +166,7 @@ internal sealed class NetTestKit : IDisposable
         /// </summary>
         bool honorRegionWorkersEnvironment = false)
     {
+        Game = game ?? TestCatalogs.Game;
         Store = store ?? MemoryAccountStore.InMemory();
         IRegionExecutor resolvedExecutor = regionExecutor ??
             (honorRegionWorkersEnvironment
@@ -178,12 +184,14 @@ internal sealed class NetTestKit : IDisposable
             activeMapId: map,
             geo: geo,
             deathRules: deathRules,
+            karmaLoss: karmaLoss,
             deathDrop: deathDrop,
             deathRandom: deathRandom,
             weights: weights,
             combatRandom: combatRandom,
             spawnRandom: spawnRandom,
             dropRandom: dropRandom,
+            dropCatalog: dropCatalog,
             regions: regions,
             simulationObserver: simulationObserver,
             simulationSeed: simulationSeed,
@@ -194,7 +202,8 @@ internal sealed class NetTestKit : IDisposable
             allowAmbientBoats: allowAmbientBoats,
             gameTime: gameTime,
             skillEffects: skillEffects,
-            adminPolicy: adminPolicy ?? ZoneTestAdminPolicy.DefaultWorldGate
+            adminPolicy: adminPolicy ?? ZoneTestAdminPolicy.DefaultWorldGate,
+            chatSettings: chatSettings
 );
         World.StartEconomyPersist();
         DisposeTestOwnersAttribute.Own(this);
@@ -230,7 +239,7 @@ internal sealed class NetTestKit : IDisposable
     public async Task<(ZoneSession Session, ZoneEntity Entity)> EnterAsync(Character who)
     {
         var session = new ZoneSession();
-        ZoneHandoffTestKit.BindSessionWithLease(session, Store, World.SessionOwner, who.CharacterId, who.Account, who.Name, who.ClassId);
+        ZoneHandoffTestKit.BindSessionWithLease(session, Store, World.SessionOwner, World, who.CharacterId, who.Account, who.Name, who.ClassId);
         Assert.True(await World.TryEnterAsync(session, CancellationToken.None));
         Assert.True(World.TryGetLivePlayer(session, out var entity));
         return (session, entity);

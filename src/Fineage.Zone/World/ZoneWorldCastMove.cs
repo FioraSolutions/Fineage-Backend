@@ -49,6 +49,25 @@ public sealed partial class ZoneWorld
         FanoutStopInPlace(player);
     }
 
+    /// <summary>
+    /// Mobius / aCis <c>Player.doPickupItem</c>: <c>sendPacket(new StopMove(this))</c> to the owner and watchers
+    /// before <c>pickupMe</c> / GetItem. Mirrors <see cref="ApplyImmobileBuffMovementStop"/> (advance, halt, peer + owner stop).
+    /// </summary>
+    void StopForGroundPickup(ZoneEntity player, ZoneSession session, long now)
+    {
+        AdvanceMove(player, now);
+        player.Intent.ClearApproach();
+        player.Intent.SitOnArrive = false;
+        bool wasMoving = player.MoveActive;
+        StopTimedMove(player);
+        if (session != null)
+            SyncSession(player, session);
+        if (!wasMoving || NetBridge == null)
+            return;
+        FanoutStopInPlace(player);
+        NotifyOwnerStopInPlace(player);
+    }
+
     /// <summary>Mobius <c>stopMove</c> before <c>doAttack</c>: halt the run and tell watchers, all weapons.</summary>
     void StopForAttack(ZoneEntity player, ZoneSession session)
     {
@@ -74,7 +93,7 @@ public sealed partial class ZoneWorld
         watchers.Remove(player.ObjectId);
         if (watchers.Count == 0)
             return;
-        NetBridge.FanoutMoveState(watchers, player.ObjectId, player.X, player.Y, player.Z,
+        NetBridge.FanoutMoveState(watchers, player.ObjectId, RequireWireGeneration(player), player.X, player.Y, player.Z,
             player.X, player.Y, player.Z, player.Running);
     }
 
@@ -96,12 +115,19 @@ public sealed partial class ZoneWorld
             var session = player.Session;
             if (session == null)
                 continue;
-            if (player.Intent.QueuedMove != null && !IsCasting(player, now) && !player.Attack.IsAttackingNow(now))
+            if (player.Intent.QueuedMove != null)
             {
-                var move = player.Intent.QueuedMove;
-                player.Intent.QueuedMove = null;
-                if (!player.Dead)
-                    TryMove(session, move.DestX, move.DestY, move.DestZ);
+                if (IsImmobilized(player))
+                {
+                    player.Intent.QueuedMove = null;
+                }
+                else if (!IsCasting(player, now) && !player.Attack.IsAttackingNow(now))
+                {
+                    var move = player.Intent.QueuedMove;
+                    player.Intent.QueuedMove = null;
+                    if (!player.Dead)
+                        TryMove(session, move.DestX, move.DestY, move.DestZ);
+                }
             }
             if (player.Intent.SitOnArrive && !player.MoveActive)
             {

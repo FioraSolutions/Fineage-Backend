@@ -58,7 +58,7 @@ public sealed class ZoneRegionWakeBudgetTests
 , adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
             ZoneHandoffTestKit.ReassertZoneId(zoneId);
             var session = new ZoneSession();
-            ZoneHandoffTestKit.BindSessionFromHandoff(session, store, zoneId, ticket.Value!, DateTimeOffset.UtcNow);
+            ZoneHandoffTestKit.BindSessionFromHandoff(session, store, zoneId, ticket.Value!, DateTimeOffset.UtcNow, world);
             Assert.True(await world.TryEnterAsync(session, CancellationToken.None));
             world.MovePlayerCoords(session, 10_000, 10_000, spawnZ);
             await world.RunCombatTickAsync(CancellationToken.None);

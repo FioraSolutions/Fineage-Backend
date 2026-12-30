@@ -4,8 +4,6 @@ public static class BehavioralFeatureExtractor
 {
     public const int FeatureVersion = 1;
 
-    static readonly List<BehavioralGameplayEvent> Scratch = [];
-
     public static BehavioralFeatureSnapshot ExtractFromEvents(
         IReadOnlyList<BehavioralGameplayEvent> events,
         long nowUnixMs,
@@ -23,14 +21,15 @@ public static class BehavioralFeatureExtractor
         long sessionEnteredMs)
     {
         long windowStart = nowUnixMs - BehavioralEventSchema.FeatureWindowMilliseconds;
-        events.CopyWindowTo(windowStart, Scratch);
+        var window = new List<BehavioralGameplayEvent>(BehavioralEventSchema.MaxEventsPerCharacter);
+        events.CopyWindowTo(windowStart, window);
         long sessionDuration = sessionEnteredMs > 0 ? Math.Max(0, nowUnixMs - sessionEnteredMs) : 0;
-        if (Scratch.Count == 0)
+        if (window.Count == 0)
             return BehavioralFeatureSnapshot.Empty(sessionDuration);
 
-        var actionTimes = new List<long>(Scratch.Count);
-        var pathCells = new List<long>(Scratch.Count);
-        foreach (BehavioralGameplayEvent ev in Scratch)
+        var actionTimes = new List<long>(window.Count);
+        var pathCells = new List<long>(window.Count);
+        foreach (BehavioralGameplayEvent ev in window)
         {
             if (ev.Kind is BehavioralGameplayEventKind.MoveStart or BehavioralGameplayEventKind.AttackIntent)
             {

@@ -69,6 +69,10 @@ public sealed record NpcTemplate(
     int SoulShotChance = 0,
     int SpiritShot = 0,
     int SpiritShotChance = 0,
+    /// <summary>Mobius servitor &lt;shots soul=&quot;N&quot;/&gt; beast soulshot consumption per hit (not mob AI stock).</summary>
+    int SsCount = 0,
+    /// <summary>Mobius servitor &lt;shots spirit=&quot;M&quot;/&gt; beast spiritshot consumption per hit.</summary>
+    int SpsCount = 0,
     /// <summary>
     /// Folded Mobius <c>CreatureStat._defenceTraits</c> for weapon types (keys <c>sword</c>/<c>bow</c>/…),
     /// resolved from NPC skillList <c>DefenceTrait</c> passives. Missing key = 1.0.
@@ -94,6 +98,8 @@ public sealed record NpcTemplate(
     string Race = "",
     /// <summary>Mobius <c>stats int</c> (default 21). Folded into <see cref="MAtk"/>.</summary>
     int Int = 21,
+    /// <summary>Mobius <c>stats con</c> (default 43). Used for aCis debuff land stat modifier.</summary>
+    int Con = NpcCatalog.DefaultCon,
     /// <summary>Mobius <c>stats men</c> (default 10). Folded into <see cref="MDef"/>.</summary>
     int Men = 10,
     /// <summary>
@@ -323,6 +329,8 @@ public sealed class NpcCatalog
                 Math.Max(0, row.SoulShotChance),
                 Math.Max(0, row.SpiritShot),
                 Math.Max(0, row.SpiritShotChance),
+                Math.Max(0, row.SsCount),
+                Math.Max(0, row.SpsCount),
                 row.DefenceTraits is { Count: > 0 } ? row.DefenceTraits : null,
                 ParseAiSkills(row.AiSkills),
                 row.MinSkillChance > 0 ? row.MinSkillChance : 7,
@@ -334,6 +342,7 @@ public sealed class NpcCatalog
                 Math.Max(0, row.Lhand),
                 (row.Race ?? "").Trim().ToUpperInvariant(),
                 row.Int is > 0 ? row.Int.Value : DefaultInt,
+                row.Con is > 0 ? row.Con.Value : DefaultCon,
                 row.Men is > 0 ? row.Men.Value : DefaultMen,
                 row.RandomAnimation ?? true));
         }
@@ -423,6 +432,8 @@ public sealed class NpcCatalog
         public int SoulShotChance { get; set; }
         public int SpiritShot { get; set; }
         public int SpiritShotChance { get; set; }
+        public int SsCount { get; set; }
+        public int SpsCount { get; set; }
         /// <summary>Mobius weapon defenceTraits multipliers (sword/bow/…).</summary>
         public Dictionary<string, double>? DefenceTraits { get; set; }
         public List<AiSkillDto>? AiSkills { get; set; }

@@ -72,6 +72,7 @@ namespace Fineage.Protocol;
 /// </summary>
 public sealed class EtcStatusUpdateMsg
 {
+    public uint WireGeneration { get; set; }
     /// <summary>1–7 increase-force charges. Always 0 until the force system exists.</summary>
     public int Charges { get; set; }
     /// <summary>0 none, 1 ≥50%, 2 ≥66.6%, 3 ≥80%, 4 ≥100% of the load limit (Mobius skill 4270 level).</summary>

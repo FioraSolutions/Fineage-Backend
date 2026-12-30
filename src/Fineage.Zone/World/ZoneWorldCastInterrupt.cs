@@ -12,16 +12,24 @@ namespace Fineage.Zone.World;
 /// </summary>
 public sealed partial class ZoneWorld
 {
+    /// <summary>Mobius <c>canAbortCast</c>: Escape may abort only before the hit moment (<c>_castInterruptTime</c>), not during aftercast.</summary>
+    bool CanAbortCastFromEscape(ZoneEntity player, long now) =>
+        player.CastingUntilMs > now && now < player.CastAbortUntilMs;
+
     /// <summary>Drop the in-flight skill: no hit, casting window closed, queued cast cleared. Returns whether something was cast.</summary>
-    bool AbortCast(ZoneEntity player, string reason, bool notify)
+    /// <param name="force">Mobius <c>abortCast(true)</c>: death, teleport and logout always clear cast state even past <c>canAbortCast</c>.</param>
+    bool AbortCast(ZoneEntity player, string reason, bool notify, bool force = false)
     {
         long now = NowUnixMs();
-        bool casting = player.PendingHit != null || player.CastingUntilMs > now;
+        bool casting = force
+            ? player.PendingHit != null || player.CastingUntilMs > 0
+            : player.PendingHit != null || player.CastingUntilMs > now;
         if (!casting)
             return false;
         int skill = player.PendingHit?.Combat?.SkillId ?? 0;
         SetPendingHit(player, null);
         player.CastingUntilMs = 0;
+        player.CastAbortUntilMs = 0;
         if (player.Session is { } session)
         {
             player.Intent.PendingCastSkillId = 0;
@@ -81,7 +89,7 @@ public sealed partial class ZoneWorld
         // Mobius beginCast: the consumable leaves the bag as the cast starts, never inside the hit-time body.
         if (!ArmCastResources(player.Session, player, template, levelData))
         {
-            AbortCast(player, "item-consume", notify: true);
+            FailCastStartAfterMobiusEconomy(player.Session, player, castAnimationVisible: true);
             return;
         }
 
@@ -93,8 +101,10 @@ public sealed partial class ZoneWorld
             EscapeRange = self ? 0 : CastRules.EscapeRange(template.CastRange, template.EffectRange),
             TargetIsNpc = target.Kind == ZoneEntityKind.Npc,
             AllowDeadTarget = allowDeadTarget,
-            Apply = effect
+            Apply = effect,
+            ChargeLaunchMp = player.SkillCastChargeLaunchMp
         };
+        player.SkillCastChargeLaunchMp = false;
         SetPendingHit(player, pending);
         if (hitTimeMs <= 0)
             ResolvePendingHit(player, now);
@@ -148,11 +158,23 @@ public sealed partial class ZoneWorld
             }
         }
 
+        if (hit.ChargeLaunchMp)
+        {
+            var template = _game.Skills.Find(hit.SkillId) ?? _game.Skills.Require(hit.SkillId);
+            template.TryLevelData(hit.Level, out var levelData);
+            if (!TryPaySkillLaunchMpAtHit(player, template, levelData))
+                return;
+        }
+
         PayCastHpAtHit(player, hit);
         ZoneHotPathLogs.SkillEffect(hit.SkillId, hit.Level, target!.ObjectId);
         FanoutSkillLaunched(player, hit.SkillId, hit.Level, target);
-        // The effect (heal, buff, quest effect) may write a target another region owns: it lands at the barrier.
-        Post(new SkillEffectMessage(player.ObjectId, hit, now));
+        var effectTemplate = _game.Skills.Require(hit.SkillId);
+        int spiritAtEffect = -1;
+        if (ConsumesSpiritshotOnEffect(effectTemplate))
+            spiritAtEffect = player.SpiritshotCharge;
+        var resolved = hit with { SpiritshotAtEffect = spiritAtEffect };
+        Post(new SkillEffectMessage(player.ObjectId, resolved, now));
     }
 
     /// <summary>Test: land the caster's in-flight skill now (as if hitTime passed) and flush the caster's frames.</summary>

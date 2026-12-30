@@ -10,6 +10,20 @@ namespace Fineage.Net.Tests;
 public sealed class WorldCodecRoundTripTests
 {
     [Fact]
+    public void Ping_and_Pong_roundtrip()
+    {
+        var ping = new PingMsg { Nonce = 0xA5A5_1234, ClientTimestamp = 1_700_000_000_123 };
+        PingMsg backPing = NetCodec.DecodePing(NetCodec.EncodePing(ping));
+        Assert.Equal(ping.Nonce, backPing.Nonce);
+        Assert.Equal(ping.ClientTimestamp, backPing.ClientTimestamp);
+
+        var pong = new PongMsg { Nonce = ping.Nonce, ClientTimestamp = ping.ClientTimestamp };
+        PongMsg backPong = NetCodec.DecodePong(NetCodec.EncodePong(pong));
+        Assert.Equal(pong.Nonce, backPong.Nonce);
+        Assert.Equal(pong.ClientTimestamp, backPong.ClientTimestamp);
+    }
+
+    [Fact]
     public void MoveState_roundtrip()
     {
         var m = new MoveStateMsg

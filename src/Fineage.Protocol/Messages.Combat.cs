@@ -14,7 +14,9 @@ public sealed class AttackRequestMsg
 public sealed class AttackMsg
 {
     public int AttackerObjectId { get; set; }
+    public uint AttackerWireGeneration { get; set; }
     public int TargetObjectId { get; set; }
+    public uint TargetWireGeneration { get; set; }
     public int Damage { get; set; }
     public byte Flags { get; set; }
     public int AttackerX { get; set; }
@@ -25,12 +27,22 @@ public sealed class AttackMsg
     public int TargetZ { get; set; }
     /// <summary>Second hit of a dual / fist swing (Interlude Attack hit list); null for a single hit.</summary>
     public (int Damage, byte Flags)? SecondHit { get; set; }
+
+    /// <summary>
+    /// Polearm splash victims for the extended Attack wire tail when the zone enables extended splash emission.
+    /// Immutable snapshot at swing start; excludes the primary <see cref="TargetObjectId"/>.
+    /// </summary>
+    public AttackSplashHit[]? SplashHits { get; init; }
 }
+
+/// <summary>One row of a polearm splash on the extended Attack hit tail.</summary>
+public readonly record struct AttackSplashHit(int TargetObjectId, int Damage, byte Flags);
 
 /// <summary>Opcode <see cref="MsgType.StatusUpdate"/> (1010). Interlude attribute ids in <see cref="AttributeIds"/>.</summary>
 public sealed class StatusUpdateMsg
 {
     public int ObjectId { get; set; }
+    public uint WireGeneration { get; set; }
     public int[] AttributeIds { get; set; } = [];
     public int[] Values { get; set; } = [];
     /// <summary>
@@ -47,6 +59,7 @@ public sealed class StatusUpdateMsg
 public sealed class PlayerStatsMsg
 {
     public int ObjectId { get; set; }
+    public uint WireGeneration { get; set; }
     public int Level { get; set; }
     public long Exp { get; set; }
     public int Sp { get; set; }

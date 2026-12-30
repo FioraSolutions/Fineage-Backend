@@ -108,7 +108,7 @@ public sealed class NetChatTests
         var (bridge, rec) = NetBridgeRecorder.Create();
         kit.World.NetBridge = bridge;
 
-        var (origin, _) = await kit.EnterAsync(level: ChatProtocol.ShoutMinLevel, x: NetTestKit.ElfX, y: NetTestKit.ElfY);
+        var (origin, _) = await kit.EnterAsync(level: 1, x: NetTestKit.ElfX, y: NetTestKit.ElfY);
         var (close, _) = await kit.EnterAsync(x: NetTestKit.ElfX + 100, y: NetTestKit.ElfY);
         var (outsideAoiSameRegion, _) = await kit.EnterAsync(x: NetTestKit.ElfX + 6000, y: NetTestKit.ElfY);
 

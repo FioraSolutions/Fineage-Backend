@@ -30,14 +30,20 @@ public sealed partial class ZoneWorld
             case NpcSupportKind.Silence:
                 if (skill.AbnormalTimeSeconds <= 0)
                     return;
-                // Debuffs/control roll Mobius calcEffectSuccess so jewelry DefenceTrait resists apply.
+                // Debuffs/control roll pinned aCis calcSkillSuccess / calcEffectSuccess.
                 if (kind is not NpcSupportKind.Buff)
                 {
                     var template = _game.Skills.Find(skill.SkillId);
                     if (template != null &&
-                        template.TryLevelData(Math.Max(1, skill.Level), out var levelData) &&
-                        !RollDebuffLand(caster, target, template, levelData, out _))
-                        return;
+                        template.TryLevelData(Math.Max(1, skill.Level), out var levelData))
+                    {
+                        FlagHostileSkillPvP(caster, target, now);
+                        var victim = ResolveHostileAffectVictim(caster, target, template,
+                            Rng(_combatRandom, caster), out _);
+                        if (!RollDebuffLand(caster, victim, template, levelData, out _))
+                            return;
+                        target = victim;
+                    }
                 }
                 int abnormal = skill.AbnormalLevel > 0 ? skill.AbnormalLevel : skill.Level;
                 string slot = skill.Slot;
@@ -59,6 +65,10 @@ public sealed partial class ZoneWorld
                 break;
         }
     }
+
+    /// <summary>Test hook: land an NPC debuff/support row on a target immediately (aCis reflect + raid rules).</summary>
+    internal void TestApplyNpcDebuffSupport(ZoneEntity npc, ZoneEntity target, NpcAiSupportSkill skill, long now) =>
+        ApplyNpcSupportEffect(npc, target, skill, NpcSupportKind.Debuff, now);
 
     /// <summary>
     /// Mobius <c>Npc.isSkillChance()</c>: <c>Rnd(100) &lt; Rnd(min, max)</c>. When true, try to cast
@@ -114,7 +124,13 @@ public sealed partial class ZoneWorld
         npc.Heading = ZoneCombat.HeadingFrom(npc.X, npc.Y, player.X, player.Y);
         FanoutNpcMagicSkillUse(npc, player, ai.SkillId, level, hitTime, reuse, castTime);
         npc.CastingUntilMs = now + castTime;
-        SetPendingHit(npc, new PendingSkillHit(player.ObjectId, 0, now + hitTime, combat, level));
+        bool ownedSummon = npc.Summon != null;
+        if (ownedSummon)
+            BeginSummonCastShots(npc);
+        SetPendingHit(npc, new PendingSkillHit(player.ObjectId, 0, now + hitTime, combat, level)
+        {
+            SpiritshotAtEffect = -1
+        });
         npc.NextMobAttackMs = npc.CastingUntilMs;
         ZoneHotPathLogs.NpcSkillCast(ai.SkillId, level, npc.NpcId, player.ObjectId, hitTime);
         if (hitTime == 0)
@@ -128,22 +144,37 @@ public sealed partial class ZoneWorld
         SetPendingHit(npc, null);
         if (hit == null || npc.Dead)
             return;
-        if (!_byId.TryGetValue(hit.TargetId, out var target) || target.Dead)
+        if (!_byId.TryGetValue(hit.TargetId, out var target))
             return;
 
         // Support skills (heal/buff/debuff) carry Apply; attack skills carry Combat.
         if (hit.Apply is Action<ZoneEntity, long>)
         {
-            if (hit.EscapeRange > 0
-                && !ZoneCombat.Within(npc.X, npc.Y, target.X, target.Y, SkillCastReach(hit.EscapeRange, npc, target)))
+            // Mobius AREA_CORPSE_MOB and other deferred AoE: the stored target may be a corpse; Apply picks victims.
+            if (target.Dead || target.CurHp <= 0)
+            {
+                if (_game.Skills.Find(hit.SkillId) is not { } applyTemplate ||
+                    !IsCorpseMobSkill(applyTemplate))
+                    return;
+            }
+            else if (hit.EscapeRange > 0
+                     && !ZoneCombat.Within(npc.X, npc.Y, target.X, target.Y, SkillCastReach(hit.EscapeRange, npc, target)))
                 return;
             if (!ReferenceEquals(npc, target) && !CanSeeTarget(npc, target))
                 return;
             FanoutSkillLaunched(npc, hit.SkillId, hit.Level, target);
-            // The effect may write a target another region owns: it runs at the stage barrier.
-            Post(new SkillEffectMessage(npc.ObjectId, hit, now));
+            if (npc.Summon != null)
+                CaptureSummonEffectShots(npc);
+            int spiritForEffect = -1;
+            if (npc.Summon != null && _game.Skills.Find(hit.SkillId) is { } shotTpl &&
+                ConsumesSpiritshotOnEffect(shotTpl))
+                spiritForEffect = npc.SpiritshotCharge;
+            Post(new SkillEffectMessage(npc.ObjectId, hit with { SpiritshotAtEffect = spiritForEffect }, now));
             return;
         }
+
+        if (target.Dead)
+            return;
 
         if (hit.Combat == null)
             return;
@@ -157,13 +188,35 @@ public sealed partial class ZoneWorld
         if (!CanSeeTarget(npc, target))
             return;
 
-        var roll = RollNpcSkillDamage(npc, target, hit.Combat, hit.Level);
+        bool ownedSummon = summonCaster;
+        int spiritCap = 0;
+        SkillHitRoll roll;
+        if (ownedSummon && npc.Summon is { } st)
+        {
+            CaptureSummonEffectShots(npc);
+            bool soulCap = hit.Combat.IsPhysical && st.EffectSoulshot;
+            spiritCap = st.EffectSpiritshot;
+            roll = RollNpcSkillDamage(npc, target, hit.Combat, hit.Level, soulCap, spiritCap, dischargeShots: false);
+            CommitSummonCastShots(npc, hit.Combat);
+        }
+        else
+            roll = RollNpcSkillDamage(npc, target, hit.Combat, hit.Level);
         int damage = roll.Damage;
-        FanoutSkillHitLaunched(npc, hit.Combat.SkillId, hit.Level, target, damage, roll.Flags);
+        var template = _game.Skills.Find(hit.Combat.SkillId) ?? _game.Skills.Require(hit.Combat.SkillId);
+        if (target.Kind == ZoneEntityKind.Player)
+            FlagHostileSkillPvP(npc, target, now);
+        var reflect = RollAcisSkillReflect(target, template, npc);
+        var (resolvedDamage, magicRedirect, physicalVengeance) =
+            ResolveSkillReflectDamage(npc, target, template, damage, reflect);
+        int displayed = magicRedirect ? 0 : resolvedDamage;
+        FanoutSkillHitLaunched(npc, hit.Combat.SkillId, hit.Level, target, displayed, roll.Flags);
+        damage = resolvedDamage;
         ZoneHotPathLogs.NpcSkillHit(hit.Combat.SkillId, hit.Level, damage);
         // The target may be owned by another region: HP, triggers, death land at the stage barrier.
+        int spiritAtEffect = spiritCap > 0 ? spiritCap : 0;
         Post(new SkillDamageMessage(npc.ObjectId, target.ObjectId, damage, hit.Combat.SkillId, hit.Level, now,
-            roll.Lethal));
+            roll.Lethal, roll.Flags, spiritAtEffect, roll.AcisShieldDefense, reflect, magicRedirect,
+            physicalVengeance));
     }
 
     /// <summary>
@@ -171,12 +224,13 @@ public sealed partial class ZoneWorld
     /// branches, HP, cast break and death. Runs where the target may be written: at the stage barrier
     /// (<see cref="SkillDamageMessage"/>) or anywhere a region body is not running.
     /// </summary>
-    void ApplyNpcSkillDamage(ZoneEntity npc, ZoneEntity target, int damage, long now)
+    void ApplyNpcSkillDamage(ZoneEntity npc, ZoneEntity target, int damage, long now, int skillId = 0, byte flags = 0)
     {
         // Mobius onCreatureDamageReceived → TriggerSkillByDamage runs before the summon branch splits the victim kinds.
         if (damage > 0 && target.Kind == ZoneEntityKind.Player)
             RunDamageTriggers(target, npc, damage);
         bool summonCaster = npc.Summon != null;
+        int hpBefore = target.CurHp;
         if (summonCaster)
         {
             var targetPc = CreditOf(target);
@@ -184,25 +238,32 @@ public sealed partial class ZoneWorld
                 UpdatePvPStatus(caster, targetPc, now);
             if (target.Summon != null)
             {
-                DamageSummon(npc, target, damage, now);
+                var summonLoss = DamageSummon(npc, target, damage, now);
+                ApplyHpDrainAfterDamage(npc, target, summonLoss.HpLoss, skillId);
+                if (damage > 0 && OwnerOf(npc) is { } summonOwner)
+                    QueueAttackerDamageLine(summonOwner, target, summonLoss.HpLoss, flags);
                 return;
             }
             if (target.Kind == ZoneEntityKind.Npc)
             {
                 if (damage > 0)
                     DamageNpcBy(npc, target, damage, now);
+                ApplyHpDrainAfterDamage(npc, target, Math.Max(0, hpBefore - target.CurHp), skillId);
+                if (damage > 0 && OwnerOf(npc) is { } monsterOwner)
+                    QueueAttackerDamageLine(monsterOwner, target, damage, flags);
                 return;
             }
         }
         if (damage <= 0 || DuelBlocksHit(npc, target))
             return;
 
-        ApplyTargetDamage(target, npc, damage);
+        var loss = ApplyTargetDamage(target, npc, damage);
         FanoutVitals(target, PlayerVitalsStatus(target));
-        SendVictimHitLines(npc, target, damage, 0);
+        FanoutPlayableHitMessages(npc, target, loss, 0);
         target.CombatUntilUnixMs = now + ClanProtocol.CombatStanceMillis;
         // Mobius onCreatureDamageReceived → TriggerSkillByDamage (Mirage 445).
         RunDamageTriggers(target, npc, damage);
+        ApplyHpDrainAfterDamage(npc, target, loss.Split.HpLoss, skillId);
         if (target.CurHp > 0)
             MaybeBreakCast(target, damage);
         if (target.CurHp <= 0)
@@ -224,42 +285,86 @@ public sealed partial class ZoneWorld
     /// physical/magic formula the player cast path runs. A blow skill (NPC Mortal Blow, Cursed Blow, …) goes through
     /// <see cref="RollBlow"/> like a dagger blow does.
     /// </summary>
-    internal SkillHitRoll RollNpcSkillDamage(ZoneEntity npc, ZoneEntity target, SkillCombatData combat, int level)
+    internal SkillHitRoll RollNpcSkillDamage(
+        ZoneEntity npc,
+        ZoneEntity target,
+        SkillCombatData combat,
+        int level,
+        bool? soulshotCaptured = null,
+        int? spiritshotCaptured = null,
+        bool dischargeShots = true)
     {
         npc.CurMp = Math.Max(0, npc.CurMp - combat.MpAt(level));
         double power = combat.PowerAt(level);
+        bool ownedSummon = npc.Summon != null;
+        var defence = DefenceAgainst(npc, target);
         if (!combat.IsPhysical)
         {
             double mDef = target.Kind == ZoneEntityKind.Player
                 ? PlayerStats(target).MDef
                 : StatMods(target).Apply(CombatStat.MDef, target.MDef > 0 ? target.MDef : Math.Max(1, target.Level) * 30d);
-            bool spirit = npc.NpcSpiritshotCharged;
-            double mAtk = Math.Max(1d, npc.MAtk) * ZoneCombat.SpiritshotMAtkMultiplier(spirit ? 1 : 0);
+            int spiritCharge = spiritshotCaptured ?? (ownedSummon ? npc.SpiritshotCharge : npc.NpcSpiritshotCharged ? 1 : 0);
+            double mAtk = Math.Max(1d, npc.MAtk) * ZoneCombat.SpiritshotMAtkMultiplier(spiritCharge);
             int magicLevel = combat.MagicLevelAt(level);
             if (magicLevel <= 0)
                 magicLevel = npc.Level;
+            byte? acisShield = null;
+            if (target.Kind == ZoneEntityKind.Player)
+            {
+                var magicShield = ZoneCombat.RollShield(Rng(_combatRandom, npc), defence.ShieldRate, attackerBow: false);
+                acisShield = ZoneCombat.AcisShieldFromRoll(magicShield);
+                if (magicShield == ZoneCombat.ShieldResult.Perfect)
+                {
+                    if (dischargeShots)
+                        DischargeAndRechargeNpcSkillShots(npc, physical: false);
+                    return new SkillHitRoll(1, ZoneCombat.HitFlagShield, AcisShieldDefense: acisShield);
+                }
+                if (magicShield == ZoneCombat.ShieldResult.Block)
+                    mDef += defence.ShieldDef;
+            }
             // NPC mCritRate table not imported — use unarmed base 10‰ (Mobius default).
             var (damage, _) = ZoneCombat.RollMagicDamage(Rng(_combatRandom, npc), mAtk, mDef, power,
                 npc.Level, magicLevel, target.Level, mCritRate: 10, casterIsPlayer: false);
-            DischargeAndRechargeNpcSkillShots(npc, physical: false);
-            return new SkillHitRoll(damage, 0);
+            if (dischargeShots)
+                DischargeAndRechargeNpcSkillShots(npc, physical: false);
+            byte flags = target.Kind == ZoneEntityKind.Player && acisShield == ZoneCombat.AcisShieldSucceed
+                ? ZoneCombat.HitFlagShield
+                : (byte)0;
+            return new SkillHitRoll(damage, flags, AcisShieldDefense: acisShield);
         }
 
-        bool ss = npc.NpcSoulshotCharged;
+        bool ss = soulshotCaptured ?? (ownedSummon ? npc.SoulshotCharged : npc.NpcSoulshotCharged);
         // Mobius has no NPC-specific blow: a monster's FatalBlow/Backstab effect goes through the same
         // Formulas.calcBlowSuccess / calcBlowDamage with the monster's own P.Atk, STR and weapon type.
         if (combat.Kind == SkillDamageKind.Blow && combat.Blow is { } blow)
         {
             var blowRoll = RollBlow(npc, target, combat, level, blow, ss);
-            DischargeAndRechargeNpcSkillShots(npc, physical: true);
+            if (dischargeShots)
+                DischargeAndRechargeNpcSkillShots(npc, physical: true);
             return blowRoll;
         }
         // Mobius PhysicalAttack (no blow effect): calcPhysicalSkillEvasion then calcPhysDam.
-        var defence = DefenceAgainst(npc, target);
         if (ZoneCombat.RollPhysicalSkillEvasion(Rng(_combatRandom, npc), defence.PSkillEvasion))
         {
-            DischargeAndRechargeNpcSkillShots(npc, physical: true);
-            return new SkillHitRoll(0, ZoneCombat.HitFlagMiss);
+            if (dischargeShots)
+                DischargeAndRechargeNpcSkillShots(npc, physical: true);
+            return new SkillHitRoll(0, (byte)(ZoneCombat.HitFlagMiss | (ss ? ZoneCombat.HitFlagSoulshot : 0)));
+        }
+        byte? acisPhysShield = null;
+        double pDef = defence.PDef;
+        if (target.Kind == ZoneEntityKind.Player)
+        {
+            var shield = ZoneCombat.RollShield(Rng(_combatRandom, npc), defence.ShieldRate, attackerBow: false);
+            acisPhysShield = ZoneCombat.AcisShieldFromRoll(shield);
+            if (shield == ZoneCombat.ShieldResult.Perfect)
+            {
+                if (dischargeShots)
+                    DischargeAndRechargeNpcSkillShots(npc, physical: true);
+                return new SkillHitRoll(1, (byte)(ZoneCombat.HitFlagShield | (ss ? ZoneCombat.HitFlagSoulshot : 0)),
+                    AcisShieldDefense: acisPhysShield);
+            }
+            if (shield == ZoneCombat.ShieldResult.Block)
+                pDef += defence.ShieldDef;
         }
         var (front, behind) = (ZoneCombat.IsInFrontOf(npc.X, npc.Y, target.X, target.Y, target.Heading),
             ZoneCombat.IsBehind(npc.X, npc.Y, target.X, target.Y, target.Heading));
@@ -268,11 +373,14 @@ public sealed partial class ZoneWorld
             defence.Mods.Apply(CombatStat.DefCritRate, 1d),
             defence.Mods.Apply(CombatStat.DefCritRateAdd, 0d));
         int physical = ZoneCombat.PhysicalSkillDamage(
-            StatMods(npc).Apply(CombatStat.PAtk, npc.PAtk), defence.PDef, power, ss, crit,
+            StatMods(npc).Apply(CombatStat.PAtk, npc.PAtk), pDef, power, ss, crit,
             StatMods(npc).Apply(CombatStat.CritDmg, 1d), proximity: ZoneCombat.ProximityBonus(front, behind));
-        DischargeAndRechargeNpcSkillShots(npc, physical: true);
+        if (dischargeShots)
+            DischargeAndRechargeNpcSkillShots(npc, physical: true);
         return new SkillHitRoll(physical, (byte)((ss ? ZoneCombat.HitFlagSoulshot : 0)
-            | (crit ? ZoneCombat.HitFlagCrit : 0)));
+            | (crit ? ZoneCombat.HitFlagCrit : 0)
+            | (acisPhysShield == ZoneCombat.AcisShieldSucceed ? ZoneCombat.HitFlagShield : 0)),
+            AcisShieldDefense: acisPhysShield);
     }
 
     /// <summary>
@@ -281,12 +389,21 @@ public sealed partial class ZoneWorld
     /// </summary>
     void DischargeAndRechargeNpcSkillShots(ZoneEntity npc, bool physical)
     {
+        if (npc.Summon != null)
+        {
+            if (physical)
+                npc.SoulshotCharged = false;
+            else
+                npc.SpiritshotCharge = 0;
+            if (OwnerOf(npc) is { } owner)
+                RechargeBeastShots(owner, physical: physical, magic: !physical);
+            return;
+        }
         if (physical)
             npc.NpcSoulshotCharged = false;
         else
             npc.NpcSpiritshotCharged = false;
-        if (npc.Summon == null)
-            NpcRechargeShots(npc, physical: physical, magic: !physical);
+        NpcRechargeShots(npc, physical: physical, magic: !physical);
     }
 
     void FanoutNpcMagicSkillUse(ZoneEntity npc, ZoneEntity target, int skillId, int level, int hitTime, int reuse, int castTime)

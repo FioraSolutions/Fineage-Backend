@@ -20,6 +20,10 @@ namespace Fineage.Net.Contract
         public const ushort DeleteCharacter = 0x0209;
         public const ushort DeleteResult = 0x020A;
         public const ushort RestoreCharacter = 0x020B;
+        public const ushort ListServers = 0x020C;
+        public const ushort ServerList = 0x020D;
+        public const ushort SelectServer = 0x020E;
+        public const ushort SelectServerResult = 0x020F;
 
         // World 0x03xx (zone port)
         public const ushort ZoneAuth = 0x0301;
@@ -79,11 +83,19 @@ namespace Fineage.Net.Contract
         public const ushort QuestList = 0x0332;
         /// <summary>Zone → client: Mobius quest radar arrow target (ShowRadar / RadarControl).</summary>
         public const ushort QuestDirection = 0x0344;
-        // 0x0345 retired: server-side per-NPC quest marks (the retail client decides marks itself, APawn::IsShowQuestMark).
+        /// <summary>
+        /// Zone → attacker only: an <see cref="AttackRequest"/> was refused (force gate, cast, peace, LOS, …).
+        /// Replaces the retired server-side quest-mark opcode; retail marks stay client-side.
+        /// </summary>
+        public const ushort AttackRefused = 0x0345;
         /// <summary>Zone → client: Mobius <c>ExShowQuestMark(questId)</c> after a quest cond change (retail QuestTreeWnd event 730).</summary>
         public const ushort ShowQuestMark = 0x0347;
         /// <summary>Zone → client: newbie tutorial UI (TutorialShowHtml, question mark, client events).</summary>
         public const ushort TutorialUi = 0x0346;
+        /// <summary>Client → zone: keepalive request (nonce + client timestamp).</summary>
+        public const ushort Ping = 0x0348;
+        /// <summary>Zone → client: keepalive echo (same nonce + client timestamp).</summary>
+        public const ushort Pong = 0x0349;
         public const ushort PartyInviteRequest = 0x0333;
         public const ushort PartyAnswerJoinRequest = 0x0334;
         public const ushort PartyLeaveRequest = 0x0335;
@@ -172,7 +184,7 @@ namespace Fineage.Net.Contract
         public const ushort ClanAskJoin = 0x0371;
         /// <summary>Zone → client: Mobius JoinPledge (the invite was accepted or declined).</summary>
         public const ushort ClanJoinResult = 0x0372;
-        /// <summary>Client → zone: Mobius RequestTargetCanceld. Empty body.</summary>
+        /// <summary>Client → zone: Mobius RequestTargetCanceld. Optional <c>Unselect</c> byte (empty = Escape).</summary>
         public const ushort TargetCancelRequest = 0x0373;
         /// <summary>
         /// Zone → client: the selection was dropped, so the target window and the nameplate close.

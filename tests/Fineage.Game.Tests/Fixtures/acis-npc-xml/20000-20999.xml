@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Retail Interlude excerpt: Gremlin 20001 (aCis xml/npcs field names). -->
+<list>
+  <npc id="20001" name="Gremlin">
+    <set name="dex" val="30"/>
+    <set name="runSpd" val="50"/>
+    <set name="walkSpd" val="20"/>
+  </npc>
+</list>

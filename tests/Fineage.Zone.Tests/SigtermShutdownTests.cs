@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using Fineage.Accounts;
+using Fineage.Testing;
 using Npgsql;
 using Xunit;
 
@@ -22,8 +23,10 @@ public sealed class SigtermShutdownTests
         // the database FINEAGE_DATABASE_URL names.
         if (!PostgresReachable())
         {
-            throw Xunit.Sdk.SkipException.ForSkip(
-                "PostgreSQL is not reachable. Start postgres or set FINEAGE_DATABASE_URL.");
+            const string message = "PostgreSQL is not reachable. Start postgres or set FINEAGE_DATABASE_URL.";
+            if (CiEnvironment.IsCi)
+                throw new InvalidOperationException(message);
+            throw Xunit.Sdk.SkipException.ForSkip(message);
         }
 
         string repo = RepoRoot();

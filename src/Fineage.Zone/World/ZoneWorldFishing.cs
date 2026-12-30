@@ -70,13 +70,21 @@ public sealed partial class ZoneWorld
         Fineage.Game.Skills.SkillLevelData levelData, int level, long now)
     {
         var casterStatus = PaySkillCost(player, template, levelData);
+        StatusUpdateMsg? fanoutMp = casterStatus;
+        if (player.SkillCastChargeLaunchMp)
+        {
+            if (!TryPaySkillLaunchMpAtHit(player, template, levelData, fanoutStatus: false))
+                return SkillProtocol.Mp;
+            player.SkillCastChargeLaunchMp = false;
+            fanoutMp = CasterMpStatus(player);
+        }
         int reuseMs = Math.Max(0, template.ReuseDelayMs);
         if (reuseMs > 0)
             player.SkillReuseUntilMs[template.SkillId] = now + reuseMs;
         // Mobius 01300-01399.xml (1312/1313/1314) has no hitTime/coolTime, so skills.json carries 0/0 — but it is read, not assumed.
         var times = Fineage.Zone.Combat.ZoneCombat.UnscaledSkillCast(template.HitTimeMsAt(level), template.CoolTimeMsAt(level));
         FanoutSkill(player, player, BuildCast(player, player, template.SkillId, level, times.HitMs, times.CastMs, reuseMs),
-            targetStatus: null, casterStatus!);
+            targetStatus: null, fanoutMp);
 
         if (template.SkillId == FishingProtocol.FishingSkillId)
             CastLine(session, player, now);

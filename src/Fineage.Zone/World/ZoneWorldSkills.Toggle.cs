@@ -102,8 +102,8 @@ public sealed partial class ZoneWorld
             casterStatus = CasterMpStatus(player);
         }
 
+        // aCis L2PlayerAI.thinkCast: clientStopMoving only when !_skill.isToggle() — toggles keep the run.
         var cast = BuildCast(player, player, request.SkillId, level, hitMs, castMs, reuseMs);
-        StopForCast(player, player, now);
         FanoutSkill(player, player, cast, targetStatus: null, casterStatus);
         SetPlayerCombatTarget(session, player, player);
 
@@ -173,7 +173,31 @@ public sealed partial class ZoneWorld
         if (skillId == ToggleFakeDeath)
             StartFakeDeath(player, now);
         else if (IsRelaxingEffect(skillId))
+        {
+            HaltRunForTogglePose(player, now);
             SitDown(player, checkCast: false);
+        }
+    }
+
+    /// <summary>
+    /// Halt a timed move for toggle side-effects that change pose (fake-death, Relax, Chameleon Rest).
+    /// Not used for aura-style toggles (Silent Move, stances, …) — aCis leaves those casts non-blocking.
+    /// </summary>
+    void HaltRunForTogglePose(ZoneEntity player, long now)
+    {
+        var session = player.Session;
+        if (session != null)
+        {
+            player.Intent.ClearApproach();
+            player.Intent.SitOnArrive = false;
+        }
+        AdvanceMove(player, now);
+        bool wasMoving = player.MoveActive;
+        StopTimedMove(player);
+        if (session != null)
+            SyncSession(player, session);
+        if (wasMoving)
+            FanoutStopInPlace(player);
     }
 
     /// <summary>Effect payload is <c>Relax</c> or <c>ChameleonRest</c> (skills 226 / 296 and any peer).</summary>
@@ -237,11 +261,7 @@ public sealed partial class ZoneWorld
             AbortAttack(player, "fake-death");
         }
         // Mobius Creature.startFakeDeath: abortAttack() / abortCast() / stopMove(null) before the wait type goes out.
-        AdvanceMove(player, now);
-        bool wasMoving = player.MoveActive;
-        StopTimedMove(player);
-        if (wasMoving)
-            FanoutStopInPlace(player);
+        HaltRunForTogglePose(player, now);
         FanoutWaitType(player, ActionProtocol.WaitStartFakeDeath);
         ClearAggroOf(player);
     }

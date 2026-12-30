@@ -1,4 +1,5 @@
 using Fineage.Accounts;
+using Fineage.Game;
 using Fineage.Game.Shops;
 using Fineage.Login;
 using Fineage.Net.Contract;
@@ -137,13 +138,14 @@ public sealed class AdminShopTests
         })
 );
         BenchPlayer me = await kit.EnterAsync(account: "KuK", name: "KuK", level: 1, classId: HumanClasses.Fighter);
-        int skillsAtEnter = me.Player.KnownSkills.Count;
+        const int powerStrike = 3;
 
         Assert.Null(await me.BypassAsync(0, "admin_setlevel 40"));
         Assert.Equal(40, me.Player.Level);
-        Assert.True(
-            me.Player.KnownSkills.Count > skillsAtEnter,
-            "admin setlevel should grant every class/NPC tree skill unlocked at that level");
+        Assert.False(me.Player.KnownSkills.ContainsKey(powerStrike),
+            "admin setlevel must not auto-learn NPC-tree skills (use //setclass or trainer flows for a full book)");
+        Assert.True(me.Player.KnownSkills.TryGetValue(Expertise.SkillId, out int expertise));
+        Assert.Equal(Expertise.ForLevel(40), expertise);
         Assert.Equal(me.Player.MaxHp, me.Player.CurHp);
         Assert.Equal(me.Player.MaxMp, me.Player.CurMp);
         Assert.Equal(kit.Game.Classes!.Get(HumanClasses.Fighter).RunSpeed, me.Player.BaseRunSpeed);

@@ -4,7 +4,8 @@ namespace Fineage.Net.Host;
 
 /// <summary>
 /// Ordering rules for the reliable lane. Movement coalesces in its own map until one of these
-/// barriers (or a knownlist snapshot) must be observed in place.
+/// barriers (a knownlist snapshot, or combat visuals that seal participating <c>MoveState</c> entries) must be
+/// observed in place.
 /// </summary>
 public static class OutboundOrdering
 {

@@ -10,10 +10,13 @@ namespace Fineage.Login.Tests;
 /// <summary>
 /// Deterministic concurrency barriers for <see cref="PostgresAccountStore"/> persist-gate ordering.
 /// </summary>
-[Collection(nameof(PostgresAccountStoreConcurrencyCollection))]
+[Collection(nameof(PostgresLoginIntegrationCollection))]
+[Trait("Category", "Postgres")]
 [Trait("Category", "Integration")]
 public sealed class PostgresAccountStoreConcurrencyTests
 {
+    public const int ConcurrencyMaxPoolSize = 25;
+
     static void ClearHooks()
     {
         PostgresAccountStore.ConcurrencyTestHooks.ReplaceAfterSqlCommitBeforeApply = null;
@@ -23,7 +26,7 @@ public sealed class PostgresAccountStoreConcurrencyTests
     [Fact]
     public void Item_replace_cannot_prepare_while_reserve_holds_persist_between_sql_and_memory_sync()
     {
-        using var db = PostgresTestSchema.Create();
+        using var db = PostgresTestSchema.Create(maxPoolSize: ConcurrencyMaxPoolSize);
         ClearHooks();
         try
         {
@@ -108,7 +111,7 @@ public sealed class PostgresAccountStoreConcurrencyTests
     [Fact]
     public void Lease_acquire_cannot_run_between_item_replace_sql_commit_and_memory_apply()
     {
-        using var db = PostgresTestSchema.Create();
+        using var db = PostgresTestSchema.Create(maxPoolSize: ConcurrencyMaxPoolSize);
         ClearHooks();
         try
         {

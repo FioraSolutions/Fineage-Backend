@@ -11,6 +11,18 @@ namespace Fineage.Net.Contract
         public static SelectTargetNetMsg DecodeSelectTarget(ReadOnlySpan<byte> p) =>
             new() { TargetObjectId = new Reader(p).ReadInt32() };
 
+        public static byte[] EncodeTargetCancelRequest(TargetCancelRequestNetMsg m) => Write(w =>
+        {
+            if (m.Unselect)
+                w.WriteByte(1);
+        });
+
+        public static TargetCancelRequestNetMsg DecodeTargetCancelRequest(ReadOnlySpan<byte> p)
+        {
+            var r = new Reader(p);
+            return r.Remaining > 0 ? new TargetCancelRequestNetMsg { Unselect = r.ReadByte() != 0 } : new TargetCancelRequestNetMsg();
+        }
+
         public static byte[] EncodeAttackRequest(AttackRequestNetMsg m) => Write(w =>
         {
             w.WriteInt32(m.TargetObjectId);
@@ -24,6 +36,24 @@ namespace Fineage.Net.Contract
             if (r.Remaining > 0)
                 m.Forced = r.ReadByte() != 0;
             return m;
+        }
+
+        public static byte[] EncodeAttackRefused(AttackRefusedNetMsg m) => Write(w =>
+        {
+            w.WriteInt32(m.TargetObjectId);
+            w.WriteByte(m.Forced);
+            w.WriteByte(m.AttackActive);
+        });
+
+        public static AttackRefusedNetMsg DecodeAttackRefused(ReadOnlySpan<byte> p)
+        {
+            var r = new Reader(p);
+            return new AttackRefusedNetMsg
+            {
+                TargetObjectId = r.ReadInt32(),
+                Forced = r.ReadByte(),
+                AttackActive = r.ReadByte()
+            };
         }
 
         public static byte[] EncodeTargetSelected(TargetSelectedNetMsg m) => Write(w =>
@@ -84,17 +114,53 @@ namespace Fineage.Net.Contract
             w.WriteInt32(m.TargetX);
             w.WriteInt32(m.TargetY);
             w.WriteInt32(m.TargetZ);
-            var extra = m.ExtraHits ?? Array.Empty<AttackHitNet>();
-            if (extra.Length > 0)
+            WriteAttackExtraHits(w, m.ExtraHits);
+        });
+
+        static void WriteAttackExtraHits(Writer w, AttackHitNet[]? extraHits)
+        {
+            var extra = extraHits ?? Array.Empty<AttackHitNet>();
+            if (extra.Length == 0)
+                return;
+
+            bool extended = UsesExtendedAttackHitTail(extra);
+            int count = AttackWire.ClampExtraHitCount(extra.Length, extended);
+            if (count <= 0)
+                return;
+
+            if (extended)
             {
-                w.WriteInt32(extra.Length);
-                foreach (var hit in extra)
+                w.WriteInt32(-count);
+                for (int i = 0; i < count; i++)
                 {
+                    var hit = extra[i];
+                    w.WriteInt32(hit?.TargetObjectId ?? 0);
                     w.WriteInt32(hit?.Damage ?? 0);
                     w.WriteByte(hit?.Flags ?? 0);
                 }
+
+                return;
             }
-        });
+
+            w.WriteInt32(count);
+            for (int i = 0; i < count; i++)
+            {
+                var hit = extra[i];
+                w.WriteInt32(hit?.Damage ?? 0);
+                w.WriteByte(hit?.Flags ?? 0);
+            }
+        }
+
+        static bool UsesExtendedAttackHitTail(ReadOnlySpan<AttackHitNet> extra)
+        {
+            for (int i = 0; i < extra.Length; i++)
+            {
+                if (extra[i]?.TargetObjectId is > 0)
+                    return true;
+            }
+
+            return false;
+        }
 
         public static byte[] EncodeMagicSkillLaunched(MagicSkillLaunchedNetMsg m) => Write(w =>
         {
@@ -194,12 +260,30 @@ namespace Fineage.Net.Contract
             if (r.Remaining >= 4)
             {
                 int n = r.ReadInt32();
-                if (n < 0 || n > 8)
+                if (AttackWire.TryGetExtendedExtraHitCount(n, out int extendedRows))
+                {
+                    var extra = new AttackHitNet[extendedRows];
+                    for (int i = 0; i < extendedRows; i++)
+                    {
+                        extra[i] = new AttackHitNet
+                        {
+                            TargetObjectId = r.ReadInt32(),
+                            Damage = r.ReadInt32(),
+                            Flags = r.ReadByte()
+                        };
+                    }
+
+                    m.ExtraHits = extra;
+                }
+                else if (AttackWire.TryGetLegacyPositiveExtraHitCount(n, out int legacyRows))
+                {
+                    var extra = new AttackHitNet[legacyRows];
+                    for (int i = 0; i < legacyRows; i++)
+                        extra[i] = new AttackHitNet { Damage = r.ReadInt32(), Flags = r.ReadByte() };
+                    m.ExtraHits = extra;
+                }
+                else
                     throw new InvalidDataException("attack hit count");
-                var extra = new AttackHitNet[n];
-                for (int i = 0; i < n; i++)
-                    extra[i] = new AttackHitNet { Damage = r.ReadInt32(), Flags = r.ReadByte() };
-                m.ExtraHits = extra;
             }
             return m;
         }

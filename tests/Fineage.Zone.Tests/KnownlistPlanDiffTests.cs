@@ -63,9 +63,9 @@ public sealed class KnownlistPlanDiffTests(ITestOutputHelper output)
     {
         var (kit, session, self, ids) = await BuildWorldIdsAsync();
         var live = ids.Where(id => kit.World.TryGetEntityById(id, out _)).ToList();
-        var map = new EntityIdMap();
+        var map = (EntityIdMap)kit.World.EntityWireGenerations!;
         var fanout = new NetKnownlistFanout(kit.World, map, new NetPresenceHub(), _ => 300, _ => 0);
-        var selfId = EntityId.FromObjectId(self.ObjectId);
+        var selfId = EntityId.FromObjectId(self.ObjectId, 1u);
         var same = new HashSet<int>(live);
         var before = new HashSet<int>(live.Take(live.Count * 3 / 4));
         var after = new HashSet<int>(live.Skip(live.Count / 4));
@@ -100,8 +100,9 @@ public sealed class KnownlistPlanDiffTests(ITestOutputHelper output)
         if (added.Count == 0 && removed.Count == 0)
             return [];
 
-        var encoded = world.Fanout.EncodeKnownlistDiffNetFrames(world.Session.ObjectId, added, removed);
-        var prepared = world.Fanout.PrepareKnownlistDiff(world.Session.ObjectId, added, removed);
+        var capturedRemoved = KnownlistRemoval.Capture(world.World, removed);
+        var encoded = world.Fanout.EncodeKnownlistDiffNetFrames(world.Session.ObjectId, added, capturedRemoved);
+        var prepared = world.Fanout.PrepareKnownlistDiff(world.Session.ObjectId, added, capturedRemoved);
         int spawnPrepared = world.Fanout.LastSpawnCount;
         prepared.Send();
         Assert.True(
@@ -154,6 +155,9 @@ public sealed class KnownlistPlanDiffTests(ITestOutputHelper output)
 
         Assert.NotEqual(0, groundId);
         ids.Add(groundId);
+        var wireMap = (EntityIdMap)kit.World.EntityWireGenerations!;
+        wireMap.BeginLife(9_876_543);
+        wireMap.BeginLife(9_876_544);
         ids.Add(9_876_543);
         ids.Add(9_876_544);
         return (kit, session, self, ids);
@@ -166,10 +170,10 @@ public sealed class KnownlistPlanDiffTests(ITestOutputHelper output)
         var hub = new NetPresenceHub();
         var selfConnection = await PresenceLoopback.OpenAsync();
         var otherConnection = await PresenceLoopback.OpenAsync();
-        hub.Register(self.ObjectId, selfConnection.Connection, EntityId.FromObjectId(self.ObjectId));
-        hub.Register(other.ObjectId, otherConnection.Connection, EntityId.FromObjectId(other.ObjectId));
+        hub.Register(self.ObjectId, selfConnection.Connection, EntityId.FromObjectId(self.ObjectId, 1u));
+        hub.Register(other.ObjectId, otherConnection.Connection, EntityId.FromObjectId(other.ObjectId, 1u));
 
-        var map = new EntityIdMap();
+        var map = (EntityIdMap)kit.World.EntityWireGenerations!;
         var fanout = new NetKnownlistFanout(kit.World, map, hub, _ => 300, _ => 0);
         return new OracleWorld(
             kit,
@@ -278,15 +282,17 @@ public sealed class KnownlistPlanDiffTests(ITestOutputHelper output)
             return [];
 
         var frames = new List<NetFrame>();
-        var self = EntityId.FromObjectId(zoneSession.ObjectId);
+        if (!world.TryGetEntityById(zoneSession.ObjectId, out var observer))
+            throw new InvalidOperationException("oracle observer missing from world");
+        var self = EntityWireRefs.FromEntity(observer);
         var despawnSelf = NetCodec.EncodeEntityDespawn(new EntityDespawnMsg
         {
             EntityValue = self.Value,
             EntityGeneration = self.Generation
         });
-        foreach (int id in removed)
+        foreach (var rem in KnownlistRemoval.Capture(world, removed))
         {
-            var forgottenId = ids.AllocateOrGet(id);
+            var forgottenId = EntityId.FromObjectId(rem.ObjectId, rem.WireGeneration);
             frames.Add(NetFrame.ToSelf(
                 NetOpcode.EntityDespawn,
                 NetCodec.EncodeEntityDespawn(new EntityDespawnMsg
@@ -294,8 +300,8 @@ public sealed class KnownlistPlanDiffTests(ITestOutputHelper output)
                     EntityValue = forgottenId.Value,
                     EntityGeneration = forgottenId.Generation
                 })));
-            if (world.TryGetLivePlayerById(id, out _))
-                frames.Add(new NetFrame(id, NetOpcode.EntityDespawn, despawnSelf));
+            if (world.TryGetLivePlayerById(rem.ObjectId, out _))
+                frames.Add(new NetFrame(rem.ObjectId, NetOpcode.EntityDespawn, despawnSelf));
         }
 
         if (!world.TryGetEntityById(zoneSession.ObjectId, out var selfEntity))
@@ -306,7 +312,7 @@ public sealed class KnownlistPlanDiffTests(ITestOutputHelper output)
             if (!world.TryGetEntityById(id, out var newlySeen))
                 continue;
 
-            var otherId = ids.AllocateOrGet(id);
+            var otherId = EntityWireRefs.FromEntity(newlySeen);
             if (newlySeen.Kind == ZoneEntityKind.GroundItem)
             {
                 frames.Add(NetFrame.ToSelf(

@@ -9,6 +9,8 @@ using Xunit;
 namespace Fineage.Login.Tests;
 
 /// <summary>SEC-4 (#1309): account session lease with fencing generation.</summary>
+[Collection(nameof(PostgresLoginIntegrationCollection))]
+[Trait("Category", "Postgres")]
 public sealed class AccountSessionLeaseTests
 {
     static (MemoryAccountStore Store, CharacterRecord Hero) Seed(string account = "hero", string zone = "zone-1")

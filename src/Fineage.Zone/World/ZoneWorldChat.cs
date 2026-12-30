@@ -1,5 +1,6 @@
 using Fineage.Protocol;
 using Fineage.Zone.Chat;
+using Fineage.Zone.Punishment;
 
 namespace Fineage.Zone.World;
 
@@ -113,22 +114,63 @@ public sealed partial class ZoneWorld
         Text = text
     };
 
+    /// <summary>Mobius <c>Say2</c> + per-channel handlers: cursed weapon, jail, then type-specific rules.</summary>
+    SystemMessageMsg? ChatGate(ZoneEntity speaker, int chatType)
+    {
+        if (chatType is ChatProtocol.Shout or ChatProtocol.Trade && WieldsCursedWeapon(speaker))
+        {
+            return new SystemMessageMsg
+            {
+                Id = ChatProtocol.CursedWeaponShoutTradeBlocked,
+                Key = "chat.cursed_shout_trade",
+                Params = [],
+                Text = "Shout and trade chatting cannot be used while possessing a cursed weapon."
+            };
+        }
+
+        if (!_chatSettings.JailDisableChat || !PlayerZoneChecks.IsPlayerJailed(this, speaker.ObjectId))
+            return null;
+
+        // Mobius Say2.runImpl — jail blocks whisper, shout, trade, and hero voice first.
+        if (chatType is ChatProtocol.Tell or ChatProtocol.Shout or ChatProtocol.Trade or ChatProtocol.Hero)
+        {
+            return Plain("chat.jail_outside", ChatProtocol.JailOutsideChatText);
+        }
+
+        // Mobius ChatParty / ChatClan / ChatAlliance (and channel handlers for shout/trade/hero if Say2 gate were off).
+        if (chatType is ChatProtocol.Party or ChatProtocol.Clan or ChatProtocol.Alliance)
+        {
+            return new SystemMessageMsg
+            {
+                Id = ChatProtocol.ChattingProhibited,
+                Key = "chat.prohibited",
+                Params = [],
+                Text = "Chatting is currently prohibited."
+            };
+        }
+
+        return null;
+    }
+
     /// <summary>Routes one accepted line; returns the refusal for the speaker, or null when it went out.</summary>
     SystemMessageMsg? Deliver(ZoneEntity speaker, int chatType, string text, string target, long nowMs)
     {
+        if (ChatGate(speaker, chatType) is { } gate)
+            return gate;
+
         switch (chatType)
         {
             case ChatProtocol.All:
                 SayLocal(speaker, text);
                 return null;
             case ChatProtocol.Shout:
-                if (speaker.Level < ChatProtocol.ShoutMinLevel)
-                    return Plain("chat.shout_level", $"Players can Shout after Lv. {ChatProtocol.ShoutMinLevel}.", ChatProtocol.ShoutMinLevel.ToString());
+                if (speaker.Level < _chatSettings.ShoutMinLevel)
+                    return Plain("chat.shout_level", $"Players can Shout after Lv. {_chatSettings.ShoutMinLevel}.", _chatSettings.ShoutMinLevel.ToString());
                 SayRegion(speaker, chatType, text, speakerMustNotBlock: true);
                 return null;
             case ChatProtocol.Trade:
-                if (speaker.Level < ChatProtocol.TradeMinLevel)
-                    return Plain("chat.trade_level", $"Players can use Trade chat after Lv. {ChatProtocol.TradeMinLevel}.", ChatProtocol.TradeMinLevel.ToString());
+                if (speaker.Level < _chatSettings.TradeMinLevel)
+                    return Plain("chat.trade_level", $"Players can use Trade chat after Lv. {_chatSettings.TradeMinLevel}.", _chatSettings.TradeMinLevel.ToString());
                 SayRegion(speaker, chatType, text, speakerMustNotBlock: false);
                 return null;
             case ChatProtocol.Tell:

@@ -103,6 +103,24 @@ public sealed class IncomingDamagePlanTests
     }
 
     [Fact]
+    public void Transfer_pain_floors_odd_percent_damage()
+    {
+        // 33 * 50 / 100 = 16.5 → 16 (integer truncation).
+        var plan = IncomingDamage.PlanPlayer(33, transDamPercent: 50, servitorHp: 500, 0, 0, 0, 0, 0);
+        Assert.Equal(16, plan.ToServitor);
+        Assert.Equal(17, plan.Remaining);
+    }
+
+    [Fact]
+    public void Transfer_pain_in_range_is_strictly_inside_900_3d()
+    {
+        Assert.True(IncomingDamage.InRange3d(0, 0, 0, 899, 0, 0, IncomingDamage.TransferPainRange, exclusive: true));
+        Assert.False(IncomingDamage.InRange3d(0, 0, 0, 900, 0, 0, IncomingDamage.TransferPainRange, exclusive: true));
+        Assert.True(IncomingDamage.InRange3d(0, 0, 0, 0, 0, 899, IncomingDamage.TransferPainRange, exclusive: true));
+        Assert.False(IncomingDamage.InRange3d(0, 0, 0, 0, 0, 900, IncomingDamage.TransferPainRange, exclusive: true));
+    }
+
+    [Fact]
     public void Transfer_pain_runs_before_arcane_shield()
     {
         // 100 incoming, 50% to servitor (50 left), then 70% shield pays 15 MP and absorbs the rest.
@@ -183,7 +201,7 @@ public sealed class IncomingDamageWorldTests
 
         var dealt = kit.World.ApplyTargetDamageOnStep(target, attacker, 100);
         Assert.Equal(450, servitor.CurHp);
-        Assert.Equal(new DamageSplit(50, 0), dealt);
+        Assert.Equal(new DamageSplit(50, 0), dealt.Split);
         Assert.Equal(150, target.CurCp);
         Assert.Equal(1_000, target.CurHp);
     }
@@ -196,7 +214,7 @@ public sealed class IncomingDamageWorldTests
         ApplyBuff(target, skillId: 1556, skillLevel: 1);
         var dealt = kit.World.ApplyTargetDamageOnStep(target, attacker, 100);
 
-        Assert.Equal(DamageSplit.None, dealt);
+        Assert.Equal(DamageSplit.None, dealt.Split);
         Assert.Equal(200, target.CurCp);
         Assert.Equal(1_000, target.CurHp);
         Assert.Equal(370, target.CurMp); // 400 - 30
@@ -214,7 +232,7 @@ public sealed class IncomingDamageWorldTests
 
         Assert.Equal(0, target.CurMp);
         Assert.DoesNotContain(target.Abnormals, a => a.Id == 1556);
-        Assert.Equal(new DamageSplit(20, 0), dealt);
+        Assert.Equal(new DamageSplit(20, 0), dealt.Split);
         Assert.Equal(180, target.CurCp);
     }
 
@@ -238,7 +256,7 @@ public sealed class IncomingDamageWorldTests
         // 100 incoming, 50% = 50 to caster. membersInRange includes the target (1). Share 50.
         // Playable attacker: caster first spends 50 CP via reduceCp, then reduceCurrentHp(50) spends another 50 CP.
         var dealt = kit.World.ApplyTargetDamageOnStep(target, attacker, 100);
-        Assert.Equal(new DamageSplit(50, 0), dealt);
+        Assert.Equal(new DamageSplit(50, 0), dealt.Split);
         Assert.Equal(150, target.CurCp);
         Assert.Equal(1_000, target.CurHp);
         Assert.Equal(300, caster.CurCp);
@@ -265,7 +283,7 @@ public sealed class IncomingDamageWorldTests
         // Raw 50, CP 20 → transferDmg 30. membersInRange=1 so share 30.
         // Target remaining 70 (all CP). Caster: reduceCp(20) then reduceCurrentHp(30) spends the last 0 CP + 30 HP.
         var dealt = kit.World.ApplyTargetDamageOnStep(target, attacker, 100);
-        Assert.Equal(new DamageSplit(70, 0), dealt);
+        Assert.Equal(new DamageSplit(70, 0), dealt.Split);
         Assert.Equal(130, target.CurCp);
         Assert.Equal(1_000, target.CurHp);
         Assert.Equal(0, caster.CurCp);
@@ -286,7 +304,7 @@ public sealed class IncomingDamageWorldTests
 
         // 80 incoming, 50% = 40. reduceCp(40) then reduceCurrentHp(40) → owner CP 320. Servitor keeps 40.
         var dealt = kit.World.ApplyTargetDamageOnStep(servitor, attacker, 80);
-        Assert.Equal(new DamageSplit(0, 40), dealt);
+        Assert.Equal(new DamageSplit(0, 40), dealt.Split);
         Assert.Equal(460, servitor.CurHp);
         Assert.Equal(320, owner.CurCp);
         Assert.Equal(1_000, owner.CurHp);

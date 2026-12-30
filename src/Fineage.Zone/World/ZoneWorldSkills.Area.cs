@@ -48,10 +48,14 @@ public sealed partial class ZoneWorld
                 entity.ObjectId != caster.ObjectId &&
                 !VisibleTo(caster.ObjectId, entity.ObjectId))
                 continue;
-            if (entity.Kind == ZoneEntityKind.Player)
-                UpdatePvPStatus(caster, entity, nowUnixMs);
-            if (!ApplyAbnormalFromSkill(template, levelData, entity, nowUnixMs, attacker: caster))
+            FlagHostileSkillPvP(caster, entity, nowUnixMs);
+            var victim = ResolveHostileAffectVictim(caster, entity, template, Rng(_combatRandom, caster),
+                out ZoneCombat.AcisSkillReflect reflect);
+            bool reflected = !ReferenceEquals(victim, entity);
+            if (!ApplyAbnormalFromSkill(template, levelData, victim, nowUnixMs, attacker: caster))
                 continue;
+            if (reflected)
+                NotifyReflectedSkillEffect(caster, template);
             if (entity.Kind == ZoneEntityKind.Npc)
                 AddHate(entity, caster, hate: hate);
         }
@@ -97,7 +101,7 @@ public sealed partial class ZoneWorld
 
         var cast = BuildCast(player, target, request.SkillId, level, hitMs, castMs, reuseMs);
         StopForCast(player, target, now);
-        FanoutSkill(player, target, cast, targetStatus: null, casterStatus!);
+        FanoutSkill(player, target, cast, targetStatus: null, casterStatus);
         // Mobius onMagicFinalizer: Cancellation is isBad() (negative effectPoint, non-SELF) → attack stance.
         EnterCombatStanceOnCast(player, template, level, now);
         player.CastingUntilMs = now + Math.Max(0, castMs);
@@ -177,7 +181,7 @@ public sealed partial class ZoneWorld
         var anim = primary ?? player;
         var cast = BuildCast(player, anim, request.SkillId, level, hitMs, castMs, reuseMs);
         StopForCast(player, anim, now);
-        FanoutSkill(player, anim, cast, targetStatus: null, casterStatus!);
+        FanoutSkill(player, anim, cast, targetStatus: null, casterStatus);
         EnterCombatStanceOnCast(player, template, level, now);
         player.CastingUntilMs = now + Math.Max(0, castMs);
         if (primary != null)
@@ -196,18 +200,24 @@ public sealed partial class ZoneWorld
                     (SiegeFriendRefused(session, player, t) ||
                      PeacePlayableRefused(session, player, t, notify: false)))
                     continue;
-                int burned = Math.Min(t.CurMp, power);
+                FlagHostileSkillPvP(player, t, at);
+                var drainTarget = ResolveContinuousReflectVictim(
+                    player, t, template, Rng(_combatRandom, player), out ZoneCombat.AcisSkillReflect _);
+                if (drainTarget.Dead || drainTarget.CurMp <= 0)
+                    continue;
+                int burned = Math.Min(drainTarget.CurMp, power);
                 if (burned <= 0)
                     continue;
-                t.CurMp = Math.Max(0, t.CurMp - burned);
-                FanoutVitals(t, new StatusUpdateMsg
+                drainTarget.CurMp = Math.Max(0, drainTarget.CurMp - burned);
+                FanoutVitals(drainTarget, new StatusUpdateMsg
                 {
-                    ObjectId = t.ObjectId,
+                    ObjectId = drainTarget.ObjectId,
+                    WireGeneration = RequireWireGeneration(drainTarget),
                     AttributeIds = [InterludeStatus.CurMp, InterludeStatus.MaxMp],
-                    Values = [t.CurMp, t.MaxMp]
+                    Values = [drainTarget.CurMp, drainTarget.MaxMp]
                 });
-                if (t.Kind == ZoneEntityKind.Npc)
-                    AddHate(t, player, hate: Math.Max(1, burned));
+                if (drainTarget.Kind == ZoneEntityKind.Npc)
+                    AddHate(drainTarget, player, hate: Math.Max(1, burned));
             }
         });
         return null;
@@ -372,7 +382,7 @@ public sealed partial class ZoneWorld
     void EnterCombatStanceOnCast(ZoneEntity player, SkillDefinition template, int level, long now)
     {
         if (IsBadSkillForStance(template, level))
-            player.CombatUntilUnixMs = now + ClanProtocol.CombatStanceMillis;
+            RefreshSharedOwnerCombatStance(player, now);
     }
 
     /// <summary>
@@ -382,8 +392,21 @@ public sealed partial class ZoneWorld
     /// </summary>
     ZoneCombat.SkillCastTimes CastTimesOf(ZoneEntity player, SkillDefinition template, int level)
     {
+        if (template.MagicType == 2)
+            return ZoneCombat.UnscaledSkillCast(template.HitTimeMsAt(level), template.CoolTimeMsAt(level));
         var ps = PlayerStats(player);
-        return ZoneCombat.SkillCast(template.HitTimeMsAt(level), template.CoolTimeMsAt(level), template.MagicType == 1, ps.MAtkSpd, ps.PAtkSpd);
+        bool magic = template.MagicType == 1;
+        bool spiritAtStart = magic && ZoneCombat.ShotCastRules.SpiritshotCastSpeedAtStart(player.SpiritshotCharge);
+        bool effectWhileCasting = ZoneCombat.ShotCastRules.EffectWhileCasting(template, SignetSkillIds);
+        return ZoneCombat.AcisPlayerSkillCastTimes(
+            template.HitTimeMsAt(level),
+            template.CoolTimeMsAt(level),
+            magic,
+            ps.MAtkSpd,
+            ps.PAtkSpd,
+            spiritAtStart,
+            template.StaticHitTime,
+            effectWhileCasting);
     }
 
     /// <summary>Mobius calcAtkSpd for skill HitTime + CoolTime (<see cref="CastTimesOf"/>) and ReuseDelay.</summary>
@@ -416,6 +439,7 @@ public sealed partial class ZoneWorld
     static StatusUpdateMsg CasterMpStatus(ZoneEntity player) => new()
     {
         ObjectId = player.ObjectId,
+        WireGeneration = RequireWireGeneration(player),
         AttributeIds = [InterludeStatus.CurMp, InterludeStatus.MaxMp],
         Values = [player.CurMp, player.MaxMp]
     };
@@ -425,7 +449,7 @@ public sealed partial class ZoneWorld
         ZoneEntity target,
         MagicSkillUseMsg cast,
         StatusUpdateMsg? targetStatus,
-        StatusUpdateMsg casterMp)
+        StatusUpdateMsg? casterMp)
     {
         var netWatchers = ActorAudience(caster, target);
         if (netWatchers is { Count: > 0 } && NetBridge != null)
@@ -436,7 +460,8 @@ public sealed partial class ZoneWorld
                 NetBridge.FanoutStatusUpdate(netWatchers, targetStatus);
             }
 
-            NetBridge.FanoutStatusUpdate([caster.ObjectId], casterMp);
+            if (casterMp != null)
+                NetBridge.FanoutStatusUpdate([caster.ObjectId], casterMp);
         }
     }
 }

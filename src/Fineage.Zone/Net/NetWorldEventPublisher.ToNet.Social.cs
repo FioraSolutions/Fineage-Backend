@@ -66,6 +66,8 @@ sealed partial class NetWorldEventPublisher
 
     void IWorldEventPublisher.FanoutEtcStatusUpdate(IReadOnlyList<int> watcherObjectIds, Fineage.Protocol.EtcStatusUpdateMsg status)
     {
+        if (EntityWireEncodeGuard.ShouldDrop(status.WireGeneration, "EtcStatusUpdate", watcherObjectIds.Count > 0 ? watcherObjectIds[0] : 0))
+            return;
         foreach (int watcher in watcherObjectIds)
         {
             var payload = NetCodec.EncodeEtcStatusUpdate(ToNetEtcStatus(status, watcher));
@@ -76,7 +78,7 @@ sealed partial class NetWorldEventPublisher
     internal static EtcStatusUpdateNetMsg ToNetEtcStatus(Fineage.Protocol.EtcStatusUpdateMsg status, int objectId) => new()
     {
         EntityValue = (ulong)(uint)objectId,
-        EntityGeneration = 1,
+        EntityGeneration = status.WireGeneration,
         Charges = status.Charges,
         WeightPenalty = status.WeightPenalty,
         ChatBlocked = status.ChatBlocked,
@@ -127,7 +129,7 @@ sealed partial class NetWorldEventPublisher
             TargetY = cast.TargetPos.Y,
             TargetZ = cast.TargetPos.Z
         });
-        _presence.TryBroadcast(watcherObjectIds, NetOpcode.MagicSkillUse, payload);
+        _presence.TryBroadcastCombat(watcherObjectIds, NetOpcode.MagicSkillUse, payload, cast.CasterObjectId, allRecipientsReliable: false);
     }
 
     void IWorldEventPublisher.FanoutRevive(IReadOnlyList<int> watcherObjectIds, int objectId)
@@ -151,10 +153,12 @@ sealed partial class NetWorldEventPublisher
 
     void IWorldEventPublisher.FanoutPlayerStats(IReadOnlyList<int> watcherObjectIds, Fineage.Protocol.PlayerStatsMsg stats)
     {
+        if (EntityWireEncodeGuard.ShouldDrop(stats.WireGeneration, "PlayerStats", stats.ObjectId))
+            return;
         var payload = NetCodec.EncodePlayerStats(new Fineage.Net.Contract.PlayerStatsMsg
         {
             EntityValue = (ulong)(uint)stats.ObjectId,
-            EntityGeneration = 1,
+            EntityGeneration = stats.WireGeneration,
             Level = stats.Level,
             Exp = stats.Exp,
             Sp = stats.Sp,

@@ -246,6 +246,15 @@ sealed partial class ZoneEntity
         set => EnsureMove().MoveGeoHeightCell = value;
     }
 
+    public bool MoveGeoHeightCellValid
+    {
+        get => Move?.MoveGeoHeightCellValid ?? false;
+        set => EnsureMove().MoveGeoHeightCellValid = value;
+    }
+
+    /// <summary>Clears the mid-move geo-height throttle (teleport, respawn, floor change, correction).</summary>
+    public void ClearMoveGeoHeightCache() => Move?.MoveGeoHeightCellValid = false;
+
     public bool PathfindPending
     {
         get => Move?.PathfindPending ?? false;

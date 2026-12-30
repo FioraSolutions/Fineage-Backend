@@ -312,6 +312,91 @@ public sealed class NetTargetSelectTests
         Assert.Empty(rec.Of(nameof(IWorldEventPublisher.FanoutStatusUpdate)));
     }
 
+    static int PeerTargetSelectCount(NetBridgeRecorder rec, int selectorObjectId) =>
+        rec.Of(nameof(IWorldEventPublisher.FanoutTargetSelected))
+            .Count(c => c.Length > 3 && (int)c[3]! == selectorObjectId);
+
+    /// <summary>BE-9 (#1426): unchanged target id must not spam peers with another TargetSelected.</summary>
+    [Fact]
+    public async Task Re_selecting_the_same_valid_target_does_not_fan_to_peers()
+    {
+        var (kit, session, player, rec) = await SetupAsync();
+        var (otherSession, _) = await kit.EnterAsync();
+        Assert.Contains(otherSession.ObjectId, player.Knownlist);
+
+        Assert.Null(await kit.World.TrySelectTargetAsync(session, MobId, default));
+        Assert.Equal(1, PeerTargetSelectCount(rec, session.ObjectId));
+
+        lock (rec.Calls)
+            rec.Calls.Clear();
+        Assert.Null(await kit.World.TrySelectTargetAsync(session, MobId, default));
+        Assert.Equal(0, PeerTargetSelectCount(rec, session.ObjectId));
+        Assert.NotEmpty(SelfTargetSelected(rec));
+    }
+
+    [Fact]
+    public async Task Select_A_then_B_then_A_reaches_peers_three_times()
+    {
+        var (kit, session, player, rec) = await SetupAsync();
+        var (otherSession, _) = await kit.EnterAsync();
+        Assert.Contains(otherSession.ObjectId, player.Knownlist);
+
+        Assert.Null(await kit.World.TrySelectTargetAsync(session, MobId, default));
+        Assert.Null(await kit.World.TrySelectTargetAsync(session, GuideId, default));
+        Assert.Null(await kit.World.TrySelectTargetAsync(session, MobId, default));
+
+        Assert.Equal(3, PeerTargetSelectCount(rec, session.ObjectId));
+    }
+
+    [Fact]
+    public async Task Select_A_clear_then_A_reaches_peers_again()
+    {
+        var (kit, session, player, rec) = await SetupAsync();
+        var (otherSession, _) = await kit.EnterAsync();
+        Assert.Contains(otherSession.ObjectId, player.Knownlist);
+
+        Assert.Null(await kit.World.TrySelectTargetAsync(session, MobId, default));
+        Assert.Null(await kit.World.TryCancelTargetAsync(session, default));
+        lock (rec.Calls)
+            rec.Calls.Clear();
+        Assert.Null(await kit.World.TrySelectTargetAsync(session, MobId, default));
+
+        Assert.Equal(1, PeerTargetSelectCount(rec, session.ObjectId));
+    }
+
+    [Fact]
+    public async Task Same_target_twice_is_refused_when_target_left_knownlist_between_clicks()
+    {
+        var (kit, session, player, rec) = await SetupAsync();
+        var (otherSession, _) = await kit.EnterAsync();
+        Assert.Contains(otherSession.ObjectId, player.Knownlist);
+
+        Assert.Null(await kit.World.TrySelectTargetAsync(session, MobId, default));
+        player.Knownlist.Remove(MobId);
+        lock (rec.Calls)
+            rec.Calls.Clear();
+
+        Assert.Null(await kit.World.TrySelectTargetAsync(session, MobId, default));
+        Assert.Equal(MobId, session.SelectedTargetId);
+        Assert.Equal(0, PeerTargetSelectCount(rec, session.ObjectId));
+        Assert.Empty(rec.Of(nameof(IWorldEventPublisher.FanoutTargetSelected)));
+    }
+
+    [Fact]
+    public async Task Second_select_on_same_npc_still_talks_and_attacks()
+    {
+        var (kit, session, player, rec) = await SetupAsync();
+
+        Assert.Null(await kit.World.TrySelectTargetAsync(session, GuideId, default));
+        Assert.Null(await kit.World.TrySelectTargetAsync(session, GuideId, default));
+        Assert.Null(await kit.World.TryNpcTalkAsync(session, GuideId, default));
+
+        Assert.Null(await kit.World.TrySelectTargetAsync(session, MobId, default));
+        Assert.Null(await kit.World.TrySelectTargetAsync(session, MobId, default));
+        Assert.Null(await kit.World.TryAttackAsync(session, MobId, default, forced: true));
+        Assert.Equal(MobId, player.Intent.AutoAttackTargetId);
+    }
+
     /// <summary>Mobius Action on a missing objectId is ActionFailed — never a protocol Reject.</summary>
     [Fact]
     public async Task A_missing_object_is_a_soft_miss_not_a_reject()

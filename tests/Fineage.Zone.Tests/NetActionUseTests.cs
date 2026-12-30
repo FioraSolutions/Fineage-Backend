@@ -35,7 +35,7 @@ public sealed class NetActionUseTests
         var watchers = Assert.IsAssignableFrom<IReadOnlyList<int>>(call[0]);
         Assert.Contains(elf.ObjectId, watchers);
         Assert.Equal(elf.ObjectId, (int)call[1]!);
-        Assert.Equal(ActionProtocol.WaitSitting, (int)call[2]!);
+        Assert.Equal(ActionProtocol.WaitSitting, (int)call[3]!);
     }
 
     [Fact]
@@ -53,10 +53,10 @@ public sealed class NetActionUseTests
         var waits = rec.Of(nameof(IWorldEventPublisher.FanoutChangeWaitType));
         Assert.Equal(2, waits.Count);
         var standing = waits[1];
-        Assert.Equal(ActionProtocol.WaitStanding, (int)standing[2]!);
-        Assert.Equal(elf.X, (int)standing[3]!);
-        Assert.Equal(elf.Y, (int)standing[4]!);
-        Assert.Equal(elf.Z, (int)standing[5]!);
+        Assert.Equal(ActionProtocol.WaitStanding, (int)standing[3]!);
+        Assert.Equal(elf.X, (int)standing[4]!);
+        Assert.Equal(elf.Y, (int)standing[5]!);
+        Assert.Equal(elf.Z, (int)standing[6]!);
     }
 
     [Fact]
@@ -69,7 +69,7 @@ public sealed class NetActionUseTests
 
         var call = Assert.Single(rec.Of(nameof(IWorldEventPublisher.FanoutSocialAction)));
         Assert.Equal(elf.ObjectId, (int)call[1]!);
-        Assert.Equal(SocialActionId.Victory, (SocialActionId)call[2]!);
+        Assert.Equal(SocialActionId.Victory, (SocialActionId)call[3]!);
     }
 
     [Fact]
@@ -86,6 +86,6 @@ public sealed class NetActionUseTests
         var watchers = Assert.IsAssignableFrom<IReadOnlyList<int>>(call[0]);
         Assert.Contains(elf.ObjectId, watchers);
         Assert.Equal(elf.ObjectId, (int)call[1]!);
-        Assert.False((bool)call[2]!);
+        Assert.False((bool)call[3]!);
     }
 }

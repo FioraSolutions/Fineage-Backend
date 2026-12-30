@@ -34,8 +34,9 @@ public sealed class NetFanoutStripes : IAsyncDisposable
 
     public int StripeCount => _stripes.Length;
 
-    public void EnqueueTrySend(ConnectionHandle handle, ushort opcode, byte[] payload, long mailboxAtTimestamp = 0) =>
-        Enqueue(handle, new WorkItem(handle, [new OutboundFrame(opcode, payload, mailboxAtTimestamp)], Snapshot: false));
+    public void EnqueueTrySend(
+        ConnectionHandle handle, ushort opcode, byte[] payload, long mailboxAtTimestamp = 0, bool forceMailboxReliable = false) =>
+        Enqueue(handle, new WorkItem(handle, [new OutboundFrame(opcode, payload, mailboxAtTimestamp, ForceMailboxReliable: forceMailboxReliable)], Snapshot: false));
 
     public void EnqueueCritical(ConnectionHandle handle, ushort opcode, byte[] payload, long mailboxAtTimestamp = 0) =>
         Enqueue(handle, new WorkItem(handle, [new OutboundFrame(opcode, payload, mailboxAtTimestamp)], Snapshot: false));
@@ -98,7 +99,7 @@ public sealed class NetFanoutStripes : IAsyncDisposable
     {
         for (int i = 0; i < frames.Length; i++)
         {
-            if (OutboundLanePolicy.MustDeliver(frames[i].Opcode))
+            if (OutboundLanePolicy.MustDeliver(frames[i].Opcode, frames[i].ForceMailboxReliable))
                 return true;
         }
 

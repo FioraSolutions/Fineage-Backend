@@ -378,7 +378,7 @@ public sealed class NetOlympiadArenaTests
         Assert.True(heroBench.World.Olympiad.IsHero(h.ObjectId));
         Assert.True(Assert.IsType<UserInfoMsg>(heroBench.Rec.Of("FanoutUserInfo").Last()[1]).Hero);
         // Hero aura for everyone else: the CharInfo (remote EntitySpawn) carries the flag.
-        Assert.True(Fineage.Zone.Net.NetEnterWorldProjector.BuildRemoteSpawn(h.Player, EntityId.FromObjectId(h.ObjectId)).Hero);
+        Assert.True(Fineage.Zone.Net.NetEnterWorldProjector.BuildRemoteSpawn(h.Player, EntityId.FromObjectId(h.ObjectId, 1u)).Hero);
 
         Assert.Null(await h.Talk(monument.ObjectId));
         Assert.Null(await h.BypassAsync(monument.ObjectId, "Script MonumentOfHeroes HeroWeapon"));

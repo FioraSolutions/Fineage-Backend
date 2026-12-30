@@ -25,16 +25,36 @@ sealed class SummonState
 
     /// <summary>Mobius <c>Summon.getFollowStatus</c>: true runs after the owner, false stays put.</summary>
     public bool Following { get; set; } = true;
+    /// <summary>Owner toggle intention: when an attack ends, <see cref="Following"/> is restored from this flag.</summary>
+    public bool StartFollow { get; set; } = true;
     /// <summary>Attack order (Mobius SummonAI intention ATTACK); 0 = none.</summary>
     public int TargetId { get; set; }
     /// <summary>A RequestPetMove walk is in progress (follow is suspended until a new order).</summary>
     public bool MoveOrder { get; set; }
     /// <summary>Ordered skill waiting for range (Mobius <c>useMagic</c> through the summon); 0 = none.</summary>
     public int PendingSkillId { get; set; }
+    /// <summary>Rank of <see cref="PendingSkillId"/> when the order named a level (RequestActionUse specials); 0 = look up <see cref="Skills"/>.</summary>
+    public int PendingSkillLevel { get; set; }
+    /// <summary>Skill recipient when <see cref="TargetId"/> must stay on an attack order (self / party buffs).</summary>
+    public int PendingSkillTargetId { get; set; }
+    /// <summary>Mobius shift-click: cast without approaching the target.</summary>
+    public bool PendingSkillShift { get; set; }
+    /// <summary>Ctrl on the action that queued <see cref="PendingSkillId"/> (debuff PvP recheck on hit).</summary>
+    public bool PendingSkillForced { get; set; }
+    /// <summary>Restore follow after the pending skill when there was no attack order (Mobius one-shot special).</summary>
+    public bool PendingSkillReturnToFollow { get; set; }
+    /// <summary>Attack target to restore after a one-shot hostile special skill.</summary>
+    public int ResumeAttackTargetId { get; set; }
     public long NextLifeTickMs { get; set; }
     public long NextAttackMs { get; set; }
     /// <summary>Dead summon: when the corpse goes away.</summary>
     public long DecayAtMs { get; set; }
+
+    /// <summary>Spirit charge at cast start (×0.70 cast-speed only).</summary>
+    /// <summary>Soul/spirit at effect time (damage, spend); captured once per cast.</summary>
+    public bool EffectSoulshot;
+    public int EffectSpiritshot;
+    public bool CastShotsSpent;
 
     /// <summary>Pet only (Kind = Pet): collar, level table, exp, meal meter and the pet's own bag.</summary>
     public PetState? Pet { get; init; }

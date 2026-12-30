@@ -91,9 +91,61 @@ def direct(node: ET.Element, tag: str) -> ET.Element | None:
     return None
 
 
+def leveled_child_values(el: ET.Element, levels: int):
+    """Mobius CT_0 xsd: <tag><value level=\"n\">…</value></tag>."""
+    by_level: dict[int, float] = {}
+    for child in list(el):
+        if child.tag.split("}")[-1] != "value":
+            continue
+        lvl = parse_num(child.get("level") or "")
+        if lvl is None:
+            continue
+        n = parse_num((child.text or "").strip())
+        if n is not None:
+            by_level[int(lvl)] = n
+    if not by_level:
+        return None
+    out: list[float] = []
+    for i in range(1, levels + 1):
+        if i not in by_level:
+            raise ValueError(f"Mobius <value level=\"{i}\"> missing under <{el.tag.split('}')[-1]}>")
+        out.append(by_level[i])
+    return out
+
+
+def skill_level_count(node: ET.Element) -> int:
+    raw = node.get("toLevel") or node.get("levels") or "1"
+    n = parse_num(raw)
+    return max(1, int(n)) if n is not None else 1
+
+
+def unresolved_table_ref(
+    node: ET.Element, tag: str, tables: dict[str, list[str]], levels: int, fallback_table: str | None = None
+) -> str | None:
+    """When the element names a #table that does not resolve, return the ref text."""
+    el = direct(node, tag)
+    text = (el.text or "").strip() if el is not None else ""
+    if text.startswith("#"):
+        vals = tables.get(text) or tables.get(text.lstrip("#"))
+        if not vals:
+            return text
+    if el is None and fallback_table:
+        ref = fallback_table if fallback_table.startswith("#") else f"#{fallback_table}"
+        vals = tables.get(ref) or tables.get(ref.lstrip("#"))
+        if not vals:
+            return ref
+    return None
+
+
 def resolve(node: ET.Element, tag: str, tables: dict[str, list[str]], levels: int, fallback_table: str | None = None):
     """Return a per-level numeric list, or None if Mobius does not publish the field."""
+    if unresolved_table_ref(node, tag, tables, levels, fallback_table):
+        return None
     el = direct(node, tag)
+    if el is not None:
+        leveled = leveled_child_values(el, levels)
+        if leveled is not None:
+            return leveled
     text = (el.text or "").strip() if el is not None else ""
     if text.startswith("#"):
         vals = tables.get(text) or tables.get(text.lstrip("#"))
@@ -180,7 +232,7 @@ def parse_mobius_skills(src: Path) -> dict[int, dict]:
         root = ET.parse(path).getroot()
         for node in root.iter("skill"):
             sid = int(node.get("id"))
-            levels = int(node.get("levels", "1"))
+            levels = skill_level_count(node)
             tables = skill_tables(node)
             skills[sid] = {
                 "skillId": sid,
@@ -195,7 +247,8 @@ def parse_mobius_skills(src: Path) -> dict[int, dict]:
                 "abnormalVisualEffect": none_as_empty(text_of(node, "abnormalVisualEffect")),
                 "trait": text_of(node, "trait"),
                 "basicProperty": text_of(node, "basicProperty"),
-                "activateRate": parse_num(text_of(node, "activateRate")),
+                "activateRate": resolve(node, "activateRate", tables, levels),
+                "activateRateUnresolved": unresolved_table_ref(node, "activateRate", tables, levels),
                 "lvlBonusRate": parse_num(text_of(node, "lvlBonusRate")),
                 "castRange": resolve(node, "castRange", tables, levels),
                 "effectRange": resolve(node, "effectRange", tables, levels),
@@ -647,7 +700,11 @@ def definition_snapshot_row(ms: dict) -> dict:
         "abnormalVisualEffect": ave,
         "trait": ms["trait"] or "",
         "basicProperty": ms["basicProperty"] or "",
-        "activateRate": int(ms["activateRate"]) if ms["activateRate"] is not None else None,
+        "activateRate": (
+            int(first_or_scalar(ms["activateRate"]))
+            if isinstance(ms.get("activateRate"), list)
+            else (int(ms["activateRate"]) if ms["activateRate"] is not None else None)
+        ),
         "lvlBonusRate": int(ms["lvlBonusRate"]) if ms["lvlBonusRate"] is not None else None,
         "abnormalTimeSeconds": int(ms["abnormalTime"][0]) if ms["abnormalTime"] is not None and len(set(ms["abnormalTime"])) == 1 else None,
         "usingKinds": list(ms["usingKinds"]),
@@ -761,6 +818,20 @@ def referenced_skill_ids() -> set[int]:
     # pets.json: baby-pet skills (Mobius BabyPet.castSkill -> useMagic, a real cast)
     for name in ("herbs.json", "newbie-buffs.json", "pets.json"):
         walk(json.loads((ROOT / "data" / name).read_text()))
+    actions_path = ROOT / "data" / "summon-actions.json"
+    if actions_path.is_file():
+        doc = json.loads(actions_path.read_text())
+        for names in (doc.get("npcParams") or {}).values():
+            for pair in names.values():
+                if isinstance(pair, list) and pair and isinstance(pair[0], int) and pair[0] > 0:
+                    ids.add(pair[0])
+        for rows in (doc.get("petSkills") or {}).values():
+            for pair in rows:
+                if isinstance(pair, list) and pair and isinstance(pair[0], int) and pair[0] > 0:
+                    ids.add(pair[0])
+        for sid in doc.get("hardcodedSkillIds") or []:
+            if isinstance(sid, int) and sid > 0:
+                ids.add(sid)
     return ids
 
 

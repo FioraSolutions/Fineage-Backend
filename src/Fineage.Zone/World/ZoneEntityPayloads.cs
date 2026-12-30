@@ -216,6 +216,8 @@ sealed class ZoneEntityCombatPayload
     public int Dex { get; set; } = 30;
     public long CombatUntilUnixMs { get; set; }
     public long CastingUntilMs { get; set; }
+    /// <summary>Mobius <c>_castInterruptTime</c>: until this moment Escape may <c>abortCast</c>; aftercast lies beyond it.</summary>
+    public long CastAbortUntilMs { get; set; }
     public PendingSkillHit? PendingHit { get; set; }
     public int ActiveEnchantObjectId { get; set; }
     public bool AugmentCancelWindow { get; set; }
@@ -261,8 +263,10 @@ sealed class ZoneEntityMovePayload
     public int AoiRefreshY { get; set; }
     /// <summary>AOI grid cell of the last knownlist refresh (<see cref="Interest.GridAoi.CellKeyAt"/>).</summary>
     public long AoiRefreshCell { get; set; }
-    /// <summary>Grid cell where <see cref="Geo.GeoEngine.GetHeight"/> was last applied during a move.</summary>
+    /// <summary>L2 geodata cell (16 u, <see cref="SpatialCells.KeyAt"/>) of the last mid-move <see cref="Geo.GeoEngine.GetHeight"/> snap.</summary>
     public long MoveGeoHeightCell { get; set; }
+    /// <summary>Whether <see cref="MoveGeoHeightCell"/> is set (cell key 0 is a valid geo cell).</summary>
+    public bool MoveGeoHeightCellValid { get; set; }
     /// <summary>A* path not ready yet; resolved by the <c>npc.paths</c> stage before movement runs.</summary>
     public bool PathfindPending { get; set; }
     public int PathWantX { get; set; }
@@ -321,6 +325,7 @@ sealed class ZonePlayerStatusPayload
     public double RegenCarryCp { get; set; }
     public bool SoulshotCharged { get; set; }
     public int SpiritshotCharge { get; set; }
+    public int EffectSpiritshotCharge { get; set; }
     /// <summary>Mobius RollingDice flood gate: unix ms when the next roll is allowed.</summary>
     public long DiceReadyAtMs { get; set; }
     /// <summary>Mobius EtcStatusUpdate charges (Sonic Focus / Focus Force stacks).</summary>
@@ -340,8 +345,14 @@ sealed class ZonePlayerStatusPayload
     public int HennaMen { get; set; }
     public int HennaWit { get; set; }
 
-    /// <summary>Mobius player element-seed expiry timestamps (FIRE/WATER/WIND/EARTH), unix ms.</summary>
-    public Dictionary<string, List<long>> ElementSeedUntilMs { get; } = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>
+    /// Mobius <c>Player._elementSeedTime</c>: after this unix ms every element seed count reads as zero until
+    /// a new seed is added.
+    /// </summary>
+    public long ElementSeedWindowUntilMs { get; set; }
+
+    /// <summary>Mobius per-element seed counters (<c>_elementSeeds</c>) while the window above is active.</summary>
+    public Dictionary<string, int> ElementSeedCounts { get; } = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Mobius <c>Player._isInvul</c> (admin_invul / skills). Blocks incoming HP damage.</summary>
     public bool Invulnerable { get; set; }
@@ -360,6 +371,12 @@ sealed class ZonePlayerStatusPayload
     public int ChannelTickMs { get; set; }
     public int ChannelMpPerTick { get; set; }
     public int ChannelAffectRange { get; set; }
+    /// <summary>Mobius <c>onMagicHitTimer</c> launch MP still owed for an active CA1 channel.</summary>
+    public bool ChannelLaunchMpPending { get; set; }
+    public long ChannelLaunchMpDueMs { get; set; }
+
+    /// <summary>Set by <see cref="ZoneWorld.PaySkillCost"/>; consumed when a deferred cast is scheduled.</summary>
+    public bool SkillCastChargeLaunchMp { get; set; }
 }
 
 /// <summary>Player private-store / manufacture fields composed off <see cref="ZoneEntity"/> (#353).</summary>
@@ -378,6 +395,8 @@ sealed class ZoneNpcAggroPayload
 {
     public Dictionary<int, long> HateList { get; } = [];
     public Dictionary<int, long> DamageBy { get; } = [];
+    /// <summary>Highest level credited for deep-blue drops among every attacker who damaged or hostile-skilled this mob.</summary>
+    public int HighestAttackerLevel { get; set; }
     /// <summary>Mobius <c>_overhit</c> armed by <c>skill.isOverhit()</c> until <c>setOverhitValues</c> or clear.</summary>
     public bool OverhitArmed { get; set; }
     /// <summary>Excess damage on the killing over-hit strike (<c>Attackable._overhitDamage</c>).</summary>

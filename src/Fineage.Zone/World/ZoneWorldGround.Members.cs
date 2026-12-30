@@ -188,6 +188,7 @@ public sealed partial class ZoneWorld
         ZoneEntity? killer,
         IReadOnlyList<ZoneEntity> watchers,
         int victimLevel = 0,
+        int dropAttackerLevel = 0,
         bool raid = false,
         bool seeded = false,
         int lootOwnerObjectId = 0)
@@ -200,17 +201,18 @@ public sealed partial class ZoneWorld
 
         int instanceId = killer?.InstanceId ?? (watchers.Count > 0 ? watchers[0].InstanceId : 0);
         var dropRng = _dropRandom.For(_regions.RegionOf(instanceId, x, y));
-        int killerLevel = killer?.Level ?? victimLevel;
+        int eventLevel = killer?.Level ?? victimLevel;
+        int attackerLevel = dropAttackerLevel > 0 ? dropAttackerLevel : eventLevel;
         long now = NowUnixMs();
-        var rolls = DropRoller.RollDeath(definition, dropRng, _dropRates, victimLevel, killerLevel, raid).ToList();
+        var rolls = DropRoller.RollDeath(definition, dropRng, _dropRates, victimLevel, attackerLevel, raid).ToList();
         if (killer != null && !seeded)
         {
-            rolls.AddRange(_eventDropCatalog.RollExtra(dropRng, _dropRates, now, victimLevel, killerLevel));
+            rolls.AddRange(_eventDropCatalog.RollExtra(dropRng, _dropRates, now, victimLevel, eventLevel));
             // Mobius LongTimeEvent → EventDropManager.addDrops while the seasonal window is active (#934).
             foreach (var window in _seasonalEvents.ActiveDropWindows(now))
             {
                 rolls.AddRange(DropRoller.RollEventDeath(
-                    window.Groups, dropRng, _dropRates, victimLevel, killerLevel, raid: false));
+                    window.Groups, dropRng, _dropRates, victimLevel, eventLevel, raid: false));
             }
         }
         // Mobius NpcTemplate.calculateDrops: a seeded monster drops only adena and seal stones (the crop replaces the rest).
@@ -303,6 +305,21 @@ public sealed partial class ZoneWorld
             player.Inventory.FindByItemId(itemId) != null,
             count);
 
+    /// <summary>Players who receive a ground stack on the knownlist (dropper plus peers who already see the dropper).</summary>
+    List<ZoneEntity> GroundDropWatchers(ZoneEntity dropper)
+    {
+        var watchers = new List<ZoneEntity> { dropper };
+        foreach (var other in Players())
+        {
+            if (ReferenceEquals(other, dropper))
+                continue;
+            if (other.Knownlist.Contains(dropper.ObjectId) || VisibleTo(other.ObjectId, dropper.ObjectId))
+                watchers.Add(other);
+        }
+
+        return watchers;
+    }
+
     /// <summary>
     /// Places one stack on the ground and returns it, or null when there is nothing to place (no count, unknown item).
     /// <paramref name="piece"/> is a piece leaving a bag: the stack takes over its object id and enchant.
@@ -344,6 +361,7 @@ public sealed partial class ZoneWorld
             GroundProtectUntilMs = ownerObjectId != 0 ? NowUnixMs() + DropProtectMs : 0,
             GroundExpireAtMs = expireAtMs
         };
+        AssignEntityWireLife(ground);
         _byId[objectId] = ground;
         if (expireAtMs > 0)
             _expiringGround.Add(objectId);
@@ -368,6 +386,7 @@ public sealed partial class ZoneWorld
             {
                 CharObjectId = dropperObjectId,
                 ObjectId = objectId,
+                WireGeneration = ground.WireGeneration,
                 ItemId = itemId,
                 X = x,
                 Y = y,
@@ -421,10 +440,9 @@ public sealed partial class ZoneWorld
         });
         DropWatcherIndex(objectId);
 
+        uint despawnGeneration = ground.WireGeneration;
         if (netWatchers is { Count: > 0 } && NetBridge != null)
-        {
-            NetBridge.FanoutEntityDespawn(netWatchers, objectId);
-        }
+            NetBridge.FanoutEntityDespawn(netWatchers, objectId, despawnGeneration);
     }
 
 }

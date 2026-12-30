@@ -184,6 +184,13 @@ public sealed partial class ZoneWorld
                 case "Confuse":
                     ApplyConfuse(caster, target, effect, skillId, now);
                     break;
+                case "ElementSeed":
+                    {
+                        string element = effect.ReadExtra("element");
+                        if (element.Length > 0)
+                            AddElementSeed(target, element, now);
+                        break;
+                    }
                 case "DispelByCategory":
                     if (!string.IsNullOrEmpty(effect.Slot) && effect.Rate > 0)
                     {
@@ -224,7 +231,7 @@ public sealed partial class ZoneWorld
         // turning player would never hear about its own heading (Mobius broadcastPacket includes the actor).
         var netWatchers = ActorNetWatchers(entity);
         if (netWatchers is { Count: > 0 } && NetBridge != null)
-            NetBridge.FanoutPositionCorrection(netWatchers, entity.ObjectId, entity.X, entity.Y, entity.Z, heading);
+            NetBridge.FanoutPositionCorrection(netWatchers, entity.ObjectId, RequireWireGeneration(entity), entity.X, entity.Y, entity.Z, heading);
     }
 
     /// <summary>

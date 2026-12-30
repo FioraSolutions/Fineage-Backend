@@ -166,7 +166,7 @@ public sealed partial class ZoneWorld
         if (exp <= 0 && sp <= 0)
             return;
 
-        bool levelled = ApplyExpSp(player, exp, sp);
+        bool levelled = ApplyExpSpAndNotifyPlayer(player, exp, sp);
         var notice = new SystemMessageMsg
         {
             Id = KillRewardMessageId,
@@ -177,6 +177,7 @@ public sealed partial class ZoneWorld
         var status = new StatusUpdateMsg
         {
             ObjectId = player.ObjectId,
+            WireGeneration = RequireWireGeneration(player),
             AttributeIds =
             [
                 InterludeStatus.Level,
@@ -198,8 +199,6 @@ public sealed partial class ZoneWorld
                 player.MaxMp
             ]
         };
-        SelfUserInfo(player);
-
         if (NetBridge != null)
         {
             int[] self = [player.ObjectId];
@@ -214,6 +213,7 @@ public sealed partial class ZoneWorld
             NetBridge.FanoutPlayerStats(self, new Fineage.Protocol.PlayerStatsMsg
             {
                 ObjectId = player.ObjectId,
+                WireGeneration = RequireWireGeneration(player),
                 Level = player.Level,
                 Exp = player.Exp,
                 Sp = player.Sp,

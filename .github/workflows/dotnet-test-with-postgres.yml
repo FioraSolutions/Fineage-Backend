@@ -21,7 +21,7 @@ jobs:
     # Parallel_and_sequential_runs_are_identical_under_soak_scale_churn deadlocks
     # inside the 24-player enter loop and used to hold this job until the six-hour
     # runner cap. Blame names the test; the job cap is the backstop.
-    timeout-minutes: 60
+    timeout-minutes: 90
     env:
       FINEAGE_ENV: development
       FINEAGE_ZONE_ID: zone-ci

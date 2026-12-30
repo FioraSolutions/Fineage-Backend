@@ -59,6 +59,41 @@ public sealed class ProtocolStateGateTests
     }
 
     [Fact]
+    public void Zone_Ping_is_allowed_in_lobby_and_in_world()
+    {
+        var lobby = new ProtocolAdmissionContext(ProtocolSessionState.Authenticated, HelloCompleted: true);
+        Assert.True(ProtocolStateGate.TryAdmit(ProtocolEndpoint.Zone, NetOpcode.Ping, in lobby, out _, out _));
+
+        var selected = new ProtocolAdmissionContext(ProtocolSessionState.CharacterSelected, HelloCompleted: true);
+        Assert.True(ProtocolStateGate.TryAdmit(ProtocolEndpoint.Zone, NetOpcode.Ping, in selected, out _, out _));
+
+        var connected = new ProtocolAdmissionContext(ProtocolSessionState.Connected, HelloCompleted: true);
+        Assert.False(ProtocolStateGate.TryAdmit(ProtocolEndpoint.Zone, NetOpcode.Ping, in connected, out var code, out _));
+        Assert.Equal("protocol_state", code);
+    }
+
+    [Fact]
+    public void Zone_Ping_is_allowed_before_auth_when_health_probe_is_negotiated()
+    {
+        var probe = new ProtocolAdmissionContext(
+            ProtocolSessionState.Connected,
+            HelloCompleted: true,
+            ZoneHealthProbe: true);
+        Assert.True(ProtocolStateGate.TryAdmit(ProtocolEndpoint.Zone, NetOpcode.Ping, in probe, out _, out _));
+    }
+
+    [Fact]
+    public void Zone_health_probe_rejects_auth_and_other_opcodes_before_disconnect()
+    {
+        var probe = new ProtocolAdmissionContext(
+            ProtocolSessionState.Connected,
+            HelloCompleted: true,
+            ZoneHealthProbe: true);
+        Assert.False(ProtocolStateGate.TryAdmit(ProtocolEndpoint.Zone, NetOpcode.ZoneAuth, in probe, out var code, out _));
+        Assert.Equal("health_probe_only", code);
+    }
+
+    [Fact]
     public void Unknown_opcode_is_not_admitted()
     {
         var ctx = new ProtocolAdmissionContext(ProtocolSessionState.InWorld, HelloCompleted: true);

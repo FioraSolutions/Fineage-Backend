@@ -34,6 +34,12 @@ public sealed class SkillDefinition
     /// <summary>Mobius isMagic: 0 physical, 1 magic, 2 static.</summary>
     public int MagicType { get; init; }
 
+    /// <summary>aCis <c>staticHitTime</c>: catalog hit/cool without cast-speed or shot-speed changes.</summary>
+    public bool StaticHitTime { get; init; }
+
+    /// <summary>aCis <c>staticReuse</c>: spirit shot discharge skips auto-recharge behaviour tied to reuse.</summary>
+    public bool StaticReuse { get; init; }
+
     /// <summary>Mobius effectRange (escape range at launch); 0 = use <see cref="CastRange"/>.</summary>
     public int EffectRange { get; init; }
 
@@ -116,15 +122,75 @@ public sealed class SkillDefinition
 
     /// <summary>
     /// Mobius <c>activateRate</c> for <c>calcSkillSuccess</c>.
-    /// −1 = always land (no roll); 0 = missing / treat as always land for non-debuffs.
+    /// −1 = always land (no roll); per-level table uses <see cref="ActivateRateLevels"/>.
     /// </summary>
     public int ActivateRate { get; init; }
+
+    /// <summary>Per-rank <c>activateRate</c> when Mobius uses a level table (e.g. Curse of Shade 4705).</summary>
+    public int[] ActivateRateLevels { get; init; } = [];
+
+    /// <summary>Mobius <c>activateRate</c> at <paramref name="skillLevel"/>.</summary>
+    public int ActivateRateAt(int skillLevel)
+    {
+        if (DebuffLandMetadata.IsGuaranteedLand(ActivateRate))
+            return ActivateRate;
+        if (ActivateRateLevels.Length > 0)
+        {
+            int index = Math.Clamp(Math.Max(1, skillLevel), 1, ActivateRateLevels.Length) - 1;
+            return ActivateRateLevels[index];
+        }
+        return ActivateRate;
+    }
 
     /// <summary>Mobius <c>lvlBonusRate</c> in calcSkillSuccess (default 1).</summary>
     public int LvlBonusRate { get; init; } = 1;
 
     /// <summary>Mobius <c>basicProperty</c> (CON, MEN, …). Empty = none → always land.</summary>
     public string BasicProperty { get; init; } = "";
+
+    /// <summary>aCis <c>lvlDepend</c> for <c>Formulas.getLevelModifier</c> (PR B2). Null when not imported.</summary>
+    public int? LevelDepend { get; init; }
+
+    /// <summary>True when <see cref="LevelDepend"/> was imported (including explicit <c>0</c>).</summary>
+    public bool LevelDependImported => LevelDepend.HasValue;
+
+    /// <summary>aCis <c>ignoreResists</c> on <c>L2Skill</c> (PR B2).</summary>
+    public bool IgnoreResists { get; init; }
+
+    /// <summary>aCis 382 datapack <c>skillType</c> (PDAM, MDAM, BUFF, …).</summary>
+    public string AcisSkillType { get; init; } = "";
+
+    /// <summary>aCis <c>canBeReflected</c> (hero debuffs false; default true).</summary>
+    public bool CanBeReflected { get; init; } = true;
+
+    /// <summary>aCis <c>castRange</c> for <c>calcSkillReflect</c> (-1 when omitted in datapack).</summary>
+    public int AcisCastRange { get; init; } = -1;
+
+    /// <summary>aCis <c>L2Skill.getElement()</c> name (FIRE, WATER, WIND, …). Empty when non-elemental.</summary>
+    public string Element { get; init; } = "";
+
+    /// <summary>Resolved aCis <c>getEffectType()</c> (PR B2 land-rate stat/vuln switch).</summary>
+    public string EffectType { get; init; } = "";
+
+    /// <summary>Resolved aCis <c>getEffectPower()</c> when uniform across ranks; else use <see cref="EffectPowerLevels"/>.</summary>
+    public int EffectPower { get; init; }
+
+    /// <summary>Per-rank resolved aCis <c>getEffectPower()</c> when it varies by level.</summary>
+    public int[] EffectPowerLevels { get; init; } = [];
+
+    /// <summary>aCis <c>getEffectPower()</c> at <paramref name="skillLevel"/>; 0 when not imported.</summary>
+    public int EffectPowerAt(int skillLevel)
+    {
+        if (EffectPowerLevels.Length > 0)
+        {
+            int index = Math.Clamp(Math.Max(1, skillLevel), 1, EffectPowerLevels.Length) - 1;
+            return EffectPowerLevels[index];
+        }
+        return EffectPower;
+    }
+
+    /// <summary>Lossless aCis effect templates for per-effect <c>calcEffectSuccess</c> (PR B2).</summary>
+    public IReadOnlyList<AcisLandEffectTemplate> LandEffectTemplates { get; init; } = [];
 
     /// <summary>
     /// Mobius <c>effectPoint</c> hate the hit itself writes on an attackable victim, per skill level (a scalar row is

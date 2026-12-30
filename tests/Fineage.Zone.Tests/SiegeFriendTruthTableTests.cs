@@ -161,6 +161,8 @@ public sealed class SiegeFriendTruthTableTests
         b.Rec.Calls.Clear();
         int hp = b.Attackers[1].Player.CurHp;
 
+        // Mobius select-then-attack: first packet selects the ally; the refusal is on the forced swing.
+        Assert.Null(await b.World.TryAttackAsync(b.Attackers[0].Session, b.Attackers[1].ObjectId, Ct, forced: true));
         Assert.Null(await b.World.TryAttackAsync(b.Attackers[0].Session, b.Attackers[1].ObjectId, Ct, forced: true));
         Assert.Contains(Lines(b), l => l.Id == SysMsgSiegeFriend);
         Assert.Equal(hp, b.Attackers[1].Player.CurHp);

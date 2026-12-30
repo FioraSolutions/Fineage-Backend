@@ -11,6 +11,8 @@
 - Hit rolls (player and mob melee): calcHitMiss chance (80 + 2·(acc − eva))·10 ‰ clamped 200..980; acc/eva = base + sqrt(DEX)·6 + level (NPC base accuracy/evasion from npcs.json); crit = rate ‰ (player base·10·DEX, NPC critical·10·DEX, cap 500) → damage ×2 + Attack flag 0x20; miss → damage 0, flag 0x80, no HP/StatusUpdate, no hate on an NPC (Mobius onHitTimer: a miss only sends EVT_EVADED, a no-op; EVT_ATTACKED / hate are inside `!miss && damage > 0`; only the stance starts); spread × (1 + Rnd[−r, r]/100), r = weapon random_damage / player 10 / NPC random.
 - Buff/debuff stat funcs: `data/skill-stat-effects.json` (372 Mobius non-passive skills, per-level mul/add/sub/set on pAtk, pDef, mAtk, mDef, pAtkSpd, mAtkSpd, accCombat, rEvas, critRate) folded from live abnormals into `PlayerStats` and NPC pAtk/pDef/Pspd/acc/eva/crit (set → mul → add). Abnormals store the casting skill level. Stat-changing buff applied/expired → V2 UserInfo refresh to self.
 - Soulshots: UseItem on a soulshot (items.json `soulshot`/`shotGrade`) charges the equipped weapon if grades match, consuming weapon `soulshots` (SysMsg 337/338/339/342, MagicSkillUse 2039 glow, InventoryUpdate V2+Net). Next player swing doubles P.Atk, Attack flag 0x10|grade, charge cleared (also on weapon change).
+- Beast soulshot / spiritshot (6645–6647): owner bag consumes `ssCount`/`spsCount` from servitor `npcs.json` `<shots>` or pet level rows in `pets.json` (re-read after level-up); charge lives on the summon entity; auto recharge uses the same pipeline as player shots (`ZoneWorldBeastShots` + PR #1517 cast spend / heal / debuff spirit timing). Shortage: auto → 1434 only; manual / enable-auto short → 1700/1701; blessed over plain upgrades charge, plain over blessed refused with no consume.
+- Player queued casts (`pending-casts` after `pending-hits` + region commit recharge) and `TrySkillUse` → `ResolveDuePendingHit` both start the next magic cast only after auto spiritshot recharge; see `QueuedNukeAutoSpiritshotRechargeTests` (#1531).
 - Shields: player LHand shield (sDef/rShld/−rEvas) and NPC `shieldDef/shieldRate`: calcShldUse rate·DEX (×1.3 vs bow); 5% perfect block → 1 dmg; block → P.Def + sDef; Attack flag 0x40.
 - Mob AI: aggro/hate on hit, chase on timed mover, returnHome, retaliation; Die + 7 s corpse; cast hitTime + cast move lock.
 
@@ -122,7 +124,7 @@ Feature-level status lives in [`mobius-parity-matrix.md`](mobius-parity-matrix.m
 1. ~~Physical-skill crit/evasion stat mods (CRITICAL_DAMAGE, BLOW_RATE, P_SKILL_EVASION)~~ — done.
 2. ~~Night game clock (GameTimeTaskManager) for the −10% dark bonus~~ — done (`ZoneGameTime`, HitConditionBonus night).
 3. ~~magicLvl in skill-combat.json + mcrit stat mods~~ — done (slice 10 follow-up).
-4. ~~NPC soulshots~~ — melee stock+chance (`gen_npc_shots.py`); ~~spiritshots on NPC magic~~ (`NpcRechargeShots` / `DischargeAndRechargeNpcSkillShots`); SS glow / boss materialize still open.
+4. ~~NPC soulshots~~ — melee stock+chance (`gen_npc_shots.py`); ~~spiritshots on NPC magic~~ (`NpcRechargeShots` / `DischargeAndRechargeNpcSkillShots`); ~~SS/SPS glow `MagicSkillUse` on proc~~ (`FanoutNpcShotGlow`); raid boss materialize shot stock still open.
 5. ~~Weapon vulnerabilities (NPC passive traits)~~ — done (#261).
 6. ~~NPC blow/magic skills on players (#259)~~ — attack via `gen_npc_ai_skills.py`; HEAL/BUFF/DEBUFF/IMMOBILIZE/silence + clan heal + SUICIDE via `gen_npc_ai_support.py`. Sleep/stun/paralyze block move+skills; root blocks move; silence blocks skills. Suicide = HP&lt;30% + skill chance + aura MagicalAttack then self-die. RES N/A on Interlude NPC skillLists.
 7. **Pets / summons** — next large combat feature (matrix #17).
@@ -131,7 +133,8 @@ Feature-level status lives in [`mobius-parity-matrix.md`](mobius-parity-matrix.m
 
 - `npcs.json` carries `soulShot` / `soulShotChance` / `spiritShot` / `spiritShotChance` from Mobius `<param name="SoulShot|…">` (~1355 templates).
 - NPC shot cycle (Mobius `Npc.rechargeShots`, `Creature.doAttack` / `onHitTimer` / `onMagicHitTimer`): `NpcRechargeShots` rolls `Rnd(100) > chance` against stock at hit time (hit or miss) and at the end of each NPC skill, setting `NpcSoulshotCharged` / `NpcSpiritshotCharged`; a melee swing uses the charge and spends it only if the hit lands (a miss keeps it); a skill spends its shot kind whether it hits or not.
-- Gaps: no MagicSkillUse 2154 glow fan-out; raid boss materialize path does not copy shot stock from template. Spiritshots charge/discharge via the same cycle.
+- `FanoutNpcShotGlow` (`ZoneWorldShots.cs`) broadcasts grade soulshot/spiritshot item skills (2039 / 2150–2154 / 2047 / 2155–2159) to `NetWatchersOf(npc)` when `NpcRechargeShots` proc succeeds.
+- Gaps: raid boss materialize path does not copy shot stock from template. Pinned `ref/acis-382-stable/` has no `Npc.java` / `Creature.java` to verify an “already charged” skip on `Npc.rechargeShots`.
 
 ## Slice — CRITICAL_DAMAGE / BLOW_RATE / P_SKILL_EVASION + IG night
 
@@ -179,8 +182,8 @@ Rules: `Fineage.Game.Combat.CastRules`; Zone: `ZoneWorldCastInterrupt.cs` + `Res
 
 Mobius `Creature.doCast` → `onMagicLaunchedTimer` → `onMagicHitTimer` → `callSkill`: effects land when the cast completes. Fineage now does the same for player casts of buffs, debuffs, heals/support and Spoil (`ScheduleEffect` / `ResolveDeferredEffect` in `ZoneWorldCastInterrupt.cs`).
 
-- At cast start: target/range checks, MP + reuse, MagicSkillUse fan-out, casting window. Spoil's free pre-checks (109 invalid, 357 already spoiled) stay at start.
-- At hitTime: the same launch checks as attack skills — target still alive (player target for friendly skills, NPC for bad ones), within escape range (`effectRange`, else `castRange`; self casts skip range/LoS) and in sight — then the effect (abnormal, HP heal + StatusUpdate, spoil roll + 612/139). A failed check aborts silently (MP already spent at start, as before).
+- At cast start: target/range checks, `mpInitialConsume` + reuse, MagicSkillUse fan-out, casting window. Spoil's free pre-checks (109 invalid, 357 already spoiled) stay at start.
+- At hitTime: the same launch checks as attack skills — target still alive (player target for friendly skills, NPC for bad ones), within escape range (`effectRange`, else `castRange`; self casts skip range/LoS) and in sight — then launch `mpConsume` (plus active song/dance surcharge on dances only), optional `hpConsume`, then the effect. Short MP at hit: SysMsg 24, `abortCast`, no effect and no HP cost. Item/free casts skip launch MP (`ChargeLaunchMp` false).
 - Interrupts: `skills.json` now carries Mobius `isMagic` as `magicType` (0 physical, 1 magic, 2 static) and `effectRange` (`scripts/gen_skill_cast_meta.py`, 366 / 264 of 622 skills). `breakCast` only interrupts magic/static casts, so Shield/Might/Heal/curses can be broken by a mob hit (SysMsg 27, effect lost) while Spoil (physical) cannot.
 - Still immediate: Sweeper 42 (static, 0.5 s — loot on cast start), NPC-cast newbie buffs / blessing, herbs, playtest abnormals.
 - Deferred: full channeling model, magicLvl/land-rate polish, buffs on magic crit, client cast-bar cancel packet.
@@ -389,7 +392,7 @@ Source: `ref/mobius-ct0-interlude/java/org/l2jmobius/gameserver/model/actor/stat
   and the MobiusDiff CP/pilot tests. The source guard rejects new subtractive `CurHp` writes outside
   `ZoneWorldTargetDamage.cs` unless the line carries an explicit `hp-write: <reason>` marker.
 - Incoming redirects now follow the CT0 order in `IncomingDamage.PlanPlayer` / `PlanSummon` and `ApplyTargetDamage`:
-  Transfer Pain (`transDam`, skill 1262) to an in-range servitor (never a pet, never fatal), then Arcane Shield
+  Transfer Pain (`transDam`, skill 1262) to an in-range servitor within 900 world units strict 3D (`TransferPainRange`, aCis/L2Off PTS; party redirects stay 1000), servitors only (never pets, never fatal; self-damage and skill HP costs skip redirects), then Arcane Shield
   (`manaShield` add 70 on skill 1556: 30% of the remainder is paid as MP; if MP covers it the hit is fully absorbed
   and the party transfer is skipped; if not, the shield is removed and the leftover continues), then
   `TRANSFER_DAMAGE_TO_PLAYER` to `TransferDamageToObjectId` (party + range checks, `reduceCp` (which mutates the transferred amount when CP cannot cover it) then

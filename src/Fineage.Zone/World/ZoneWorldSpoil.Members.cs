@@ -150,9 +150,9 @@ public sealed partial class ZoneWorld
             player.SkillReuseUntilMs[request.SkillId] = now + reuseMs;
         var cast = BuildCast(player, target, request.SkillId, level, hitMs, castMs, reuseMs);
         StopForCast(player, target, now);
-        FanoutSkill(player, target, cast, targetStatus: null, casterStatus!);
+        FanoutSkill(player, target, cast, targetStatus: null, casterStatus);
         if (!sweep)
-            player.CombatUntilUnixMs = now + ClanProtocol.CombatStanceMillis;
+            RefreshSharedOwnerCombatStance(player, now);
         player.CastingUntilMs = now + Math.Max(0, castMs);
         if (sweep)
             session.SelectedTargetId = 0;

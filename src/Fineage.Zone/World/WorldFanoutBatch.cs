@@ -18,11 +18,13 @@ internal sealed class WorldFanoutBatch
     readonly Dictionary<ReplaceKey, int> _replaceable = [];
     readonly Dictionary<int, StatusUpdateMerge.AuthoritativeHp> _latestHpBySubject = [];
     List<int>? _visuals;
+    readonly List<int> _moveBarrierScratch = new(4);
     IWorldEventPublisher? _publisher;
     int _superseded;
     int _droppedVisuals;
     // Already reported to the dispatcher; a second report of the same shed would double-count the metric.
     int _droppedReported;
+    int _liveCount;
 
     public WorldFanoutBatch(int softSendWork = DefaultSoftSendWork)
     {
@@ -31,7 +33,8 @@ internal sealed class WorldFanoutBatch
         SoftSendWork = softSendWork;
     }
 
-    public int Count => _entries.Count - _superseded - _droppedVisuals;
+    /// <summary>Live entries the send cursor will yield (superseded and dropped entries excluded).</summary>
+    public int Count => _liveCount;
 
     /// <summary>
     /// Work this batch will hand to the delivery worker: one unit per recipient of a descriptor event and one per
@@ -92,10 +95,11 @@ internal sealed class WorldFanoutBatch
             : default;
         _args.Add(new FanoutArgs(Payload: send));
         _entries.Add(new FanoutDescriptor(FanoutKind.Prepared, 0, audience, _args.Count - 1, false));
+        _liveCount++;
         SendWork += WorkOf(audience);
     }
 
-    public void AddOrdered(FanoutKind kind, AudienceSnapshotId audience, FanoutArgs args)
+    public void AddOrdered(FanoutKind kind, AudienceSnapshotId audience, FanoutArgs args, bool reliableDelivery = false)
     {
         if (kind == FanoutKind.StatusUpdate)
         {
@@ -104,11 +108,14 @@ internal sealed class WorldFanoutBatch
             StatusUpdateMerge.NotePublished(status, _latestHpBySubject);
         }
 
+        SealMoveStateBeforeCombatOrderedVisual(kind, args);
+
         _args.Add(args);
         int index = _entries.Count;
-        _entries.Add(new FanoutDescriptor(kind, 0, audience, _args.Count - 1, false));
+        _entries.Add(new FanoutDescriptor(kind, 0, audience, _args.Count - 1, false, ReliableDelivery: reliableDelivery));
+        _liveCount++;
         SendWork += WorkOf(audience);
-        if (!FanoutKinds.IsVisual(kind))
+        if (!FanoutKinds.IsDroppableVisual(kind, reliableDelivery))
             return;
         (_visuals ??= []).Add(index);
         ShedVisualsTo(SoftSendWork, keepIndex: index);
@@ -129,6 +136,7 @@ internal sealed class WorldFanoutBatch
             args = Merge(kind, _args[prior.PayloadIndex], args);
             _entries[previous] = prior with { Superseded = true };
             _superseded++;
+            _liveCount--;
             Coalesced++;
             SendWork -= WorkOf(prior.Audience);
         }
@@ -166,6 +174,7 @@ internal sealed class WorldFanoutBatch
                 {
                     _entries[previous] = prior with { Superseded = true };
                     _superseded++;
+                    _liveCount--;
                     Coalesced++;
                     SendWork -= WorkOf(prior.Audience);
                     _replaceable.Remove(key);
@@ -178,6 +187,13 @@ internal sealed class WorldFanoutBatch
 
         AppendReplaceable(FanoutKind.StatusUpdate, subjectId, audience, key, args);
     }
+
+    /// <summary>
+    /// Stops coalescing later replaceable writes (<see cref="FanoutKind.MoveState"/>, movement types, status) into this
+    /// subject's open slots. Call before spawn/despawn barriers so a merged frame cannot be appended after presence
+    /// changes for the same entity.
+    /// </summary>
+    internal void SealReplaceablesForPresenceBarrier(int subjectId) => SealAllReplaceablesForSubject(subjectId);
 
     /// <summary>Stops coalescing into earlier per-audience status slots while leaving their frames in send order.</summary>
     void SealAllStatusReplaceablesForSubject(int subjectId)
@@ -195,11 +211,65 @@ internal sealed class WorldFanoutBatch
             _replaceable.Remove(key);
     }
 
+    void SealAllReplaceablesForSubject(int subjectId)
+    {
+        List<ReplaceKey>? keys = null;
+        foreach (ReplaceKey key in _replaceable.Keys)
+        {
+            if (key.SubjectId == subjectId)
+                (keys ??= []).Add(key);
+        }
+
+        if (keys is null)
+            return;
+        foreach (ReplaceKey key in keys)
+            _replaceable.Remove(key);
+    }
+
+    void SealMoveStateBeforeCombatOrderedVisual(FanoutKind kind, FanoutArgs args)
+    {
+        if (!FanoutCombatMoveBarriers.RequiresMoveStateBarrier(kind) || _replaceable.Count == 0)
+            return;
+        _moveBarrierScratch.Clear();
+        FanoutCombatMoveBarriers.CollectObjectIds(kind, args, _moveBarrierScratch);
+        if (_moveBarrierScratch.Count == 0)
+            return;
+        SealMoveStateReplaceablesForSubjects(_moveBarrierScratch);
+    }
+
+    /// <summary>Stops coalescing into open <see cref="FanoutKind.MoveState"/> slots for combat participants only.</summary>
+    void SealMoveStateReplaceablesForSubjects(IReadOnlyList<int> subjectIds)
+    {
+        if (subjectIds.Count == 0)
+            return;
+
+        List<ReplaceKey>? keys = null;
+        foreach (ReplaceKey key in _replaceable.Keys)
+        {
+            if (key.Kind != FanoutKind.MoveState)
+                continue;
+            foreach (int subjectId in subjectIds)
+            {
+                if (key.SubjectId == subjectId)
+                {
+                    (keys ??= []).Add(key);
+                    break;
+                }
+            }
+        }
+
+        if (keys is null)
+            return;
+        foreach (ReplaceKey key in keys)
+            _replaceable.Remove(key);
+    }
+
     void AppendReplaceable(FanoutKind kind, int subjectId, AudienceSnapshotId audience, ReplaceKey key, FanoutArgs args)
     {
         _args.Add(args);
         _replaceable[key] = _entries.Count;
         _entries.Add(new FanoutDescriptor(kind, subjectId, audience, _args.Count - 1, false));
+        _liveCount++;
         SendWork += WorkOf(audience);
         if (kind == FanoutKind.StatusUpdate)
             StatusUpdateMerge.NotePublished((StatusUpdateMsg)args.Payload!, _latestHpBySubject);
@@ -217,13 +287,12 @@ internal sealed class WorldFanoutBatch
         for (int i = 0; i < _visuals.Count;)
         {
             int index = _visuals[i];
+            var entry = _entries[index];
             if (index == keepIndex)
             {
                 i++;
                 continue;
             }
-
-            var entry = _entries[index];
             if (entry.Dropped)
             {
                 _visuals.RemoveAt(i);
@@ -233,6 +302,7 @@ internal sealed class WorldFanoutBatch
             var audience = entry.Audience;
             _entries[index] = entry with { Dropped = true };
             _droppedVisuals++;
+            _liveCount--;
             SendWork -= WorkOf(audience);
             _visuals.RemoveAt(i);
             if (SendWork <= limit)
@@ -268,7 +338,7 @@ internal sealed class WorldFanoutBatch
             var entry = _entries[i];
             if (entry.Superseded || entry.Dropped)
                 continue;
-            if (!FanoutKinds.IsVisual(entry.Kind))
+            if (!FanoutKinds.IsDroppableVisual(entry.Kind, entry.ReliableDelivery))
                 return false;
         }
 
@@ -302,11 +372,11 @@ internal sealed class WorldFanoutBatch
                 var audience = AudienceSnapshots.AddRef(entry.Audience);
                 var args = region._args[entry.PayloadIndex];
                 if (entry.Kind == FanoutKind.StatusUpdate && entry.SubjectId == 0)
-                    AddOrdered(entry.Kind, audience, args);
+                    AddOrdered(entry.Kind, audience, args, entry.ReliableDelivery);
                 else if (FanoutKinds.IsReplaceable(entry.Kind))
                     AddReplaceable(entry.Kind, entry.SubjectId, audience, args);
                 else
-                    AddOrdered(entry.Kind, audience, args);
+                    AddOrdered(entry.Kind, audience, args, entry.ReliableDelivery);
             }
 
             Coalesced += region.Coalesced;
@@ -332,6 +402,7 @@ internal sealed class WorldFanoutBatch
         _superseded = 0;
         _droppedVisuals = 0;
         _droppedReported = 0;
+        _liveCount = 0;
         SendWork = 0;
     }
 
@@ -354,6 +425,10 @@ internal sealed class WorldFanoutBatch
         }
 
         public FanoutKind Kind => _batch._entries[_index].Kind;
+
+        public bool ReliableDelivery => _batch._entries[_index].ReliableDelivery;
+
+        public AudienceSnapshotId Audience => _batch._entries[_index].Audience;
 
         public bool MoveNext()
         {

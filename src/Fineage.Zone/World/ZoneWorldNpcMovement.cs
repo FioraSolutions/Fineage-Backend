@@ -28,6 +28,7 @@ public sealed partial class ZoneWorld
         if (_geo.HasGeo(npc.X, npc.Y))
         {
             npc.Z = _geo.GetHeight(npc.X, npc.Y, npc.Z);
+            StampMoveGeoHeightAfterSnap(npc);
             (destX, destY, destZ) = _geo.MoveCheck(npc.X, npc.Y, npc.Z, wantX, wantY, wantZ, out bool blocked, Doors);
             if (blocked)
             {
@@ -50,7 +51,11 @@ public sealed partial class ZoneWorld
         CommitNpcMoveStart(npc, destX, destY, destZ, now);
     }
 
-    void SuspendIdleNpcMove(ZoneEntity npc)
+    /// <summary>
+    /// Mobius/aCis region-idle suspend: halt authoritative movement at the tick's interpolated spot (#1547).
+    /// Inactive pawns may still carry a stale geo path without <see cref="ZoneEntity.MoveActive"/>.
+    /// </summary>
+    internal void SuspendIdleNpcMove(ZoneEntity npc, long now)
     {
         if (npc.PathfindPending)
         {
@@ -59,10 +64,15 @@ public sealed partial class ZoneWorld
         }
 
         if (!npc.MoveActive)
+        {
+            npc.MovePath.Clear();
+            npc.MoveSegmentDirty = false;
             return;
-        SetMoveActive(npc, false);
-        npc.MovePath.Clear();
-        npc.MoveSegmentDirty = false;
+        }
+
+        StopTimedMove(npc, now);
+        if (AnyLivePlayerWatching(npc.ObjectId))
+            BroadcastNpcMove(npc, npc.X, npc.Y, npc.Z);
     }
 
     /// <summary>
@@ -82,6 +92,7 @@ public sealed partial class ZoneWorld
         // Mobius clearAggroList drops the whole AggroList, damage shares included: a mob that disengaged must not
         // pay the old attacker's damage to whoever kills it next.
         npc.DamageBy.Clear();
+        npc.HighestAttackerLevel = 0;
         npc.Chasing = false;
         if (!npc.HomeSet)
         {
@@ -129,6 +140,7 @@ public sealed partial class ZoneWorld
         SetAggroTarget(npc, 0);
         npc.HateList.Clear();
         npc.DamageBy.Clear();
+        npc.HighestAttackerLevel = 0;
         npc.Chasing = false;
         if (npc.Running)
         {
@@ -147,6 +159,7 @@ public sealed partial class ZoneWorld
         SetAggroTarget(npc, 0);
         npc.HateList.Clear();
         npc.DamageBy.Clear();
+        npc.HighestAttackerLevel = 0;
         npc.Chasing = false;
         npc.AttackTimeoutAtMs = 0;
         SetReturningHome(npc, false);
@@ -354,7 +367,7 @@ public sealed partial class ZoneWorld
             }
             if (e.Kind == ZoneEntityKind.Npc && !NpcRegionAwake(e))
             {
-                SuspendIdleNpcMove(e);
+                SuspendIdleNpcMove(e, now);
                 continue;
             }
 
@@ -382,27 +395,48 @@ public sealed partial class ZoneWorld
     }
 
     [ThreadStatic] static List<int>? t_visibleScratch;
+    [ThreadStatic] static List<int>? t_droppedFromScratch;
 
     /// <summary>
     /// Moving NPC knownlist revalidate (Mobius knownlist update while the creature walks/chases): players whose view now
     /// covers the NPC get NpcInfo / Net EntitySpawn (+ MoveState), players it left get DeleteObject / EntityDespawn.
-    /// Same hysteresis as players: StillKnown (5x5 cells) or combat pin keeps an existing link.
+    /// Same hysteresis as players: StillKnown (forget slack) keeps an existing link.
     /// </summary>
     void RefreshNpcWatchers(ZoneEntity npc)
     {
         StampKnownlistRefreshAnchor(npc);
-        foreach (int playerId in WatcherPlayerIds(npc.ObjectId).ToArray())
+        bool ownedBatch = TargetLossBatchNestingDepth == 0;
+        if (ownedBatch)
+            BeginTargetLossBatch();
+        try
         {
-            if (!_byId.TryGetValue(playerId, out var player) || player.Session == null)
-                continue;
-            if (player.InstanceId != npc.InstanceId ||
-                (!_aoi.StillKnown(player.ObjectId, npc.ObjectId) && !CombatPinned(player, npc)))
+            var droppedFrom = t_droppedFromScratch ??= [];
+            droppedFrom.Clear();
+            foreach (int playerId in WatcherPlayerIds(npc.ObjectId).ToArray())
             {
-                player.Knownlist.Remove(npc.ObjectId);
-                UntrackWatcher(player.ObjectId, npc.ObjectId);
-                NetBridge?.FanoutKnownlistDiff(player.ObjectId, [], [npc.ObjectId]);
-                ReleaseThink(npc);
+                if (!_byId.TryGetValue(playerId, out var player) || player.Session == null)
+                    continue;
+                if (player.InstanceId != npc.InstanceId ||
+                    !_aoi.StillKnown(player.ObjectId, npc.ObjectId))
+                {
+                    player.Knownlist.Remove(npc.ObjectId);
+                    UntrackWatcher(player.ObjectId, npc.ObjectId);
+                    QueueKnownlistTargetLoss(player, npc.ObjectId);
+                    droppedFrom.Add(player.ObjectId);
+                    ReleaseThink(npc);
+                }
             }
+
+            if (ownedBatch)
+                FlushTargetLossBatch();
+
+            foreach (int playerId in droppedFrom)
+                NetBridge?.FanoutKnownlistDiff(playerId, [], [npc.ObjectId]);
+        }
+        finally
+        {
+            if (ownedBatch)
+                EndTargetLossBatch();
         }
 
         var visible = t_visibleScratch ??= [];
@@ -416,7 +450,7 @@ public sealed partial class ZoneWorld
                 continue;
             if (player.Knownlist.Contains(npc.ObjectId))
                 continue;
-            if (!VisibleTo(player.ObjectId, npc.ObjectId))
+            if (!_aoi.CanSee(player.ObjectId, npc.ObjectId))
                 continue;
             player.Knownlist.Add(npc.ObjectId);
             TrackWatcher(player.ObjectId, npc.ObjectId);

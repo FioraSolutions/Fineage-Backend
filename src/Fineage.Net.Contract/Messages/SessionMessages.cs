@@ -21,4 +21,17 @@ namespace Fineage.Net.Contract
         public string Code { get; set; } = "";
         public string Message { get; set; } = "";
     }
+
+    /// <summary>Zone keepalive: client sends nonce + timestamp; server echoes both in <see cref="PongMsg"/>.</summary>
+    public sealed class PingMsg
+    {
+        public uint Nonce { get; set; }
+        public long ClientTimestamp { get; set; }
+    }
+
+    public sealed class PongMsg
+    {
+        public uint Nonce { get; set; }
+        public long ClientTimestamp { get; set; }
+    }
 }

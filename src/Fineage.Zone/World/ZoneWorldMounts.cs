@@ -49,7 +49,7 @@ public sealed partial class ZoneWorld
         }
         if (pet.Fed <= 0)
             return MountProtocol.Blocked;
-        if (summon.CombatUntilUnixMs > now)
+        if (SummonShowsSharedCombatStance(summon, now))
         {
             SelfLine(session, MountProtocol.SysMsgStriderInBattle, "A strider in battle cannot be ridden.");
             return MountProtocol.Blocked;

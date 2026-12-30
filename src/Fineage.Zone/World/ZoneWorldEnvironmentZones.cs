@@ -122,7 +122,7 @@ public sealed partial class ZoneWorld
         {
             int dmg = Math.Max(1, (int)Math.Round(zone.HpPerTick * vuln));
             var dealt = ApplyTargetDamage(entity, attacker: null, dmg);
-            if (dealt.HpLoss > 0)
+            if (dealt.Split.HpLoss > 0)
                 changed = true;
         }
 

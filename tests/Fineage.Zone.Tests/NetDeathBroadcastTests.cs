@@ -54,7 +54,7 @@ public sealed class NetDeathBroadcastTests
         Assert.Contains(killer.ObjectId, watchers);
         Assert.Contains(bystander.ObjectId, watchers);
         Assert.Equal(MobId, (int)dies[0][1]!);
-        Assert.Equal(killer.ObjectId, (int)dies[0][2]!);
+        Assert.Equal(killer.ObjectId, (int)dies[0][3]!);
         // Both saw the killing blow's HP drop to 0.
         Assert.Contains(rec.Of(nameof(IWorldEventPublisher.FanoutStatusUpdate)),
             s => ((IReadOnlyList<int>)s[0]!).Contains(bystander.ObjectId) && ((StatusUpdateMsg)s[1]!).ObjectId == MobId);

@@ -103,7 +103,7 @@ public sealed partial class ZoneWorld
             return SkillProtocol.Reuse;
         if (player.SkillReuseUntilMs.TryGetValue(skillId, out long until) && until > now)
             return SkillProtocol.Reuse;
-        if (player.CurMp < levelData.MpConsume)
+        if (player.CurMp < SkillMpTotalPrecheck(player, template, levelData))
             return SkillProtocol.Mp;
         AdvanceMove(player, now);
         ReconcileKnownlistAfterCommandAdvance(player);
@@ -116,7 +116,7 @@ public sealed partial class ZoneWorld
             player.SkillReuseUntilMs[skillId] = now + reuseMs;
         var cast = BuildCast(player, target, skillId, 1, hitMs, castMs, reuseMs);
         StopForCast(player, target, now);
-        FanoutSkill(player, target, cast, targetStatus: null, casterStatus!);
+        FanoutSkill(player, target, cast, targetStatus: null, casterStatus);
         player.CastingUntilMs = now + Math.Max(0, castMs);
         ScheduleEffect(player, target, template, 1, now, hitMs, effect, allowDeadTarget);
         ZoneLog.Info($"[manor] cast skill={skillId} item={itemId} caster={player.ObjectId} target={target.ObjectId}");

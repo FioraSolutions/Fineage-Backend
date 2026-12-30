@@ -49,7 +49,7 @@ public sealed class ZoneNpcRegionSleepBehaviorTests
 , adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
         world.SessionOwner = zoneId;
         var session = new ZoneSession();
-        ZoneHandoffTestKit.BindSessionFromHandoff(session, store, zoneId, ticket.Value!, DateTimeOffset.UtcNow);
+        ZoneHandoffTestKit.BindSessionFromHandoff(session, store, zoneId, ticket.Value!, DateTimeOffset.UtcNow, world);
         Assert.True(await world.TryEnterAsync(session, CancellationToken.None));
         Assert.True(world.TryGetLivePlayer(session, out var player));
         player.X = playerX;

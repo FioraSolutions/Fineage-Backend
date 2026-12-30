@@ -67,7 +67,8 @@ public sealed class RaidCurseTests
         Attackable = true,
         Level = level,
         MaxHp = 10_000,
-        CurHp = 10_000
+        CurHp = 10_000,
+        WireGeneration = 1
     };
 
     static ZoneEntity Player(int level) => new()
@@ -77,6 +78,7 @@ public sealed class RaidCurseTests
         Session = new ZoneSession(),
         Level = level,
         MaxHp = 500,
-        CurHp = 500
+        CurHp = 500,
+        WireGeneration = 1
     };
 }

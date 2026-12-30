@@ -45,6 +45,25 @@ public sealed class SkillDefinitionParityTests
 
     static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true };
 
+    static HashSet<int> LoadAcisRollingLandSkillIds()
+    {
+        string path = Path.Combine(
+            DebuffLandGuaranteedRegistryTests.FindRepoRoot(),
+            "data/debuff-land-rate-acis-audit.json");
+        using var doc = JsonDocument.Parse(File.ReadAllText(path));
+        var ids = new HashSet<int>();
+        if (!doc.RootElement.TryGetProperty("entries", out var entries))
+            return ids;
+        foreach (var prop in entries.EnumerateObject())
+        {
+            if (prop.Value.TryGetProperty("recommendation", out var rec)
+                && rec.GetString() == "migrate_to_rolling_in_pr_b2"
+                && int.TryParse(prop.Name, out int sid))
+                ids.Add(sid);
+        }
+        return ids;
+    }
+
     [Fact]
     public void Skills_json_matches_generated_mobius_definition_snapshot()
     {
@@ -56,6 +75,7 @@ public sealed class SkillDefinitionParityTests
 
         var catalog = GameData.LoadDefault().Skills;
         var mismatches = new List<string>();
+        var acisRollingLand = LoadAcisRollingLandSkillIds();
 
         foreach (var row in snapshot)
         {
@@ -93,9 +113,12 @@ public sealed class SkillDefinitionParityTests
             if (!string.IsNullOrEmpty(row.AbnormalVisualEffect))
                 Cmp(mismatches, row.SkillId, "abnormalVisualEffect", skill.AbnormalVisualEffect ?? "", row.AbnormalVisualEffect);
             Cmp(mismatches, row.SkillId, "trait", skill.Trait ?? "", row.Trait ?? "");
-            Cmp(mismatches, row.SkillId, "basicProperty", skill.BasicProperty ?? "", row.BasicProperty ?? "");
-            if (row.ActivateRate is int ar)
-                Cmp(mismatches, row.SkillId, "activateRate", skill.ActivateRate, ar);
+            if (!acisRollingLand.Contains(row.SkillId))
+            {
+                Cmp(mismatches, row.SkillId, "basicProperty", skill.BasicProperty ?? "", row.BasicProperty ?? "");
+                if (row.ActivateRate is int ar)
+                    Cmp(mismatches, row.SkillId, "activateRate", skill.ActivateRate, ar);
+            }
             if (row.LvlBonusRate is int lb)
                 Cmp(mismatches, row.SkillId, "lvlBonusRate", skill.LvlBonusRate, lb);
             if (row.AbnormalTimeSeconds is int abn)

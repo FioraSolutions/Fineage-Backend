@@ -15,6 +15,19 @@ on:
       - 'tools/import_skill_combat.py'
       - 'tools/mobius_pin.py'
       - 'scripts/sync_skill_defs_from_mobius.py'
+      - 'scripts/sync_debuff_land_meta_from_mobius.py'
+      - 'scripts/sync_acis_debuff_land_meta.py'
+      - 'scripts/sync_acis_skill_reflect_meta.py'
+      - 'scripts/sync_acis_cubic_land_meta.py'
+      - 'data/cubics.json'
+      - 'ref/acis-382-stable/**'
+      - 'tools/acis-debuff-land-oracle/**'
+      - 'scripts/sync_acis_debuff_land_oracle_from_pin.py'
+      - 'scripts/generate_acis_debuff_land_goldens.sh'
+      - 'data/acis-debuff-land-goldens.json'
+      - 'ref/acis-interlude-c6-pin.json'
+      - 'data/debuff-land-rate-guaranteed.json'
+      - 'data/debuff-land-rate-acis-audit.json'
       - 'docs/data/skill-combat-ct0.md'
       - 'tools/import_npc_templates.py'
       - 'tools/regen_npcs.py'
@@ -59,16 +72,53 @@ jobs:
           python3 scripts/sync_skill_defs_from_mobius.py --self-test
           python3 scripts/sync_skill_defs_from_mobius.py --cast-times --check --mobius "$RUNNER_TEMP/mobius/L2J_Mobius_CT_0_Interlude/dist/game/data/stats/skills"
 
+      - name: skills.json debuff land-rate metadata == Mobius CT 0 (activateRate / basicProperty / magicLevel)
+        run: |
+          mob="$RUNNER_TEMP/mobius/L2J_Mobius_CT_0_Interlude/dist/game/data/stats/skills"
+          python3 scripts/sync_debuff_land_meta_from_mobius.py --self-test
+          python3 scripts/sync_debuff_land_meta_from_mobius.py --check "$mob"
+          python3 scripts/sync_debuff_land_meta_from_mobius.py --verify-idempotent "$mob"
+
+      - name: skills.json aCis debuff land metadata (PR B1 catalog fields, pinned ref/acis-382-stable)
+        run: python3 scripts/sync_acis_debuff_land_meta.py --check
+
+      - name: skills.json aCis skill reflect metadata (skillType, canBeReflected, acisCastRange)
+        run: python3 scripts/sync_acis_skill_reflect_meta.py --check
+
+      - name: cubics.json cubic action land meta == pinned aCis XML
+        run: python3 scripts/sync_acis_cubic_land_meta.py --check
+
+      - name: aCis debuff land oracle slice matches pinned Formulas.java
+        run: python3 scripts/sync_acis_debuff_land_oracle_from_pin.py --check
+
+      - name: acis-debuff-land-goldens.json matches generator
+        run: |
+          ./scripts/generate_acis_debuff_land_goldens.sh
+          git diff --exit-code data/acis-debuff-land-goldens.json
+
       - name: npc-ai-support.json reproduces from pinned CT 0
         run: python3 scripts/gen_npc_ai_support.py "$RUNNER_TEMP/mobius/L2J_Mobius_CT_0_Interlude" --check
 
       - name: Raid level == "Raid Boss - Level N" skill
         run: python3 tools/check_npc_guards.py "$RUNNER_TEMP/mobius/L2J_Mobius_CT_0_Interlude" --self-test
 
+      - name: beast-shot import parsers (self-test)
+        run: |
+          python3 scripts/gen_npc_beast_shot_counts.py --self-test
+          python3 tools/import_summon_beast_shots.py --self-test
+
       - name: Full regen pipeline reproduces data/npcs.json
         run: |
           python3 tools/regen_npcs.py "$RUNNER_TEMP/mobius/L2J_Mobius_CT_0_Interlude"
           git diff --stat --exit-code data/npcs.json
+
+      - name: aCis wholesale NPC overlay matches pinned ref (Refs #1535)
+        run: python3 scripts/sync_npc_templates_from_acis.py --check
+
+      - name: acis-npc-import-goldens.json matches generator
+        run: |
+          python3 scripts/gen_acis_npc_import_goldens.py
+          git diff --exit-code data/acis-npc-import-goldens.json
 
       - name: npcs.json lethalable == AI scripts that call setLethalable(false)
         run: python3 scripts/gen_npc_lethalable.py "$RUNNER_TEMP/mobius/L2J_Mobius_CT_0_Interlude/dist/game/data" --check

@@ -136,7 +136,13 @@ sealed partial class ZoneEntity
         set => EnsureStatus().RegenCarryCp = value;
     }
 
-    public Dictionary<string, List<long>> ElementSeedUntilMs => EnsureStatus().ElementSeedUntilMs;
+    public long ElementSeedWindowUntilMs
+    {
+        get => Status?.ElementSeedWindowUntilMs ?? 0;
+        set => EnsureStatus().ElementSeedWindowUntilMs = value;
+    }
+
+    public Dictionary<string, int> ElementSeedCounts => EnsureStatus().ElementSeedCounts;
 
     public long ChannelUntilMs
     {
@@ -196,6 +202,24 @@ sealed partial class ZoneEntity
     {
         get => Status?.ChannelAffectRange ?? 0;
         set => EnsureStatus().ChannelAffectRange = value;
+    }
+
+    public bool ChannelLaunchMpPending
+    {
+        get => Status?.ChannelLaunchMpPending ?? false;
+        set => EnsureStatus().ChannelLaunchMpPending = value;
+    }
+
+    public long ChannelLaunchMpDueMs
+    {
+        get => Status?.ChannelLaunchMpDueMs ?? 0;
+        set => EnsureStatus().ChannelLaunchMpDueMs = value;
+    }
+
+    public bool SkillCastChargeLaunchMp
+    {
+        get => Status?.SkillCastChargeLaunchMp ?? false;
+        set => EnsureStatus().SkillCastChargeLaunchMp = value;
     }
 
     /// <summary>Mobius <c>Player._isInvul</c>.</summary>

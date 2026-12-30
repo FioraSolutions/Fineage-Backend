@@ -48,6 +48,14 @@ public sealed partial class ZoneWorld
 
         foreach (var batch in batches)
         {
+            // Interlude open MonRaceInfo uses packet code -1 (not 0), so <see cref="MonsterRacePacketOrder.SendSpeeds"/> is
+            // false even though runners are announced. Wire life starts on that open packet, not on the later speed packet.
+            if (batch.Packet is not null && MonsterRace.State == MonsterRaceState.AcceptingBets)
+            {
+                foreach (var runner in MonsterRace.Runners)
+                    BeginEntityWireLife(runner.ObjectId);
+            }
+
             foreach (var n in batch.Notices)
                 NetBridge?.FanoutSystemMessage(watchers,
                     new SystemMessageMsg { Id = n.MessageId, Params = n.Params, Text = n.Text });
@@ -58,7 +66,15 @@ public sealed partial class ZoneWorld
             if (batch.Despawn is { } despawn)
             {
                 foreach (int oid in despawn.ObjectIds)
-                    NetBridge?.FanoutEntityDespawn(watchers, oid);
+                {
+                    if (!TryGetEntityWireGeneration(oid, out uint generation))
+                    {
+                        ZoneLog.Error($"monster race despawn missing wire generation objectId={oid} (runner is not in _byId; BeginLife at race open)");
+                        continue;
+                    }
+
+                    NetBridge?.FanoutEntityDespawn(watchers, oid, generation);
+                }
             }
         }
 

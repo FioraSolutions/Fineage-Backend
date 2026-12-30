@@ -58,6 +58,9 @@ public sealed class CombatCodecRoundTripTests
         }));
         Assert.Equal(88, unselected.TargetObjectId);
 
+        Assert.False(NetCodec.DecodeTargetCancelRequest(ReadOnlySpan<byte>.Empty).Unselect);
+        Assert.True(NetCodec.DecodeTargetCancelRequest(NetCodec.EncodeTargetCancelRequest(new TargetCancelRequestNetMsg { Unselect = true })).Unselect);
+
         var status = NetCodec.DecodeStatusUpdate(NetCodec.EncodeStatusUpdate(new StatusUpdateNetMsg
         {
             EntityValue = 5,

@@ -121,6 +121,12 @@ public sealed class NetConnection : IAsyncDisposable
     }
     public uint FeatureFlags { get; set; }
 
+    /// <summary>Login: game server chosen on server select (0 until chosen when <see cref="ProtocolCapabilities.FeatureServerSelect"/> is on).</summary>
+    public int LoginSelectedServerId { get; set; }
+
+    /// <summary>Zone: Hello negotiated <see cref="ProtocolCapabilities.FeatureZoneHealthProbe"/>; allows Ping before auth.</summary>
+    public bool ZoneHealthProbe { get; set; }
+
     /// <summary>SEC-9 / #1314 explicit protocol session state for opcode admission.</summary>
     public ProtocolSessionStateHolder SessionState { get; } = new();
 
@@ -271,19 +277,19 @@ public sealed class NetConnection : IAsyncDisposable
             return;
         }
 
-        var envelopes = new List<PacketEnvelope>(frames.Count);
-        Collect(frames, envelopes);
-        if (envelopes.Count == 0)
+        var mailboxFrames = new List<MailboxFrame>(frames.Count);
+        CollectMailboxFrames(frames, mailboxFrames);
+        if (mailboxFrames.Count == 0)
             return;
 
-        MailboxAdmit admit = _mailbox.TryAdmitBatch(envelopes, forceWholeBatch: false);
-        if (admit == MailboxAdmit.Accepted)
+        MailboxAdmit admit = _mailbox.TryAdmitBatch(mailboxFrames, forceWholeBatch: false);
+        if (admit != MailboxAdmit.Rejected)
             WakePump();
-        else if (admit == MailboxAdmit.Rejected)
+        if (admit == MailboxAdmit.Rejected)
         {
             NetTelemetry.ReliableOverflow(_endpoint);
             FailOutbound(
-                $"batch of {envelopes.Count} frames does not fit under the outbound hard limit ({_mailbox.HardBytes} bytes)");
+                $"batch of {mailboxFrames.Count} frames does not fit under the outbound hard limit ({_mailbox.HardBytes} bytes)");
         }
     }
 
@@ -456,6 +462,19 @@ public sealed class NetConnection : IAsyncDisposable
         }
 
         return admit;
+    }
+
+    void CollectMailboxFrames(List<OutboundFrame> frames, List<MailboxFrame> destination)
+    {
+        for (int i = 0; i < frames.Count; i++)
+        {
+            if (!TryEnvelope(frames[i].Opcode, frames[i].Payload, 0, out PacketEnvelope envelope))
+                continue;
+            if (frames[i].MailboxAtTimestamp > 0)
+                envelope.MailboxQueuedAtTimestamp = frames[i].MailboxAtTimestamp;
+            envelope.FanoutEnqueuedAtTimestamp = frames[i].FanoutEnqueuedAtTimestamp;
+            destination.Add(new MailboxFrame(envelope, frames[i].ForceMailboxReliable));
+        }
     }
 
     void Collect(List<OutboundFrame> frames, List<PacketEnvelope> envelopes)

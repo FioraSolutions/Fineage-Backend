@@ -470,4 +470,27 @@ public sealed partial class MemoryAccountStore : IAccountStore
             return true;
         }
     }
+
+    public int GetLastServerId(string account)
+    {
+        using (EnterStore())
+            return Math.Max(0, FindAccount(account)?.LastServerId ?? 0);
+    }
+
+    public bool TrySetLastServerId(string account, int serverId)
+    {
+        if (serverId < 0)
+            return false;
+        using (EnterStore())
+        {
+            var row = FindAccount(account);
+            if (row == null)
+                return false;
+            if (row.LastServerId == serverId)
+                return true;
+            row.LastServerId = serverId;
+            Save();
+            return true;
+        }
+    }
 }

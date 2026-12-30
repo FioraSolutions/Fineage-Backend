@@ -45,11 +45,11 @@ public static class ChatProtocol
     /// </summary>
     public const int MaxTextLength = 105;
 
-    /// <summary>Mobius GeneralConfig.MINIMUM_CHAT_LEVEL default: shout channel opens at this level.</summary>
-    public const int ShoutMinLevel = 20;
+    /// <summary>Mobius <c>SHOUT_AND_TRADE_CHAT_CANNOT_BE_USED_WHILE_POSSESSING_CURSED_WEAPON</c> (2085).</summary>
+    public const int CursedWeaponShoutTradeBlocked = 2085;
 
-    /// <summary>Mobius ChatTrade: trade channel opens at this level.</summary>
-    public const int TradeMinLevel = 20;
+    /// <summary>Mobius <c>Say2</c> jail refusal for tell/shout/trade/hero (plain text, not a catalog id).</summary>
+    public const string JailOutsideChatText = "You can not chat with players outside of the jail.";
 
     /// <summary>Mobius FloodProtectorHeroVoiceInterval = 100 ticks: one hero line per 10 s.</summary>
     public const int HeroVoiceIntervalMs = 10_000;

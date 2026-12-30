@@ -65,7 +65,7 @@ public sealed class EconomyFaultInjectionTests
         Assert.Equal(CreateCharacterStatus.Ok,
             gate.Store.TryAddCharacter("busy", "Busy", 0, 0, 0, out var created, [new StoredItem(Adena, 1, -1)]));
         var session = new ZoneSession();
-        ZoneHandoffTestKit.BindSessionWithLease(session, gate.Store, bench.World.SessionOwner, created!.Id, "busy", "Busy", 0);
+        ZoneHandoffTestKit.BindSessionWithLease(session, gate.Store, bench.World.SessionOwner, bench.World, created!.Id, "busy", "Busy", 0);
         bench.World.StageDeferredInventory(session, new PlayerInventory(bench.Game.Items));
         var flush = Task.Run(() => Assert.True(bench.World.TryFlushLedger()));
         Assert.True(gate.Entered.Wait(TimeSpan.FromSeconds(10)), "first batch did not reach CommitEconomy");

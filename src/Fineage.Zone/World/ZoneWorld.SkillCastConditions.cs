@@ -176,7 +176,7 @@ public sealed partial class ZoneWorld
             get
             {
                 int n = 0;
-                foreach (var key in player.ElementSeedUntilMs.Keys)
+                foreach (var key in player.ElementSeedCounts.Keys)
                     n += world.ElementSeedCount(player, key, _now);
                 return n;
             }

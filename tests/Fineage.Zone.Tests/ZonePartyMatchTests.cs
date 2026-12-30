@@ -21,7 +21,7 @@ public sealed class ZonePartyMatchTests
         if (bridge != null)
             world.NetBridge = bridge;
         var session = new ZoneSession();
-        ZoneHandoffTestKit.BindSessionWithLease(session, store, world.SessionOwner, characterId, account, name, HumanClasses.Fighter);
+        ZoneHandoffTestKit.BindSessionWithLease(session, store, world.SessionOwner, world, characterId, account, name, HumanClasses.Fighter);
         Assert.True(await world.TryEnterAsync(session, CancellationToken.None));
         Assert.True(world.TryGetLivePlayer(session, out var player));
         return (world, session, player);
@@ -47,7 +47,7 @@ public sealed class ZonePartyMatchTests
         var b = login.CreateHuman("partymatch", "Joiner", HumanClasses.Fighter).Value!;
         var (world, s1, p1) = await Enter(store, a.Id, "partymatch", "Leader");
         var s2 = new ZoneSession();
-        ZoneHandoffTestKit.BindSessionWithLease(s2, store, world.SessionOwner, b.Id, "partymatch", "Joiner", HumanClasses.Fighter);
+        ZoneHandoffTestKit.BindSessionWithLease(s2, store, world.SessionOwner, world, b.Id, "partymatch", "Joiner", HumanClasses.Fighter);
         Assert.True(await world.TryEnterAsync(s2, CancellationToken.None));
         Assert.True(world.TryGetLivePlayer(s2, out var p2));
 
@@ -93,7 +93,7 @@ public sealed class ZonePartyMatchTests
         var (bridge, rec) = NetBridgeRecorder.Create();
         var (world, s1, p1) = await Enter(store, a.Id, "partymatch", "ChatLead", bridge);
         var s2 = new ZoneSession();
-        ZoneHandoffTestKit.BindSessionWithLease(s2, store, world.SessionOwner, b.Id, "partymatch", "ChatMate", HumanClasses.Fighter);
+        ZoneHandoffTestKit.BindSessionWithLease(s2, store, world.SessionOwner, world, b.Id, "partymatch", "ChatMate", HumanClasses.Fighter);
         Assert.True(await world.TryEnterAsync(s2, CancellationToken.None));
 
         DateTimeOffset now = DateTimeOffset.UtcNow;
@@ -126,7 +126,7 @@ public sealed class ZonePartyMatchTests
         var b = login.CreateHuman("partymatch", "Guest", HumanClasses.Fighter).Value!;
         var (world, s1, p1) = await Enter(store, a.Id, "partymatch", "Owner");
         var s2 = new ZoneSession();
-        ZoneHandoffTestKit.BindSessionWithLease(s2, store, world.SessionOwner, b.Id, "partymatch", "Guest", HumanClasses.Fighter);
+        ZoneHandoffTestKit.BindSessionWithLease(s2, store, world.SessionOwner, world, b.Id, "partymatch", "Guest", HumanClasses.Fighter);
         Assert.True(await world.TryEnterAsync(s2, CancellationToken.None));
         Assert.True(world.TryGetLivePlayer(s2, out var p2));
 

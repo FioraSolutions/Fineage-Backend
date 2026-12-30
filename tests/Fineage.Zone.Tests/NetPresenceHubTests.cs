@@ -30,7 +30,7 @@ public sealed class NetPresenceHubTests
             WalkSpeed = 80,
             Running = true
         };
-        var spawn = NetEnterWorldProjector.BuildRemoteSpawn(entity, EntityId.FromObjectId(7));
+        var spawn = NetEnterWorldProjector.BuildRemoteSpawn(entity, EntityId.FromObjectId(7, 1u));
         Assert.False(spawn.IsSelf);
         Assert.Equal("Peer", spawn.Name);
         Assert.Equal(10, spawn.X);
@@ -61,16 +61,16 @@ public sealed class NetPresenceHubTests
         Assert.False(hub.TryGet(1, out _, out _));
 
         using var lone = new SocketPair();
-        hub.Register(42, lone.Connection, EntityId.FromObjectId(42));
+        hub.Register(42, lone.Connection, EntityId.FromObjectId(42, 1u));
         Assert.True(hub.TryGet(42, out var live, out var liveId));
         Assert.Same(lone.Connection, live);
-        Assert.Equal(EntityId.FromObjectId(42), liveId);
+        Assert.Equal(EntityId.FromObjectId(42, 1u), liveId);
         Assert.True(hub.Unregister(42, lone.Connection));
         Assert.False(hub.TryGet(42, out _, out _));
 
         using var oldSide = new SocketPair();
         using var newSide = new SocketPair();
-        var entityId = EntityId.FromObjectId(1);
+        var entityId = EntityId.FromObjectId(1, 1u);
         hub.Register(1, oldSide.Connection, entityId);
         hub.Register(1, newSide.Connection, entityId);
 
@@ -399,13 +399,13 @@ public sealed class NetPresenceHubTests
             Running = true,
             Attackable = true
         };
-        var spawn = NetEnterWorldProjector.BuildNpcSpawn(entity, EntityId.FromObjectId(9001));
+        var spawn = NetEnterWorldProjector.BuildNpcSpawn(entity, EntityId.FromObjectId(9001, 1u));
         Assert.Equal(EntityKindNet.Npc, spawn.Kind);
         Assert.False(spawn.IsSelf);
         Assert.Equal(4416, spawn.TemplateId);
         Assert.Equal("Gremlin", spawn.Name);
 
-        var viaPresence = NetEnterWorldProjector.BuildPresenceSpawn(entity, EntityId.FromObjectId(9001));
+        var viaPresence = NetEnterWorldProjector.BuildPresenceSpawn(entity, EntityId.FromObjectId(9001, 1u));
         Assert.Equal(EntityKindNet.Npc, viaPresence.Kind);
         Assert.Equal(4416, viaPresence.TemplateId);
 
@@ -435,11 +435,11 @@ public sealed class NetPresenceHubTests
             PAtkSpd = 320,
             Attackable = true
         };
-        var built = NetEnterWorldProjector.BuildNpcSpawn(entity, EntityId.FromObjectId(42));
+        var built = NetEnterWorldProjector.BuildNpcSpawn(entity, EntityId.FromObjectId(42, 1u));
         Assert.Equal(320, built.PAtkSpd);
 
         entity = new ZoneEntity { ObjectId = 43, Kind = ZoneEntityKind.Npc, NpcId = 1, Attackable = true };
-        built = NetEnterWorldProjector.BuildNpcSpawn(entity, EntityId.FromObjectId(43));
+        built = NetEnterWorldProjector.BuildNpcSpawn(entity, EntityId.FromObjectId(43, 1u));
         Assert.Equal(Fineage.Zone.Combat.ZoneCombat.DefaultNpcPAtkSpd, built.PAtkSpd);
     }
 }

@@ -5,7 +5,10 @@ namespace Fineage.Net.Host;
 /// <summary>
 /// Single source of truth for whether a client opcode is allowed in the current session state (#1314).
 /// </summary>
-public readonly record struct ProtocolAdmissionContext(ProtocolSessionState State, bool HelloCompleted);
+public readonly record struct ProtocolAdmissionContext(
+    ProtocolSessionState State,
+    bool HelloCompleted,
+    bool ZoneHealthProbe = false);
 
 public static class ProtocolStateGate
 {
@@ -19,6 +22,7 @@ public static class ProtocolStateGate
             endpoint,
             opcode,
             conn.SessionState.Snapshot(),
+            conn.ZoneHealthProbe,
             out code,
             out message);
 
@@ -26,12 +30,13 @@ public static class ProtocolStateGate
         ProtocolEndpoint endpoint,
         ushort opcode,
         ProtocolSessionSnapshot session,
+        bool zoneHealthProbe,
         out string code,
         out string message) =>
         TryAdmit(
             endpoint,
             opcode,
-            new ProtocolAdmissionContext(session.State, session.HelloCompleted),
+            new ProtocolAdmissionContext(session.State, session.HelloCompleted, zoneHealthProbe),
             out code,
             out message);
 
@@ -42,6 +47,30 @@ public static class ProtocolStateGate
         out string code,
         out string message)
     {
+        if (endpoint == ProtocolEndpoint.Zone
+            && opcode == NetOpcode.Ping
+            && context.State == ProtocolSessionState.Connected
+            && context.HelloCompleted
+            && context.ZoneHealthProbe)
+        {
+            code = "";
+            message = "";
+            return true;
+        }
+
+        if (endpoint == ProtocolEndpoint.Zone
+            && context.ZoneHealthProbe
+            && context.HelloCompleted
+            && context.State == ProtocolSessionState.Connected
+            && opcode != NetOpcode.Ping)
+        {
+            code = "health_probe_only";
+            message =
+                $"Opcode {NetOpcodeTable.Format(opcode)} is not allowed on a zone health probe connection "
+                + "(only optional Ping before disconnect).";
+            return false;
+        }
+
         if (!TryGetPolicy(endpoint, opcode, out ProtocolOpcodeAdmission admission))
         {
             code = "unknown_opcode";

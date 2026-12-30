@@ -108,6 +108,53 @@ public sealed partial class GameData
         }
     }
 
+    static InitialShortcuts ReadInitialShortcuts(string path)
+    {
+        var file = Read<InitialShortcutFileDto>(path);
+        var global = ParseInitialShortcutRows(file.Global, path, "global");
+        var classRows = new List<(int ClassId, IReadOnlyList<InitialShortcutSpec> Shortcuts)>();
+        foreach (var group in file.ClassShortcuts ?? [])
+        {
+            if (group.ClassId < 0)
+                throw new InvalidDataException($"{path} has a negative class id.");
+            var rows = ParseInitialShortcutRows(group.Shortcuts, path, $"class {group.ClassId}");
+            classRows.Add((group.ClassId, rows));
+        }
+
+        return new InitialShortcuts(global, classRows, path);
+    }
+
+    static List<InitialShortcutSpec> ParseInitialShortcutRows(List<InitialShortcutRowDto>? rows, string path, string where)
+    {
+        if (rows == null || rows.Count == 0)
+            return [];
+        var list = new List<InitialShortcutSpec>(rows.Count);
+        foreach (var row in rows)
+        {
+            int type = ParseInitialShortcutType(row.Type, path, where, row.Id);
+            if (row.Slot < 0 || row.Slot >= 12)
+                throw new InvalidDataException($"{path} {where} slot {row.Slot} is out of range.");
+            if (row.Page < 0 || row.Page >= 10)
+                throw new InvalidDataException($"{path} {where} page {row.Page} is out of range.");
+            list.Add(new InitialShortcutSpec(row.Slot, row.Page, type, row.Id, row.Level));
+        }
+
+        return list;
+    }
+
+    static int ParseInitialShortcutType(string text, string path, string where, int id)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+            throw new InvalidDataException($"{path} {where} shortcut {id} needs a type.");
+        return text.Trim().ToLowerInvariant() switch
+        {
+            "item" => InitialShortcutTypes.Item,
+            "skill" => InitialShortcutTypes.Skill,
+            "action" => InitialShortcutTypes.Action,
+            _ => throw new InvalidDataException($"{path} {where} shortcut {id} type '{text}' is unknown.")
+        };
+    }
+
     static StarterKits ReadKits(string path, ItemCatalog items)
     {
         var file = Read<KitFileDto>(path);

@@ -44,25 +44,27 @@ public sealed partial class ZoneWorld
         if (range <= 0)
             range = 200;
 
-        var casterStatus = PaySkillCost(player, template, levelData);
-        // Same beginCast resource step every other cast uses (charges + itemConsumeId), so a channel cannot drift from it.
-        if (!ArmCastResources(session, player, template, levelData))
-        {
-            AbortCast(player, "item-consume", notify: true);
-            return null;
-        }
         var (scaledHitMs, reuseMs, scaledCastMs) = ScaledSkillTimes(player, template, level);
-        // The channel runs for its own duration; the aftercast is the template's scaled cool (cast - hit).
         int castMs = duration + (scaledCastMs - scaledHitMs);
+        player.CastingUntilMs = now + castMs;
+
+        var casterStatus = PaySkillCost(player, template, levelData);
+        bool channelLaunchMpPending = player.SkillCastChargeLaunchMp;
+        player.SkillCastChargeLaunchMp = false;
         if (reuseMs > 0)
             player.SkillReuseUntilMs[request.SkillId] = now + reuseMs;
+
+        // Same beginCast resource step every other cast uses (charges + itemConsumeId), so a channel cannot drift from it.
+        if (!ArmCastResources(session, player, template, levelData))
+            return FailCastStartAfterMobiusEconomy(session, player, castAnimationVisible: true);
 
         var anim = player;
         var cast = BuildCast(player, anim, request.SkillId, level, duration, castMs, reuseMs);
         StopForCast(player, anim, now);
-        FanoutSkill(player, anim, cast, targetStatus: null, casterStatus!);
+        FanoutSkill(player, anim, cast, targetStatus: null, casterStatus);
         EnterCombatStanceOnCast(player, template, level, now);
         player.CastingUntilMs = now + castMs;
+        player.CastAbortUntilMs = PlayerCastEscapeAbortUntilMs(now, duration, castMs);
         player.ChannelUntilMs = now + duration;
         player.ChannelSkillId = request.SkillId;
         player.ChannelSkillLevel = level;
@@ -73,6 +75,8 @@ public sealed partial class ZoneWorld
         player.ChannelNextTickMs = now + tickMs;
         player.ChannelMpPerTick = Math.Max(0, template.MpPerChanneling);
         player.ChannelAffectRange = range;
+        player.ChannelLaunchMpPending = channelLaunchMpPending;
+        player.ChannelLaunchMpDueMs = now + Math.Max(0, scaledHitMs);
         if (targetId > 0 && _byId.TryGetValue(targetId, out var channelTarget) && !channelTarget.Dead)
             SetPlayerCombatTarget(session, player, channelTarget);
         else
@@ -104,11 +108,26 @@ public sealed partial class ZoneWorld
         {
             if (player.ChannelUntilMs <= 0)
                 continue;
+
+            if (player.ChannelLaunchMpPending && now >= player.ChannelLaunchMpDueMs)
+            {
+                if (_game.Skills.Find(player.ChannelSkillId) is { } channelTemplate &&
+                    channelTemplate.TryLevelData(player.ChannelSkillLevel, out var channelLevel) &&
+                    !TryPaySkillLaunchMpAtHit(player, channelTemplate, channelLevel))
+                {
+                    ClearChannel(player);
+                    continue;
+                }
+
+                player.ChannelLaunchMpPending = false;
+            }
+
             if (player.Dead || now >= player.ChannelUntilMs)
             {
                 ClearChannel(player);
                 continue;
             }
+
             if (now < player.ChannelNextTickMs)
                 continue;
             player.ChannelNextTickMs = now + Math.Max(200, player.ChannelTickMs);
@@ -169,8 +188,8 @@ public sealed partial class ZoneWorld
                 AddHate(entity, caster, DamageHate(damage, entity.Level));
                 if (entity.CurHp <= 0 && RemoveDeadNpc(entity, killer: caster))
                     GrantKillReward(caster, entity);
+                QueueAttackerDamageLine(caster, entity, damage);
             }
-            QueueAttackerDamageLine(caster, entity, damage);
         }
     }
 
@@ -179,6 +198,8 @@ public sealed partial class ZoneWorld
         player.ChannelUntilMs = 0;
         player.ChannelSkillId = 0;
         player.ChannelNextTickMs = 0;
+        player.ChannelLaunchMpPending = false;
+        player.ChannelLaunchMpDueMs = 0;
         if (player.CastingUntilMs > 0)
             player.CastingUntilMs = 0;
     }

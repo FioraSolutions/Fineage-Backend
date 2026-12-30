@@ -34,6 +34,33 @@ public sealed partial class ZoneWorld
         npc.DamageBy[attacker.ObjectId] = npc.DamageBy.GetValueOrDefault(attacker.ObjectId) + damage;
     }
 
+    /// <summary>
+    /// Mobius deep-blue anti-leech: remember the strongest effective attacker level at the time of each hit or hostile
+    /// skill, without resolving levels at death (pets/summons use <c>max(pet, owner)</c>).
+    /// </summary>
+    void NoteHighestAttackerLevelForDrops(ZoneEntity npc, ZoneEntity attacker)
+    {
+        if (npc.Kind != ZoneEntityKind.Npc)
+            return;
+        int level = EffectiveAttackerLevelForDeepBlue(attacker);
+        if (level > npc.HighestAttackerLevel)
+            npc.HighestAttackerLevel = level;
+    }
+
+    int EffectiveAttackerLevelForDeepBlue(ZoneEntity attacker)
+    {
+        if (attacker.Kind == ZoneEntityKind.Player)
+            return attacker.Level;
+        if (attacker.Summon != null)
+        {
+            int petLevel = attacker.Level;
+            var owner = OwnerOf(attacker);
+            return owner != null ? Math.Max(petLevel, owner.Level) : petLevel;
+        }
+
+        return attacker.Level > 0 ? attacker.Level : 0;
+    }
+
     void AddHate(ZoneEntity npc, ZoneEntity attacker, long hate = 1, bool allowNpcAttacker = false)
     {
         if (npc.Kind != ZoneEntityKind.Npc || npc.Summon != null || npc.CurHp <= 0)
@@ -48,6 +75,7 @@ public sealed partial class ZoneWorld
             npc.GlobalAggro = 0;
         npc.AttackTimeoutAtMs = NowUnixMs() + AttackTimeoutMs;
         npc.HateList[attacker.ObjectId] = npc.HateList.GetValueOrDefault(attacker.ObjectId) + Math.Max(1, hate);
+        NoteHighestAttackerLevelForDrops(npc, attacker);
         int top = MostHated(npc);
         if (top == npc.AggroTargetId || top == 0)
             return;
@@ -89,6 +117,7 @@ public sealed partial class ZoneWorld
         if (!ZoneCombat.TakesNpcCombatDamage(npc.NpcType, npc.Attackable))
             return;
         npc.HateList[attacker.ObjectId] = npc.HateList.GetValueOrDefault(attacker.ObjectId) + Math.Max(1, hate);
+        NoteHighestAttackerLevelForDrops(npc, attacker);
     }
 
     /// <summary>
@@ -222,9 +251,14 @@ public sealed partial class ZoneWorld
             return;
         foreach (var e in Players())
             NoteStance(e, now);
+        foreach (int id in _summonIds)
+        {
+            if (_byId.TryGetValue(id, out var summon))
+                NoteSummonStance(summon, now);
+        }
         foreach (int id in Active(ActiveSets.AiBusy))
         {
-            if (_byId.TryGetValue(id, out var npc))
+            if (_byId.TryGetValue(id, out var npc) && npc.Summon == null)
                 NoteStance(npc, now);
         }
     }
@@ -241,7 +275,7 @@ public sealed partial class ZoneWorld
             return;
         e.StanceShown = inStance;
         var watchers = NetWatchersOf(e);
-        if (watchers.Count > 0)
-            NetBridge!.FanoutAttackStance(watchers, e.ObjectId, inStance);
+        if (watchers.Count > 0 && NetBridge != null)
+            NetBridge.FanoutAttackStance(watchers, e.ObjectId, RequireWireGeneration(e), inStance);
     }
 }

@@ -20,13 +20,17 @@ public sealed partial class NetZoneServer
         // close instead of occupying a slot forever. Touch on every frame, gate on the fixed window.
         using var idle = new SessionIdleWatchdog(ct, _idleTimeout, _time);
         var rate = new MessageRateGate(_maxMessagesPerSecond);
+        var pingRate = new PingRateGate();
         var economyRate = new EconomyOpcodeRateGate();
 
         try
         {
             await foreach (var envelope in conn.Inbox.ReadAllAsync(idle.Token).ConfigureAwait(false))
             {
-                if (!rate.TryConsume())
+                bool isPing = envelope.Opcode == NetOpcode.Ping;
+                bool isNegotiatedPing = isPing && (conn.FeatureFlags & ProtocolCapabilities.FeaturePing) != 0;
+
+                if (!isNegotiatedPing && !rate.TryConsume())
                 {
                     string? rateAccount = zoneSession.Bound ? zoneSession.Account : null;
                     SecurityEventLog.Write(
@@ -36,7 +40,10 @@ public sealed partial class NetZoneServer
                     break;
                 }
 
-                if (zoneSession.Bound && economyRate.IsEconomyOpcode(envelope.Opcode) && !economyRate.TryConsume(envelope.Opcode))
+                if (!isPing
+                    && zoneSession.Bound
+                    && economyRate.IsEconomyOpcode(envelope.Opcode)
+                    && !economyRate.TryConsume(envelope.Opcode))
                 {
                     SecurityEventLog.Write(
                         SecurityEvent.MessageRateLimited(SecurityEventSurfaces.ZoneTcp, conn.RemoteEndPoint, zoneSession.Account));
@@ -50,7 +57,9 @@ public sealed partial class NetZoneServer
                     break;
                 }
 
-                if (conn.TransportAuthenticated)
+                // Gameplay/session idle deadline: any authenticated frame except Ping resets the 1800s watchdog.
+                // Ping is RTT telemetry only — an AFK client cannot hold a slot forever with keepalive alone.
+                if (!isPing && conn.TransportAuthenticated)
                     idle.Touch();
                 if (CombatTrace.Enabled)
                     NetPacketTrace.Inbound(zoneSession.ObjectId, envelope);
@@ -65,6 +74,9 @@ public sealed partial class NetZoneServer
 
                     switch (envelope.Opcode)
                     {
+                        case NetOpcode.Ping:
+                            await OnPingAsync(conn, envelope, pingRate, idle.Token).ConfigureAwait(false);
+                            break;
                         case NetOpcode.Hello:
                             await _session.OnHelloAsync(conn, envelope, ct).ConfigureAwait(false);
                             break;
@@ -124,7 +136,7 @@ public sealed partial class NetZoneServer
                             await _combat.OnLoadTestTeleportAsync(conn, zoneSession, envelope, ct).ConfigureAwait(false);
                             break;
                         case NetOpcode.TargetCancelRequest:
-                            await _combat.OnTargetCancelAsync(conn, zoneSession, ct).ConfigureAwait(false);
+                            await _combat.OnTargetCancelAsync(conn, zoneSession, envelope, ct).ConfigureAwait(false);
                             break;
                         case NetOpcode.AttackRequest:
                             await _combat.OnAttackAsync(conn, zoneSession, envelope, ct).ConfigureAwait(false);
@@ -511,7 +523,7 @@ public sealed partial class NetZoneServer
                     await RejectAsync(
                             conn,
                             "ingress_refused",
-                            ex.Reason,
+                            "Command was not applied.",
                             ct,
                             zoneSession.Bound ? zoneSession.Account : null)
                         .ConfigureAwait(false);
@@ -533,6 +545,32 @@ public sealed partial class NetZoneServer
         {
             await _session.LeaveAsync(zoneSession, self, registeredObjectId, conn).ConfigureAwait(false);
         }
+    }
+
+    async Task OnPingAsync(NetConnection conn, PacketEnvelope envelope, PingRateGate pingRate, CancellationToken ct)
+    {
+        if ((conn.FeatureFlags & ProtocolCapabilities.FeaturePing) == 0)
+            return;
+
+        if (!pingRate.TryConsume())
+            return;
+
+        Fineage.Net.Contract.PingMsg ping;
+        try
+        {
+            ping = NetCodec.DecodePing(envelope.Payload);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            ZoneLog.Info($"handler_error session={conn.ConnectionId} opcode={NetOpcodeTable.Format(NetOpcode.Ping)}: {ex}");
+            await RejectAsync(conn, "handler_error", "An internal error occurred.", ct).ConfigureAwait(false);
+            return;
+        }
+
+        await conn.SendAsync(
+            NetOpcode.Pong,
+            NetCodec.EncodePong(new Fineage.Net.Contract.PongMsg { Nonce = ping.Nonce, ClientTimestamp = ping.ClientTimestamp }),
+            ct: ct).ConfigureAwait(false);
     }
 
     /// <summary>

@@ -26,7 +26,7 @@ public sealed class StoredStateAuditTests
         Assert.Equal(CreateCharacterStatus.Ok, bench.Store.TryAddCharacter("ghost", "Ghost", 0, 0, 0, out var created,
             [new StoredItem(Adena, 10, -1, ObjectId: 0), new StoredItem(RemovedId, 1, -1, ObjectId: 0)]));
         var session = new ZoneSession();
-        ZoneHandoffTestKit.BindSessionWithLease(session, bench.Store, bench.World.SessionOwner, created!.Id, "ghost", "Ghost", 0);
+        ZoneHandoffTestKit.BindSessionWithLease(session, bench.Store, bench.World.SessionOwner, bench.World, created!.Id, "ghost", "Ghost", 0);
 
         Assert.False(await bench.World.TryEnterAsync(session, CancellationToken.None));
         Assert.NotNull(session.EnterRefusal);
@@ -60,7 +60,7 @@ public sealed class StoredStateAuditTests
 
         var again = new ZoneSession();
         ZoneHandoffTestKit.BindSessionFromFreshSelect(
-            again, bench.Store, bench.World.SessionOwner, account, id, bench.Now());
+            again, bench.Store, bench.World.SessionOwner, account, id, bench.Now(), bench.World);
         Assert.False(await bench.World.TryEnterAsync(again, CancellationToken.None));
         Assert.Contains($"id={RemovedId}", again.EnterRefusal);
         Assert.Contains("learned-skill", again.EnterRefusal);
@@ -265,9 +265,21 @@ public sealed class StoredStateAuditTests
         public IAccountStore Proxy { get; }
         public bool FailCommits { get; set; }
 
+        /// <summary>Inner store write succeeds, then the proxy throws (simulates a dropped connection after commit).</summary>
+        public bool ThrowAfterInnerCommit { get; set; }
+
         /// <summary>When set, an economy commit waits here (after <see cref="Entered"/>) before it writes.</summary>
         public ManualResetEventSlim? Gate { get; set; }
+
+        /// <summary>
+        /// When set with <see cref="Gate"/>, only matching commits block on the gate; others proceed (#1477 ordering).
+        /// </summary>
+        public Func<IReadOnlyList<EconomyBagWrite>, bool>? GateWhen { get; set; }
+
         public ManualResetEventSlim Entered { get; } = new(false);
+
+        /// <summary>Bags of the commit that last reached <see cref="Entered"/> (set before the gate wait).</summary>
+        public IReadOnlyList<EconomyBagWrite>? LastEnteredBags { get; private set; }
 
         /// <summary>A commit whose bags match dies inside the transaction.</summary>
         public Func<IReadOnlyList<EconomyBagWrite>, bool>? FailWhen { get; set; }
@@ -275,11 +287,20 @@ public sealed class StoredStateAuditTests
         int _failed;
         public int Failed => Volatile.Read(ref _failed);
 
+        int _economyCommitInvocations;
+        public int EconomyCommitInvocations => Volatile.Read(ref _economyCommitInvocations);
+
         public DurableStore()
         {
             var proxy = DispatchProxy.Create<IAccountStore, Forward>()!;
             ((Forward)(object)proxy).Init(this);
             Proxy = proxy;
+        }
+
+        public void ResetEnteredSignal()
+        {
+            LastEnteredBags = null;
+            Entered.Reset();
         }
 
         class Forward : DispatchProxy
@@ -293,8 +314,12 @@ public sealed class StoredStateAuditTests
                 ArgumentNullException.ThrowIfNull(targetMethod);
                 if (targetMethod.Name == nameof(IAccountStore.CommitEconomy))
                 {
-                    if (_owner.Gate is { } gate)
+                    var bags = (IReadOnlyList<EconomyBagWrite>)args![1]!;
+                    Interlocked.Increment(ref _owner._economyCommitInvocations);
+                    if (_owner.Gate is { } gate
+                        && (_owner.GateWhen == null || _owner.GateWhen(bags)))
                     {
+                        _owner.LastEnteredBags = bags;
                         _owner.Entered.Set();
                         gate.Wait();
                     }
@@ -307,6 +332,12 @@ public sealed class StoredStateAuditTests
 
                     // The entries are the journal's: TxJournal keeps them once this returns.
                     _owner.Inner.CommitEconomy([], (IReadOnlyList<EconomyBagWrite>)args![1]!, (IReadOnlyList<WorldStateDocument>?)args[2]);
+                    if (_owner.ThrowAfterInnerCommit)
+                    {
+                        Interlocked.Increment(ref _owner._failed);
+                        throw new InvalidOperationException("simulated disconnect after the economy commit landed");
+                    }
+
                     return null;
                 }
 

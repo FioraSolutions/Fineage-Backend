@@ -11,6 +11,8 @@ namespace Fineage.Login.Tests;
 /// (<see cref="PostgresTestSchema"/>), so a run never touches the chain a server replays at boot.
 /// </summary>
 [Trait("Category", "Integration")]
+[Collection(nameof(PostgresLoginIntegrationCollection))]
+[Trait("Category", "Postgres")]
 public sealed class PostgresLedgerJournalTests
 {
     static readonly LedgerAccount Shop = LedgerAccount.Of(SystemAccount.NpcShop);
@@ -87,6 +89,65 @@ public sealed class PostgresLedgerJournalTests
         Assert.Equal([mark], store.OpenLedgerJournal().ReadAll().Select(entry => entry.Position));
         ledger.Flush();
         Assert.Equal([mark, mark + 1], store.OpenLedgerJournal().ReadAll().Select(entry => entry.Position));
+    }
+
+    /// <summary>Commit lands in Postgres, then the connection throws: retries must not hit unique violations on position.</summary>
+    [Fact]
+    public void CommitThrough_survives_commit_then_throw_and_retries_idempotently()
+    {
+        using var db = PostgresTestSchema.Create();
+
+        using var store = db.OpenStore();
+        var journal = store.OpenLedgerJournal();
+        var ledger = new EconomyLedger(journal, 100);
+        Assert.True(ledger.Submit(Tx(10, 0, new(Shop, 57, -500), new(Bag, 57, 500))).Ok);
+        long mark = ledger.Position;
+
+        Assert.Throws<InvalidOperationException>(() =>
+            journal.CommitThrough(mark, entries =>
+            {
+                using var conn = db.OpenConnection();
+                using var tx = conn.BeginTransaction();
+                PostgresLedgerJournal.Write(conn, tx, entries);
+                tx.Commit();
+                throw new InvalidOperationException("connection dropped after commit");
+            }));
+        Assert.Equal(1, journal.Pending);
+
+        journal.CommitThrough(mark, entries =>
+        {
+            using var conn = db.OpenConnection();
+            using var tx = conn.BeginTransaction();
+            PostgresLedgerJournal.Write(conn, tx, entries);
+            tx.Commit();
+        });
+        Assert.Equal(0, journal.Pending);
+        var stored = store.OpenLedgerJournal().ReadAll();
+        Assert.Single(stored);
+        Assert.Equal(mark, stored[0].Position);
+    }
+
+    [Fact]
+    public void Write_rejects_hash_mismatch_at_existing_position()
+    {
+        using var db = PostgresTestSchema.Create();
+
+        using var store = db.OpenStore();
+        var journal = store.OpenLedgerJournal();
+        var ledger = new EconomyLedger(journal, 100);
+        Assert.True(ledger.Submit(Tx(10, 0, new(Shop, 57, -500), new(Bag, 57, 500))).Ok);
+        ledger.Flush();
+        var committed = store.OpenLedgerJournal().ReadAll()[0];
+        var conflicting = committed with { Hash = "not-the-same-hash" };
+
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+        {
+            using var conn = db.OpenConnection();
+            using var tx = conn.BeginTransaction();
+            PostgresLedgerJournal.Write(conn, tx, [conflicting]);
+            tx.Commit();
+        });
+        Assert.Contains("hash mismatch", ex.Message, StringComparison.OrdinalIgnoreCase);
     }
 
     static LedgerTransaction Tx(long tick, int sequence, params LedgerPosting[] postings) =>

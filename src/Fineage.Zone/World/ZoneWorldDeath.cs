@@ -102,6 +102,7 @@ public sealed partial class ZoneWorld
         // Mobius doDie / onEvtDead: the attack intention ends with the fight (a knockout too). The swing in flight
         // is not cancelled; its hit is dropped by onHitTimer because the attacker is dead.
         AbortAttack(player, "death");
+        AbortCast(player, "death", notify: false, force: true);
         // A summon's kill is its owner's kill (Mobius Summon.asPlayer for onKillUpdatePvPKarma / death penalty).
         if (killerObjectId > 0 && _byId.TryGetValue(killerObjectId, out var killerSummon) && OwnerOf(killerSummon) is { } summoner)
             killerObjectId = summoner.ObjectId;
@@ -134,6 +135,7 @@ public sealed partial class ZoneWorld
         RemoveAllCubics(player); // Mobius CubicAction / CubicHeal: a dead owner loses its cubics
         RefreshRunSpeed(player); // dead: buff runSpd funcs drop with the abnormals
         player.CombatUntilUnixMs = 0;
+        StopSummonAttackStanceForOwner(player);
         // The kill is judged on the flag the victim died with (Mobius onKillUpdatePvPKarma reads getPvpFlag()
         // before stopPvPFlag), so remember it before death wipes it.
         bool wasFlagged = player.PvpFlagged;
@@ -161,15 +163,24 @@ public sealed partial class ZoneWorld
         else
             OnCursedOwnerDeath(player, null);
         // Mobius Player.doDie karma tempfix: a dying PK keeps 3/4 of its karma (under 200 → 0).
+        bool karmaChanged = false;
         if (player.Karma > 0)
         {
+            int karmaBefore = player.Karma;
             player.Karma = KarmaAfterDeath(player.Karma);
-            PersistKarmaPk(player);
-            if (player.Karma == 0)
-                wasFlagged = true; // repaint below: the red name goes white
+            if (player.Karma != karmaBefore)
+            {
+                karmaChanged = true;
+                PersistKarmaPk(player);
+            }
         }
-        if (wasFlagged)
-            BroadcastPvpAppearance(player);
+
+        if (karmaChanged)
+            BroadcastKarma(player);
+        if (karmaChanged || wasFlagged)
+            SelfUserInfo(player);
+        if (wasFlagged || (karmaChanged && player.Karma == 0))
+            FanoutCharInfoPeers(player);
 
         // A player can die in a cell whose watch was never reconciled (the stop that ended the run was the death
         // itself). Death is a presence change like arrival: live observers in range must get the corpse spawn.
@@ -230,13 +241,14 @@ public sealed partial class ZoneWorld
         player.CurHp = RestoreShare(player.CurHp, player.MaxHp, _deathRules.RespawnRestoreHp);
         player.CurMp = RestoreShare(player.CurMp, player.MaxMp, _deathRules.RespawnRestoreMp);
         player.Running = true;
-        RestoreExpFromDeath(player, revivePower);
+        bool userInfoFromRestore = RestoreExpFromDeath(player, revivePower);
 
         RiftOnPlayerRevive(player, usedTeleport: false);
         FanoutRevive(player);
         if (player.Session != null)
         {
-            SelfUserInfo(player);
+            if (!userInfoFromRestore)
+                SelfUserInfo(player);
             FanoutVitals(player, PlayerVitalsStatus(player));
             SaveVitals(player.Session, player);
             _persist.SaveProgress(
@@ -283,6 +295,7 @@ public sealed partial class ZoneWorld
         var status = new StatusUpdateMsg
         {
             ObjectId = dead.ObjectId,
+            WireGeneration = RequireWireGeneration(dead),
             AttributeIds = [InterludeStatus.CurHp, InterludeStatus.MaxHp],
             Values = [0, dead.MaxHp]
         };
@@ -291,7 +304,7 @@ public sealed partial class ZoneWorld
 
         if (netWatchers.Count > 0 && NetBridge != null)
         {
-            NetBridge.FanoutDie(netWatchers, dead.ObjectId, killerObjectId, RestartFlagsFor(dead));
+            NetBridge.FanoutDie(netWatchers, dead.ObjectId, RequireWireGeneration(dead), killerObjectId, RestartFlagsFor(dead));
             NetBridge.FanoutStatusUpdate(netWatchers, status);
         }
     }

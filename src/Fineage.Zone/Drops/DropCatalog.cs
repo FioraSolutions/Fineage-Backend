@@ -50,6 +50,9 @@ public sealed class DropCatalog
         return new DropCatalog(byNpcId);
     }
 
+    public static DropCatalog From(IReadOnlyDictionary<int, DropNpcDefinition> byNpcId) =>
+        new(byNpcId);
+
     public static DropCatalog LoadDefault()
     {
         var directory = FindDataDirectory(AppContext.BaseDirectory)

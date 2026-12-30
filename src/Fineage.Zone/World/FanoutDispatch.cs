@@ -21,19 +21,19 @@ internal static class FanoutDispatch
         switch (kind)
         {
             case FanoutKind.MoveState:
-                publisher.FanoutMoveState(watchers, args.A, args.B, args.C, args.D, args.E, args.F, args.G, args.Flag);
+                publisher.FanoutMoveState(watchers, args.A, args.SubjectGeneration, args.B, args.C, args.D, args.E, args.F, args.G, args.Flag);
                 return;
             case FanoutKind.ChangeMoveType:
-                publisher.FanoutChangeMoveType(watchers, args.A, args.Flag, args.Fa, args.Fb, args.Flag2);
+                publisher.FanoutChangeMoveType(watchers, args.A, args.SubjectGeneration, args.Flag, args.Fa, args.Fb, args.Flag2);
                 return;
             case FanoutKind.PositionCorrection:
-                publisher.FanoutPositionCorrection(watchers, args.A, args.B, args.C, args.D, args.E);
+                publisher.FanoutPositionCorrection(watchers, args.A, args.SubjectGeneration, args.B, args.C, args.D, args.E);
                 return;
             case FanoutKind.EtcStatusUpdate:
                 publisher.FanoutEtcStatusUpdate(watchers, ((Fineage.Protocol.EtcStatusUpdateMsg)args.Payload!));
                 return;
             case FanoutKind.AttackStance:
-                publisher.FanoutAttackStance(watchers, args.A, args.Flag);
+                publisher.FanoutAttackStance(watchers, args.A, args.SubjectGeneration, args.Flag);
                 return;
             case FanoutKind.AutoSoulShot:
                 publisher.FanoutAutoSoulShot(watchers, args.A, args.Flag);
@@ -51,7 +51,7 @@ internal static class FanoutDispatch
                 publisher.FanoutStatusUpdate(watchers, ((Fineage.Protocol.StatusUpdateMsg)args.Payload!));
                 return;
             case FanoutKind.Die:
-                publisher.FanoutDie(watchers, args.A, args.B, args.C);
+                publisher.FanoutDie(watchers, args.A, args.SubjectGeneration, args.B, args.C);
                 return;
             case FanoutKind.DropItem:
                 publisher.FanoutDropItem(watchers, ((Fineage.Protocol.DropItemMsg)args.Payload!));
@@ -60,7 +60,7 @@ internal static class FanoutDispatch
                 publisher.FanoutGetItem(watchers, args.A, args.B, args.C, args.D, args.E);
                 return;
             case FanoutKind.EntityDespawn:
-                publisher.FanoutEntityDespawn(watchers, args.A);
+                publisher.FanoutEntityDespawn(watchers, args.A, args.SubjectGeneration);
                 return;
             case FanoutKind.InventoryUpdate:
                 publisher.FanoutInventoryUpdate(watchers, ((Fineage.Protocol.InventoryUpdateMsg)args.Payload!));
@@ -156,16 +156,19 @@ internal static class FanoutDispatch
                 publisher.FanoutMacroList(watchers, ((Fineage.Protocol.MacroListMsg)args.Payload!));
                 return;
             case FanoutKind.ChangeWaitType:
-                publisher.FanoutChangeWaitType(watchers, args.A, args.B, args.C, args.D, args.E);
+                publisher.FanoutChangeWaitType(watchers, args.A, args.SubjectGeneration, args.B, args.C, args.D, args.E);
                 return;
             case FanoutKind.SocialAction:
-                publisher.FanoutSocialAction(watchers, args.A, new Fineage.Protocol.SocialActionId(args.B));
+                publisher.FanoutSocialAction(watchers, args.A, args.SubjectGeneration, new Fineage.Protocol.SocialActionId(args.B));
                 return;
             case FanoutKind.TargetSelected:
                 publisher.FanoutTargetSelected(watchers, args.A, args.B, args.C, args.D, args.E, args.F);
                 return;
             case FanoutKind.TargetUnselected:
                 publisher.FanoutTargetUnselected(watchers, args.A, args.B);
+                return;
+            case FanoutKind.AttackRefused:
+                publisher.FanoutAttackRefused(watchers, ((Fineage.Net.Contract.AttackRefusedNetMsg)args.Payload!));
                 return;
             case FanoutKind.AcquireSkillList:
                 publisher.FanoutAcquireSkillList(watchers, ((Fineage.Protocol.AcquireSkillListMsg)args.Payload!));

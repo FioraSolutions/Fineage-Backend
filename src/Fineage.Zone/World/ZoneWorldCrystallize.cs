@@ -134,7 +134,7 @@ public sealed partial class ZoneWorld
                 changes.Add(InventoryMessages.ChangeRow(stacked ? InventoryChange.Modify : InventoryChange.Add, stack));
 
                 NetBridge?.FanoutInventoryUpdate([session.ObjectId], new InventoryUpdateMsg { Changes = changes.ToArray() });
-                SelfLine(session, CrystallizeProtocol.Crystallized, "$s1 has been crystallized.", itemName);
+                SelfLine(session, CrystallizeProtocol.Crystallized, $"{itemName} has been crystallized.", itemName);
                 SelfLine(session, CrystallizeProtocol.Earned, $"You have earned {yield} {crystalTemplate.Name}(s).",
                     crystalTemplate.Name, yield.ToString());
                 SaveInventory(session, inventory);

@@ -13,36 +13,45 @@ public sealed partial class ZoneWorld
     const int ElementSeedRangeMs = 5_000;
     const int DistrustSearchRange = 1100;
 
+    /// <summary>
+    /// Mobius <c>Player.addElementSeed</c>: increment the element counter and extend the shared 5s window;
+    /// if the window had expired, zero every element first.
+    /// </summary>
     void AddElementSeed(ZoneEntity target, string element, long now)
     {
         if (target.Kind != ZoneEntityKind.Player || string.IsNullOrWhiteSpace(element))
             return;
-        var until = target.ElementSeedUntilMs;
-        if (!until.TryGetValue(element, out var list) || list == null)
-        {
-            list = [];
-            until[element] = list;
-        }
-        list.RemoveAll(t => t <= now);
-        list.Add(now + ElementSeedRangeMs);
+        element = element.ToUpperInvariant();
+        if (now > target.ElementSeedWindowUntilMs)
+            target.ElementSeedCounts.Clear();
+        target.ElementSeedCounts.TryGetValue(element, out int count);
+        target.ElementSeedCounts[element] = count + 1;
+        target.ElementSeedWindowUntilMs = now + ElementSeedRangeMs;
     }
 
     internal int ElementSeedCount(ZoneEntity player, string element, long now)
     {
-        if (!player.ElementSeedUntilMs.TryGetValue(element, out var list) || list == null)
+        if (string.IsNullOrWhiteSpace(element))
             return 0;
-        list.RemoveAll(t => t <= now);
-        return list.Count;
+        if (now > player.ElementSeedWindowUntilMs)
+            return 0;
+        return player.ElementSeedCounts.TryGetValue(element.ToUpperInvariant(), out int n) ? n : 0;
     }
 
     int TotalElementSeeds(ZoneEntity player, long now)
     {
+        if (now > player.ElementSeedWindowUntilMs)
+            return 0;
         int n = 0;
-        foreach (var key in player.ElementSeedUntilMs.Keys.ToList())
-            n += ElementSeedCount(player, key, now);
+        foreach (var count in player.ElementSeedCounts.Values)
+            n += count;
         return n;
     }
 
+    /// <summary>
+    /// Mobius <c>handlers.skill.effects.ElementSeed</c> (instant): applies on skill hit to players, independent
+    /// of whether the seed buff abnormal refreshed or was rejected.
+    /// </summary>
     void ApplyElementSeedsFromSkill(SkillDefinition template, ZoneEntity target, long now)
     {
         if (!_skillEffects.TryGet(template.SkillId, out var rows))

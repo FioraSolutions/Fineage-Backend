@@ -26,4 +26,9 @@ public static class CombatProtocol
 
     /// <summary><c>YOUR_SHIELD_DEFENSE_HAS_SUCCEEDED</c> (Interlude 111). Defender whose shield blocked.</summary>
     public const int ShieldDefenseSucceeded = 111;
+
+    /// <summary>
+    /// <c>GIVEN_S1_DAMAGE_TO_YOUR_TARGET_AND_S2_DAMAGE_TO_SERVITOR</c> (Interlude 1130) — PvP attacker with transfer pain.
+    /// </summary>
+    public const int GivenTargetAndServitorDamage = 1130;
 }

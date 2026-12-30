@@ -155,7 +155,8 @@ public class DeviceTokenTests
             WorldStatePunishments.Gate(store),
             deps);
         service.Register("expuser1", "secretsecret1");
-        var issued = service.LoginLandingPasswordAsync("expuser1", "secretsecret1", "exp-device", null, Loopback, default)
+        var issued = service.LoginLandingPasswordAsync(
+                "expuser1", "secretsecret1", "exp-device", null, DeviceTokenScope.Game, Loopback, default)
             .GetAwaiter().GetResult();
         Assert.True(issued.Ok);
         string token = issued.Value!.RememberDevice!.Token;
@@ -178,7 +179,8 @@ public class DeviceTokenTests
         var store = MemoryAccountStore.InMemory();
         var service = LoginServiceForStore(store);
         service.Register("pwuser01", "secretsecret1");
-        var issued = service.LoginLandingPasswordAsync("pwuser01", "secretsecret1", "pw-device", null, Loopback, default)
+        var issued = service.LoginLandingPasswordAsync(
+                "pwuser01", "secretsecret1", "pw-device", null, DeviceTokenScope.Game, Loopback, default)
             .GetAwaiter().GetResult();
         string token = issued.Value!.RememberDevice!.Token;
 
@@ -197,7 +199,8 @@ public class DeviceTokenTests
         var store = MemoryAccountStore.InMemory();
         var service = LoginServiceForStore(store);
         service.Register("loguser1", "secretsecret1");
-        var issued = service.LoginLandingPasswordAsync("loguser1", "secretsecret1", "log-device", null, Loopback, default)
+        var issued = service.LoginLandingPasswordAsync(
+                "loguser1", "secretsecret1", "log-device", null, DeviceTokenScope.Game, Loopback, default)
             .GetAwaiter().GetResult();
         string token = issued.Value!.RememberDevice!.Token;
 

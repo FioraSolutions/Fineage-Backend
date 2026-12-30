@@ -2,7 +2,7 @@
   "scenario": "npc-stats-greyclaw-kutus-raid-l23",
   "oracle": {
     "kind": "mobius-formula-java",
-    "reference": "ref/mobius-ct0-interlude",
+    "reference": "Pinned ref/acis-382-stable/data/xml/npcs/*.xml combat fields + Mobius fold (regen pipeline @ /tmp/mobius-ci/L2J_Mobius_CT_0_Interlude); probed after regen, not copied from stale oracle",
     "driver": "tools/Fineage.MobiusDiff/java/MobiusFormulaDriver.java",
     "formulas": [
       "Formulas.calcPhysDam",
@@ -31,22 +31,22 @@
     "blocker": "Full Mobius GameServer startup is not reproducible in this tree: ref/mobius-ct0-interlude/dist/libs is absent (build.xml/.classpath require mariadb-java-client-2.7.5.jar) and the server needs MySQL. This driver evaluates the pure formula layer from Mobius XML/formulas; it is not a full-server run."
   },
   "metrics": {
-    "pAtk": 168.7392000000,
-    "pDef": 320.3200000000,
-    "pAtkSpd": 410.0000000000,
-    "accuracy": 74.0000000000,
-    "evasion": 74.0000000000,
-    "critPermille": 64.0000000000,
-    "hitChancePermille": 980.0000000000,
-    "critChancePermille": 64.0000000000,
-    "damageNoCrit": 323.0000000000,
+    "pAtk": 168.7392,
+    "pDef": 320.32,
+    "pAtkSpd": 410.0,
+    "accuracy": 74.0,
+    "evasion": 74.0,
+    "critPermille": 64.0,
+    "hitChancePermille": 980.0,
+    "critChancePermille": 64.0,
+    "damageNoCrit": 323.0,
     "damageMeanPerSwing": 337.6774781673,
-    "npcLevel": 23.0000000000,
-    "mAtk": 22.0388044800,
-    "mDef": 345.6096000000,
-    "maxHp": 95986.0000000000,
-    "maxMp": 514.0000000000,
-    "targetPDef": 39.6000000000,
-    "targetEvasion": 34.0000000000
+    "npcLevel": 23.0,
+    "mAtk": 22.038804,
+    "mDef": 345.6096,
+    "maxHp": 95986.0,
+    "maxMp": 514.0,
+    "targetPDef": 39.6,
+    "targetEvasion": 34.0
   }
 }

@@ -43,6 +43,7 @@ public sealed partial class ZoneWorld
         return new UserInfoMsg
         {
             ObjectId = e.ObjectId,
+            WireGeneration = RequireWireGeneration(e),
             Name = e.Name,
             ClassId = e.ClassId,
             Race = e.Race,
@@ -110,8 +111,35 @@ public sealed partial class ZoneWorld
     internal UserInfoMsg NetUserInfo(ZoneEntity e) => BuildUserInfo(e);
 
     /// <summary>Mobius <c>sendPacket(new UserInfo)</c>: the owner's sheet only, straight to its Net client.</summary>
-    void SelfUserInfo(ZoneEntity entity) =>
-        NetBridge?.FanoutUserInfo([entity.ObjectId], BuildUserInfo(entity));
+    void SelfUserInfo(ZoneEntity entity)
+    {
+        _pendingDeferredSelfUserInfo.Remove(entity.ObjectId);
+        if (NetBridge == null)
+            return;
+        NetBridge.FanoutUserInfo([entity.ObjectId], BuildUserInfo(entity));
+    }
+
+    void MarkPendingDeferredWeightUserInfo(ZoneEntity entity)
+    {
+        if (entity.Session is { InWorld: true })
+            _pendingDeferredSelfUserInfo.Add(entity.ObjectId);
+    }
+
+    void FlushPendingDeferredSelfUserInfo()
+    {
+        if (_pendingDeferredSelfUserInfo.Count == 0)
+            return;
+        foreach (int objectId in _pendingDeferredSelfUserInfo.ToArray())
+        {
+            if (!_byId.TryGetValue(objectId, out var entity) || entity.Session is not { InWorld: true })
+            {
+                _pendingDeferredSelfUserInfo.Remove(objectId);
+                continue;
+            }
+
+            SelfUserInfo(entity);
+        }
+    }
 
     /// <summary>
     /// The PAtkSpd every remote spawn frame (enter burst, knownlist spawn, CharInfo) carries for <paramref name="player"/>,

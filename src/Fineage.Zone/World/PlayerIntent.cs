@@ -36,6 +36,13 @@ public sealed class PlayerIntent
     public bool AutoAttackForced { get; set; }
 
     /// <summary>
+    /// The Ctrl / white-player gate is checked on the incoming <c>AttackRequest</c>. Set when an approach or swing-wait
+    /// began while the player was already casting (legacy path); cleared after one re-check at the first post-cast
+    /// swing. Ongoing auto-attack swings do not re-run <see cref="ZoneWorld.NeedsForce"/>.
+    /// </summary>
+    public bool PendingForceRevalidate { get; set; }
+
+    /// <summary>
     /// When the auto-attack re-checks an approach: arrival of the run to the target, or the end of a failed-approach
     /// backoff. Not the swing cadence: that is the attacker's <see cref="ZoneEntity.Attack"/> state.
     /// </summary>

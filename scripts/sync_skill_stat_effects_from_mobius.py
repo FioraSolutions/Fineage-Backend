@@ -35,7 +35,7 @@ STAT_NAMES = {
     "maxHp", "maxMp", "maxCp", "healEffect", "pReuse", "mReuse", "dReuse", "sDef", "rShld",
     "reflectDam", "reflectSkillPhysic", "reflectSkillMagic", "vengeancePdam", "vengeanceMdam",
     "absorbDam", "physicalMpConsumeRate", "magicalMpConsumeRate", "danceMpConsumeRate",
-    "shieldDefAngle", "skillCritical", "skillCriticalProbability", "atkCountMax", "pAtkRange",
+    "shieldDefAngle", "skillCritical", "skillCriticalProbability", "atkCountMax", "powerAttackAngle", "pAtkRange",
     "breath", "fall", "cancelVuln", "debuffVuln", "holyPower", "firePower", "darkRes",
     "holyRes", "fireRes", "waterRes", "windRes", "earthRes", "transDam", "cancel", "damageZoneVuln",
 }

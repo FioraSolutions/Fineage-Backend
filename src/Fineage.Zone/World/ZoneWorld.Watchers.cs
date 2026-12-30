@@ -263,6 +263,7 @@ public sealed partial class ZoneWorld
             player.X = x;
             player.Y = y;
             player.Z = z;
+            player.ClearMoveGeoHeightCache();
             session.X = x;
             session.Y = y;
             session.Z = z;
@@ -280,12 +281,24 @@ public sealed partial class ZoneWorld
             player.X = x;
             player.Y = y;
             player.Z = z;
+            player.ClearMoveGeoHeightCache();
             session.X = x;
             session.Y = y;
             session.Z = z;
             _aoi.Move(player.ObjectId, x, y);
-            foreach (int id in player.Knownlist.ToArray())
-                Forget(player, id);
+            ApplyMobiusTeleportRelocationReset(player);
+            BeginTargetLossBatch();
+            try
+            {
+                foreach (int id in player.Knownlist.ToArray())
+                    Forget(player, id);
+                FlushTargetLossBatch();
+            }
+            finally
+            {
+                EndTargetLossBatch();
+            }
+            SummonFollowTeleport(player);
             foreach (var other in OrderedVisible(player.ObjectId))
                 LinkSeen(player, other.ObjectId);
             UpdateRuleZoneState(player);

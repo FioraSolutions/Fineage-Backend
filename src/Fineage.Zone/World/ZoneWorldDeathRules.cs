@@ -159,26 +159,39 @@ public sealed partial class ZoneWorld
     /// Mobius <c>Player.restoreExp</c>: return <c>(expBeforeDeath - exp) * restorePercent / 100</c>, then clear the
     /// snapshot. Power 0 restores nothing (village revive / empty Resurrection power).
     /// </summary>
-    void RestoreExpFromDeath(ZoneEntity player, double restorePercent)
+    /// <returns>True when a <c>UserInfo</c> was sent for karma or level change.</returns>
+    bool RestoreExpFromDeath(ZoneEntity player, double restorePercent)
     {
         if (player.Session == null)
         {
             player.ExpBeforeDeath = 0;
-            return;
+            return false;
         }
 
         long gained = PlayerDeathConsequenceRules.ComputeResurrectionExpGain(
             player.ExpBeforeDeath, player.Exp, restorePercent);
         player.ExpBeforeDeath = 0;
         if (gained <= 0)
-            return;
+            return false;
 
-        bool leveled = ApplyExpSp(player, gained, sp: 0);
+        int karmaBefore = player.Karma;
+        int levelBefore = player.Level;
+        ApplyExpSp(player, gained, sp: 0);
+        bool karmaChanged = player.Karma != karmaBefore;
+        bool leveled = player.Level != levelBefore;
         ZoneLog.Info(
             $"[death] restore object={player.ObjectId} gained={gained} percent={restorePercent:F1} exp={player.Exp}");
-        SendExpStatus(player.Session, player, deleveled: false);
-        if (leveled)
+        SendExpStatus(player.Session, player, deleveled: false, fanoutUserInfo: false);
+        bool sentUserInfo = false;
+        if (karmaChanged || leveled)
+        {
             SelfUserInfo(player);
+            sentUserInfo = true;
+        }
+
+        if (karmaBefore > 0 && player.Karma == 0)
+            FanoutCharInfoPeers(player);
+        return sentUserInfo;
     }
 
     /// <summary>
@@ -192,11 +205,12 @@ public sealed partial class ZoneWorld
     /// Exp / level sheet after a death loss. Mobius sends <c>UserInfo</c> from <c>PlayerStat.addLevel</c>; the
     /// StatusUpdate is what the client's exp bar actually redraws from, so both go out.
     /// </summary>
-    void SendExpStatus(ZoneSession session, ZoneEntity player, bool deleveled)
+    void SendExpStatus(ZoneSession session, ZoneEntity player, bool deleveled, bool fanoutUserInfo = true)
     {
         var status = new StatusUpdateMsg
         {
             ObjectId = player.ObjectId,
+            WireGeneration = RequireWireGeneration(player),
             AttributeIds =
             [
                 InterludeStatus.Level,
@@ -212,7 +226,8 @@ public sealed partial class ZoneWorld
                 player.MaxMp
             ]
         };
-        SelfUserInfo(player);
+        if (fanoutUserInfo)
+            SelfUserInfo(player);
         if (NetBridge == null)
             return;
         int[] self = [player.ObjectId];
@@ -221,6 +236,7 @@ public sealed partial class ZoneWorld
         NetBridge.FanoutPlayerStats(self, new Fineage.Protocol.PlayerStatsMsg
         {
             ObjectId = player.ObjectId,
+            WireGeneration = RequireWireGeneration(player),
             Level = player.Level,
             Exp = player.Exp,
             Sp = player.Sp,
@@ -238,7 +254,7 @@ public sealed partial class ZoneWorld
 
     /// <summary>
     /// Mobius <c>Player.checkPlayerSkills</c> (<c>:12602-12640</c>) under <c>DecreaseSkillOnDelevel</c>: a trainer
-    /// skill whose row is now more than nine levels above the character (Expertise is exempt) drops to the highest
+    /// skill whose row is now more than nine levels above the character (Expertise without the +9 margin) drops to the highest
     /// row still in range, or leaves the book when there is none. Auto-get rows are re-derived from the level by
     /// <see cref="RefreshKnownSkills"/>, so only the learned list is touched here.
     /// </summary>

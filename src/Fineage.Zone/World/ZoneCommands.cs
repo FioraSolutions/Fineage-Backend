@@ -68,14 +68,16 @@ public sealed record MoveCommand(int DestX, int DestY, int DestZ) : ZoneCommand
     internal int ResultX { get; private set; }
     internal int ResultY { get; private set; }
     internal int ResultZ { get; private set; }
+    internal MoveRefusalKind RefusalKind { get; private set; }
 
     internal override string? Apply(ZoneWorld world, ZoneSession session, TickContext tick)
     {
-        string? error = Completed(world.TryMoveAsync(session, DestX, DestY, DestZ, CancellationToken.None));
+        MoveTryResult result = world.TryMoveDetailed(session, DestX, DestY, DestZ);
+        RefusalKind = result.Kind;
         ResultX = session.X;
         ResultY = session.Y;
         ResultZ = session.Z;
-        return error;
+        return result.Error;
     }
 }
 
@@ -128,8 +130,8 @@ public sealed record LoadTestTeleportCommand(int X, int Y, int Z) : ZoneCommand
         world.TryLoadTestTeleport(session, X, Y, Z);
 }
 
-public sealed record CancelTargetCommand : ZoneCommand
+public sealed record CancelTargetCommand(bool Unselect = false) : ZoneCommand
 {
     internal override string? Apply(ZoneWorld world, ZoneSession session, TickContext tick) =>
-        Completed(world.TryCancelTargetAsync(session, CancellationToken.None));
+        Completed(world.TryCancelTargetAsync(session, Unselect, CancellationToken.None));
 }

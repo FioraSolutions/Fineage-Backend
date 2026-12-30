@@ -45,6 +45,9 @@ public sealed partial class ZoneWorld
             WakeUpFromFakeDeath(player, "sit");
             return null;
         }
+        // Mobius Player.sitDown: isImmobilized() = ImmobileBuff or fishing. Root is not included.
+        if (!player.Sitting && (player.Fishing || HasImmobileBuffEffect(player)))
+            return ActionProtocol.Immobilized;
         // Mobius sitDown/standUp: `if (_sittingInProgress) return;` — the seat is locked for the 2500 ms animation.
         if (player.SittingInProgress)
         {
@@ -205,7 +208,7 @@ public sealed partial class ZoneWorld
         if (player.MoveActive && NetBridge != null)
         {
             // Remote Net pawns re-target the remaining leg with the new gait.
-            NetBridge.FanoutMoveState(KnownNetPlayersOf(player), player.ObjectId,
+            NetBridge.FanoutMoveState(KnownNetPlayersOf(player), player.ObjectId, RequireWireGeneration(player),
                 player.X, player.Y, player.Z,
                 player.MoveDestX, player.MoveDestY, player.MoveDestZ, player.Running);
         }
@@ -331,7 +334,7 @@ public sealed partial class ZoneWorld
     /// </summary>
     void BroadcastSocial(ZoneEntity actor, SocialActionId id)
     {
-        NetBridge?.FanoutSocialAction(KnownNetPlayersOf(actor), actor.ObjectId, id);
+        NetBridge?.FanoutSocialAction(KnownNetPlayersOf(actor), actor.ObjectId, RequireWireGeneration(actor), id);
     }
 
     void FanoutWaitType(ZoneEntity player, int waitType)
@@ -346,14 +349,15 @@ public sealed partial class ZoneWorld
             _ => waitType.ToString()
         };
         ZoneLog.Info($"[wait-type] obj={player.ObjectId} type={label} x={player.X} y={player.Y} z={player.Z}");
-        NetBridge?.FanoutChangeWaitType(KnownNetPlayersOf(player), player.ObjectId, waitType, player.X, player.Y, player.Z);
+        NetBridge?.FanoutChangeWaitType(KnownNetPlayersOf(player), player.ObjectId, RequireWireGeneration(player), waitType, player.X, player.Y, player.Z);
     }
 
     void FanoutMoveType(ZoneEntity player) => FanoutNetMoveType(player);
 
     /// <summary>
     /// Self (players) + live players in the actor's own knownlist. Equals <see cref="NetWatchersOf"/> for a player
-    /// actor (player knownlists are symmetric); an NPC actor keeps no knownlist, so its audience is empty.
+    /// actor (player knownlists are symmetric); an NPC's calculator set has no knownlist, so this stays empty for NPCs
+    /// (social / wait-type packets on NPCs use the same rule).
     /// </summary>
     SnapshottedWatchers KnownNetPlayersOf(ZoneEntity actor)
     {
@@ -393,6 +397,26 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>
+    /// Indexed live players who should hear an NPC gait change. Does not touch <see cref="ZoneEntity.NetWatcherAudience"/>
+    /// (unlike <see cref="KnownNetPlayersOf"/>), so <see cref="BroadcastSocial"/> keeps its player-only audience.
+    /// </summary>
+    List<int> NpcMoveSpeedNetWatchers(ZoneEntity npc)
+    {
+        var watchers = CopyNetWatcherIds(npc.ObjectId);
+        for (int i = watchers.Count - 1; i >= 0; i--)
+        {
+            if (!_aoi.CanSee(watchers[i], npc.ObjectId))
+                watchers.RemoveAt(i);
+        }
+
+        if (npc.Summon?.OwnerObjectId is int ownerId && ownerId != npc.ObjectId
+            && _byId.TryGetValue(ownerId, out var owner) && owner.Session != null
+            && _aoi.CanSee(ownerId, npc.ObjectId) && !watchers.Contains(ownerId))
+            watchers.Add(ownerId);
+        return watchers;
+    }
+
+    /// <summary>
     /// Net ChangeMoveType (gait + effective run/walk speed, swim-aware) to self + watchers.
     /// Both speeds are the folded <c>runSpd</c> stat (<see cref="RefreshRunSpeed"/>), so walk buffs land too; in water
     /// the swim pair is sent, matching Mobius <c>getSwimRunSpeed()/getSwimWalkSpeed()</c>.
@@ -401,11 +425,13 @@ public sealed partial class ZoneWorld
     {
         if (NetBridge == null)
             return;
-        var watchers = KnownNetPlayersOf(actor);
+        IReadOnlyList<int> watchers = actor.Kind == ZoneEntityKind.Npc
+            ? NpcMoveSpeedNetWatchers(actor)
+            : KnownNetPlayersOf(actor);
         if (watchers.Count == 0)
             return;
         float run = actor.InWater ? actor.SwimRunSpeed : actor.RunSpeed;
         float walk = actor.InWater ? actor.SwimWalkSpeed : actor.WalkSpeed;
-        NetBridge.FanoutChangeMoveType(watchers, actor.ObjectId, actor.Running, run, walk, actor.InWater);
+        NetBridge.FanoutChangeMoveType(watchers, actor.ObjectId, RequireWireGeneration(actor), actor.Running, run, walk, actor.InWater);
     }
 }

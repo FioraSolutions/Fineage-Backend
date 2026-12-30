@@ -36,6 +36,12 @@ public interface IAccountStore
     /// <summary>Stores a normalized player language on the account. False when the account does not exist.</summary>
     bool TrySetLanguage(string account, string language);
 
+    /// <summary>Last server chosen on the login server-select screen (0 when never chosen).</summary>
+    int GetLastServerId(string account);
+
+    /// <summary>Stores the last server-select choice. False when the account does not exist.</summary>
+    bool TrySetLastServerId(string account, int serverId);
+
     CreateCharacterStatus TryAddCharacter(
         string account,
         string name,
@@ -194,6 +200,16 @@ public interface IAccountStore
     IReadOnlyList<CharacterRecord> List(string account, DateTimeOffset now);
 
     IReadOnlyList<CharacterRecord> List(string account);
+
+    /// <summary>
+    /// Player cabinet reads: no delete purge, no Postgres memory reconcile, no snapshot emission.
+    /// </summary>
+    IReadOnlyList<CharacterRecord> ListCharactersReadOnly(string account);
+
+    /// <summary>
+    /// Player cabinet reads: same isolation guarantees as <see cref="ListCharactersReadOnly"/>.
+    /// </summary>
+    CharacterRecord? FindCharacterReadOnly(string account, int characterId);
 
     IReadOnlyList<ClanRecord> ListClans();
 
@@ -377,7 +393,8 @@ public interface IAccountStore
         string? deviceName,
         byte[] tokenHash,
         DateTimeOffset issuedAt,
-        DateTimeOffset expiresAt);
+        DateTimeOffset expiresAt,
+        DeviceTokenScope scope);
 
     /// <summary>
     /// Rotates the device token when <paramref name="presentedHash"/> matches the stored hash.
@@ -395,4 +412,13 @@ public interface IAccountStore
     bool RevokeDeviceToken(string account, string deviceId, DateTimeOffset now);
 
     int RevokeAllDeviceTokens(string account, DateTimeOffset now);
+
+    /// <summary>
+    /// Read-only validation for cabinet / web logout. Matches active <see cref="DeviceTokenScope.Web"/> rows only.
+    /// </summary>
+    DeviceTokenValidateStatus TryValidateWebDeviceToken(
+        string deviceId,
+        byte[] presentedHash,
+        DateTimeOffset now,
+        out string account);
 }

@@ -129,7 +129,7 @@ public sealed class NetSiegeBattleTests
         leader.MoveTo(hx + 300, hy, hz);
         Assert.Null(await bench.World.TryAdminKillPlayerAsync(leader.Session, Ct));
         var die = bench.Rec.Of(nameof(IWorldEventPublisher.FanoutDie)).Last();
-        Assert.Equal(DeathProtocol.RestartSiegeHq, (int)die[3]!);
+        Assert.Equal(DeathProtocol.RestartSiegeHq, (int)die[4]!);
         Assert.Equal(DeathProtocol.NoCastle, await bench.World.TryReviveAsync(leader.Session, DeathProtocol.ReviveToCastle, Ct));
         Assert.Null(await bench.World.TryReviveAsync(leader.Session, DeathProtocol.ReviveToSiegeHq, Ct));
         Assert.Equal((flag.X, flag.Y), (leader.Player.X, leader.Player.Y));

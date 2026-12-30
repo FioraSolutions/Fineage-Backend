@@ -1,4 +1,5 @@
 using Fineage.Game;
+using Fineage.Net.Contract;
 using Fineage.Protocol;
 using Fineage.Security.Gameplay;
 using Fineage.Zone.Combat;
@@ -17,7 +18,10 @@ public sealed partial class ZoneWorld
         return Task.FromResult<string?>(error);
     }
 
-    public Task<string?> TryCancelTargetAsync(ZoneSession session, CancellationToken ct)
+    public Task<string?> TryCancelTargetAsync(ZoneSession session, CancellationToken ct) =>
+        TryCancelTargetAsync(session, unselect: false, ct);
+
+    public Task<string?> TryCancelTargetAsync(ZoneSession session, bool unselect, CancellationToken ct)
     {
         if (!IsLive(session))
             return Task.FromResult<string?>("world");
@@ -25,19 +29,32 @@ public sealed partial class ZoneWorld
         if (!_byId.TryGetValue(session.ObjectId, out var player))
             return Task.FromResult<string?>("world");
 
-        // Mobius RequestTargetCanceld (0x37): when the caster is mid-cast and the skill may be aborted
-        // (canAbortCast), Escape aborts the cast and does not touch the target; only a caster without a cast in
-        // flight falls through to setTarget(null).
-        if (player.PendingHit != null || player.CastingUntilMs > NowUnixMs())
+        long now = NowUnixMs();
+        if (unselect)
+        {
+            // Mobius RequestTargetCanceld (_unselect != 0): clear the selection only; never abort an active cast.
+            if (session.SelectedTargetId == 0)
+                return Task.FromResult<string?>(null);
+            ClearPlayerTargetSelection(session, player);
+            return Task.FromResult<string?>(null);
+        }
+
+        // Escape (_unselect == 0): abort only while canAbortCast; after the hit moment only the target drops.
+        if (CanAbortCastFromEscape(player, now))
         {
             AbortCast(player, "escape", notify: true);
             return Task.FromResult<string?>(null);
         }
 
+        ClearPlayerTargetSelection(session, player);
+        return Task.FromResult<string?>(null);
+    }
+
+    void ClearPlayerTargetSelection(ZoneSession session, ZoneEntity player)
+    {
         int previous = session.SelectedTargetId;
         session.SelectedTargetId = 0;
         AbortAttack(player, "target-cancel");
-        // Self: close target window. Peers: Mobius TargetUnselected only when a real target was dropped.
         NetBridge?.FanoutTargetUnselected([session.ObjectId], previous);
         if (previous != 0)
         {
@@ -45,8 +62,6 @@ public sealed partial class ZoneWorld
             if (peers.Count > 0)
                 NetBridge?.FanoutTargetUnselected(peers, previous, selectorObjectId: player.ObjectId);
         }
-
-        return Task.FromResult<string?>(null);
     }
 
     /// <param name="forced">
@@ -76,10 +91,28 @@ public sealed partial class ZoneWorld
             CombatTrace.Write("combat.req",
                 ("t", now0), ("atk", session.ObjectId), ("tgt", requested), ("forced", forced),
                 ("alreadySwinging", player.Attack.IsAttackingNow(now0)), ("nextSwing", player.Attack.SwingEndUnixMs));
-        var outcome = TryAttack(session, targetObjectId, forced);
+        // Mobius AttackRequest.java (CT0 e4b90cdf): when the creature is not already selected, `target.onAction` runs
+        // (select only), including while casting — switching target is allowed; setIntentionAttack still refuses until
+        // the cast ends. While a queued auto-attack is active, an explicit object id is an attack order on that
+        // target, not a first click select.
+        bool mobiusSelectOnly = targetObjectId > 0
+            && session.SelectedTargetId != targetObjectId
+            && player.Intent.AutoAttackTargetId == 0
+            && !player.Attack.IsAttackingNow(now0);
+        if (mobiusSelectOnly)
+        {
+            if (!_byId.TryGetValue(targetObjectId, out _))
+                return "attack";
+            return TrySelectTarget(session, targetObjectId);
+        }
+
+        bool wasCasting = player.CastingUntilMs > now0;
+        int attackTargetId = targetObjectId > 0 ? targetObjectId : session.SelectedTargetId;
+        var outcome = TryAttack(session, targetObjectId, forced, checkForceGate: true);
         switch (outcome.Kind)
         {
             case AttackOutcomeKind.Refused:
+                PublishAttackRefused(session, player, attackTargetId, forced);
                 return outcome.Error;
             case AttackOutcomeKind.Approaching:
                 intent.QueuedMove = null;
@@ -87,6 +120,7 @@ public sealed partial class ZoneWorld
                 intent.AutoAttackForced = forced;
                 intent.AutoAttackTargetId = session.SelectedTargetId;
                 intent.NextAutoAttackUnixMs = outcome.ReadyUnixMs;
+                intent.PendingForceRevalidate = wasCasting;
                 RecordBehavioralAttack(session, session.SelectedTargetId);
                 return null;
             case AttackOutcomeKind.Swung:
@@ -95,6 +129,7 @@ public sealed partial class ZoneWorld
                 intent.AutoAttackForced = forced;
                 intent.AutoAttackTargetId = session.SelectedTargetId;
                 intent.NextAutoAttackUnixMs = 0;
+                intent.PendingForceRevalidate = false;
                 return null;
             case AttackOutcomeKind.Waiting:
                 // A newer attack order replaces a move saved during this swing (latest click wins; Mobius keeps
@@ -103,6 +138,7 @@ public sealed partial class ZoneWorld
                 intent.AutoAttackForced = forced;
                 intent.AutoAttackTargetId = session.SelectedTargetId;
                 intent.NextAutoAttackUnixMs = 0;
+                intent.PendingForceRevalidate = wasCasting;
                 return null;
             default:
                 throw new InvalidOperationException($"Unknown attack outcome {outcome.Kind}.");
@@ -139,7 +175,17 @@ public sealed partial class ZoneWorld
         if (!VisibleTo(session.ObjectId, targetObjectId))
             return null;
 
+        bool sameTarget = session.SelectedTargetId == targetObjectId;
         session.SelectedTargetId = targetObjectId;
+        if (sameTarget)
+        {
+            // Mobius does not broadcast TargetSelected toKnownPlayers again for an unchanged id.
+            // Interlude Net still refreshes self MyTargetSelected + target-window HP on re-click (Mobius may
+            // ValidateLocation instead) — intentional client parity gap; peers are not spammed.
+            PublishTargetSelection(session, player, target, broadcastPeers: false);
+            return null;
+        }
+
         PublishTargetSelection(session, player, target);
         return null;
     }
@@ -150,7 +196,8 @@ public sealed partial class ZoneWorld
     /// target window (<c>StatusUpdate</c> MAX_HP + CUR_HP). Peers also learn what this player is aiming at
     /// (<c>TargetSelected</c> broadcast), so a nearby client can show the aim marker.
     /// </summary>
-    void PublishTargetSelection(ZoneSession session, ZoneEntity player, ZoneEntity target)
+    void PublishTargetSelection(ZoneSession session, ZoneEntity player, ZoneEntity target, bool broadcastPeers = true,
+        bool refreshTargetWindow = true)
     {
         bool creature = target.Kind is ZoneEntityKind.Npc or ZoneEntityKind.Player;
         int colour = creature
@@ -161,11 +208,12 @@ public sealed partial class ZoneWorld
             return;
 
         int[] self = [player.ObjectId];
-        if (creature)
+        if (creature && refreshTargetWindow)
         {
             NetBridge.FanoutStatusUpdate(self, new StatusUpdateMsg
             {
                 ObjectId = target.ObjectId,
+                WireGeneration = RequireWireGeneration(target),
                 AttributeIds = [InterludeStatus.MaxHp, InterludeStatus.CurHp],
                 Values = [target.MaxHp, target.CurHp]
             });
@@ -177,6 +225,8 @@ public sealed partial class ZoneWorld
         // Net has no MyTargetSelected opcode: TargetSelected (0x030F) is its self-side mirror (selector 0 + colour).
         // Mobius Broadcast.toKnownPlayers(TargetSelected(selector, target, xyz)) for peers.
         NetBridge.FanoutTargetSelected(self, target.ObjectId, colour);
+        if (!broadcastPeers)
+            return;
         var peers = PeerWatchers(player.ObjectId);
         if (peers.Count > 0)
         {
@@ -203,9 +253,24 @@ public sealed partial class ZoneWorld
             return;
         }
         if (session.SelectedTargetId == target.ObjectId)
+        {
+            PublishTargetSelection(session, player, target, broadcastPeers: false, refreshTargetWindow: false);
             return;
+        }
         session.SelectedTargetId = target.ObjectId;
         PublishTargetSelection(session, player, target);
+    }
+
+    void PublishAttackRefused(ZoneSession session, ZoneEntity player, int targetObjectId, bool forced)
+    {
+        if (targetObjectId <= 0 || NetBridge == null)
+            return;
+        NetBridge.FanoutAttackRefused([player.ObjectId], new AttackRefusedNetMsg
+        {
+            TargetObjectId = targetObjectId,
+            Forced = (byte)(forced ? 1 : 0),
+            AttackActive = (byte)(player.Intent.AutoAttackTargetId == targetObjectId ? 1 : 0)
+        });
     }
 
     /// <summary>AOI watchers of <paramref name="subjectId"/> excluding the subject (Mobius toKnownPlayers).</summary>
@@ -464,7 +529,8 @@ public sealed partial class ZoneWorld
     /// <paramref name="advanceMoves"/> is false from the auto-attack region body, where the movement stages
     /// already settled every mover at this tick and a real advance would relocate inside a body.
     /// </summary>
-    AttackOutcome TryAttack(ZoneSession session, int requestedTargetId, bool forced, bool advanceMoves = true)
+    AttackOutcome TryAttack(ZoneSession session, int requestedTargetId, bool forced, bool advanceMoves = true,
+        bool checkForceGate = true)
     {
         if (!_byId.TryGetValue(session.ObjectId, out var player) || player.Session == null)
             return AttackOutcome.Refused("world");
@@ -502,9 +568,10 @@ public sealed partial class ZoneWorld
         // isAutoAttackable → false, SummonAction "if (player == owner)"), so a plain click only targets it.
         // AttackRequest.onForcedAttack has no owner check: Ctrl (forced) starts the swing. Refusing even the
         // forced request made a master unable to hit their own pet/servitor at all.
-        if (target.Summon?.OwnerObjectId == player.ObjectId && !forced)
+        if (checkForceGate)
         {
-            return AttackOutcome.Refused();
+            if (target.Summon?.OwnerObjectId == player.ObjectId && !forced)
+                return AttackOutcome.Refused();
         }
         // Mobius Creature.doAttack (entity/actor/Creature.java:1020 on the pinned CT_0) checks
         // getActingPlayer().isSiegeFriend(target) before the peace and LOS gates. The melee path never consults
@@ -515,8 +582,9 @@ public sealed partial class ZoneWorld
             return AttackOutcome.Refused();
         }
         // Mobius onForcedAttack vs isAutoAttackable: a white player or a party mate needs Ctrl. Without it the
-        // request is answered with ActionFailed only — no swing, no approach, no system message.
-        if (!forced && NeedsForce(player, target))
+        // request is answered with ActionFailed only — no swing, no approach, no system message. Running
+        // auto-attack swings skip this gate so a legal fight is not aborted when the target's PvP flag expires.
+        if (checkForceGate && !forced && NeedsForce(player, target))
         {
             return AttackOutcome.Refused();
         }
@@ -526,12 +594,10 @@ public sealed partial class ZoneWorld
         }
         if (!VisibleTo(player.ObjectId, targetId))
             return AttackOutcome.Refused("attack");
+        // Mobius CreatureAI.setIntentionAttack: isCastingNow → clientActionFailed, intention not changed.
+        // Pre-existing auto-attack waits in TickAutoAttack (!IsCasting); Waiting here is only for isAttackingNow.
         if (player.CastingUntilMs > NowUnixMs())
-        {
-            if (requestedTargetId > 0)
-                SetPlayerCombatTarget(session, player, target);
-            return AttackOutcome.Waiting(player.CastingUntilMs); // Mobius: auto-attack waits while casting
-        }
+            return AttackOutcome.Refused();
         long nowMove = NowUnixMs();
         if (advanceMoves)
         {
@@ -646,10 +712,20 @@ public sealed partial class ZoneWorld
                 damage2 /= 2;
         }
 
+        long now = NowUnixMs();
+        long atk = PlayerAttackTimeMs(player.ObjectId);
+        long timeAtk = ZoneCombat.AttackTimeMs(ps.PAtkSpdPrecise);
+        long firstHitMs = ZoneCombat.FirstHitDelayMs(ps.Weapon, timeAtk);
+        // Mobius doAttackHitByPole ORs splash hits into hitted before the discharge (Creature.java:1456-1517,
+        // 1218-1226). Collect them first so a splash hit still spends the charge, a total miss does not.
+        var splash = CollectPoleSplashHits(player, target, ps, soulshot, now + firstHitMs);
+
         var attack = new AttackMsg
         {
             AttackerObjectId = player.ObjectId,
+            AttackerWireGeneration = RequireWireGeneration(player),
             TargetObjectId = targetId,
+            TargetWireGeneration = RequireWireGeneration(target),
             Damage = damage,
             Flags = flags,
             AttackerX = player.X,
@@ -658,20 +734,13 @@ public sealed partial class ZoneWorld
             TargetX = target.X,
             TargetY = target.Y,
             TargetZ = target.Z,
-            SecondHit = dual ? (damage2, flags2) : null
+            SecondHit = dual ? (damage2, flags2) : null,
+            SplashHits = AttackSplashWireSnapshot.FromPendingHits(splash, targetId)
         };
 
         // Swing now; HP drops at hitTime (Mobius onHitTimer). The attacker's damage lines go out with the hit
         // (Mobius onHitTimer -> sendDamageMessage), not here: sent at swing start they ran half a swing ahead of
         // the HP bar and the hit animation.
-        long now = NowUnixMs();
-        long atk = PlayerAttackTimeMs(player.ObjectId);
-        // atk is the swing-to-swing interval (a bow adds its reuse); the hit rows key off timeAtk alone.
-        long timeAtk = ZoneCombat.AttackTimeMs(ps.PAtkSpdPrecise);
-        long firstHitMs = ZoneCombat.FirstHitDelayMs(ps.Weapon, timeAtk);
-        // Mobius doAttackHitByPole ORs splash hits into hitted before the discharge (Creature.java:1456-1517,
-        // 1218-1226). Collect them first so a splash hit still spends the charge, a total miss does not.
-        var splash = CollectPoleSplashHits(player, target, ps, soulshot, now + firstHitMs);
         bool landed = ZoneCombat.HitLanded(flags)
             || (dual && ZoneCombat.HitLanded(flags2))
             || splash.Exists(h => ZoneCombat.HitLanded(h.Flags));
@@ -693,7 +762,7 @@ public sealed partial class ZoneWorld
             ("dist", (int)Math.Round(Math.Sqrt(Math.Pow(player.X - target.X, 2) + Math.Pow(player.Y - target.Y, 2)))));
         if (ps.Weapon == Fineage.Game.WeaponType.Bow)
             ConsumeBowArrow(player);
-        player.CombatUntilUnixMs = now + ClanProtocol.CombatStanceMillis;
+        RefreshSharedOwnerCombatStance(player, now);
         foreach (var hit in splash)
             QueueMeleeHit(hit);
 

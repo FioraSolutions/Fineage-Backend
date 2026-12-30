@@ -79,6 +79,14 @@ sealed partial class SessionLifecyclePacketHandler
     /// </summary>
     void ProjectSelf(ZoneSession zoneSession, EntityId self, ZoneEntity entity, bool dangerArea = false)
     {
+        if (entity.WireGeneration == 0)
+        {
+            if (self.Generation == 0)
+                throw new InvalidOperationException(
+                    $"enter object={entity.ObjectId} has no wire generation (zone auth BeginLife missing)");
+            entity.WireGeneration = self.Generation;
+        }
+
         using var _ = EnterMetrics.MeasureSelfProjection();
         long nowMs = _clock().ToUnixTimeMilliseconds();
         int pAtkSpd = _playerSpawnPAtkSpd(entity);
@@ -196,7 +204,7 @@ sealed partial class SessionLifecyclePacketHandler
         var peers = new List<PeerFanoutSlot>();
         foreach (var other in known)
         {
-            var otherId = _ids.AllocateOrGet(other.ObjectId);
+            var otherId = EntityWireRefs.FromEntity(other);
             if (other.Kind == ZoneEntityKind.GroundItem)
             {
                 rows.Add(new KnownPresenceSlot

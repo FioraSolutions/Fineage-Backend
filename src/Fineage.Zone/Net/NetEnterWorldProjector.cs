@@ -57,7 +57,7 @@ static class NetEnterWorldProjector
     /// Door status, an in-progress move, sitting, and the live abnormal list. Callers stage them in a pooled buffer of
     /// <see cref="MaxPresenceFollowUps"/> slots. A wider set is a catalog bug and throws.
     /// </summary>
-    public const int MaxPresenceFollowUps = 4;
+    public const int MaxPresenceFollowUps = 5;
 
     /// <summary>
     /// State frames that must follow an <c>EntitySpawn</c> so a late joiner sees the pawn as it really is
@@ -150,6 +150,15 @@ static class NetEnterWorldProjector
         }
         if (world.TryBuildPresenceAbnormal(entity, out var abnormal))
             AddFollowUp(destination, ref count, new(NetOpcode.AbnormalStatusUpdate, abnormal), entity);
+        if (world.EntityShowsAttackStanceOnSpawn(entity))
+        {
+            var payload = NetCodec.EncodeAttackStance(new AttackStanceNetMsg
+            {
+                EntityValue = id.Value,
+                EntityGeneration = id.Generation
+            });
+            AddFollowUp(destination, ref count, new(NetOpcode.AutoAttackStart, null, payload), entity);
+        }
         return count;
     }
 

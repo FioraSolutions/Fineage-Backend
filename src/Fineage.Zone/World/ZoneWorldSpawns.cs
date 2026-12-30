@@ -155,11 +155,14 @@ public sealed partial class ZoneWorld
         {
             if (!_byId.TryGetValue(id, out var player) || player.Kind != ZoneEntityKind.Player || player.Session == null)
                 continue;
-            if (!VisibleTo(player.ObjectId, npc.ObjectId))
+            if (!_aoi.CanSee(player.ObjectId, npc.ObjectId))
                 continue;
             if (!player.Knownlist.Add(npc.ObjectId))
                 continue;
             TrackWatcher(player.ObjectId, npc.ObjectId);
+            // Watcher must exist before TrackThink: NpcRegionAwake gates on AnyLivePlayerWatching (Mobius
+            // WorldRegion.startAITask for attackables in an active region after Spawn.doSpawn → onSpawn).
+            TrackThink(npc);
             // Net clients: the respawn was added to the knownlist here, so the next move refresh sees no diff and
             // the mob stayed invisible until the player left and re-entered view ("mobs appear late"). Push the
             // EntitySpawn now, like Mobius Spawn.doSpawn → broadcast NpcInfo to the region.

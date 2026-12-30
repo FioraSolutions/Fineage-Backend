@@ -92,9 +92,11 @@ public sealed class WorldThreadLifetimeTests
         var ids = new EntityIdMap();
         var knownlist = new NetKnownlistFanout(world, ids, hub, _ => 300, _ => 0);
         world.NetBridge = new NetWorldEventPublisher(world, ids, hub, knownlist, _ => 300, _ => 0);
-        world.NetBridge.FanoutAttackStance([1], 2, true);
+        world.NetBridge.FanoutAttackStance([1], 2, 1u, true);
         Assert.True(Live("fanout-dispatch") > before, "async fan-out should have started the dispatcher worker");
         world.Dispose();
+        for (int i = 0; i < 50 && Live("fanout-dispatch") != before; i++)
+            await Task.Delay(100);
         Assert.Equal(before, Live("fanout-dispatch"));
     }
 }

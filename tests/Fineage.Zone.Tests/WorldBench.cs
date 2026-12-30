@@ -8,6 +8,7 @@ using Fineage.Zone.Interest;
 using Fineage.Zone.Simulation;
 using Fineage.Zone.Net;
 using Fineage.Zone.Punishment;
+using Fineage.Zone.Chat;
 using Fineage.Zone.World;
 using Xunit;
 
@@ -56,6 +57,7 @@ internal sealed class WorldBench : IDisposable
         Fineage.Zone.DimensionalRift.DimensionalRiftSettings? dimensionalRiftSettings = null,
         Random? combatRandom = null,
         Random? dropRandom = null,
+        Fineage.Zone.Drops.DropCatalog? dropCatalog = null,
         Fineage.Zone.Manor.ManorSettings? manor = null,
         Random? manorRandom = null,
         Random? fishingRandom = null,
@@ -73,6 +75,8 @@ internal sealed class WorldBench : IDisposable
         IAccountStore? accounts = null,
         MemoryAccountStore? store = null,
         ZoneAdminPolicy? adminPolicy = null,
+        Fineage.Game.Services.MapRegionCatalog? mapRegions = null,
+        ChatSettings? chatSettings = null,
         string? zoneId = null,
         IAppliedCommandReleaseObserver? appliedCommandReleaseObserver = null,
         bool honorRegionWorkersEnvironment = false)
@@ -123,6 +127,7 @@ internal sealed class WorldBench : IDisposable
             dimensionalRiftSettings: dimensionalRiftSettings,
             combatRandom: combatRandom,
             dropRandom: dropRandom,
+            dropCatalog: dropCatalog,
             manor: manor,
             manorRandom: manorRandom,
             fishingRandom: fishingRandom,
@@ -136,6 +141,8 @@ internal sealed class WorldBench : IDisposable
             punishments: punishments,
             raidBossPoints: raidBossPoints,
             adminPolicy: adminPolicy ?? ZoneTestAdminPolicy.DefaultWorldGate,
+            mapRegions: mapRegions,
+            chatSettings: chatSettings,
             appliedCommandReleaseObserver: appliedCommandReleaseObserver
 );
         if (zoneId != null)
@@ -223,7 +230,7 @@ internal sealed class WorldBench : IDisposable
         HandoffTicket ticket = play.Value!;
 
         var session = new ZoneSession();
-        ZoneHandoffTestKit.BindSessionFromHandoff(session, Store, World.SessionOwner, ticket, Now(), ticket.Race, ticket.Sex);
+        ZoneHandoffTestKit.BindSessionFromHandoff(session, Store, World.SessionOwner, ticket, Now(), World, ticket.Race, ticket.Sex);
         Assert.True(await World.TryEnterAsync(session, CancellationToken.None));
         Assert.True(World.TryGetLivePlayer(session, out var player));
         if (clearRecorder)

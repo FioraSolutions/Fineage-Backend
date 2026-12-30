@@ -77,13 +77,7 @@ public sealed partial class ZoneWorld
             Count = stack.Count,
             EquippedSlot = -1,
             BodySlot = "none",
-            Kind = template.Kind switch
-            {
-                ItemKind.Weapon => "weapon",
-                ItemKind.Armor => "armor",
-                ItemKind.Etc => "etc",
-                _ => "etc"
-            },
+            Kind = InventoryMessages.ProtocolKind(template),
             Icon = template.Icon,
             WeaponType = "",
             ArmorType = "",

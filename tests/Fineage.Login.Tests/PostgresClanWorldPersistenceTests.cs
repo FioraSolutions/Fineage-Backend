@@ -6,6 +6,8 @@ using Xunit;
 namespace Fineage.Login.Tests;
 
 /// <summary>SEC-12 follow-up: castle / manor / siegable clan hall state must survive zone restarts via normalized SQL.</summary>
+[Collection(nameof(PostgresLoginIntegrationCollection))]
+[Trait("Category", "Postgres")]
 public sealed class PostgresClanWorldPersistenceTests
 {
     [Fact]

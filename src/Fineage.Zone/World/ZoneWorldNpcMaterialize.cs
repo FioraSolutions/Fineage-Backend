@@ -28,7 +28,7 @@ public sealed partial class ZoneWorld
     {
         def = MergeSpawnCombatStats(def);
 
-        return new ZoneEntity
+        var entity = new ZoneEntity
         {
             ObjectId = def.ObjectId,
             Kind = ZoneEntityKind.Npc,
@@ -93,11 +93,13 @@ public sealed partial class ZoneWorld
             AiImmobilizeSkills = _npcAiSupport.Get(def.NpcId)?.Immobilize,
             AiSilenceSkills = _npcAiSupport.Get(def.NpcId)?.Silence,
             AiSuicideSkills = _npcAiSupport.Get(def.NpcId)?.Suicide,
-            RunSpeed = def.RunSpeed,
-            WalkSpeed = def.WalkSpeed,
             GlobalAggro = -10,
             RandomAnimationEnabled = ResolveRandomAnimationEnabled(def),
         };
+        entity.BaseRunSpeed = def.RunSpeed;
+        entity.BaseWalkSpeed = def.WalkSpeed;
+        RefreshRunSpeed(entity);
+        return entity;
     }
 
     bool ResolveRandomAnimationEnabled(SpawnNpcDefinition def)
@@ -116,6 +118,8 @@ public sealed partial class ZoneWorld
     /// </summary>
     ZoneEntity RegisterNpcPawn(ZoneEntity entity)
     {
+        RefreshRunSpeed(entity);
+        AssignEntityWireLife(entity);
         _byId.Add(entity.ObjectId, entity);
         _aoi.Enter(entity.ObjectId, entity.X, entity.Y);
         return entity;
@@ -160,6 +164,7 @@ public sealed partial class ZoneWorld
         int spawnZ = _geo.ResolveSpawnZ(def.X, def.Y, def.Z);
         entity.Z = spawnZ;
         entity.HomeZ = spawnZ;
+        entity.ClearMoveGeoHeightCache();
         entity.MerchantCastleId = TaxCastleAt(def.X, def.Y, def.Z) is var zoned && zoned > 0 ? zoned : tax.CastleId;
         entity.MerchantTown = MerchantTowns.TownName(mapId);
         entity.MerchantBaseTaxPercent = tax.BaseTaxPercent;

@@ -187,6 +187,7 @@ public sealed class DropItemMsg
 {
     public int CharObjectId { get; set; }
     public int ObjectId { get; set; }
+    public uint WireGeneration { get; set; }
     public int ItemId { get; set; }
     public int X { get; set; }
     public int Y { get; set; }

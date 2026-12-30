@@ -38,7 +38,7 @@ public sealed class NpcTemplateSpawnTests
         Assert.False(lector.Attackable);
         Assert.False(lector.Aggressive);
         Assert.Equal(3862, lector.Hp);
-        Assert.Equal(1493, lector.Mp);
+        Assert.Equal(1641, lector.Mp); // aCis XML mp 1345.8 · MEN fold
         Assert.Equal(120f, lector.RunSpeed);
         Assert.Equal(50f, lector.WalkSpeed);
 
@@ -79,7 +79,7 @@ public sealed class NpcTemplateSpawnTests
             Assert.Equal("", row.Title);
             Assert.Equal("Monster", row.NpcType);
             Assert.True(row.Attackable);
-            Assert.Equal(TalkingIsland.GremlinMaxHp, row.MaxHp);
+            Assert.Equal(TestCatalogs.Npcs.Get(TalkingIsland.GremlinNpcId).Hp, row.MaxHp);
             Assert.Equal(80f, row.RunSpeed);
             Assert.Equal(40f, row.WalkSpeed);
         });
@@ -220,13 +220,18 @@ public sealed class NpcTemplateSpawnTests
         Assert.Equal(240799, info.Y);
         Assert.Equal(-3717, info.Z);
         Assert.Equal(32768, info.Heading);
-        Assert.Equal(120f, info.RunSpeed);
-        Assert.Equal(50f, info.WalkSpeed);
+        // aCis FuncMoveSpeed on template DEX 30 (×1.10); npcs.json base run/walk 120/50.
+        Assert.Equal(132f, info.RunSpeed);
+        Assert.Equal(55f, info.WalkSpeed);
         Assert.InRange(info.ObjectId, NpcObjectIdAllocator.First, NpcObjectIdAllocator.ExclusiveEnd - 1);
 
         // The Net wire shape the client builds the merchant model from.
         Assert.True(world.TryGetEntityById(info.ObjectId, out var entity), "Silvia is not materialised.");
+        Assert.Equal(132f, entity.RunSpeed, 3);
+        Assert.Equal(55f, entity.WalkSpeed, 3);
         var presence = NetEnterWorldProjector.BuildPresenceSpawn(entity, EntityId.FromObjectId(info.ObjectId, 1));
+        Assert.Equal(entity.RunSpeed, presence.RunSpeed, 3);
+        Assert.Equal(entity.WalkSpeed, presence.WalkSpeed, 3);
         Assert.Equal(EntityKindNet.Npc, presence.Kind);
         Assert.Equal("Silvia", presence.Name);
         Assert.Equal(30003, presence.TemplateId);
@@ -237,7 +242,7 @@ public sealed class NpcTemplateSpawnTests
         var login = new LoginService(store, ZoneHandoffTestKit.HandoffStore(store, world.SessionOwner), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
         var ticket = login.Play("merchant", "secretsecret1", "Buyer", HumanClasses.Fighter).Value!;
         var session = new ZoneSession();
-        ZoneHandoffTestKit.BindSessionFromHandoff(session, store, world.SessionOwner, ticket, DateTimeOffset.UtcNow);
+        ZoneHandoffTestKit.BindSessionFromHandoff(session, store, world.SessionOwner, ticket, DateTimeOffset.UtcNow, world);
         Assert.True(await world.TryEnterAsync(session, CancellationToken.None));
         // Non-attackable NPCs must still be selectable (talk / target frame); combat stays blocked.
         Assert.Null(await world.TrySelectTargetAsync(session, info.ObjectId, CancellationToken.None));

@@ -19,6 +19,61 @@ static partial class NormalizedStoreReader
         int NextClanId,
         int NextCrestId);
 
+    public static ClanRecord? TryLoadClan(NpgsqlConnection conn, int clanId)
+    {
+        if (clanId <= 0)
+            return null;
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "SELECT payload::text FROM clans WHERE id = @id";
+        cmd.Parameters.AddWithValue("id", clanId);
+        string? json = cmd.ExecuteScalar() as string;
+        return string.IsNullOrWhiteSpace(json) ? null : JsonSerializer.Deserialize<ClanRecord>(json, ClanJson);
+    }
+
+    public static ClanRecord? TryLoadClanByName(NpgsqlConnection conn, string name)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+            return null;
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "SELECT payload::text FROM clans WHERE lower(name) = lower(@name) LIMIT 1";
+        cmd.Parameters.AddWithValue("name", name.Trim());
+        string? json = cmd.ExecuteScalar() as string;
+        return string.IsNullOrWhiteSpace(json) ? null : JsonSerializer.Deserialize<ClanRecord>(json, ClanJson);
+    }
+
+    /// <summary>Loads a clan row under <c>FOR UPDATE</c> inside the caller's transaction.</summary>
+    public static bool IsCharacterListedInAnyClan(NpgsqlConnection conn, NpgsqlTransaction? tx, int characterId)
+    {
+        if (characterId <= 0)
+            return false;
+        using var cmd = conn.CreateCommand();
+        if (tx != null)
+            cmd.Transaction = tx;
+        cmd.CommandText =
+            """
+            SELECT EXISTS (
+                SELECT 1
+                FROM clans c
+                CROSS JOIN LATERAL jsonb_array_elements(coalesce(c.payload->'members', '[]'::jsonb)) AS m
+                WHERE (m->>'characterId')::int = @id
+            )
+            """;
+        cmd.Parameters.AddWithValue("id", characterId);
+        return cmd.ExecuteScalar() is true;
+    }
+
+    public static ClanRecord? TryLoadClanForUpdate(NpgsqlConnection conn, NpgsqlTransaction tx, int clanId)
+    {
+        if (clanId <= 0)
+            return null;
+        using var cmd = conn.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.CommandText = "SELECT payload::text FROM clans WHERE id = @id FOR UPDATE";
+        cmd.Parameters.AddWithValue("id", clanId);
+        string? json = cmd.ExecuteScalar() as string;
+        return string.IsNullOrWhiteSpace(json) ? null : JsonSerializer.Deserialize<ClanRecord>(json, ClanJson);
+    }
+
     public static ClanWorldGraph LoadClanWorld(NpgsqlConnection conn)
     {
         var clans = LoadClans(conn);
