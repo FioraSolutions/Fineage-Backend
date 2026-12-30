@@ -19,6 +19,10 @@ public sealed class QaRunCoordinator
         QaRunOptions? options = null)
     {
         var started = DateTimeOffset.UtcNow;
+        IReadOnlySet<string>? logErrorBaseline = options is not null
+            ? QaServerLogGate.SnapshotErrorTemplates(
+                new[] { options.LoginLogPath, options.ZoneLogPath }.Where(p => !string.IsNullOrWhiteSpace(p))!)
+            : null;
         var collector = new QaAnomalyCollector();
         var inventoryInvariant = new InventoryPersistenceInvariant();
         var invariantRunner = QaInvariantRunner.CreateDefault(inventoryInvariant);
@@ -158,7 +162,8 @@ public sealed class QaRunCoordinator
         if (options is not null)
         {
             var logFail = QaServerLogGate.Validate(
-                new[] { options.LoginLogPath, options.ZoneLogPath }.Where(p => !string.IsNullOrWhiteSpace(p))!);
+                new[] { options.LoginLogPath, options.ZoneLogPath }.Where(p => !string.IsNullOrWhiteSpace(p))!,
+                logErrorBaseline);
             if (logFail is not null)
                 failure = failure is null ? logFail.Message : $"{failure}; {logFail.Message}";
         }

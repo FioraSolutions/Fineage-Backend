@@ -29,4 +29,40 @@ public sealed class QaServerLogGateTests
             File.Delete(path);
         }
     }
+
+    [Fact]
+    public void Baseline_startup_error_ignored_when_no_new_errors()
+    {
+        string path = Path.Combine(Path.GetTempPath(), $"qa-log-gate-{Guid.NewGuid():N}.log");
+        try
+        {
+            File.WriteAllText(path, "2026-01-01 level=Error cat=Fineage.Zone message=\"[geo] missing required region file(s): 16_24.l2j\"\n");
+            var baseline = QaServerLogGate.SnapshotErrorTemplates([path]);
+            var fail = QaServerLogGate.Validate([path], baseline);
+            Assert.Null(fail);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public void New_error_after_baseline_fails_gate()
+    {
+        string path = Path.Combine(Path.GetTempPath(), $"qa-log-gate-{Guid.NewGuid():N}.log");
+        try
+        {
+            File.WriteAllText(path, "2026-01-01 level=Error cat=Fineage.Zone message=\"[geo] missing required region file(s): 16_24.l2j\"\n");
+            var baseline = QaServerLogGate.SnapshotErrorTemplates([path]);
+            File.AppendAllText(path, "2026-01-01 level=Error cat=Fineage.Zone message=\"combat tick blew up during qa\"\n");
+            var fail = QaServerLogGate.Validate([path], baseline);
+            Assert.NotNull(fail);
+            Assert.Contains("new Error", fail!.Message, StringComparison.OrdinalIgnoreCase);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
 }
