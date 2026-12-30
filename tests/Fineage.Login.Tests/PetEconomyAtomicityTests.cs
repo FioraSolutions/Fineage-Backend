@@ -22,6 +22,18 @@ public sealed class PetEconomyAtomicityTests
     static void CommitPetRow(IAccountStore store, string account, int charId, StoredPet row) =>
         store.CommitEconomy([], [], null, [PetWrite(account, charId, row)]);
 
+    static string LoadDuplicationCheckSql()
+    {
+        string sqlPath = Path.Combine(RepoPaths.Root, "docs", "sql", "pet-item-duplication-check.sql");
+        return string.Join(
+            Environment.NewLine,
+            File.ReadAllLines(sqlPath).Where(static line =>
+            {
+                string trimmed = line.TrimStart();
+                return trimmed.Length > 0 && !trimmed.StartsWith('#') && !trimmed.StartsWith("--");
+            }));
+    }
+
     [Fact]
     public void Pet_bag_and_owner_inventory_commit_atomically()
     {
