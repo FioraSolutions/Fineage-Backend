@@ -475,6 +475,7 @@ internal sealed class EconomyPersistService
 
             _pending.TryGetValue(work.BatchId, out PendingBatch? pending);
             IReadOnlyList<EconomyBagWrite> bags = BagsForCommit(work.Batch.Bags, pending);
+
             long commitStart = Stopwatch.GetTimestamp();
             _journal.CommitThrough(
                 work.Batch.LedgerThrough,

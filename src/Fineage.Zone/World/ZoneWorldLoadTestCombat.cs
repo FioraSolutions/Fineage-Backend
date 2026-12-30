@@ -21,8 +21,6 @@ public sealed partial class ZoneWorld
     {
         if (player.Kind != ZoneEntityKind.Player || player.Session == null)
             throw new InvalidOperationException($"loadtest combat profile: object {player.ObjectId} is not a live player.");
-        if (!_loadTestCombat.AppliesToAccount(player.Session.Account))
-            return;
         bool changed = ApplyLoadTestCombatProfileBody(player);
         if (changed)
             SaveInventory(player.Session, player.Inventory!);

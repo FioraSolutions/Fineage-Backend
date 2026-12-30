@@ -6,6 +6,7 @@ using Fineage.Game.Shops;
 using Fineage.Login;
 using Fineage.Testing;
 using Fineage.Testing.Postgres;
+using Fineage.Zone.Security;
 using Fineage.Zone.World;
 using Xunit;
 
@@ -48,10 +49,16 @@ public sealed class EconomyFlushPrA1576IntegrationTests : IDisposable
         return new PostgresPlayer(gate, bench, session, player, play.Value!);
     }
 
-    static WorldBench Boot(PostgresGateStore gate)
+    static readonly ZoneAdminPolicy KukAdmin = ZoneTestAdminPolicy.FromGrants(["KuK"]);
+
+    static WorldBench Boot(PostgresGateStore gate, ZoneAdminPolicy? adminPolicy = null)
     {
         ILedgerJournal journal = gate.Inner.OpenLedgerJournal();
-        return new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, accounts: gate.Accounts, journal: journal);
+        return new WorldBench(
+            loadTestCombat: LoadTestCombatSettings.Disabled,
+            accounts: gate.Accounts,
+            journal: journal,
+            adminPolicy: adminPolicy ?? ZoneTestAdminPolicy.DefaultWorldGate);
     }
 
     [Fact]
@@ -85,12 +92,17 @@ public sealed class EconomyFlushPrA1576IntegrationTests : IDisposable
     public async Task After_postgres_commit_before_publish_reply_keeps_each_item_once()
     {
         var gate = new PostgresGateStore(_db.OpenStore());
-        using var bench = Boot(gate);
-        var player = await EnterAsync(gate, bench, "pub1", "Pub1", [new StoredItem(Adena, 50, -1)]);
+        using var bench = Boot(gate, KukAdmin);
+        var player = await EnterAsync(gate, bench, "KuK", "Pub1", [new StoredItem(Adena, 50, -1)]);
         Assert.True(bench.World.DrainEconomyPersist());
         long beforeDb = AdenaInDb(_db, player.CharacterId);
 
-        Assert.Null(await bench.World.TryGiveItemAsync(player.Session, Adena, 4, CancellationToken.None));
+        var grant = bench.World.ExecuteAsync(player.Session, new BypassCommand(0, "admin_create_item 57 4"), CancellationToken.None);
+        bench.World.StepSimulationWithoutEconomyWait();
+        Assert.True(bench.World.HasDeferredInventory(player.ObjectId));
+        Assert.Null(await grant);
+
+        gate.ResetCommitSignals();
         gate.HoldAfterCommit.Set();
         var flush = Task.Run(() => bench.World.TryFlushLedger());
         Assert.True(gate.CommitEntered.Wait(TimeSpan.FromSeconds(15)), "commit never started");
@@ -161,8 +173,11 @@ public sealed class EconomyFlushPrA1576IntegrationTests : IDisposable
         Assert.True(bench.World.DrainEconomyPersist());
         long beforeDb = AdenaInDb(_db, player.CharacterId);
 
-        Assert.Null(await bench.World.TryGiveItemAsync(player.Session, Adena, 2, CancellationToken.None));
+        var destroy = bench.World.ExecuteAsync(
+            player.Session, new DestroyItemCommand(player.Slot(Adena), 2), CancellationToken.None);
+        bench.World.StepSimulationWithoutEconomyWait();
         Assert.True(bench.World.HasDeferredInventory(player.ObjectId));
+        Assert.Null(await destroy);
 
         Assert.Equal(
             AccountSessionLeaseAcquireStatus.Acquired,
@@ -230,6 +245,12 @@ public sealed class EconomyFlushPrA1576IntegrationTests : IDisposable
         public ManualResetEventSlim AfterCommitEntered { get; } = new(false);
         public ManualResetEventSlim AfterCommitRelease { get; } = new(false);
         public int CommitAttempts;
+
+        public void ResetCommitSignals()
+        {
+            CommitEntered.Reset();
+            AfterCommitEntered.Reset();
+        }
 
         public PostgresGateStore(PostgresAccountStore inner)
         {

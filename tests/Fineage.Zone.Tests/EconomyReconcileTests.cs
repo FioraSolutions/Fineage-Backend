@@ -237,14 +237,17 @@ public sealed class EconomyReconcileTests
 
         var drops = rig.Durable.Where(e => e.Transaction.Kind == LedgerTxKind.Drop).Select(e => e.Transaction.CausedBy).ToList();
         Assert.Equal([c.ObjectId], drops);
-        var second = rig.Boot();
-        Reconciled(second, "after-crash");
 
-        // A world that lives on retries both once the failed bag is restored, rows and bags together.
+        // Retry before a second boot: another world starting in-process releases this zone's session leases.
         first.World.StepSimulationWithoutEconomyWait();
+        Assert.True(SpinWait.SpinUntil(() => first.World.EconomyPersistPending == 0, TimeSpan.FromSeconds(10)));
         Reconciled(first, "retried");
         drops = rig.Durable.Where(e => e.Transaction.Kind == LedgerTxKind.Drop).Select(e => e.Transaction.CausedBy).ToList();
         Assert.Equal([c.ObjectId, a.ObjectId, b.ObjectId], drops);
+
+        var second = rig.Boot();
+        Reconciled(second, "after-crash");
+        second.World.StopEconomyPersist();
     }
 
     [Fact]

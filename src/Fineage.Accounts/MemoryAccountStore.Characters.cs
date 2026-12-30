@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Fineage.Game;
 using Fineage.Game.Economy;
+using Fineage.Game.Punishment;
 using Fineage.Game.Quests;
 
 namespace Fineage.Accounts;
@@ -111,6 +112,41 @@ public sealed partial class MemoryAccountStore
         if (bags.Count == 0 && worldState is not { Count: > 0 })
             return EconomyCommitResult.Ok;
         using var _ = EnterStore();
+
+        var leaseBags = new List<EconomyBagWrite>(bags.Count);
+        foreach (var bag in bags)
+        {
+            bool touches = bag.Inventory != null || bag.Warehouse != null || bag.Freight != null;
+            if (touches && bag.SessionFence.IsValid)
+                leaseBags.Add(bag);
+        }
+
+        RefreshAccountSessionLeasesBatch(leaseBags);
+
+        var superseded = new List<int>();
+        foreach (var bag in leaseBags)
+        {
+            string loginAccount = AccountLoginNames.Require(bag.Account);
+            if (!_accountSessionLeases.TryGetValue(loginAccount, out AccountSessionLeaseRow? row)
+                || row.SessionId != bag.SessionFence.SessionId
+                || row.Generation != bag.SessionFence.Generation)
+            {
+                superseded.Add(bag.CharacterId);
+                continue;
+            }
+
+            var character = FindCharacter(bag.Account, bag.CharacterId)
+                ?? throw new InvalidOperationException(
+                    $"item replace failed character={bag.CharacterId} account={bag.Account}: character missing");
+            if (!CharacterWriteAllowed(character, bag.SessionFence))
+            {
+                throw new InvalidOperationException(
+                    $"session fence rejected economy commit character={bag.CharacterId} account={bag.Account}");
+            }
+        }
+
+        if (superseded.Count > 0)
+            throw new EconomyFenceSupersededException(superseded);
 
         // Apply every container, and put the previous rows back if a later write throws.
         var undo = new List<Action>();

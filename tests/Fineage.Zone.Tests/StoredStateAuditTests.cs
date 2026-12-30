@@ -263,7 +263,8 @@ public sealed class StoredStateAuditTests
     {
         public MemoryAccountStore Inner { get; } = MemoryAccountStore.InMemory();
         public IAccountStore Proxy { get; }
-        public bool FailCommits { get; set; }
+        volatile bool _failCommits;
+        public bool FailCommits { get => _failCommits; set => _failCommits = value; }
 
         /// <summary>Inner store write succeeds, then the proxy throws (simulates a dropped connection after commit).</summary>
         public bool ThrowAfterInnerCommit { get; set; }
