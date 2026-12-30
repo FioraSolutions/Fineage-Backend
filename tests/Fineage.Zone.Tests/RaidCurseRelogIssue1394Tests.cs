@@ -1,8 +1,10 @@
 using Fineage.Accounts;
 using Fineage.Game;
+using Fineage.Game.Economy;
 using Fineage.Login;
 using Fineage.Net.Contract;
 using Fineage.Protocol;
+using Fineage.Zone.Spawns;
 using Fineage.Zone.World;
 using Xunit;
 
@@ -74,12 +76,33 @@ public sealed class RaidCurseRelogIssue1394Tests
                 CancellationToken.None));
     }
 
+    static SpawnCatalog PlayerOnlyMap() =>
+        SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
+        {
+            ["raid_curse_relog"] = new("raid_curse_relog", true, [])
+        });
+
+    static async Task<NetZoneHost> StartPlayerOnlyNetHostAsync()
+    {
+        var store = MemoryAccountStore.InMemory();
+        var world = TestZoneWorld.Own(new ZoneWorld(
+            LoadTestCombatSettings.Disabled,
+            expertisePenalty: true,
+            trainerSpLearn: true,
+            accounts: store,
+            ledgerJournal: new MemoryLedgerJournal(),
+            adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate,
+            spawnCatalog: PlayerOnlyMap(),
+            activeMapId: "raid_curse_relog"));
+        return await NetZoneHost.StartAsync(world, store);
+    }
+
     [Fact]
     [Trait("Category", "Integration")]
     public async Task Net_relog_under_persisted_4515_blocks_MoveInput_and_ValidatePosition_immediately()
     {
         using var timeout = NetTestDeadline.Exchange();
-        await using var host = await NetZoneHost.StartAsync();
+        await using var host = await StartPlayerOnlyNetHostAsync();
         const string account = "rc1394net";
         const string hero = "CursedRelog";
         SeedFighter(host, account, hero);
