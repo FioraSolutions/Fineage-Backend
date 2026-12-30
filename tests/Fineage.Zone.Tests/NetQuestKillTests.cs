@@ -1,5 +1,6 @@
 using Fineage.Game.Quests;
 using Fineage.Net.Contract;
+using Fineage.Zone.Combat;
 using Fineage.Zone.Net;
 using Fineage.Zone.Simulation;
 using Fineage.Zone.World;
@@ -61,7 +62,10 @@ public sealed class NetQuestPartyKillTests
         var (_, killer) = await kit.EnterAsync();
         var (_, far) = await kit.EnterAsync();
         var (_, stranger) = await kit.EnterAsync();
-        far.X = killer.X + Fineage.Zone.World.ZoneWorld.QuestPartyRange + 10; far.Y = killer.Y;
+        // aCis party range is 1500 + both collision radii; +10 was still inside reach after #1595.
+        int beyondPartyReach = ZoneWorld.QuestPartyRange + ZoneCombat.PlayerCollisionRadius * 2 + 50;
+        far.X = killer.X + beyondPartyReach;
+        far.Y = killer.Y;
         kit.World.FormQuestParty(killer, far);
         Start316(far);
         Start316(stranger);

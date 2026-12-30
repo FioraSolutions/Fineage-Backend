@@ -39,6 +39,25 @@ public sealed class ScenarioValidationTests
     }
 
     [Fact]
+    public void Soak_50_2c_yaml_loads_soak_profile()
+    {
+        string? prev = Environment.GetEnvironmentVariable("FINEAGE_QA_SOAK_SECONDS");
+        Environment.SetEnvironmentVariable("FINEAGE_QA_SOAK_SECONDS", "120");
+        try
+        {
+            string path = RepoScenario("soak-50-2c.yaml");
+            var scenario = QaScenarioLoader.Load(path);
+            Assert.True(scenario.Soak);
+            Assert.Equal(50, scenario.BotCount);
+            Assert.Equal("bots-50-town", scenario.PerfGateScenarioName);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("FINEAGE_QA_SOAK_SECONDS", prev);
+        }
+    }
+
+    [Fact]
     public void Smoke_2a_mini_yaml_loads_skill_steps()
     {
         string path = RepoScenario("smoke-2a-mini.yaml");
