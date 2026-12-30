@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Fineage.Game;
 using Fineage.Game.Services;
 using Xunit;
 
@@ -13,7 +14,7 @@ public sealed class PetGearCatalogTests
     [Fact]
     public void Pet_gear_catalog_covers_all_equippable_for_npc_pet_items()
     {
-        var items = Game.GameData.LoadDefault().Items;
+        var items = GameData.LoadDefault().Items;
         var gear = PetGearCatalog.LoadDefault(items);
         Assert.Equal(68, gear.ListedItemCount);
 

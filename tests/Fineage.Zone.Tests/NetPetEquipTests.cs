@@ -3,7 +3,6 @@ using Fineage.Game;
 using Fineage.Game.Services;
 using Fineage.Net.Contract;
 using Fineage.Protocol;
-using SystemMessageMsg = Fineage.Protocol.SystemMessageMsg;
 using Fineage.Zone.Npcs;
 using Fineage.Zone.World;
 using System.Globalization;
