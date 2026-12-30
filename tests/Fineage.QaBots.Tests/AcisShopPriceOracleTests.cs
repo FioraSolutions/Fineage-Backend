@@ -13,7 +13,7 @@ public sealed class AcisShopPriceOracleTests
         Assert.Equal(expectedPrice, oracle.RequirePrice(listId, itemId));
     }
 
-  public static IEnumerable<object[]> ShotRows() =>
+    public static IEnumerable<object[]> ShotRows() =>
         AcisShopPriceOracle.QaShotAndSupplyProducts.Select(p => new object[] { p.ListId, p.ItemId, p.ExpectedPrice });
 
     [Fact]
