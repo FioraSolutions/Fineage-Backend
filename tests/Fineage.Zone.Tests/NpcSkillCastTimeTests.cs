@@ -182,4 +182,34 @@ public sealed class NpcSkillCastTimeTests
         Assert.Equal(500, use.HitTimeMs);
         Assert.Equal(500, use.CastTimeMs);
     }
+
+    /// <summary>
+    /// Proves <see cref="ZoneEntity.NpcSpiritshotCharged"/> is read at cast start on the live NPC attack path,
+    /// not only the 500 ms floor (high Cspd clamps charged and uncharged to the same hit time).
+    /// </summary>
+    [Fact]
+    public async Task Npc_charged_spirit_shortens_magic_hit_through_npc_attack_cast_path()
+    {
+        var template = NpcCatalog.LoadDefault().Get(AntPatrol) with
+        {
+            AiSkills = [new NpcAiSkill(Windstrike, 1)],
+            MinSkillChance = 100,
+            MaxSkillChance = 100
+        };
+        Assert.Equal(4000, TestCatalogs.Game.Skills.Require(Windstrike).HitTimeMsAt(1));
+
+        var (kitPlain, recPlain, mobPlain) = SpawnMob(template, objectId: 9_002_504);
+        Assert.False(mobPlain.NpcSpiritshotCharged);
+        var plain = await RunAttackSkillCastAsync(kitPlain, recPlain, mobPlain, Windstrike, 1);
+
+        var (kitCharged, recCharged, mobCharged) = SpawnMob(template, objectId: 9_002_505);
+        mobCharged.NpcSpiritshotCharged = true;
+        var charged = await RunAttackSkillCastAsync(kitCharged, recCharged, mobCharged, Windstrike, 1);
+
+        Assert.True(plain.HitTimeMs > 500, $"uncharged hit must sit above floor, got {plain.HitTimeMs}");
+        Assert.True(charged.HitTimeMs > 500, $"charged hit must sit above floor, got {charged.HitTimeMs}");
+        Assert.Equal(4000, plain.HitTimeMs);
+        Assert.Equal(2800, charged.HitTimeMs);
+        Assert.True(charged.HitTimeMs < plain.HitTimeMs);
+    }
 }
