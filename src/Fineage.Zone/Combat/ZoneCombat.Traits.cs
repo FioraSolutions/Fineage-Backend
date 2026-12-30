@@ -155,9 +155,9 @@ public static partial class ZoneCombat
         return Math.Clamp(weaponBonus * weakness, 0.05, 2d);
     }
 
-    /// <summary>Mobius <c>Formulas.calcAtkSpd</c> for skills: magic time·333/Cspd, physical time·300/Pspd.</summary>
+    /// <summary>aCis Interlude <c>Formulas.calcAtkSpd</c>: magic and physical skills use time·333/speed.</summary>
     public static int SkillTimeMs(int baseMs, bool magic, int mAtkSpd, int pAtkSpd) =>
-        baseMs <= 0 ? 0 : (int)(magic ? baseMs * 333d / Math.Max(1, mAtkSpd) : baseMs * 300d / Math.Max(1, pAtkSpd));
+        baseMs <= 0 ? 0 : (int)(baseMs * 333d / Math.Max(1, magic ? mAtkSpd : pAtkSpd));
 
     /// <summary>The timing of one cast: the hit moment and the whole cast (Mobius <c>skillTime</c>).</summary>
     public readonly record struct SkillCastTimes(int HitMs, int CastMs)
