@@ -31,14 +31,34 @@ public sealed class QaServerLogGateTests
     }
 
     [Fact]
-    public void Baseline_startup_error_ignored_when_no_new_errors()
+    public void Unknown_startup_error_fails_gate()
     {
         string path = Path.Combine(Path.GetTempPath(), $"qa-log-gate-{Guid.NewGuid():N}.log");
         try
         {
-            File.WriteAllText(path, "2026-01-01 level=Error cat=Fineage.Zone message=\"[geo] missing required region file(s): 16_24.l2j\"\n");
-            var baseline = QaServerLogGate.SnapshotErrorTemplates([path]);
-            var fail = QaServerLogGate.Validate([path], baseline);
+            File.WriteAllText(
+                path,
+                "2026-01-01 level=Error cat=Fineage.Zone event=log message=\"[zone] unexpected startup fault during qa gate test\"\n");
+            var fail = QaServerLogGate.Validate([path]);
+            Assert.NotNull(fail);
+            Assert.Contains("server log gate", fail!.Message, StringComparison.OrdinalIgnoreCase);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public void Allowlisted_geo_missing_region_passes_gate()
+    {
+        string path = Path.Combine(Path.GetTempPath(), $"qa-log-gate-{Guid.NewGuid():N}.log");
+        try
+        {
+            File.WriteAllText(
+                path,
+                "2026-01-01 level=Error cat=Fineage.Zone event=log message=\"[geo] missing required region file(s): 16_24.l2j\"\n");
+            var fail = QaServerLogGate.Validate([path]);
             Assert.Null(fail);
         }
         finally
@@ -48,17 +68,16 @@ public sealed class QaServerLogGateTests
     }
 
     [Fact]
-    public void New_error_after_baseline_fails_gate()
+    public void Allowlisted_effect_zone_missing_skill_passes_gate()
     {
         string path = Path.Combine(Path.GetTempPath(), $"qa-log-gate-{Guid.NewGuid():N}.log");
         try
         {
-            File.WriteAllText(path, "2026-01-01 level=Error cat=Fineage.Zone message=\"[geo] missing required region file(s): 16_24.l2j\"\n");
-            var baseline = QaServerLogGate.SnapshotErrorTemplates([path]);
-            File.AppendAllText(path, "2026-01-01 level=Error cat=Fineage.Zone message=\"combat tick blew up during qa\"\n");
-            var fail = QaServerLogGate.Validate([path], baseline);
-            Assert.NotNull(fail);
-            Assert.Contains("new Error", fail!.Message, StringComparison.OrdinalIgnoreCase);
+            File.WriteAllText(
+                path,
+                "2026-01-01 level=Error cat=Fineage.Zone event=log message=\"[zone] EffectZone 'Den of Evil 4' missing skillIdLvl — effects not applied\"\n");
+            var fail = QaServerLogGate.Validate([path]);
+            Assert.Null(fail);
         }
         finally
         {
