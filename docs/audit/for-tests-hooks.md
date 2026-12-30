@@ -92,7 +92,7 @@ cover them.
 | `TestApplyNpcDebuffSupport` | `src/Fineage.Zone/World/ZoneWorldNpcSkills.Members.cs:70` | <summary>Test hook: land an NPC debuff/support row on a target immediately (aCis reflect + raid rules).</summary> |
 | `CastNpcSupport` | `src/Fineage.Zone/World/ZoneWorldNpcSkills.Members.cs:430` | <summary>Test hook: force a support cast (heal/buff/debuff) ignoring AI chance gates.</summary> |
 | `CastNpcSuicide` | `src/Fineage.Zone/World/ZoneWorldNpcSkills.Members.cs:448` | <summary>Test hook: force Death Bomb (AoE + self-die) ignoring HP%/chance gates.</summary> |
-| `SetPlayerHp` | `src/Fineage.Zone/World/ZoneWorldParty.cs:195` | <summary>Test hook: set a player's HP through the normal vitals fanout (party bars included).</summary> |
+| `SetPlayerHp` | `src/Fineage.Zone/World/ZoneWorldParty.cs:196` | <summary>Test hook: set a player's HP through the normal vitals fanout (party bars included).</summary> |
 | `TryAcceptPetitionAsync` | `src/Fineage.Zone/World/ZoneWorldPetitions.cs:113` | <summary>GM accepts a pending petition into consultation (admin / test seam).</summary> |
 | `AdvancePetFeed` | `src/Fineage.Zone/World/ZoneWorldPets.cs:950` | test hooks |
 | `RequestDelegation` | `src/Fineage.Zone/World/ZoneWorldPledge.Commands.cs:402` | <summary>Test hook: the village master change_clan_leader request, stored for the next start.</summary> |
@@ -110,9 +110,9 @@ cover them.
 | `SpawnQuestNpcNear` | `src/Fineage.Zone/World/ZoneWorldQuests.More.cs:83` | <summary>Test hook: place a talk NPC and run <c>spawn_npc</c> outcomes near it.</summary> |
 | `CountNpcByTemplate` | `src/Fineage.Zone/World/ZoneWorldQuests.More.cs:97` | <summary>Test hook: count live NPCs with the given template id.</summary> |
 | `FindNpcByTemplate` | `src/Fineage.Zone/World/ZoneWorldQuests.More.cs:104` | <summary>Test hook: first live NPC with the given template id.</summary> |
-| `ApplyQuestExp` | `src/Fineage.Zone/World/ZoneWorldQuests.cs:243` | <summary>Test hook: run the exp/sp → level-up pipeline the way a kill reward does.</summary> |
-| `ApplyQuestKillReward` | `src/Fineage.Zone/World/ZoneWorldQuests.cs:256` | <summary>Test hook: run the kill-reward split exactly like a dying mob does (reads <see cref="ZoneEntity.DamageBy"/>).</summary> |
-| `ApplyQuestAttackHit` | `src/Fineage.Zone/World/ZoneWorldQuests.cs:279` | <summary>Test hook: one landed hit by <paramref name="attacker"/> on <paramref name="npc"/>.</summary> |
+| `ApplyQuestExp` | `src/Fineage.Zone/World/ZoneWorldQuests.cs:244` | <summary>Test hook: run the exp/sp → level-up pipeline the way a kill reward does.</summary> |
+| `ApplyQuestKillReward` | `src/Fineage.Zone/World/ZoneWorldQuests.cs:257` | <summary>Test hook: run the kill-reward split exactly like a dying mob does (reads <see cref="ZoneEntity.DamageBy"/>).</summary> |
+| `ApplyQuestAttackHit` | `src/Fineage.Zone/World/ZoneWorldQuests.cs:283` | <summary>Test hook: one landed hit by <paramref name="attacker"/> on <paramref name="npc"/>.</summary> |
 | `PendingRequests` | `src/Fineage.Zone/World/ZoneWorldRequests.cs:109` | <summary>Test hook: the pending asks on the board, ascending target order.</summary> |
 | `AdvanceSevenSignsAsync` | `src/Fineage.Zone/World/ZoneWorldSevenSigns.cs:32` | <summary>Admin and test hook: runs the Seven Signs actor now; true when the period moved on.</summary> |
 | `DischargeSoulshot` | `src/Fineage.Zone/World/ZoneWorldShots.cs:263` | <summary>Test seam: fire the soulshot charge as a swing would, then run the auto recharge.</summary> |

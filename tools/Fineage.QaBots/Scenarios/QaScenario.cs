@@ -33,6 +33,21 @@ public sealed class QaScenario
     /// <summary>Used by <c>grind_level</c> (level 1→N before quests).</summary>
     public int? TargetLevel { get; set; }
     public string Password { get; set; } = "";
+    /// <summary>Wall-clock soak: repeat <see cref="Steps"/> until duration elapses.</summary>
+    public bool Soak { get; set; }
+    /// <summary>Nightly default (60m); override with <c>FINEAGE_QA_SOAK_SECONDS</c>.</summary>
+    public int SoakDurationSeconds { get; set; } = 3600;
+    public int MetricsSampleIntervalSeconds { get; set; } = 15;
+    public string PerfGateScenarioName { get; set; } = "bots-50-town";
+    public int BaselineSettleSeconds { get; set; } = 45;
+    public int RunnerOverloadLagMs { get; set; } = 500;
+
+    public int EffectiveSoakDurationSeconds()
+    {
+        if (int.TryParse(Environment.GetEnvironmentVariable("FINEAGE_QA_SOAK_SECONDS"), out int env) && env > 0)
+            return env;
+        return SoakDurationSeconds > 0 ? SoakDurationSeconds : 3600;
+    }
 }
 
 public sealed class QaWaypoint

@@ -2,7 +2,7 @@ namespace Fineage.QaBots.Reporting;
 
 public sealed class QaReport
 {
-    public int SchemaVersion { get; init; } = 2;
+    public int SchemaVersion { get; init; } = 3;
     public required string Scenario { get; init; }
     public int Seed { get; init; }
     public required string RunId { get; init; }
@@ -14,6 +14,9 @@ public sealed class QaReport
     public string? FailureSummary { get; init; }
     public IReadOnlyList<QaAnomaly> Anomalies { get; init; } = [];
     public required QaInvariantSummary InvariantSummary { get; init; }
+    public QaPerfSummary? Perf { get; init; }
+    public QaZoneBaselineCheck? ZoneBaseline { get; init; }
+    public QaRunnerHealthSummary? RunnerHealth { get; init; }
 }
 
 public sealed record QaInvariantSummary(int Checked, int Failed);
