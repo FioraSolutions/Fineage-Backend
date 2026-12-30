@@ -9,11 +9,8 @@ Collected via post-smoke `Fineage.QaBots.Runner scan-server-logs` / `QaServerLog
 | Message pattern (representative) | GitHub issue | Allowlist (all substrings required) |
 |----------------------------------|--------------|-------------------------------------|
 | `[geo] missing required region file(s): …` | [#918](https://github.com/FioraSolutions/Fineage-Backend/issues/918) | `[geo] missing required region file(s):` |
-| `[zone] EffectZone '…' missing skillIdLvl — effects not applied` | [#1580](https://github.com/FioraSolutions/Fineage-Backend/issues/1580) | `[zone] EffectZone` + `missing skillIdLvl — effects not applied` |
-| `[zone] BossZone '…' missing oustX/oustY/oustZ` | [#1582](https://github.com/FioraSolutions/Fineage-Backend/issues/1582) | `[zone] BossZone` + `missing oustX/oustY/oustZ` |
-| `[zone] EffectZone '…' targetClass '…' is not applied` | [#1583](https://github.com/FioraSolutions/Fineage-Backend/issues/1583) | `[zone] EffectZone` + `targetClass` + `is not applied` |
-| `[zone] NoRestartZone '…' missing restartTime` | [#1584](https://github.com/FioraSolutions/Fineage-Backend/issues/1584) | `[zone] NoRestartZone` + `missing restartTime` |
-| `[zone] TownZone '…' missing taxById` | [#1585](https://github.com/FioraSolutions/Fineage-Backend/issues/1585) | `[zone] TownZone` + `missing taxById` |
+
+Zone boot issues [#1580](https://github.com/FioraSolutions/Fineage-Backend/issues/1580)–[#1585](https://github.com/FioraSolutions/Fineage-Backend/issues/1585) are addressed by trimming post–Interlude C6 rows from `data/zone-types.json` and aligning optional-stat validation with pinned aCis 382; those patterns are **not** allowlisted (they fail the gate if they reappear).
 
 Non-game `level=Error` lines without a bracketed Fineage message (e.g. bare .NET stack frames) are ignored by the gate. Unknown bracketed Error messages still fail; failure output enumerates **all** distinct unallowlisted bodies.
 
