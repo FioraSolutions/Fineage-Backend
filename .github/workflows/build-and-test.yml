@@ -60,6 +60,8 @@ jobs:
             project: tests/Fineage.Zone.Tests/Fineage.Zone.Tests.csproj
           - id: mobiusdiff
             project: tests/Fineage.MobiusDiff.Tests/Fineage.MobiusDiff.Tests.csproj
+          - id: qa-bots
+            project: tests/Fineage.QaBots.Tests/Fineage.QaBots.Tests.csproj
     steps:
       - uses: actions/checkout@v7
 
@@ -220,6 +222,41 @@ jobs:
 
       - name: Zone parallel region tests
         run: dotnet test tests/Fineage.Zone.Tests/Fineage.Zone.Tests.csproj --configuration Release --verbosity normal --filter FullyQualifiedName~RegionParallelWorldTests
+
+  qa-smoke:
+    name: qa-smoke
+    if: ${{ github.event_name == 'pull_request' && github.base_ref == 'dev' }}
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: PostgreSQL with TLS (VerifyFull)
+        uses: ./.github/actions/postgres-tls-verifyfull
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+          cache: true
+          cache-dependency-path: |
+            **/*.csproj
+            Fineage.Backend.slnx
+
+      - name: Make QA smoke script executable
+        run: chmod +x scripts/ci-qa-smoke.sh
+
+      - name: QA smoke (smoke-1a, 1 bot)
+        run: timeout 6m ./scripts/ci-qa-smoke.sh
+
+      - name: Upload QA smoke artifacts
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: qa-smoke
+          path: local-logs/ci-qa-smoke/
+          retention-days: 14
 
   load-test-smoke:
     name: load-test-smoke
