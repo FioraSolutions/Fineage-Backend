@@ -51,8 +51,30 @@ public sealed partial class ZoneWorld
 
     void TouchPetMemory(StoredPet row)
     {
-        if (!_persist.Enabled)
-            _petMemory[row.ControlObjectId] = row;
+        if (_persist.Enabled)
+            return;
+        if (_petMemory.TryGetValue(row.ControlObjectId, out var current))
+            row = MergeCommittedPetMemory(current, row);
+        _petMemory[row.ControlObjectId] = row;
+    }
+
+    /// <summary>Older economy batches may publish after newer vitals touched memory (#1574).</summary>
+    static StoredPet MergeCommittedPetMemory(StoredPet current, StoredPet committed)
+    {
+        bool currentAhead = current.Level > committed.Level
+                            || (current.Level == committed.Level && current.Exp > committed.Exp);
+        if (!currentAhead)
+            return committed;
+        return committed with
+        {
+            NpcId = current.NpcId,
+            Name = current.Name,
+            Level = current.Level,
+            Exp = current.Exp,
+            CurHp = current.CurHp,
+            CurMp = current.CurMp,
+            Fed = current.Fed,
+        };
     }
 
     /// <summary>Shared enqueue + optional owner inventory dirty + flush when persistence is not deferred.</summary>

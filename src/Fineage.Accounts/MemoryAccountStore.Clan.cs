@@ -225,7 +225,7 @@ public sealed partial class MemoryAccountStore
                 Items = (priorItems ?? []).ToArray(),
             };
             if (index < 0)
-                return false;
+                return true;
             _data.Pets[index] = copy;
             Save();
             return true;

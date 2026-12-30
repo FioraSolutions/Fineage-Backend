@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Text.Json;
 using Npgsql;
 
@@ -29,9 +30,9 @@ public sealed partial class PostgresAccountStore
             () => _inner.SavePet(pet),
             conn =>
             {
-                if (!NormalizedStoreWriter.UpdatePetVitals(conn, null, pet))
-                    throw new InvalidOperationException(
-                        $"SavePet vitals rejected: pets row missing for control_object_id={pet.ControlObjectId}");
+                if (NormalizedStoreWriter.UpdatePetVitals(conn, null, pet))
+                    return true;
+                NormalizedStoreWriter.LogMissingPetVitalsOnce(pet.ControlObjectId);
                 return true;
             });
 
@@ -61,6 +62,7 @@ public sealed partial class PostgresAccountStore
 static partial class NormalizedStoreWriter
 {
     static readonly JsonSerializerOptions PetJson = new(JsonSerializerDefaults.Web);
+    static readonly ConcurrentDictionary<int, byte> MissingPetVitalsLogged = new();
 
     /// <summary>Full row (bootstrap / snapshot sync). Normal gameplay uses vitals + economy bag writes separately.</summary>
     public static void UpsertPet(NpgsqlConnection conn, NpgsqlTransaction? tx, StoredPet pet)
@@ -90,17 +92,60 @@ static partial class NormalizedStoreWriter
         return cmd.ExecuteNonQuery() > 0;
     }
 
-    /// <summary>Creates or fully replaces a pet row (vitals + bag) inside an economy transaction.</summary>
+    public static void LogMissingPetVitalsOnce(int controlObjectId)
+    {
+        if (MissingPetVitalsLogged.TryAdd(controlObjectId, 0))
+            Console.Error.WriteLine(
+                $"SavePet skipped: pets row missing for control_object_id={controlObjectId} (deleted, not created yet, or stale worker entry)");
+    }
+
+    static bool PetRowExists(NpgsqlConnection conn, NpgsqlTransaction tx, int controlObjectId)
+    {
+        using var cmd = conn.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.CommandText = "SELECT 1 FROM pets WHERE control_object_id = @id";
+        cmd.Parameters.AddWithValue("id", controlObjectId);
+        using var reader = cmd.ExecuteReader();
+        return reader.Read();
+    }
+
+    /// <summary>New row: full insert. Existing row: bag + owner only (#1574).</summary>
     public static void UpsertPetFromEconomy(NpgsqlConnection conn, NpgsqlTransaction? tx, StoredPet pet)
     {
-        if (pet.NpcId <= 0 || pet.Level <= 0)
-            throw new InvalidOperationException(
-                $"economy pet upsert control={pet.ControlObjectId}: incomplete row npc={pet.NpcId} level={pet.Level}");
         CharacterInventory.Validate(pet.Items ?? []);
         if (tx == null)
             throw new ArgumentNullException(nameof(tx));
+        if (PetRowExists(conn, tx, pet.ControlObjectId))
+        {
+            ReplacePetBagFromEconomy(conn, tx, pet.ControlObjectId, pet.OwnerCharacterId, pet.Items ?? []);
+            BumpPetItemObjectIds(conn, tx, pet.Items ?? []);
+            return;
+        }
+
+        if (pet.NpcId <= 0 || pet.Level <= 0)
+            throw new InvalidOperationException(
+                $"economy pet upsert control={pet.ControlObjectId}: incomplete row npc={pet.NpcId} level={pet.Level}");
         UpsertPet(conn, tx, pet with { Items = pet.Items ?? [] });
         BumpPetItemObjectIds(conn, tx, pet.Items ?? []);
+    }
+
+    public static void ReplacePetBagFromEconomy(
+        NpgsqlConnection conn,
+        NpgsqlTransaction tx,
+        int controlObjectId,
+        int ownerCharacterId,
+        IReadOnlyList<StoredItem> items)
+    {
+        using var cmd = conn.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.CommandText =
+            "UPDATE pets SET owner_character_id = @owner, items = @items::jsonb, updated_at = now() WHERE control_object_id = @id";
+        cmd.Parameters.AddWithValue("id", controlObjectId);
+        cmd.Parameters.AddWithValue("owner", ownerCharacterId);
+        cmd.Parameters.AddWithValue("items", JsonSerializer.Serialize(items, PetJson));
+        if (cmd.ExecuteNonQuery() == 0)
+            throw new InvalidOperationException(
+                $"economy pet bag replace control={controlObjectId}: pets row missing");
     }
 
     static void BumpPetItemObjectIds(NpgsqlConnection conn, NpgsqlTransaction tx, IReadOnlyList<StoredItem> items)

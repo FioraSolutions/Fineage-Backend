@@ -492,19 +492,6 @@ public sealed partial class ZoneWorld
         }
 
         stolen.Bags = BagsOf(stolen);
-        SyncStolenPetBagFences(stolen);
-    }
-
-    void SyncStolenPetBagFences(EconomyPersistBatch stolen)
-    {
-        if (_accounts == null)
-            return;
-        foreach (var pet in stolen.PetBags)
-        {
-            if (!pet.SessionFence.IsValid)
-                continue;
-            _accounts.TryRefreshAccountSessionLease(pet.Account, pet.SessionFence);
-        }
     }
 
     void SyncSessionFenceFromStore(ZoneSession session)

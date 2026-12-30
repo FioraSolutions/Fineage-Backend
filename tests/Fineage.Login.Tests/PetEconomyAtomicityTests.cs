@@ -1,6 +1,7 @@
 using Fineage.Accounts;
 using Fineage.Game;
 using Fineage.Game.Economy;
+using Fineage.Testing;
 using Fineage.Testing.Postgres;
 using Npgsql;
 using Xunit;
@@ -145,13 +146,14 @@ public sealed class PetEconomyAtomicityTests
                 out var ch, level: 20,
                 items: [new StoredItem(WolfCollar, 1, -1, ObjectId: collarOid)]));
             charId = ch!.Id;
-            Assert.False(store.SavePet(new StoredPet(collarOid, charId, WolfNpc, "X", 20, 0, 100, 100, 500, [])));
+            Assert.True(store.SavePet(new StoredPet(collarOid, charId, WolfNpc, "X", 20, 0, 100, 100, 500, [])));
+            Assert.Null(store.FindPet(collarOid));
             CommitPetRow(store, account, charId,
                 new StoredPet(collarOid, charId, WolfNpc, "", 20, 0, 100, 100, 500, []));
             store.CommitEconomy([], [], null,
                 [new EconomyPetBagWrite(account, charId, collarOid) { DeletePetRow = true }]);
             Assert.Null(store.FindPet(collarOid));
-            Assert.False(store.SavePet(new StoredPet(collarOid, charId, WolfNpc, "Ghost", 1, 0, 1, 1, 1, [])));
+            Assert.True(store.SavePet(new StoredPet(collarOid, charId, WolfNpc, "Ghost", 1, 0, 1, 1, 1, [])));
             Assert.Null(store.FindPet(collarOid));
         }
     }
@@ -214,6 +216,95 @@ public sealed class PetEconomyAtomicityTests
     }
 
     [Fact]
+    public void Retry_pet_bag_commit_does_not_regress_vitals_saved_while_batch_was_pending()
+    {
+        using var db = PostgresTestSchema.Create();
+        string account = "petlvl" + db.Suffix;
+        int charId;
+        const int collarOid = 936_001, foodOid = 936_002;
+        using (var store = db.OpenStore())
+        {
+            Assert.Equal(AddAccountStatus.Created, store.TryAddAccount(account, "h", "s", 10_000, null));
+            Assert.Equal(CreateCharacterStatus.Ok, store.TryAddCharacter(
+                account, "L", HumanClasses.Fighter, HumanClasses.RaceHuman, HumanClasses.SexMale,
+                out var ch, level: 20,
+                items: [new StoredItem(WolfCollar, 1, -1, ObjectId: collarOid)]));
+            charId = ch!.Id;
+            CommitPetRow(store, account, charId,
+                new StoredPet(collarOid, charId, WolfNpc, "A", 20, 0, 100, 100, 500, []));
+            Assert.True(store.SavePet(new StoredPet(collarOid, charId, WolfNpc, "B", 25, 999, 90, 90, 400, [])));
+            CommitPetRow(store, account, charId, new StoredPet(collarOid, charId, WolfNpc, "Stale", 20, 0, 100, 100, 500,
+                [new StoredItem(WolfFood, 3, -1, 0, foodOid)]));
+            var pet = store.FindPet(collarOid);
+            Assert.Equal(25, pet!.Level);
+            Assert.Equal(999, pet.Exp);
+            Assert.Equal("B", pet.Name);
+            Assert.Equal(3, Assert.Single(pet.Items, i => i.ItemId == WolfFood).Count);
+        }
+    }
+
+    [Fact]
+    public void SavePet_updates_existing_row_after_economy_created_pet()
+    {
+        using var db = PostgresTestSchema.Create();
+        string account = "petup" + db.Suffix;
+        int charId;
+        const int collarOid = 936_100;
+        using (var store = db.OpenStore())
+        {
+            Assert.Equal(AddAccountStatus.Created, store.TryAddAccount(account, "h", "s", 10_000, null));
+            Assert.Equal(CreateCharacterStatus.Ok, store.TryAddCharacter(
+                account, "U", HumanClasses.Fighter, HumanClasses.RaceHuman, HumanClasses.SexMale,
+                out var ch, level: 20,
+                items: [new StoredItem(WolfCollar, 1, -1, ObjectId: collarOid)]));
+            charId = ch!.Id;
+            CommitPetRow(store, account, charId,
+                new StoredPet(collarOid, charId, WolfNpc, "", 20, 0, 100, 100, 500, []));
+        }
+
+        using (var reload = db.OpenStoreAsZoneRole())
+        {
+            Assert.True(reload.SavePet(new StoredPet(collarOid, charId, WolfNpc, "AfterRestart", 22, 50, 80, 80, 450, [])));
+            var pet = reload.FindPet(collarOid);
+            Assert.Equal("AfterRestart", pet!.Name);
+            Assert.Equal(22, pet.Level);
+            Assert.Equal(50, pet.Exp);
+            Assert.Empty(pet.Items);
+        }
+    }
+
+    [Fact]
+    public void Stale_session_fence_rejects_pet_economy_commit()
+    {
+        using var db = PostgresTestSchema.Create();
+        string account = "petfence" + db.Suffix;
+        int charId;
+        const int collarOid = 937_001;
+        AccountSessionFence staleFence;
+        using (var store = db.OpenStore())
+        {
+            Assert.Equal(AddAccountStatus.Created, store.TryAddAccount(account, "h", "s", 10_000, null));
+            Assert.Equal(CreateCharacterStatus.Ok, store.TryAddCharacter(
+                account, "F", HumanClasses.Fighter, HumanClasses.RaceHuman, HumanClasses.SexMale,
+                out var ch, level: 20,
+                items: [new StoredItem(WolfCollar, 1, -1, ObjectId: collarOid)]));
+            charId = ch!.Id;
+            staleFence = AccountSessionLeaseTestKit.AcquireLease(store, account, charId);
+            CommitPetRow(store, account, charId,
+                new StoredPet(collarOid, charId, WolfNpc, "", 20, 0, 100, 100, 500, []));
+            db.Execute($"UPDATE characters SET session_generation = session_generation + 1 WHERE id = {charId}");
+            var write = new EconomyPetBagWrite(account, charId, collarOid)
+            {
+                SessionFence = staleFence,
+                UpsertRow = new StoredPet(collarOid, charId, WolfNpc, "", 20, 0, 100, 100, 500,
+                    [new StoredItem(WolfFood, 1, -1, 0, 937_010)]),
+            };
+            Assert.ThrowsAny<Exception>(() => store.CommitEconomy([], [], null, [write]));
+            Assert.Empty(store.FindPet(collarOid)!.Items);
+        }
+    }
+
+    [Fact]
     public void Duplication_check_sql_finds_shared_object_id_with_web_json_casing()
     {
         using var db = PostgresTestSchema.Create();
@@ -237,24 +328,25 @@ public sealed class PetEconomyAtomicityTests
             CommitPetRow(store, account, charId, dupRow);
         }
 
+        string sqlPath = Path.Combine(RepoPaths.Root, "docs", "sql", "pet-item-duplication-check.sql");
+        string sql = string.Join(
+            Environment.NewLine,
+            File.ReadAllLines(sqlPath).Where(static line => !line.TrimStart().StartsWith('#')));
         using var conn = db.OpenConnection();
         using var cmd = conn.CreateCommand();
-        cmd.CommandText =
-            """
-            SELECT ci.object_id
-            FROM character_items ci
-            JOIN pets p ON TRUE
-            JOIN LATERAL jsonb_array_elements(p.items) AS pet_row ON TRUE
-            JOIN LATERAL (
-                SELECT (pet_row ->> 'objectId')::bigint AS object_id
-            ) pet ON pet.object_id = ci.object_id
-            WHERE ci.object_id = @oid
-            """;
-        cmd.Parameters.AddWithValue("oid", dupOid);
+        cmd.CommandText = sql;
         using var reader = cmd.ExecuteReader();
-        Assert.True(reader.Read());
-        Assert.Equal(dupOid, reader.GetInt64(0));
-        Assert.False(reader.Read());
+        bool found = false;
+        while (reader.Read())
+        {
+            if (reader.GetInt64(0) == dupOid)
+            {
+                found = true;
+                break;
+            }
+        }
+
+        Assert.True(found, $"docs/sql/pet-item-duplication-check.sql returned no row for object_id={dupOid}");
 
         // Proof persisted JSON uses web casing (regression guard for the duplication query).
         using var itemsCmd = conn.CreateCommand();

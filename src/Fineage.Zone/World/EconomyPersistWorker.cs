@@ -496,15 +496,15 @@ internal sealed class EconomyPersistService
         foreach (EconomyPetBagWrite pet in petBags)
         {
             AccountSessionFence fence = pet.SessionFence;
+            bool logoutOffline = false;
             if (!fence.IsValid
                 || !_store.TryRefreshAccountSessionLease(pet.Account, fence))
             {
                 if (logoutCharacterId == pet.OwnerCharacterId)
+                {
                     fence = default;
-                else if (_store.TryGetActiveSessionFence(pet.Account, pet.OwnerCharacterId, out AccountSessionFence active)
-                         && active.IsValid
-                         && _store.TryRefreshAccountSessionLease(pet.Account, active))
-                    fence = active;
+                    logoutOffline = true;
+                }
                 else if (!_store.TryGetActiveSessionFence(pet.Account, pet.OwnerCharacterId, out _))
                     fence = default;
                 else
@@ -514,19 +514,25 @@ internal sealed class EconomyPersistService
                 }
             }
 
-            if (fence.Equals(pet.SessionFence))
+            if (!fence.Equals(pet.SessionFence) && !logoutOffline)
             {
-                resolved.Add(pet);
+                throw new InvalidOperationException(
+                    $"pet economy write fence mismatch control={pet.ControlObjectId} owner={pet.OwnerCharacterId} account={pet.Account}");
+            }
+
+            if (logoutOffline && !pet.SessionFence.Equals(default))
+            {
+                resolved.Add(new EconomyPetBagWrite(pet.Account, pet.OwnerCharacterId, pet.ControlObjectId)
+                {
+                    Items = pet.Items,
+                    UpsertRow = pet.UpsertRow,
+                    DeletePetRow = pet.DeletePetRow,
+                    SessionFence = default,
+                });
                 continue;
             }
 
-            resolved.Add(new EconomyPetBagWrite(pet.Account, pet.OwnerCharacterId, pet.ControlObjectId)
-            {
-                Items = pet.Items,
-                UpsertRow = pet.UpsertRow,
-                DeletePetRow = pet.DeletePetRow,
-                SessionFence = fence,
-            });
+            resolved.Add(pet);
         }
 
         return resolved;

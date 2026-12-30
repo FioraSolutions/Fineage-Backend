@@ -640,6 +640,9 @@ public sealed partial class ZoneWorld
         }
         else if (TryAccountForOfflineEconomy(owner.ObjectId, owner.Session, out _))
             QueuePetBagDelete(owner.Session, owner, pet.ControlObjectId);
+        else
+            ZoneLog.Warn(
+                $"pet decay economy skipped: no account for owner={owner.ObjectId} control={pet.ControlObjectId}");
 
         ClearPetMemoryCache(pet.ControlObjectId);
         RemoveSummon(s, 3);

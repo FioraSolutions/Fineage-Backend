@@ -159,7 +159,7 @@ public sealed partial class MemoryAccountStore
                 if (petIndex >= 0)
                 {
                     var prior = _data.Pets[petIndex];
-                    _data.Pets[petIndex] = row with { Items = items };
+                    _data.Pets[petIndex] = prior with { OwnerCharacterId = petBag.OwnerCharacterId, Items = items };
                     undo.Add(() => _data.Pets[petIndex] = prior);
                 }
                 else
