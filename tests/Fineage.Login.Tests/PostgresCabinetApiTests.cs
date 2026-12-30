@@ -8,6 +8,8 @@ using Xunit;
 namespace Fineage.Login.Tests;
 
 [Trait("Category", "Integration")]
+[Collection(nameof(PostgresLoginIntegrationCollection))]
+[Trait("Category", "Postgres")]
 public sealed class PostgresCabinetApiTests
 {
     [Fact]

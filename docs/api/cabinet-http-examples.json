@@ -38,6 +38,14 @@
         "paperdollSlot": "rightHand",
         "name": "Homunkulus's Sword",
         "templateMissing": false
+      },
+      {
+        "objectId": 268500099,
+        "itemId": 9999999,
+        "count": 1,
+        "enchantLevel": 0,
+        "name": null,
+        "templateMissing": true
       }
     ]
   }
