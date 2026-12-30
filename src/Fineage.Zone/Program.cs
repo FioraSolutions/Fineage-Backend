@@ -9,6 +9,7 @@ using Fineage.Protocol;
 using Fineage.Protocol.Health;
 using Fineage.Protocol.Telemetry;
 using Fineage.Zone;
+using Fineage.Zone.Diagnostics;
 using Fineage.Zone.Bosses;
 using Fineage.Zone.Net;
 using Fineage.Zone.Olympiad;
@@ -325,6 +326,7 @@ finally
     }
     finally
     {
+        ZoneMoveTrace2972.FlushToFile();
         if (!world.FlushLedgerOnShutdown())
         {
             Console.Error.WriteLine("[ZONE] shutdown economy flush failed; unsaved economy remains dirty");

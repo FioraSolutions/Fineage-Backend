@@ -1,5 +1,6 @@
 using Fineage.Zone.Combat;
 using Fineage.Protocol;
+using Fineage.Zone.Diagnostics;
 using Fineage.Zone.Geo;
 using Fineage.Zone.Interest;
 using Fineage.Zone.Movement;
@@ -118,6 +119,8 @@ public sealed partial class ZoneWorld
             entity.Z = destZ;
         SyncSession(entity, session);
         RecordBehavioralMove(session, destX, destY, destZ);
+        ZoneMoveTrace2972.RecordTimedSegmentStart(
+            entity, curX, curY, curZ, destX, destY, destZ, entity.MovePath.Count);
         return null;
     }
 
@@ -140,6 +143,7 @@ public sealed partial class ZoneWorld
         // final cell's peers never get a spawn in either direction until the player happens to move again.
         if (NeedsKnownlistRefreshAfterStop(entity))
             RefreshMovingKnownlist(entity, ack: null, syncNewWatchers: false);
+        ZoneMoveTrace2972.RecordTimedStop(entity, wasMoving, "stop_timed_move");
     }
 
     /// <summary>
@@ -231,6 +235,8 @@ public sealed partial class ZoneWorld
         bool drifted = dxy > allowXy || dz > (geo ? ValidateMaxZDriftGeo : ValidateMaxZDrift);
         if (drifted)
             EvaluateGameplayMovementSecurity(session, e, clientX, clientY, clientZ, dxy, dz, allowXy);
+        ZoneMoveTrace2972.RecordValidatePosition(
+            session.ObjectId, clientX, clientY, clientZ, e.X, e.Y, e.Z, dxy, dz, allowXy, drifted, reqSeq: null);
         return drifted;
     }
 
@@ -282,6 +288,8 @@ public sealed partial class ZoneWorld
                 e.MoveSegmentDirty = false;
                 if (e.MoveActive)
                 {
+                    ZoneMoveTrace2972.RecordTimedSegmentStart(
+                        e, e.X, e.Y, e.Z, e.MoveDestX, e.MoveDestY, e.MoveDestZ, e.MovePath.Count);
                     // Next geo-path leg: plain MoveToLocation (MoveToAck / Net move state) from here to the waypoint.
                     var ack = new MoveToMsg
                     {

@@ -1,4 +1,5 @@
 using Fineage.Zone;
+using Fineage.Zone.Diagnostics;
 using Fineage.Zone.Persistence;
 
 namespace Fineage.Zone.World;
@@ -15,6 +16,7 @@ public sealed partial class ZoneWorld : IDisposable
         ShutdownSaveOnlinePlayers();
         CloseCommandIngress("zone shutdown");
         _fanoutDispatcher.WaitUntilIdle(TimeSpan.FromSeconds(30));
+        ZoneMoveTrace2972.FlushToFile();
         Dispose();
     }
 

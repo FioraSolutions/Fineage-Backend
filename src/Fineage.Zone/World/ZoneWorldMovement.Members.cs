@@ -1,5 +1,6 @@
 using Fineage.Zone.Combat;
 using Fineage.Protocol;
+using Fineage.Zone.Diagnostics;
 using Fineage.Zone.Geo;
 using Fineage.Zone.Movement;
 using Fineage.Zone.Simulation;
@@ -114,6 +115,7 @@ public sealed partial class ZoneWorld
                 (e.MoveDestX, e.MoveDestY, e.MoveDestZ) = (lx, ly, lz);
             }
             e.MoveSegmentDirty = true;
+            ZoneMoveTrace2972.RecordSegmentLeg(e, e.MoveDestX, e.MoveDestY, e.MoveDestZ, e.MovePath.Count);
         }
         else if (distSq <= stepSq || distSq < 1)
         {
@@ -123,6 +125,7 @@ public sealed partial class ZoneWorld
             e.Z = e.MoveDestZ;
             StampMoveGeoHeightAfterSnap(e);
             SetMoveActive(e, false);
+            ZoneMoveTrace2972.RecordArrival(e, now);
         }
         else
         {
