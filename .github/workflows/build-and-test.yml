@@ -88,7 +88,7 @@ jobs:
     if: ${{ github.event_name == 'pull_request' && github.base_ref == 'dev' }}
     uses: ./.github/workflows/dotnet-test-with-postgres.yml
     with:
-      test_filter: FullyQualifiedName~HandoffConsumeTests|FullyQualifiedName~NetZoneAuthTests|FullyQualifiedName~RestartHandoffNewSocketTests|FullyQualifiedName~PostgresRolePrivilegeTests|FullyQualifiedName~PostgresStoreSnapshotCredentialTests|FullyQualifiedName~PostgresStoreSnapshotGhostTests|FullyQualifiedName~PostgresClanWorldPersistenceTests|FullyQualifiedName~ClanWorldMigration034Tests
+      test_filter: Category=Postgres|FullyQualifiedName~NetZoneAuthTests|FullyQualifiedName~RestartHandoffNewSocketTests
       verbosity: minimal
 
   # Fineage.Zone.Tests Category=Integration (~17 min serial). Sharded + non-blocking until PR2 fixes land (Refs #1487).

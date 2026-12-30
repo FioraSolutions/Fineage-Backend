@@ -9,6 +9,8 @@ namespace Fineage.Login.Tests;
 /// The ledger insert and the item replace share one commit. A failure of the item write keeps both the
 /// ledger table and the bag at the previous rows.
 /// </summary>
+[Collection(nameof(PostgresLoginIntegrationCollection))]
+[Trait("Category", "Postgres")]
 public sealed class EconomyCommitTests
 {
     static readonly LedgerAccount Shop = LedgerAccount.Of(SystemAccount.NpcShop);

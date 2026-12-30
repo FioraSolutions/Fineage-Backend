@@ -11,6 +11,8 @@ namespace Fineage.Login.Tests;
 /// them at the next write. The insert is guarded to fill gaps only, so a live row must never be overwritten.
 /// </summary>
 [Trait("Category", "Integration")]
+[Collection(nameof(PostgresLoginIntegrationCollection))]
+[Trait("Category", "Postgres")]
 public sealed class RecipesAndSocialSnapshotMigrationTests
 {
     const string SnapshotBackfill = "027_character_recipes_and_social.sql";

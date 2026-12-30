@@ -11,6 +11,8 @@ namespace Fineage.Login.Tests;
 /// database-free.
 /// </summary>
 [Trait("Category", "Integration")]
+[Collection(nameof(PostgresLoginIntegrationCollection))]
+[Trait("Category", "Postgres")]
 public sealed class MigrationRunnerPostgresTests
 {
     [Fact]

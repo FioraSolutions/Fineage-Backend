@@ -11,6 +11,8 @@ namespace Fineage.Login.Tests;
 /// roster reads while keeping the in-memory mirror aligned for backup JSON and slot limits.
 /// </summary>
 [Trait("Category", "Integration")]
+[Collection(nameof(PostgresLoginIntegrationCollection))]
+[Trait("Category", "Postgres")]
 public sealed class PostgresStoreSnapshotGhostTests
 {
     static readonly DateTimeOffset T0 = DateTimeOffset.Parse("2026-03-01T12:00:00Z");

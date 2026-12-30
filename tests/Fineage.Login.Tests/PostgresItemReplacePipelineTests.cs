@@ -10,6 +10,8 @@ namespace Fineage.Login.Tests;
 /// SQL-first item container replaces: serialization, allocator safety, fence checks, and single-transaction durability.
 /// </summary>
 [Trait("Category", "Integration")]
+[Collection(nameof(PostgresLoginIntegrationCollection))]
+[Trait("Category", "Postgres")]
 public sealed class PostgresItemReplacePipelineTests
 {
     [Fact]
