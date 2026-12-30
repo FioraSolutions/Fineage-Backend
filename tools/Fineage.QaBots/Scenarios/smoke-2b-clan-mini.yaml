@@ -1,0 +1,37 @@
+name: smoke-2b-clan-mini
+seed: 1565
+botCount: 2
+durationSeconds: 300
+rampUpSeconds: 6
+classId: 0
+race: 0
+spawnX: -71338
+spawnY: 258271
+spawnZ: -3104
+accountPrefix: qabot2bc
+appendRunIdToAccountPrefix: true
+expectedStartingLevel: 10
+progressStallSeconds: 45
+commandTimeoutSeconds: 90
+forbidLoadtestCombat: true
+waypoints:
+  - { x: -71338, y: 258271, z: -3104 }
+steps:
+  - id: create_clan
+    behavior: clan_create_expect
+    botId: 0
+    clanExpect: ok
+  - id: leader_leave_refused
+    behavior: clan_leader_leave_refused
+    botId: 0
+  - id: invite_member
+    behavior: clan_invite
+    botId: 0
+    targetBotId: 1
+  - id: accept_member
+    behavior: clan_answer
+    botId: 1
+    inviterBotId: 0
+  - id: member_leave_penalty
+    behavior: clan_member_leave_penalty
+    botId: 1

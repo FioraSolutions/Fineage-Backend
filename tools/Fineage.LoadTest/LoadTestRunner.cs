@@ -143,7 +143,10 @@ public sealed class LoadTestRunner
             }
 
             if (scenario.HeavyPlay is { IsHeavyPlay: true })
+            {
+                Environment.SetEnvironmentVariable("FINEAGE_LOADTEST_AUTO_ACCEPT_PARTY", "1");
                 await HeavyPlayBehavior.FormPartiesAsync(bots, scenario, ct);
+            }
         }
 
         DateTimeOffset behaviorStart = DateTimeOffset.UtcNow;

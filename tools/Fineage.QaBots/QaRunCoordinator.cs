@@ -90,7 +90,10 @@ public sealed class QaRunCoordinator
                 var trace = new QaTraceRingBuffer();
                 var channel = new QaActionChannel(client, trace);
                 var rng = new Random(scenario.Seed * 7919 + client.BotId * 31 + 17);
-                var ctx = new QaBehaviorContext(scenario, client, channel, rng, new QaInventoryLedger());
+                var ctx = new QaBehaviorContext(scenario, client, channel, rng, new QaInventoryLedger())
+                {
+                    RunId = runId
+                };
                 contexts.Add(ctx);
 
                 var snap = await channel.ObserveAsync(ct);
@@ -104,15 +107,25 @@ public sealed class QaRunCoordinator
                 ctx.Ledger.Note(QaInventoryChangeCause.Initial, "enter world");
             }
 
+            foreach (var ctx in contexts)
+                ctx.Fleet = contexts;
+
             foreach (var step in scenario.Steps)
             {
                 ct.ThrowIfCancellationRequested();
                 var behavior = QaBehaviorCatalog.Resolve(step.Behavior);
-                foreach (var ctx in contexts)
+                var stepTargets = contexts.Where(c => StepApplies(step, c)).ToList();
+                if (stepTargets.Count == 0)
+                    continue;
+                var tasks = stepTargets.Select(async ctx =>
                 {
                     ctx.CurrentStepId = step.Id;
                     ctx.CurrentStep = step;
-                    var result = await behavior.ExecuteAsync(ctx, ct);
+                    return (ctx, await behavior.ExecuteAsync(ctx, ct));
+                });
+                foreach (var finished in await Task.WhenAll(tasks))
+                {
+                    var (ctx, result) = finished;
                     var snap = await ctx.Channel.ObserveAsync(ct);
                     foreach (var finding in invariantRunner.CheckAll(ctx, snap))
                         collector.Add(finding, ctx.Channel.Trace, snap);
@@ -165,6 +178,9 @@ public sealed class QaRunCoordinator
 
         return BuildReport(scenario, runId, commitSha, started, accounts, collector, failure);
     }
+
+    static bool StepApplies(QaScenarioStep step, QaBehaviorContext ctx) =>
+        step.BotId is null || step.BotId == ctx.Bot.BotId;
 
     static async Task WaitForSelfTrackedAsync(FineageBotClient client, CancellationToken ct)
     {

@@ -1,0 +1,33 @@
+name: nightly-clan-zone-restart-phase1
+seed: 1568
+botCount: 2
+durationSeconds: 240
+rampUpSeconds: 5
+classId: 0
+race: 0
+spawnX: -71338
+spawnY: 258271
+spawnZ: -3104
+accountPrefix: qabotclanr
+appendRunIdToAccountPrefix: true
+expectedStartingLevel: 10
+commandTimeoutSeconds: 90
+forbidLoadtestCombat: true
+waypoints:
+  - { x: -71338, y: 258271, z: -3104 }
+steps:
+  - id: create_clan
+    behavior: clan_create_expect
+    botId: 0
+    clanExpect: ok
+  - id: invite_offline_candidate
+    behavior: clan_invite
+    botId: 0
+    targetBotId: 1
+  - id: join_member
+    behavior: clan_answer
+    botId: 1
+    inviterBotId: 0
+  - id: member_offline
+    behavior: relog
+    botId: 1

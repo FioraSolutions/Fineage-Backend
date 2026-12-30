@@ -1,0 +1,24 @@
+name: nightly-clan-zone-restart-phase2
+seed: 1568
+botCount: 2
+durationSeconds: 240
+rampUpSeconds: 5
+classId: 0
+race: 0
+spawnX: -71338
+spawnY: 258271
+spawnZ: -3104
+accountPrefix: qabotclanr
+appendRunIdToAccountPrefix: true
+expectedStartingLevel: 10
+commandTimeoutSeconds: 90
+forbidLoadtestCombat: true
+waypoints:
+  - { x: -71338, y: 258271, z: -3104 }
+steps:
+  - id: leader_dissolve
+    behavior: clan_dissolve
+    botId: 0
+  - id: member_relog_assert
+    behavior: clan_assert_no_clan
+    botId: 1

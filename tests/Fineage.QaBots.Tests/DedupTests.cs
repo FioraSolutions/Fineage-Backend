@@ -13,7 +13,7 @@ public sealed class DedupTests
         var collector = new QaAnomalyCollector();
         var trace = new QaTraceRingBuffer();
         var snap = new QaWorldSnapshot(
-            1, 100, 200, -3000, 10, 10, 5, 5, 1, 0,
+            1, 100, 200, -3000, 10, 10, 5, 5, 1, 0, 0, 0, false, null,
             new QaEquippedSnapshot([], [], 0, 1),
             [],
             DateTimeOffset.UtcNow);

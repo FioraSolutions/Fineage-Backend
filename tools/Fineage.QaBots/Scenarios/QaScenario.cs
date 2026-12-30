@@ -70,4 +70,14 @@ public sealed class QaScenarioStep
     public string? LinkLabelContains { get; set; }
     public bool ExpectCompleted { get; set; }
     public List<QaWaypoint>? Waypoints { get; set; }
+    /// <summary>When set, only this bot runs the step.</summary>
+    public int? BotId { get; set; }
+    public int? TargetBotId { get; set; }
+    public int? InviterBotId { get; set; }
+    /// <summary>party_answer: accept | decline | expire</summary>
+    public string? PartyResponse { get; set; }
+    public string? ClanName { get; set; }
+    /// <summary>clan_create_expect: level | member | ok</summary>
+    public string? ClanExpect { get; set; }
+    public int? MoveAwayUnits { get; set; }
 }

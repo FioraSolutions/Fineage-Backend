@@ -25,6 +25,8 @@ unset FINEAGE_ZONE_LOADTEST_COMBAT FINEAGE_ZONE_LOADTEST_TELEPORT FINEAGE_QA_CI_
 
 SCENARIO="${ROOT}/tools/Fineage.QaBots/Scenarios/smoke-1b.yaml"
 SCENARIO_2A_MINI="${ROOT}/tools/Fineage.QaBots/Scenarios/smoke-2a-mini.yaml"
+SCENARIO_2B_PARTY="${ROOT}/tools/Fineage.QaBots/Scenarios/smoke-2b-party-mini.yaml"
+SCENARIO_2B_CLAN="${ROOT}/tools/Fineage.QaBots/Scenarios/smoke-2b-clan-mini.yaml"
 RUNNER_DLL="${ROOT}/tools/Fineage.QaBots.Runner/bin/Release/net10.0/Fineage.QaBots.Runner.dll"
 LOGIN_LOG="${ROOT}/local-logs/login-net.log"
 ZONE_LOG="${ROOT}/local-logs/zone-net.log"
@@ -69,6 +71,36 @@ if [[ "${FINEAGE_QA_SKIP_2A_MINI:-0}" != "1" && "$SMOKE_OK" -eq 1 ]]; then
     --scenario "$SCENARIO_2A_MINI" \
     --report-dir "$OUT_2A" \
     --run-id "$RUN_ID_2A" \
+    --login-log "$LOGIN_LOG" \
+    --zone-log "$ZONE_LOG"; then
+    SMOKE_OK=0
+    print_qa_log_gate_diagnostics
+  fi
+fi
+
+if [[ "${FINEAGE_QA_SKIP_2B_MINI:-0}" != "1" && "$SMOKE_OK" -eq 1 ]]; then
+  RUN_ID_2B_P="ci-2bp-$(date +%s)"
+  OUT_2B_P="${REPORT_ROOT}/${RUN_ID_2B_P}"
+  mkdir -p "$OUT_2B_P"
+  if ! dotnet "$RUNNER_DLL" run \
+    --scenario "$SCENARIO_2B_PARTY" \
+    --report-dir "$OUT_2B_P" \
+    --run-id "$RUN_ID_2B_P" \
+    --login-log "$LOGIN_LOG" \
+    --zone-log "$ZONE_LOG"; then
+    SMOKE_OK=0
+    print_qa_log_gate_diagnostics
+  fi
+fi
+
+if [[ "${FINEAGE_QA_SKIP_2B_MINI:-0}" != "1" && "$SMOKE_OK" -eq 1 ]]; then
+  RUN_ID_2B_C="ci-2bc-$(date +%s)"
+  OUT_2B_C="${REPORT_ROOT}/${RUN_ID_2B_C}"
+  mkdir -p "$OUT_2B_C"
+  if ! dotnet "$RUNNER_DLL" run \
+    --scenario "$SCENARIO_2B_CLAN" \
+    --report-dir "$OUT_2B_C" \
+    --run-id "$RUN_ID_2B_C" \
     --login-log "$LOGIN_LOG" \
     --zone-log "$ZONE_LOG"; then
     SMOKE_OK=0
