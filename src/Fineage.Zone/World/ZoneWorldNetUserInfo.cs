@@ -111,7 +111,7 @@ public sealed partial class ZoneWorld
     internal UserInfoMsg NetUserInfo(ZoneEntity e) => BuildUserInfo(e);
 
     /// <summary>
-    /// aCis <c>Appearing.runImpl</c>: <c>UserInfo</c> to the owner only (no <c>onTeleported</c> side effects here).
+    /// aCis <c>Appearing.runImpl</c>: <c>onTeleported</c> when pending, then owner-only <c>UserInfo</c>.
     /// </summary>
     internal string? TryAppearing(ZoneSession session)
     {
@@ -119,6 +119,7 @@ public sealed partial class ZoneWorld
             return "not_in_world";
         if (!_byId.TryGetValue(session.ObjectId, out var player))
             return "world";
+        CompletePlayerTeleportIfPending(player, "appearing");
         SelfUserInfo(player);
         return null;
     }

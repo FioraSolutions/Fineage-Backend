@@ -38,6 +38,8 @@ public sealed partial class ZoneWorld
         var entity = _byId[session.ObjectId];
         if (entity.Dead)
             return MoveTryResult.Other(InventoryProtocol.Dead);
+        if (RefuseIfClientTeleportPending(entity) is { } teleportPending)
+            return MoveTryResult.Other(teleportPending);
         // Mobius Creature.isMovementDisabled → isAlikeDead → Player.isAlikeDead includes _isFakeDeath, so a prone pawn
         // simply does not move; the move request is refused without standing it up.
         if (entity.FakeDeath)
@@ -91,6 +93,7 @@ public sealed partial class ZoneWorld
             return MoveTryResult.Ok;
         }
         entity.Intent.QueuedMove = null;
+        ClearSpawnProtectionOnPlayerAction(entity);
         // Sanity clamp for a single client move request, not a region gate: a click can be far away
         // (click-to-move across a village) and the same code runs for every spawn map.
         if (!WithinMoveRequest(entity.X, entity.Y, move.DestX, move.DestY))
@@ -261,6 +264,9 @@ public sealed partial class ZoneWorld
             session.InWorld = false;
             return false;
         }
+
+        DiscardClientTeleportPending(entity);
+        entity.SpawnProtectedUntilMs = 0;
 
         session.InWorld = false;
         session.SelectedTargetId = 0;

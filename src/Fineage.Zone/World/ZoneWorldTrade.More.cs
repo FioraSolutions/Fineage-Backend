@@ -13,6 +13,9 @@ public sealed partial class ZoneWorld
     {
         if (!IsLive(actor))
             return "world";
+        if (_byId.TryGetValue(actor.ObjectId, out var trader) &&
+            RefuseIfClientTeleportPending(trader) is { } teleportPending)
+            return teleportPending;
         if (!_tradeByPlayer.TryGetValue(actor.ObjectId, out var session))
             return TradeProtocol.Session;
 
@@ -75,6 +78,9 @@ public sealed partial class ZoneWorld
     {
         if (!IsLive(actor))
             return "world";
+        if (_byId.TryGetValue(actor.ObjectId, out var trader) &&
+            RefuseIfClientTeleportPending(trader) is { } teleportPending)
+            return teleportPending;
         if (!_tradeByPlayer.TryGetValue(actor.ObjectId, out var session))
             return TradeProtocol.Session;
 

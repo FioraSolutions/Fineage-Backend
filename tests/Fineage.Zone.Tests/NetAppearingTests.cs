@@ -1,4 +1,5 @@
 using System.Diagnostics.Metrics;
+using System.Reflection;
 using Fineage.Net.Contract;
 using Fineage.Net.Host;
 using Fineage.Protocol.Telemetry;
@@ -129,6 +130,28 @@ public sealed class NetAppearingTests
     }
 
     [Fact]
+    [Fact]
+    public async Task Appearing_after_Relocate_clears_pending_and_stops_toggle()
+    {
+        const int SilentMove = 221;
+        var (rig, mover, _) = await PairAsync();
+        await using var _ = rig;
+        mover.Entity.KnownSkills[SilentMove] = 1;
+        Assert.Null(await rig.World.TrySkillUseAsync(mover.Entity.Session!, SilentMove, 0, Ct));
+        Assert.Contains(mover.Entity.Abnormals, a => a.Id == SilentMove);
+
+        var relocate = typeof(ZoneWorld).GetMethod("Relocate", BindingFlags.Instance | BindingFlags.NonPublic);
+        Assert.NotNull(relocate);
+        relocate.Invoke(rig.World,
+            [mover.Entity, Tele1X, Tele1Y, Z, (int?)null, true, (int?)null, true]);
+        Assert.True(mover.Entity.ClientTeleportPending);
+
+        await SendAppearingAsync(mover.Net);
+        await mover.DrainAsync();
+        Assert.False(mover.Entity.ClientTeleportPending);
+        Assert.DoesNotContain(mover.Entity.Abnormals, a => a.Id == SilentMove);
+    }
+
     public async Task Appearing_burst_above_cap_is_dropped_counted_and_keeps_connection()
     {
         long limited = 0;

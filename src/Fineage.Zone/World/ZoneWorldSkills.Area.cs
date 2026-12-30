@@ -205,6 +205,8 @@ public sealed partial class ZoneWorld
                     player, t, template, Rng(_combatRandom, player), out ZoneCombat.AcisSkillReflect _);
                 if (drainTarget.Dead || drainTarget.CurMp <= 0)
                     continue;
+                if (BlocksIncomingPlayableHarm(drainTarget))
+                    continue;
                 int burned = Math.Min(drainTarget.CurMp, power);
                 if (burned <= 0)
                     continue;

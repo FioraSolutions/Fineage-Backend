@@ -542,6 +542,9 @@ public sealed partial class ZoneWorld
         {
             return AttackOutcome.Refused();
         }
+        if (RefuseIfClientTeleportPending(player) is { } teleportPending)
+            return AttackOutcome.Refused(teleportPending);
+        ClearSpawnProtectionOnPlayerAction(player);
         if (BlocksAttackWhileMounted(player))
         {
             return AttackOutcome.Refused();
