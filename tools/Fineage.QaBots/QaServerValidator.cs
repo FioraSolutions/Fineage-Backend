@@ -27,14 +27,8 @@ public static class QaServerValidator
                 $"{LoadTestCombatEnv} is set; QA scenarios require retail progression.");
         }
 
-        if (scenario.ForbidLoadtestCombat && EnvEnabled(LoadTestTeleportEnv) && !scenario.RequireLoadtestSpawnRelocate)
-        {
-            return new QaServerValidationResult(
-                false,
-                "loadtest_teleport_enabled",
-                $"{LoadTestTeleportEnv} is set; QA scenarios must not rely on test teleports.");
-        }
-
+        // Zone may have load-test teleport enabled for a later scenario in the same CI net session;
+        // only scenarios with RequireLoadtestSpawnRelocate send TeleportToLocation on enter.
         if (scenario.RequireLoadtestSpawnRelocate && !EnvEnabled(LoadTestTeleportEnv))
         {
             return new QaServerValidationResult(

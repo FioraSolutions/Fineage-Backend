@@ -6,7 +6,7 @@ Tools-only PR; **no `src/`** Login/Zone/protocol changes.
 
 | Check | Result |
 |-------|--------|
-| `Fineage.QaBots.Tests` (fast filter) | **45/45** pass |
+| `Fineage.QaBots.Tests` (fast filter) | **47/47** pass (incl. `QaServerValidatorTests`) |
 | `Fineage.LoadTest.Tests` `LogScanner*` | **6/6** pass |
 | `PartyClanProofTests` / `AcisPartyXpOracleTests` | pass (deliberate mismatch strings) |
 
@@ -15,6 +15,7 @@ Tools-only PR; **no `src/`** Login/Zone/protocol changes.
 | Scenario | Result | Notes |
 |----------|--------|--------|
 | `smoke-2b-clan-mini` | **Pass** | Co-spawn via `requireLoadtestSpawnRelocate`; join penalty on **reinvite** (`clan_join_penalty`) |
+| `scripts/qa-2b-clan-mini-streak.sh 10` | **10/10 pass** | 2026-12-30, head after CI teleport validator fix (`local-logs/qa/clan-streak-10.log`) |
 | `smoke-2b-party-mini` | **Fail** | `party_xp_mismatch`: killer **+29** vs aCis **+16** each — **#1595** |
 | `qa-2b-mini-streak.sh 10` | **Not run** | Blocked until **#1595** fixes party split on invite-formed parties |
 

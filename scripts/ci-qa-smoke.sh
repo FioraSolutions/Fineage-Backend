@@ -79,7 +79,8 @@ if [[ "${FINEAGE_QA_SKIP_2A_MINI:-0}" != "1" && "$SMOKE_OK" -eq 1 ]]; then
   fi
 fi
 
-if [[ "${FINEAGE_QA_SKIP_2B_MINI:-0}" != "1" && "$SMOKE_OK" -eq 1 ]]; then
+BASE_SMOKE_OK=$SMOKE_OK
+if [[ "${FINEAGE_QA_SKIP_2B_MINI:-0}" != "1" && "$BASE_SMOKE_OK" -eq 1 ]]; then
   RUN_ID_2B_P="ci-2bp-$(date +%s)"
   OUT_2B_P="${REPORT_ROOT}/${RUN_ID_2B_P}"
   mkdir -p "$OUT_2B_P"
@@ -94,7 +95,7 @@ if [[ "${FINEAGE_QA_SKIP_2B_MINI:-0}" != "1" && "$SMOKE_OK" -eq 1 ]]; then
   fi
 fi
 
-if [[ "${FINEAGE_QA_SKIP_2B_MINI:-0}" != "1" && "$SMOKE_OK" -eq 1 ]]; then
+if [[ "${FINEAGE_QA_SKIP_2B_MINI:-0}" != "1" && "$BASE_SMOKE_OK" -eq 1 ]]; then
   RUN_ID_2B_C="ci-2bc-$(date +%s)"
   OUT_2B_C="${REPORT_ROOT}/${RUN_ID_2B_C}"
   mkdir -p "$OUT_2B_C"
