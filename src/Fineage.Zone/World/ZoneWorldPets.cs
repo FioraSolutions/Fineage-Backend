@@ -107,7 +107,8 @@ public sealed partial class ZoneWorld
             Math.Max(0, summon.CurHp),
             Math.Max(0, summon.CurMp),
             pet.Fed,
-            pet.Inventory.Items.Select(static i => new StoredItem(i.ItemId, i.Count, -1, i.EnchantLevel, i.ObjectId)).ToArray());
+            pet.Inventory.Items.Select(static i => new StoredItem(i.ItemId, i.Count,
+                i.EquippedSlot is { } slot ? (int)slot : -1, i.EnchantLevel, i.ObjectId)).ToArray());
         if (_persist.Enabled)
             _persist.SavePet(row);
         else
@@ -220,20 +221,13 @@ public sealed partial class ZoneWorld
         // #984: a saved pet item without a template refuses the summon with the names; skipping it would let the
         // next pet save delete the row.
         Fineage.Zone.Persistence.StoredStateAudit.RequireLoadable(stored, _game.Items);
-        var bag = new PlayerInventory(_game.Items, _itemIds);
-        foreach (var row in stored?.Items ?? [])
-        {
-            if (row.Count < 1 || row.ObjectId <= 0 || bag.Find(row.ObjectId) != null)
-                continue;
-            bag.AddRestored(row.ObjectId, row.ItemId, row.Count, row.EnchantLevel);
-        }
-
         // Mobius Pet.spawnPet: a new pet starts at the template level (the collar's level when it already has one,
         // e.g. a strider bugle handed out by quest 421); Sin Eater follows the owner.
         int level = stored?.Level ?? Math.Max(template.MinLevel, Math.Max(npc.Level, collar.EnchantLevel));
         if (template.SyncLevel)
             level = owner.Level;
         level = Math.Clamp(level, template.MinLevel, template.MaxLevel);
+        var bag = new PlayerInventory(_game.Items, _itemIds);
         var pet = new PetState
         {
             Template = template,
@@ -245,6 +239,8 @@ public sealed partial class ZoneWorld
             Name = stored?.Name ?? "",
             NextFeedMs = now + PetFeedTickMs
         };
+        if (stored?.Items is { Count: > 0 } savedBag)
+            RestorePetBag(pet, template.NpcId, savedBag);
 
         int objectId = AllocateQuestNpcObjectId();
         int x = owner.X + PetSpawnDx, y = owner.Y + PetSpawnDy, z = owner.Z;
@@ -267,7 +263,7 @@ public sealed partial class ZoneWorld
             NextLifeTickMs = long.MaxValue,
             Pet = pet
         };
-        ApplyPetLevel(entity, pet, npc, level);
+        ApplyPetLevel(entity, pet, npc, level, refillVitals: stored == null);
         if (stored != null)
         {
             entity.CurHp = Math.Min(entity.MaxHp, stored.CurHp);
@@ -312,8 +308,10 @@ public sealed partial class ZoneWorld
     /// by the Mobius <c>org_*</c> level row (× level modifier for P.Atk / P.Def / M.Def, × its square for M.Atk, the
     /// same curve Mobius applies on top of the row).
     /// </summary>
-    void ApplyPetLevel(ZoneEntity s, PetState pet, NpcTemplate npc, int level)
+    void ApplyPetLevel(ZoneEntity s, PetState pet, NpcTemplate npc, int level, bool refillVitals = false)
     {
+        int hp = s.CurHp, mp = s.CurMp;
+        bool dead = s.Dead || hp <= 0;
         var at = pet.Template.At(level);
         var baseRow = pet.Template.At(npc.Level);
         double m = LevelMod(level), m0 = LevelMod(npc.Level);
@@ -328,9 +326,18 @@ public sealed partial class ZoneWorld
         s.MAtk = Scale(npc.MAtk, at.MAtk, baseRow.MAtk, m * m / (m0 * m0));
         s.HpRegen = Scale(npc.HpRegen, at.HpRegen, baseRow.HpRegen, 1);
         s.MpRegen = Scale(npc.MpRegen, at.MpRegen, baseRow.MpRegen, 1);
-        s.CurHp = s.MaxHp;
-        s.CurMp = s.MaxMp;
         s.Summon!.Skills = PetSkillsAt(pet.Template, level);
+        ApplyEquippedPetGear(s, pet, npc);
+        if (refillVitals)
+        {
+            s.CurHp = s.MaxHp;
+            s.CurMp = s.MaxMp;
+        }
+        else if (!dead)
+        {
+            s.CurHp = Math.Min(hp, s.MaxHp);
+            s.CurMp = Math.Min(mp, s.MaxMp);
+        }
         RefreshRunSpeed(s);
     }
 
@@ -564,7 +571,7 @@ public sealed partial class ZoneWorld
             bool up = level > s.Level;
             double hp = s.CurHp, mp = s.CurMp;
             _summonTemplates ??= NpcCatalog.LoadDefault();
-            ApplyPetLevel(s, pet, _summonTemplates.Get(s.NpcId), level);
+            ApplyPetLevel(s, pet, _summonTemplates.Get(s.NpcId), level, refillVitals: up);
             if (!up)
             {
                 s.CurHp = (int)Math.Min(s.MaxHp, hp);
@@ -600,7 +607,7 @@ public sealed partial class ZoneWorld
             if (newLevel != level)
             {
                 _summonTemplates ??= NpcCatalog.LoadDefault();
-                ApplyPetLevel(s, pet, _summonTemplates.Get(s.NpcId), newLevel);
+                ApplyPetLevel(s, pet, _summonTemplates.Get(s.NpcId), newLevel, refillVitals: false);
                 s.CurHp = 0;
                 s.CurMp = 0;
                 SetCollarLevel(owner, pet, newLevel);
@@ -764,6 +771,7 @@ public sealed partial class ZoneWorld
     {
         if (count <= 0 || owner.Inventory == null || pet.Inventory.Find(objectId) is not { } item || count > item.Count)
             return;
+        bool hadGear = item.IsEquipped;
         if (!CommitPetOwnerTransfer(owner, pet, pet.Inventory, owner.Inventory, item, count, () =>
             {
                 var changes = new List<InventoryUpdateEntryMsg>();
@@ -771,13 +779,15 @@ public sealed partial class ZoneWorld
                 FanInventory(session, Collapse(changes));
             }))
             return;
+        if (hadGear)
+            ReapplyPetCombatStats(s, pet);
         SaveInventory(session, owner.Inventory);
         StorePet(owner, s);
         SendPetInventory(owner, s);
         SendSummonInfo(s);
     }
 
-    /// <summary>Mobius <c>RequestPetUseItem</c>: food from the pet's bag (pet gear is not in the item data yet).</summary>
+    /// <summary>Mobius <c>RequestPetUseItem</c>: food, or toggle pet gear when <c>for_npc</c> and equippable.</summary>
     void PetUseItem(ZoneSession session, ZoneEntity owner, ZoneEntity s, PetState pet, int objectId)
     {
         if (pet.Inventory.Find(objectId) is not { } item)
@@ -788,8 +798,21 @@ public sealed partial class ZoneWorld
             SelfLine(session, SysMsgUnsuitableTerms, $"{name} cannot be used due to unsuitable terms.", name);
             return;
         }
-        if (PetEat(owner, s, pet, item))
-            StorePet(owner, s);
+        if (pet.Template.FoodFor(item.ItemId) is not null)
+        {
+            if (PetEat(owner, s, pet, item))
+                StorePet(owner, s);
+            return;
+        }
+        if (TryTogglePetGear(session, s, pet, item, out bool gearChanged))
+        {
+            if (gearChanged)
+                StorePet(owner, s);
+            SendPetInventory(owner, s);
+            SendSummonInfo(s);
+            return;
+        }
+        SelfLine(session, SysMsgPetCannotUseItem, "This pet cannot use this item.");
     }
 
     // ---------------------------------------------------------------- pick up

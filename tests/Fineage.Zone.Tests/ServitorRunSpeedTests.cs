@@ -536,6 +536,6 @@ public sealed class ServitorRunSpeedTests
     {
         var method = typeof(ZoneWorld).GetMethod("ApplyPetLevel", BindingFlags.Instance | BindingFlags.NonPublic)
             ?? throw new InvalidOperationException("ApplyPetLevel not found");
-        method.Invoke(world, [entity, pet, npc, level]);
+        method.Invoke(world, [entity, pet, npc, level, false]);
     }
 }

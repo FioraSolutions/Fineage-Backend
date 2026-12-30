@@ -120,6 +120,7 @@ publish/
 !data/summons.json
 !data/summon-actions.json
 !data/pets.json
+!data/pet-gear-categories.json
 !data/mounts.json
 !data/cubics.json
 !data/xp-percent-lost.json

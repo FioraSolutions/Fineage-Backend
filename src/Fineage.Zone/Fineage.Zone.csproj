@@ -99,6 +99,7 @@
     <Content Include="..\..\data\summons.json" Link="data\summons.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\data\summon-actions.json" Link="data\summon-actions.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\data\pets.json" Link="data\pets.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\data\pet-gear-categories.json" Link="data\pet-gear-categories.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\data\mounts.json" Link="data\mounts.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\data\cubics.json" Link="data\cubics.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\data\debuff-land-rate-acis-audit.json" Link="data\debuff-land-rate-acis-audit.json" CopyToOutputDirectory="PreserveNewest" />
