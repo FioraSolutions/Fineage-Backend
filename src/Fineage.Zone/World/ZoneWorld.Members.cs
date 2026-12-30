@@ -265,8 +265,7 @@ public sealed partial class ZoneWorld
             return false;
         }
 
-        DiscardClientTeleportPending(entity);
-        entity.SpawnProtectedUntilMs = 0;
+        DiscardPlayerTeleportSpawnShieldTracking(entity);
 
         session.InWorld = false;
         session.SelectedTargetId = 0;

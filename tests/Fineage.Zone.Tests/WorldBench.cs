@@ -79,7 +79,8 @@ internal sealed class WorldBench : IDisposable
         ChatSettings? chatSettings = null,
         string? zoneId = null,
         IAppliedCommandReleaseObserver? appliedCommandReleaseObserver = null,
-        bool honorRegionWorkersEnvironment = false)
+        bool honorRegionWorkersEnvironment = false,
+        int playerSpawnProtectionSeconds = 0)
     {
         appliedCommandReleaseObserver ??= AppliedCommandRelease;
         Game = game ?? TestCatalogs.Game;
@@ -143,7 +144,8 @@ internal sealed class WorldBench : IDisposable
             adminPolicy: adminPolicy ?? ZoneTestAdminPolicy.DefaultWorldGate,
             mapRegions: mapRegions,
             chatSettings: chatSettings,
-            appliedCommandReleaseObserver: appliedCommandReleaseObserver
+            appliedCommandReleaseObserver: appliedCommandReleaseObserver,
+            playerSpawnProtectionSeconds: playerSpawnProtectionSeconds
 );
         if (zoneId != null)
             World.SessionOwner = zoneId;

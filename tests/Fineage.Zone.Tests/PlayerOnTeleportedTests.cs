@@ -44,6 +44,22 @@ public sealed class PlayerOnTeleportedTests
     }
 
     [Fact]
+    public async Task Relocate_aborts_running_attack_and_cast_intent()
+    {
+        var (kit, _, session, player) = await EnterWithBridgeAsync(level: 40);
+        var (_, _, mob) = await kit.EnterAsync(classId: 7, level: 5, x: player.X + 50, y: player.Y);
+        Assert.Null(await kit.World.TrySelectTargetAsync(session, mob.ObjectId, CancellationToken.None));
+        Assert.Null(await kit.World.TryAttackAsync(session, mob.ObjectId, CancellationToken.None, forced: true));
+        long now = kit.Now.ToUnixTimeMilliseconds();
+        Assert.True(player.Intent.AutoAttackTargetId > 0 || player.Attack.IsAttackingNow(now));
+
+        InvokeRelocate(kit.World, player, player.X + 300, player.Y, player.Z);
+        Assert.Equal(0, player.Intent.AutoAttackTargetId);
+        Assert.False(player.Attack.IsAttackingNow(kit.Now.ToUnixTimeMilliseconds()));
+        Assert.Equal(0, session.SelectedTargetId);
+    }
+
+    [Fact]
     public async Task Relocate_with_net_defers_summon_and_sets_pending()
     {
         var (kit, _, session, player) = await EnterWithBridgeAsync();
