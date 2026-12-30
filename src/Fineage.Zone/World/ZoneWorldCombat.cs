@@ -84,6 +84,8 @@ public sealed partial class ZoneWorld
     {
         if (!_byId.TryGetValue(session.ObjectId, out var player))
             return "world";
+        if (RefuseIfClientTeleportPending(player) is { } teleportPending)
+            return teleportPending;
         var intent = player.Intent;
         long now0 = NowUnixMs();
         int requested = targetObjectId > 0 ? targetObjectId : session.SelectedTargetId;

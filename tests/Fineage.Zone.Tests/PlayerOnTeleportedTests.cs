@@ -6,6 +6,7 @@ using Fineage.Net.Contract;
 using Fineage.Protocol;
 using Fineage.Zone;
 using Fineage.Zone.Security;
+using Fineage.Zone.Spawns;
 using Fineage.Zone.World;
 using Xunit;
 
@@ -16,6 +17,20 @@ public sealed class PlayerOnTeleportedTests
     const int SilentMove = 221;
     const int WindStrike = 1177;
     const int SummonKat = 1111;
+    const int AttackMob = 9_401_598;
+    const int Stem = 1864;
+
+    static SpawnCatalog GremlinNearElf(int objectId, int offsetX) =>
+        SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
+        {
+            ["tp-parity"] = new("tp-parity", true,
+            [
+                new SpawnNpcDefinition(objectId, 900_101, "Gremlin", NetTestKit.ElfX + offsetX, NetTestKit.ElfY,
+                    NetTestKit.ElfZ, 0, true, 50_000, 1f, 1f, 60, 0, "", "Monster",
+                    Level: 5, AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0, ClanHelpRange: 0,
+                    Clans: [], Lethalable: true),
+            ])
+        });
 
     static async Task<(NetTestKit Kit, NetBridgeRecorder Rec, ZoneSession Session, ZoneEntity Player)> EnterWithBridgeAsync(
         int level = 40, int spawnProtectionSeconds = 0, ZoneAdminPolicy? adminPolicy = null)
@@ -46,8 +61,11 @@ public sealed class PlayerOnTeleportedTests
     [Fact]
     public async Task Relocate_aborts_running_attack_and_cast_intent()
     {
-        var (kit, _, session, player) = await EnterWithBridgeAsync(level: 40);
-        var (_, _, mob) = await kit.EnterAsync(classId: 7, level: 5, x: player.X + 50, y: player.Y);
+        var kit = new NetTestKit(LoadTestCombatSettings.Disabled, GremlinNearElf(AttackMob, 50), "tp-parity");
+        var (bridge, _) = NetBridgeRecorder.Create();
+        kit.World.NetBridge = bridge;
+        var (session, player) = await kit.EnterAsync(classId: 7, level: 40);
+        Assert.True(kit.World.TryGetEntityById(AttackMob, out var mob));
         Assert.Null(await kit.World.TrySelectTargetAsync(session, mob.ObjectId, CancellationToken.None));
         Assert.Null(await kit.World.TryAttackAsync(session, mob.ObjectId, CancellationToken.None, forced: true));
         long now = kit.Now.ToUnixTimeMilliseconds();
@@ -168,7 +186,7 @@ public sealed class PlayerOnTeleportedTests
     public async Task Trade_refused_while_pending()
     {
         var (kit, _, session, player) = await EnterWithBridgeAsync();
-        var (_, _, partner) = await kit.EnterAsync(classId: 7, level: 40);
+        var (_, partner) = await kit.EnterAsync(classId: 7, level: 40);
         InvokeRelocate(kit.World, player, player.X + 70, player.Y, player.Z);
 
         var tradeReq = new TradeRequestMsg { TargetObjectId = partner.ObjectId };
@@ -285,8 +303,8 @@ public sealed class PlayerOnTeleportedTests
     public async Task Use_item_refused_while_client_teleport_pending()
     {
         var (kit, _, session, player) = await EnterWithBridgeAsync();
-        var item = Assert.Single(player.Inventory!.Slots, s => !s.IsEquipped);
-        int objectId = item.ObjectId;
+        Assert.Null(await kit.World.TryGiveItemAsync(session, Stem, 1, CancellationToken.None));
+        int objectId = player.Inventory!.Items.Single(i => i.ItemId == Stem).ObjectId;
         InvokeRelocate(kit.World, player, player.X + 55, player.Y, player.Z);
         Assert.Equal(ActionProtocol.TeleportPending,
             await kit.World.TryUseItemAsync(session, objectId, CancellationToken.None));
