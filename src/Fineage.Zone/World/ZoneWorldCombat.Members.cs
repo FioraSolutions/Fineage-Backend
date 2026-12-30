@@ -1,6 +1,7 @@
 using Fineage.Game;
 using Fineage.Protocol;
 using Fineage.Zone.Combat;
+using Fineage.Zone.Diagnostics;
 using Fineage.Zone.Drops;
 using Fineage.Zone.Simulation;
 
@@ -175,6 +176,11 @@ public sealed partial class ZoneWorld
                 && !ZoneCombat.Within(player.X, player.Y, target.X, target.Y, PlayerReach(player, target));
             if ((targetMoved || stuckShort) && ApproachRetryDue(player, target, now))
             {
+                ZoneMoveTrace2972.RecordApproach(
+                    player, target,
+                    targetMoved ? "repath_target_moved" : "repath_stuck_short",
+                    Math.Max(1, player.Intent.ApproachArriveUnixMs - now),
+                    repath: true);
                 long re = ApproachTarget(player, target, PlayerReach(player, target));
                 if (re < 0)
                 {

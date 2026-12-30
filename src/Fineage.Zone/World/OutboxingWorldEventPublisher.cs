@@ -1,5 +1,6 @@
 using Fineage.Net.Contract;
 using Fineage.Protocol;
+using Fineage.Zone.Diagnostics;
 
 namespace Fineage.Zone.World;
 
@@ -106,13 +107,18 @@ internal sealed class OutboxingWorldEventPublisher(IWorldEventPublisher inner, W
         int destX,
         int destY,
         int destZ,
-        bool running) =>
+        bool running)
+    {
+        bool stop = originX == destX && originY == destY && originZ == destZ;
+        ZoneMoveTrace2972.RecordMoveStateBroadcast(
+            moverObjectId, originX, originY, originZ, destX, destY, destZ, running, watcherObjectIds.Count, stop);
         Record(
             FanoutKind.MoveState,
             moverObjectId,
             watcherObjectIds,
             new FanoutArgs(A: moverObjectId, SubjectGeneration: moverGeneration, B: originX, C: originY, D: originZ, E: destX, F: destY, G: destZ, Flag: running),
             replaceable: true);
+    }
 
     void IWorldEventPublisher.FanoutKnownlistDiff(int selfObjectId, IReadOnlyList<int> added, IReadOnlyList<int> removed)
     {
@@ -147,8 +153,12 @@ internal sealed class OutboxingWorldEventPublisher(IWorldEventPublisher inner, W
             new FanoutArgs(A: moverObjectId, SubjectGeneration: moverGeneration, Flag: running, Fa: runSpeed, Fb: walkSpeed, Flag2: inWater),
             replaceable: true);
 
-    void IWorldEventPublisher.FanoutPositionCorrection(IReadOnlyList<int> watcherObjectIds, int objectId, uint entityGeneration, int x, int y, int z, int heading) =>
+    void IWorldEventPublisher.FanoutPositionCorrection(IReadOnlyList<int> watcherObjectIds, int objectId, uint entityGeneration, int x, int y, int z, int heading)
+    {
+        ZoneMoveTrace2972.RecordPositionCorrectionEmit(
+            objectId, x, y, z, heading, watcherObjectIds.Count, "fanout", reqSeq: null);
         Record(FanoutKind.PositionCorrection, 0, watcherObjectIds, new FanoutArgs(A: objectId, SubjectGeneration: entityGeneration, B: x, C: y, D: z, E: heading), replaceable: false);
+    }
 
     void IWorldEventPublisher.FanoutEtcStatusUpdate(IReadOnlyList<int> watcherObjectIds, Fineage.Protocol.EtcStatusUpdateMsg status) =>
         Record(FanoutKind.EtcStatusUpdate, 0, watcherObjectIds, new FanoutArgs(Payload: status), replaceable: false);

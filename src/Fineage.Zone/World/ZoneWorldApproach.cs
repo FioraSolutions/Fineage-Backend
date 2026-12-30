@@ -1,6 +1,7 @@
 using Fineage.Protocol;
 using Fineage.Protocol.Telemetry;
 using Fineage.Zone.Combat;
+using Fineage.Zone.Diagnostics;
 using Fineage.Zone.Geo;
 
 namespace Fineage.Zone.World;
@@ -164,6 +165,7 @@ public sealed partial class ZoneWorld
     static long ApproachServed(ZoneEntity player, ZoneEntity target, long ms, string outcome)
     {
         FineageTelemetry.ApproachAttempts.Add(1, OutcomeTag(outcome));
+        ZoneMoveTrace2972.RecordApproach(player, target, outcome, ms, repath: false);
         return ms;
     }
 

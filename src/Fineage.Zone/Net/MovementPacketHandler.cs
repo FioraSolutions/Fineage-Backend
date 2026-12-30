@@ -1,5 +1,6 @@
 using Fineage.Net.Contract;
 using Fineage.Net.Host;
+using Fineage.Zone.Diagnostics;
 using Fineage.Zone.World;
 
 namespace Fineage.Zone.Net;
@@ -74,6 +75,15 @@ public sealed class MovementPacketHandler
             return;
         }
 
+        ZoneMoveTrace2972.RecordPositionCorrectionEmit(
+            zoneSession.ObjectId,
+            plan.X,
+            plan.Y,
+            plan.Z,
+            heading: -1,
+            watcherCount: 1,
+            channel: "move_refusal",
+            envelope.RequestSequence);
         await conn.SendAsync(
             NetOpcode.PositionCorrection,
             NetCodec.EncodePositionCorrection(new PositionCorrectionMsg
@@ -103,6 +113,15 @@ public sealed class MovementPacketHandler
 
         Console.WriteLine(
             $"[zone] ValidatePosition {drift} obj={zoneSession.ObjectId} client={vp.X},{vp.Y},{vp.Z} server={zoneSession.X},{zoneSession.Y},{zoneSession.Z} -> PositionCorrection");
+        ZoneMoveTrace2972.RecordPositionCorrectionEmit(
+            zoneSession.ObjectId,
+            zoneSession.X,
+            zoneSession.Y,
+            zoneSession.Z,
+            heading: -1,
+            watcherCount: 1,
+            channel: "validate_reply",
+            envelope.RequestSequence);
         await conn.SendAsync(
             NetOpcode.PositionCorrection,
             NetCodec.EncodePositionCorrection(new PositionCorrectionMsg
