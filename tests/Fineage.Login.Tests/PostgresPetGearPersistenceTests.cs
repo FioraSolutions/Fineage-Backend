@@ -46,7 +46,7 @@ public sealed class PostgresPetGearPersistenceTests
         {
             var pet = reload.FindPet(collarOid);
             Assert.NotNull(pet);
-            Assert.Equal(2, pet!.Items.Length);
+            Assert.Equal(2, pet!.Items.Count);
             var weapon = Assert.Single(pet.Items, i => i.ItemId == IronCanine);
             var armor = Assert.Single(pet.Items, i => i.ItemId == WolfArmor);
             Assert.Equal((int)PaperdollSlot.RHand, weapon.EquippedSlot);
