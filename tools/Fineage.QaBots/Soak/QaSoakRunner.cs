@@ -202,7 +202,7 @@ public sealed class QaSoakRunner
         if (!runnerHealth.Passed && failure is null)
             failure = runnerHealth.FailureDetail;
 
-        Finish:
+    Finish:
         lock (promSamples)
         {
             perf = QaPerfGateEvaluator.Evaluate(
