@@ -8,7 +8,7 @@ Deterministic, zero-LLM C# bots that exercise the real Login + Zone Net protocol
 | `Fineage.QaBots` | Scenario-driven QA, invariants, structured `qa-report.json` |
 | `Fineage.Agent.*` | LLM/tool Agent Gate (credentials, JSON contracts, zone read/write for AI players) |
 
-PR **1a** covers movement, combat, loot, equip, rest, relog, and persistence checks. NPC dialog and quests land in **1b**.
+PR **1a** covers movement, combat, loot, equip, rest, relog, and persistence checks. PR **1b** adds server-HTML NPC dialog navigation, quest-step observation (`QuestList`), smoke **smoke-1b** (Q101 start at level 10 — Roien is blocked by T0 at level 9), and nightly/local **q101-full** (level 1→complete).
 
 ## Command success criteria (`QaActionChannel`)
 
@@ -23,19 +23,20 @@ PR **1a** covers movement, combat, loot, equip, rest, relog, and persistence che
 | `UseItemAsync` | Equipped slot count or paperdoll signature changes | `use_item` / `bad_request` / … | Paperdoll unchanged before budget |
 | `SitRestAsync` | `ChangeWaitType` (sit) or `SocialAction` received | `sit rejected` via `Reject` | No sit feedback before budget |
 | `RelogAsync` | Relog handshake completes and level matches pre-relog | Login/enter errors (surfaced as exception → failure) | Handshake or re-enter exceeds budget |
+| `QuestDialogAsync` | Quest journal `cond` reaches target (optional quest item in bag) | `missing_quest_link`, `reject`, `disconnect` | `cond`/item goal not met before budget |
 
-## Run PR 1a smoke locally
+## Run PR 1b smoke locally
 
 ```bash
 export FINEAGE_LOGIN_LOADTEST_ACCOUNT_PREFIX=qabot
 export FINEAGE_LOGIN_LOADTEST_PASSWORD="$(openssl rand -base64 24 | tr -d '\n')"
-export FINEAGE_STARTING_LEVEL=1
+export FINEAGE_STARTING_LEVEL=10
 # Do not set FINEAGE_ZONE_LOADTEST_COMBAT or FINEAGE_ZONE_LOADTEST_TELEPORT
 ./scripts/run-local-net.sh start
 dotnet build tools/Fineage.QaBots.Runner -c Release
 dotnet tools/Fineage.QaBots.Runner/bin/Release/net10.0/Fineage.QaBots.Runner.dll run \
-  --scenario tools/Fineage.QaBots/Scenarios/smoke-1a.yaml \
-  --report-dir local-logs/qa/smoke-1a \
+  --scenario tools/Fineage.QaBots/Scenarios/smoke-1b.yaml \
+  --report-dir local-logs/qa/smoke-1b \
   --run-id "$(date +%s)"
 ./scripts/run-local-net.sh stop
 ```
@@ -47,4 +48,7 @@ Reports never include passwords, tokens, or handoff secrets.
 ## CI
 
 - `Fineage.QaBots.Tests` runs in the fast unit matrix on every `dev` PR.
-- `qa-smoke` (optional gate) runs `scripts/ci-qa-smoke.sh` with one bot against Postgres + local Login/Zone. Load-test combat and teleport env vars must stay off; the bot walks from the real class spawn.
+- `qa-smoke` runs `scripts/ci-qa-smoke.sh` with **smoke-1b** (Q101 quest start, level 9). Load-test combat and teleport env vars must stay off.
+- **q101-full** is local/nightly only: `FINEAGE_STARTING_LEVEL=1` and `tools/Fineage.QaBots/Scenarios/q101-full.yaml` (long run).
+
+Q101 expected rewards/ids are in `tools/Fineage.QaBots/Oracle/Q101QuestOracle.cs` (Mobius/gen + game tests). Pinned `ref/acis-382-stable` ships npc/skill XML only (no quest datapack).

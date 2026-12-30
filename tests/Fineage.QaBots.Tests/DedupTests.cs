@@ -15,6 +15,7 @@ public sealed class DedupTests
         var snap = new QaWorldSnapshot(
             1, 100, 200, -3000, 10, 10, 5, 5, 1, 0,
             new QaEquippedSnapshot([], [], 0, 1),
+            [],
             DateTimeOffset.UtcNow);
         var finding = new QaInvariantFinding(
             "ProgressInvariant",

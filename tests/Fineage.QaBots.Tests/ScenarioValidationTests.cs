@@ -28,6 +28,16 @@ public sealed class ScenarioValidationTests
         Assert.True(scenario.Waypoints.Count >= 2);
     }
 
+    [Fact]
+    public void Smoke_1b_yaml_loads_quest_start()
+    {
+        string path = RepoScenario("smoke-1b.yaml");
+        var scenario = QaScenarioLoader.Load(path);
+        Assert.Equal("smoke-1b", scenario.Name);
+        Assert.Equal(10, scenario.ExpectedStartingLevel);
+        Assert.Contains(scenario.Steps, s => s.Behavior == "quest_dialog" && s.QuestId == 101);
+    }
+
     internal static string RepoScenario(string file)
     {
         string? dir = AppContext.BaseDirectory;

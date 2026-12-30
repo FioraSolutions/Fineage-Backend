@@ -30,5 +30,6 @@ public sealed class QaBehaviorContext
     public long ProgressCounter { get; set; }
     public QaWorldSnapshot? PreRelogSnapshot { get; set; }
     public string CurrentStepId { get; set; } = "";
-    public string? CurrentQuestIdForReport => null;
+    public QaScenarioStep? CurrentStep { get; set; }
+    public string? CurrentQuestIdForReport => CurrentStep?.QuestId?.ToString();
 }

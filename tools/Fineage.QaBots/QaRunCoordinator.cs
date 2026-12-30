@@ -96,6 +96,7 @@ public sealed class QaRunCoordinator
                 foreach (var ctx in contexts)
                 {
                     ctx.CurrentStepId = step.Id;
+                    ctx.CurrentStep = step;
                     var result = await behavior.ExecuteAsync(ctx, ct);
                     var snap = await ctx.Channel.ObserveAsync(ct);
                     foreach (var finding in invariantRunner.CheckAll(ctx, snap))

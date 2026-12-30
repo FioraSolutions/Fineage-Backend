@@ -13,6 +13,15 @@ public interface IQaActionChannel
     Task<QaActionResult> UseItemAsync(int inventoryObjectId, TimeSpan budget, CancellationToken ct);
     Task<QaActionResult> SitRestAsync(TimeSpan budget, CancellationToken ct);
     Task<QaActionResult> RelogAsync(TimeSpan budget, CancellationToken ct);
+    /// <summary>Talk and follow server HTML links until <paramref name="expectCond"/> or budget ends.</summary>
+    Task<QaActionResult> QuestDialogAsync(
+        int npcTemplateId,
+        int questId,
+        int? expectCond,
+        int? expectItemId,
+        string? linkLabelContains,
+        TimeSpan budget,
+        CancellationToken ct);
     IReadOnlyList<QaPendingCommand> PendingCommands { get; }
 }
 

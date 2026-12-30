@@ -1,0 +1,98 @@
+# Nightly/local: Human Fighter Q101 from level 1 (not CI). Expect several minutes.
+name: q101-full
+seed: 1565
+botCount: 1
+durationSeconds: 900
+rampUpSeconds: 5
+classId: 0
+race: 0
+spawnX: -71338
+spawnY: 258271
+spawnZ: -3104
+accountPrefix: qabotq101
+appendRunIdToAccountPrefix: true
+expectedStartingLevel: 1
+targetLevel: 9
+progressStallSeconds: 90
+commandTimeoutSeconds: 90
+forbidLoadtestCombat: true
+fightNpcTemplateId: 18342
+waypoints:
+  - { x: -71338, y: 258271, z: -3104 }
+steps:
+  - id: walk_hall
+    behavior: waypoints
+    waypoints:
+      - { x: -71338, y: 258271, z: -3104 }
+      - { x: -71292, y: 258524, z: -3148 }
+  - id: grind_to_9
+    behavior: grind_level
+    targetLevel: 9
+  - id: walk_roien
+    behavior: waypoints
+    waypoints:
+      - { x: -71292, y: 258524, z: -3148 }
+      - { x: -71384, y: 258304, z: -3104 }
+  - id: start_q101
+    behavior: quest_dialog
+    npcTemplateId: 30008
+    questId: 101
+    expectCond: 1
+    expectItemId: 796
+  - id: walk_altran
+    behavior: waypoints
+    waypoints:
+      - { x: -71384, y: 258304, z: -3104 }
+      - { x: -85026, y: 242689, z: -3720 }
+  - id: talk_altran_accept
+    behavior: quest_dialog
+    npcTemplateId: 30283
+    questId: 101
+    expectCond: 2
+    linkLabelContains: search for the broken
+  - id: walk_ruins
+    behavior: waypoints
+    waypoints:
+      - { x: -85026, y: 242689, z: -3720 }
+      - { x: -86472, y: 242964, z: -3720 }
+  - id: kill_blade_top
+    behavior: fight
+    fightNpcTemplateId: 20361
+  - id: kill_blade_bottom
+    behavior: fight
+    fightNpcTemplateId: 20362
+  - id: return_altran
+    behavior: waypoints
+    waypoints:
+      - { x: -86472, y: 242964, z: -3720 }
+      - { x: -85026, y: 242689, z: -3720 }
+  - id: turn_in_blades
+    behavior: quest_dialog
+    npcTemplateId: 30283
+    questId: 101
+    expectCond: 4
+  - id: walk_roien_again
+    behavior: waypoints
+    waypoints:
+      - { x: -85026, y: 242689, z: -3720 }
+      - { x: -71384, y: 258304, z: -3104 }
+  - id: report_roien
+    behavior: quest_dialog
+    npcTemplateId: 30008
+    questId: 101
+    expectCond: 5
+  - id: finish_altran
+    behavior: waypoints
+    waypoints:
+      - { x: -71384, y: 258304, z: -3104 }
+      - { x: -85026, y: 242689, z: -3720 }
+  - id: complete_q101
+    behavior: quest_dialog
+    npcTemplateId: 30283
+    questId: 101
+    expectCond: 5
+    linkLabelContains: Wait until Altran
+  - id: assert_reward
+    behavior: assert_quest
+    questId: 101
+    expectItemId: 738
