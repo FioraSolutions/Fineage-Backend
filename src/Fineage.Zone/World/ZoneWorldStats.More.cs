@@ -112,10 +112,6 @@ public sealed partial class ZoneWorld
     double NpcShieldRate(ZoneEntity npc) =>
         npc.ShieldRate * StatBonus(PlayerClasses.StatBonuses, StatSlot.Dex, npc.Dex);
 
-    /// <summary>
-    /// Stat bonus table lookup. Out-of-range values (henna push, bad data) clamp and warn —
-    /// never silently return 1.0 like the old SafeBonus swallow. Prefer <see cref="EffectiveAttributes"/> for players.
-    /// </summary>
     /// <summary>aCis <c>FuncMoveSpeed</c> on template DEX; missing DEX must not silently apply the 0→0.84 penalty.</summary>
     double NpcDexMoveMultiplier(ZoneEntity entity)
     {
@@ -128,6 +124,10 @@ public sealed partial class ZoneWorld
         return 1d;
     }
 
+    /// <summary>
+    /// Stat bonus table lookup. Out-of-range values (henna push, bad data) clamp and warn —
+    /// never silently return 1.0 like the old SafeBonus swallow. Prefer <see cref="EffectiveAttributes"/> for players.
+    /// </summary>
     static double StatBonus(StatBonusTable table, StatSlot slot, int value)
     {
         double result = table.BonusClamped(slot, value, out bool clamped);

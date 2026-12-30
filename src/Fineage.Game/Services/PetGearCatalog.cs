@@ -19,12 +19,14 @@ public sealed class PetGearCatalog
         _categoryByItem = categoryByItem;
     }
 
-    public static PetGearCatalog LoadDefault()
+    public static PetGearCatalog LoadDefault(ItemCatalog? items = null)
     {
-        var path = TeleportCatalog.FindFile(FileName);
-        if (path == null)
-            return Empty;
-        return Load(path);
+        var path = TeleportCatalog.FindFile(FileName)
+            ?? throw new FileNotFoundException($"Missing game data file: {FileName}.");
+        var catalog = Load(path);
+        if (items != null)
+            catalog.Validate(items);
+        return catalog;
     }
 
     public static PetGearCatalog Load(string path)
@@ -36,20 +38,40 @@ public sealed class PetGearCatalog
         foreach (var entry in dto.PetGroups ?? [])
         {
             if (string.IsNullOrEmpty(entry.Key) || entry.Value is not { Count: > 0 })
-                continue;
+                throw new InvalidDataException($"{path}: pet group {entry.Key} is missing or empty.");
             npcs[entry.Key] = entry.Value.ToHashSet();
         }
         var items = new Dictionary<int, string>();
         foreach (var (key, cat) in dto.ItemCategory ?? [])
         {
             if (!int.TryParse(key, out int itemId) || string.IsNullOrEmpty(cat))
-                continue;
+                throw new InvalidDataException($"{path}: invalid itemCategory entry {key}={cat}.");
+            if (items.ContainsKey(itemId))
+                throw new InvalidDataException($"{path}: duplicate itemCategory for item {itemId}.");
             items[itemId] = cat;
         }
         return new PetGearCatalog(npcs, items);
     }
 
-    public static PetGearCatalog Empty { get; } = new([], []);
+    /// <summary>
+    /// Every catalogued item must be <c>for_npc</c> and reference a known pet group.
+    /// </summary>
+    public void Validate(ItemCatalog items)
+    {
+        foreach (var (itemId, cat) in _categoryByItem)
+        {
+            if (!_npcsByCategory.ContainsKey(cat))
+                throw new InvalidDataException($"pet-gear item {itemId} references unknown group {cat}.");
+            if (!items.TryGet(itemId, out var template) || template == null)
+                throw new InvalidDataException($"pet-gear item {itemId} has no items.json row.");
+            if (!template.ForNpc)
+                throw new InvalidDataException($"pet-gear item {itemId} is not for_npc.");
+        }
+    }
+
+    public int ListedItemCount => _categoryByItem.Count;
+
+    public IReadOnlyCollection<int> ListedItemIds => _categoryByItem.Keys;
 
     /// <summary>True when this <c>for_npc</c> item's category includes <paramref name="npcId"/>.</summary>
     public bool NpcMayEquip(int itemId, int npcId)

@@ -8,7 +8,8 @@ public sealed class MoveToBehavior : IQaBehavior
 
     public async Task<QaActionResult> ExecuteAsync(QaBehaviorContext ctx, CancellationToken ct)
     {
-        foreach (var wp in ctx.Scenario.Waypoints)
+        var path = ctx.CurrentStep?.Waypoints is { Count: > 0 } stepWps ? stepWps : ctx.Scenario.Waypoints;
+        foreach (var wp in path)
         {
             var result = await ctx.Channel.MoveToAsync(wp.X, wp.Y, wp.Z, ctx.CommandBudget, ct);
             if (result is not QaActionResult.Ok)

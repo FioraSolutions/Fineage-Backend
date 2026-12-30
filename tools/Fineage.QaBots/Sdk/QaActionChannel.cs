@@ -1,4 +1,5 @@
 using Fineage.LoadTest.Bot;
+using Fineage.LoadTest.Travel;
 using Fineage.Net.Contract;
 
 namespace Fineage.QaBots.Sdk;
@@ -285,6 +286,256 @@ public sealed class QaActionChannel : IQaActionChannel
             },
             "enter world after relog not observed");
     }
+
+    public async Task<QaActionResult> QuestDialogAsync(
+        int npcTemplateId,
+        int questId,
+        int? expectCond,
+        int? expectItemId,
+        string? linkLabelContains,
+        TimeSpan budget,
+        CancellationToken ct)
+    {
+        const int talkRange = 250;
+        DateTimeOffset deadline = DateTimeOffset.UtcNow + budget;
+        int pages = 0;
+        const int maxPages = 20;
+        var followed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        while (DateTimeOffset.UtcNow < deadline)
+        {
+            ct.ThrowIfCancellationRequested();
+            if (_bot.Stats.Disconnected)
+                return new QaActionResult.Refused("disconnect", "zone session closed");
+
+            if (!TryResolveNpc(npcTemplateId, talkRange, out int npcObjectId, out int dist))
+                return new QaActionResult.Timeout($"npc template {npcTemplateId} not in range");
+
+            if (dist > talkRange - 20)
+            {
+                if (_bot.ObservationLog.TryGetEntityPosition(npcObjectId, out int nx, out int ny, out int nz))
+                {
+                    var move = await MoveToAsync(nx, ny, nz, TimeSpan.FromSeconds(Math.Min(8, (deadline - DateTimeOffset.UtcNow).TotalSeconds)), ct);
+                    if (move is QaActionResult.Refused)
+                        return move;
+                }
+
+                continue;
+            }
+
+            break;
+        }
+
+        if (!TryResolveNpc(npcTemplateId, talkRange, out int resolvedNpc, out _))
+            return new QaActionResult.Timeout($"npc template {npcTemplateId} not in range");
+
+        int talkFrame = _bot.ObservationLog.FrameCount;
+        int htmlBeforeTalk = _bot.ObservationLog.NpcHtmlRevision(resolvedNpc);
+        TrackPending("talk", budget, $"npc={npcTemplateId} object={resolvedNpc}");
+        Trace.Record("out", nameof(NetOpcode.NpcTalk), $"npc={resolvedNpc}", DateTimeOffset.UtcNow);
+        await _bot.SendZoneAsync(
+            NetOpcode.NpcTalk,
+            NetCodec.EncodeNpcTalk(new NpcTalkNetMsg { NpcObjectId = resolvedNpc }),
+            ct);
+
+        var opened = await WaitForNpcPageAsync(
+            resolvedNpc, talkFrame, htmlBeforeTalk, questId, expectCond, expectItemId, TimeSpan.FromSeconds(12), ct);
+        if (opened is not QaActionResult.Ok)
+            return opened;
+
+        pages++;
+        if (expectCond is int afterTalkGoal && MeetsQuestGoal(questId, afterTalkGoal, expectItemId))
+            return new QaActionResult.Ok($"quest {questId} cond>={afterTalkGoal}");
+
+        async Task<QaActionResult?> TryGoalAfterPageAsync()
+        {
+            if (expectCond is not int goal)
+                return null;
+            var deadline = DateTimeOffset.UtcNow + TimeSpan.FromSeconds(4);
+            while (DateTimeOffset.UtcNow < deadline)
+            {
+                ct.ThrowIfCancellationRequested();
+                if (MeetsQuestGoal(questId, goal, expectItemId))
+                    return new QaActionResult.Ok($"quest {questId} cond>={goal}");
+                await Task.Delay(50, ct);
+            }
+
+            return null;
+        }
+
+        while (DateTimeOffset.UtcNow < deadline)
+        {
+            ct.ThrowIfCancellationRequested();
+            if (_bot.Stats.Disconnected)
+                return new QaActionResult.Refused("disconnect", "zone session closed");
+
+            if (expectCond is int goal && MeetsQuestGoal(questId, goal, expectItemId))
+                return new QaActionResult.Ok($"quest {questId} cond>={goal}");
+
+            if (pages >= maxPages)
+                return new QaActionResult.Timeout($"quest dialog exceeded {maxPages} pages");
+
+            if (!_bot.ObservationLog.TryGetNpcHtml(resolvedNpc, out string? html))
+                return new QaActionResult.Timeout("npc talk produced no NpcHtml");
+
+            var links = QaNpcHtml.Links(html);
+            if (links.Count == 0)
+            {
+                if (await TryGoalAfterPageAsync() is { } goalOnTerminal)
+                    return goalOnTerminal;
+                if (expectCond is null)
+                    return new QaActionResult.Ok("terminal npc page (no links)");
+                string preview = html.Length > 160 ? html[..160] + "…" : html;
+                return new QaActionResult.Refused(
+                    "no_quest_links",
+                    $"npc {npcTemplateId} page has no bypass links (pages={pages}): {preview}");
+            }
+
+            if (!TryPickLink(links, questId, linkLabelContains, out var link))
+                return new QaActionResult.Refused("missing_quest_link", $"no link matched among {links.Count} anchor(s)");
+
+            if (!followed.Add(link.BypassCommand))
+            {
+                QaHtmlLink? alt = null;
+                foreach (var candidate in links)
+                {
+                    if (!followed.Contains(candidate.BypassCommand))
+                    {
+                        alt = candidate;
+                        break;
+                    }
+                }
+
+                if (alt is null)
+                {
+                    return new QaActionResult.Timeout(
+                        $"npc dialog cycle on {link.BypassCommand} (pages={pages})");
+                }
+
+                link = alt.Value;
+                followed.Add(link.BypassCommand);
+            }
+
+            int bypassFrame = _bot.ObservationLog.FrameCount;
+            int htmlBeforeBypass = _bot.ObservationLog.NpcHtmlRevision(resolvedNpc);
+            Trace.Record("out", nameof(NetOpcode.BypassRequest), link.BypassCommand, DateTimeOffset.UtcNow);
+            await _bot.BypassAsync(resolvedNpc, link.BypassCommand, ct);
+
+            var bypassed = await WaitForNpcPageAsync(
+                resolvedNpc, bypassFrame, htmlBeforeBypass, questId, expectCond, expectItemId, TimeSpan.FromSeconds(12), ct);
+            if (bypassed is QaActionResult.Refused)
+                return bypassed;
+            if (bypassed is not QaActionResult.Ok)
+                return bypassed;
+            if (await TryGoalAfterPageAsync() is { } goalAfterBypass)
+                return goalAfterBypass;
+            if (expectCond is null && linkLabelContains is not null &&
+                link.Label.Contains(linkLabelContains, StringComparison.OrdinalIgnoreCase))
+                return new QaActionResult.Ok($"clicked link matching '{linkLabelContains}'");
+            pages++;
+        }
+
+        return expectCond is int target
+            ? new QaActionResult.Timeout($"quest {questId} did not reach cond {target}")
+            : new QaActionResult.Timeout("npc dialog did not complete");
+    }
+
+    bool MeetsQuestGoal(int questId, int expectCond, int? expectItemId)
+    {
+        if (!_bot.ObservationLog.TryGetQuestCond(questId, out int cond) || cond < expectCond)
+            return false;
+        if (expectItemId is not int itemId)
+            return true;
+        var snap = QaWorldProjector.Project(_bot);
+        return snap.Inventory.Bag.Any(e => e.ItemId == itemId) ||
+               snap.Inventory.Equipped.Any(e => e.ItemId == itemId) ||
+               (itemId == 57 && snap.Inventory.Adena > 0);
+    }
+
+    static bool TryPickLink(IReadOnlyList<QaHtmlLink> links, int questId, string? labelContains, out QaHtmlLink link)
+    {
+        if (!string.IsNullOrWhiteSpace(labelContains))
+        {
+            foreach (var candidate in links)
+            {
+                if (candidate.Label.Contains(labelContains, StringComparison.OrdinalIgnoreCase))
+                {
+                    link = candidate;
+                    return true;
+                }
+            }
+
+            link = default;
+            return false;
+        }
+
+        string questTalk = $"quest_talk:{questId}";
+        foreach (var candidate in links)
+        {
+            if (candidate.BypassCommand.Contains(questTalk, StringComparison.OrdinalIgnoreCase) ||
+                candidate.BypassCommand.Contains($"quest_event:{questId}:", StringComparison.OrdinalIgnoreCase) ||
+                candidate.BypassCommand.Contains($"Q{questId:D5}", StringComparison.OrdinalIgnoreCase) ||
+                candidate.BypassCommand.Contains($"Q00{questId}_", StringComparison.OrdinalIgnoreCase))
+            {
+                link = candidate;
+                return true;
+            }
+        }
+
+        foreach (var candidate in links)
+        {
+            if (candidate.Label.Contains("Solidarity", StringComparison.OrdinalIgnoreCase))
+            {
+                link = candidate;
+                return true;
+            }
+        }
+
+        foreach (var candidate in links)
+        {
+            if (candidate.BypassCommand.Equals("Script", StringComparison.OrdinalIgnoreCase) ||
+                candidate.BypassCommand.StartsWith("Quest", StringComparison.OrdinalIgnoreCase))
+            {
+                link = candidate;
+                return true;
+            }
+        }
+
+        link = links[0];
+        return true;
+    }
+
+    bool TryResolveNpc(int templateId, int maxRange, out int objectId, out int distance)
+    {
+        if (_bot.ObservationLog.TryPickInteractNpc(templateId, maxRange, out objectId, out distance))
+            return true;
+        return _bot.ObservationLog.TryPickInteractNpc(templateId, GatekeeperTraveler.SightRange, out objectId, out distance);
+    }
+
+    async Task<QaActionResult> WaitForNpcPageAsync(
+        int npcObjectId,
+        int afterFrame,
+        int htmlRevisionBefore,
+        int questId,
+        int? expectCond,
+        int? expectItemId,
+        TimeSpan budget,
+        CancellationToken ct) =>
+        await WaitUntilAsync(
+            budget,
+            ct,
+            () =>
+            {
+                if (_bot.ObservationLog.ContainsRejectAfter(afterFrame, out string? code))
+                    return new QaActionResult.Refused(code ?? "reject", "npc dialog rejected");
+                if (expectCond is int goal && MeetsQuestGoal(questId, goal, expectItemId))
+                    return new QaActionResult.Ok("quest goal reached");
+                if (_bot.ObservationLog.NpcHtmlRevision(npcObjectId) > htmlRevisionBefore &&
+                    _bot.ObservationLog.TryGetNpcHtml(npcObjectId, out _))
+                    return new QaActionResult.Ok("NpcHtml observed");
+                return null;
+            },
+            "no NpcHtml after talk/bypass");
 
     static string EquippedSignature(QaWorldSnapshot s) =>
         string.Join("|", s.Inventory.Equipped.OrderBy(e => e.EquippedSlot).Select(e => $"{e.EquippedSlot}:{e.ItemId}"));

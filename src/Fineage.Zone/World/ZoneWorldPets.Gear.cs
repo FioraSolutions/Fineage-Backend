@@ -10,7 +10,7 @@ partial class ZoneWorld
 {
     PetGearCatalog? _petGearCatalog;
 
-    PetGearCatalog PetGear => _petGearCatalog ??= PetGearCatalog.LoadDefault();
+    PetGearCatalog PetGear => _petGearCatalog ??= PetGearCatalog.LoadDefault(_game.Items);
 
     /// <summary>Restore pet bag rows; equipped rows are validated against <paramref name="npcId"/> (Mobius categoryType).</summary>
     void RestorePetBag(PetState pet, int npcId, IReadOnlyList<StoredItem> rows)
@@ -21,11 +21,8 @@ partial class ZoneWorld
             if (row.Count < 1 || row.ObjectId <= 0 || bag.Find(row.ObjectId) != null)
                 continue;
             if (!_game.Items.TryGet(row.ItemId, out _))
-            {
-                ZoneLog.Error(
-                    $"[pet-gear] control={pet.ControlObjectId} npc={npcId}: missing item template {row.ItemId} object={row.ObjectId}; row skipped");
-                continue;
-            }
+                throw new InvalidOperationException(
+                    $"pet bag restore control={pet.ControlObjectId} npc={npcId}: missing item template {row.ItemId} object={row.ObjectId}");
             bag.AddRestored(row.ObjectId, row.ItemId, row.Count, row.EnchantLevel);
         }
 
@@ -81,8 +78,10 @@ partial class ZoneWorld
     /// <summary>
     /// Mobius <c>RequestPetUseItem</c> on gear: toggle equip. Stats are rebuilt inside <see cref="ApplyPetLevel"/>.
     /// </summary>
-    bool TryTogglePetGear(ZoneSession session, ZoneEntity s, PetState pet, ItemInstance item)
+    /// <returns>True when this was a pet-gear use attempt (allowed or refused). <paramref name="changed"/> when equip toggled.</returns>
+    bool TryTogglePetGear(ZoneSession session, ZoneEntity s, PetState pet, ItemInstance item, out bool changed)
     {
+        changed = false;
         if (!item.Template.ForNpc || !item.Template.Equippable)
             return false;
         if (!PetGearItemAllowed(s.NpcId, item, out string? reason))
@@ -99,6 +98,7 @@ partial class ZoneWorld
             pet.Inventory.Unequip(item);
         else
             pet.Inventory.Equip(item);
+        changed = true;
         ReapplyPetCombatStats(s, pet);
         return true;
     }

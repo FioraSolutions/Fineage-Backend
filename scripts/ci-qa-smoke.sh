@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# CI: PR 1a QA smoke — 1 bot, smoke-1a scenario. Requires Postgres on 5432.
+# CI: PR 1b QA smoke — 1 bot, smoke-1b (Q101 quest start at level 10; T0 gate blocks Roien at 9). Requires Postgres on 5432.
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
@@ -19,10 +19,10 @@ export FINEAGE_ZONE_ID="${FINEAGE_ZONE_ID:-zone-ci}"
 export FINEAGE_LOGIN_LOADTEST_ACCOUNT_PREFIX="${FINEAGE_LOGIN_LOADTEST_ACCOUNT_PREFIX:-qabot}"
 export FINEAGE_LOGIN_METRICS_PORT="${FINEAGE_LOGIN_METRICS_PORT:-9464}"
 export FINEAGE_ZONE_METRICS_PORT="${FINEAGE_ZONE_METRICS_PORT:-9465}"
-export FINEAGE_STARTING_LEVEL=1
+export FINEAGE_STARTING_LEVEL=10
 unset FINEAGE_ZONE_LOADTEST_COMBAT FINEAGE_ZONE_LOADTEST_TELEPORT FINEAGE_QA_CI_SMOKE
 
-SCENARIO="${ROOT}/tools/Fineage.QaBots/Scenarios/smoke-1a.yaml"
+SCENARIO="${ROOT}/tools/Fineage.QaBots/Scenarios/smoke-1b.yaml"
 RUNNER_DLL="${ROOT}/tools/Fineage.QaBots.Runner/bin/Release/net10.0/Fineage.QaBots.Runner.dll"
 REPORT_ROOT="${REPORT_ROOT:-$ROOT/local-logs/ci-qa-smoke}"
 RUN_ID="ci-$(date +%s)"

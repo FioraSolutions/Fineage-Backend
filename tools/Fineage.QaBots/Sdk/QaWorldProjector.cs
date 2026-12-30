@@ -16,6 +16,9 @@ public static class QaWorldProjector
         int curMp = 0;
         int maxMp = 0;
         var bag = BuildBag(bot, ref level, ref classId, ref curMp, ref maxMp);
+        var quests = bot.ObservationLog.Tracker.ActiveQuests
+            .Select(q => new QaQuestEntry(q.QuestId, q.State, q.Cond, q.Name))
+            .ToList();
         if (!tracker.Entities.TryGetValue(tracker.SelfEntityValue, out var self))
         {
             return new QaWorldSnapshot(
@@ -30,6 +33,7 @@ public static class QaWorldProjector
                 level,
                 classId,
                 bag,
+                quests,
                 DateTimeOffset.UtcNow);
         }
 
@@ -45,6 +49,7 @@ public static class QaWorldProjector
             level,
             classId,
             bag,
+            quests,
             DateTimeOffset.UtcNow);
     }
 

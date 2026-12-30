@@ -1,5 +1,5 @@
 {
-  "reference": "Mobius CT0 Interlude item <cond><player categoryType> on for_npc gear (rukhavi/l2j-mobius master).",
+  "reference": "Mobius CT0 Interlude item <cond><player categoryType> on for_npc gear (rukhavi/l2j-mobius @ d2a8c5d5fc4a8e8395ce2048fabd765a53531315).",
   "petGroups": {
     "ALL_WOLF_GROUP": [
       12077
@@ -7,10 +7,17 @@
     "HATCHLING_GROUP": [
       12311,
       12312,
-      12313,
+      12313
+    ],
+    "STRIDER": [
       12526,
       12527,
       12528
+    ],
+    "BABY_PET_GROUP": [
+      12780,
+      12781,
+      12782
     ]
   },
   "itemCategory": {

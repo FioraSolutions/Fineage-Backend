@@ -1,7 +1,9 @@
 using Fineage.Accounts;
+using Fineage.Game;
 using Fineage.Game.Services;
 using Fineage.Net.Contract;
 using Fineage.Protocol;
+using SystemMessageMsg = Fineage.Protocol.SystemMessageMsg;
 using Fineage.Zone.Npcs;
 using Fineage.Zone.World;
 using System.Globalization;
@@ -13,7 +15,8 @@ namespace Fineage.Zone.Tests;
 [Trait("Category", "Integration")]
 public sealed class NetPetEquipTests
 {
-    const int WolfCollar = 2375, Wolf = 12077, IronCanine = 2505, WolfArmor = 2506, HatchlingChest = 3913;
+    const int WolfCollar = 2375, Wolf = 12077, IronCanine = 2505, Lizardspear = 2507, WolfArmor = 2506, HatchlingChest = 3913;
+    const int WindFlute = 3500, WindHatchling = 12311, StriderBugle = 4422, WindStrider = 12526, StriderChest = 5170;
     const int X = 46045, Y = 41251, Z = -3440;
     static readonly CancellationToken Ct = CancellationToken.None;
 
@@ -89,6 +92,19 @@ public sealed class NetPetEquipTests
 
     static SummonInfoNetMsg LastSummonInfo(WorldBench bench) =>
         (SummonInfoNetMsg)bench.Rec.Of(nameof(IWorldEventPublisher.FanoutSummonInfo)).Last()[1]!;
+
+    static async Task<ZoneEntity> SummonWithCollarAsync(WorldBench bench, BenchPlayer owner, int collarItemId)
+    {
+        owner.Player.CastingUntilMs = 0;
+        owner.Player.CombatUntilUnixMs = 0;
+        int collarOid = owner.Inventory.Items.Single(i => i.ItemId == collarItemId).ObjectId;
+        Assert.Null(await bench.World.TryUseItemAsync(owner.Session, collarOid, Ct));
+        bench.World.ResolvePendingHitNow(owner.Player);
+        return bench.World.SummonOfOnStep(owner.Player)!;
+    }
+
+    static int LastSysMsgId(WorldBench bench) =>
+        ((SystemMessageMsg)bench.Rec.Of(nameof(IWorldEventPublisher.FanoutSystemMessage)).Last()[1]!).Id;
 
     [Fact]
     public async Task Wolf_equips_iron_canine_and_leather_armor_with_mobius_stat_deltas()
@@ -166,6 +182,11 @@ public sealed class NetPetEquipTests
             then > 0 && now > 0 ? t * now / then * mod : t;
         var info = LastSummonInfo(bench);
         Assert.Equal((int)Math.Round(Scale(npc.PAtk, at.PAtk, baseRow.PAtk, m / m0) + 4), info.PAtk);
+        Assert.Equal((int)Math.Round(Scale(npc.PDef, at.PDef, baseRow.PDef, m / m0) + 9), info.PDef);
+        Assert.Equal((int)Math.Round(Scale(npc.MAtk, at.MAtk, baseRow.MAtk, m * m / (m0 * m0)) + 5), info.MAtk);
+        Assert.Equal((int)Math.Round(Scale(npc.MDef, at.MDef, baseRow.MDef, m / m0) + 14), info.MDef);
+        Assert.Equal(wolf.MaxHp, wolf.CurHp);
+        Assert.Equal(wolf.MaxMp, wolf.CurMp);
         Assert.Equal(277, info.PAtkSpd);
     }
 
@@ -179,6 +200,7 @@ public sealed class NetPetEquipTests
         int oid = wolf.Summon!.Pet!.Inventory.Items.Single(i => i.ItemId == HatchlingChest).ObjectId;
         double pAtkBefore = wolf.PAtk;
         Assert.Null(await UsePetItem(bench, owner, oid));
+        Assert.Equal(ZoneWorld.SysMsgPetCannotUseItem, LastSysMsgId(bench));
         Assert.False(wolf.Summon.Pet.Inventory.Items.Single(i => i.ItemId == HatchlingChest).IsEquipped);
         Assert.Equal(pAtkBefore, wolf.PAtk);
 
@@ -235,7 +257,7 @@ public sealed class NetPetEquipTests
     }
 
     [Fact]
-    public async Task Double_use_item_on_gear_is_idempotent()
+    public async Task Toggle_use_item_on_gear_equips_then_unequips()
     {
         var (bench, _) = Open();
         var owner = await OwnerAsync(bench, "Double", new StoredItem(IronCanine, 1, -1, 0, 880_061));
@@ -247,5 +269,123 @@ public sealed class NetPetEquipTests
         Assert.Null(await UsePetItem(bench, owner, oid));
         Assert.Null(await UsePetItem(bench, owner, oid));
         Assert.False(wolf.Summon.Pet.Inventory.Items.Single(i => i.ItemId == IronCanine).IsEquipped);
+    }
+
+    [Fact]
+    public async Task Unequipped_wolf_matches_level_oracle_without_gear()
+    {
+        var (bench, _) = Open();
+        var owner = await OwnerAsync(bench, "Base");
+        var wolf = await SummonWolfAsync(bench, owner);
+        var oracle = Wolf15BaseOracle();
+        var info = LastSummonInfo(bench);
+        Assert.Equal((int)Math.Round(oracle.PAtk), info.PAtk);
+        Assert.Equal((int)Math.Round(oracle.PDef), info.PDef);
+        Assert.Equal((int)Math.Round(oracle.MAtk), info.MAtk);
+        Assert.Equal((int)Math.Round(oracle.MDef), info.MDef);
+        Assert.Equal(oracle.MaxHp, wolf.MaxHp);
+        Assert.Equal(oracle.PAtkSpd, info.PAtkSpd);
+        Assert.Equal(oracle.Crit, wolf.BaseCritical);
+    }
+
+    [Fact]
+    public async Task Strider_equips_strider_gear_and_refuses_hatchling_gear()
+    {
+        var (bench, _) = Open();
+        var owner = await OwnerAsync(bench, "Strider",
+            new StoredItem(StriderBugle, 1, -1, 55),
+            new StoredItem(StriderChest, 1, -1, 0, 880_101),
+            new StoredItem(HatchlingChest, 1, -1, 0, 880_102));
+        var strider = await SummonWithCollarAsync(bench, owner, StriderBugle);
+        Assert.Equal(WindStrider, strider.NpcId);
+        await GiveToPetAsync(bench, owner, StriderChest);
+        await GiveToPetAsync(bench, owner, HatchlingChest);
+        int striderOid = strider.Summon!.Pet!.Inventory.Items.Single(i => i.ItemId == StriderChest).ObjectId;
+        int hatchOid = strider.Summon.Pet.Inventory.Items.Single(i => i.ItemId == HatchlingChest).ObjectId;
+        Assert.Null(await UsePetItem(bench, owner, striderOid));
+        Assert.True(strider.Summon.Pet.Inventory.Items.Single(i => i.ItemId == StriderChest).IsEquipped);
+        Assert.Null(await UsePetItem(bench, owner, hatchOid));
+        Assert.Equal(ZoneWorld.SysMsgPetCannotUseItem, LastSysMsgId(bench));
+        Assert.False(strider.Summon.Pet.Inventory.Items.Single(i => i.ItemId == HatchlingChest).IsEquipped);
+    }
+
+    [Fact]
+    public async Task Hatchling_equips_hatchling_gear_and_refuses_strider_gear()
+    {
+        var (bench, _) = Open();
+        var owner = await OwnerAsync(bench, "Hatch",
+            new StoredItem(WindFlute, 1, -1),
+            new StoredItem(HatchlingChest, 1, -1, 0, 880_111),
+            new StoredItem(StriderChest, 1, -1, 0, 880_112));
+        var hatch = await SummonWithCollarAsync(bench, owner, WindFlute);
+        Assert.Equal(WindHatchling, hatch.NpcId);
+        await GiveToPetAsync(bench, owner, HatchlingChest);
+        await GiveToPetAsync(bench, owner, StriderChest);
+        int hatchOid = hatch.Summon!.Pet!.Inventory.Items.Single(i => i.ItemId == HatchlingChest).ObjectId;
+        int striderOid = hatch.Summon.Pet.Inventory.Items.Single(i => i.ItemId == StriderChest).ObjectId;
+        Assert.Null(await UsePetItem(bench, owner, hatchOid));
+        Assert.True(hatch.Summon.Pet.Inventory.Items.Single(i => i.ItemId == HatchlingChest).IsEquipped);
+        Assert.Null(await UsePetItem(bench, owner, striderOid));
+        Assert.Equal(ZoneWorld.SysMsgPetCannotUseItem, LastSysMsgId(bench));
+        Assert.False(hatch.Summon.Pet.Inventory.Items.Single(i => i.ItemId == StriderChest).IsEquipped);
+    }
+
+    [Fact]
+    public async Task Evolved_strider_keeps_saved_hatchling_gear_unequipped_in_bag()
+    {
+        const int oid = 880_121;
+        var (bench, _) = Open();
+        var owner = await OwnerAsync(bench, "Evo", new StoredItem(StriderBugle, 1, -1, 56, oid));
+        bench.Store.SavePet(new StoredPet(oid, owner.ObjectId, WindHatchling, "", 56, 500_000, 400, 200, 800,
+        [
+            new StoredItem(HatchlingChest, 1, (int)PaperdollSlot.Chest, 0, 880_122)
+        ]));
+        var strider = await SummonWithCollarAsync(bench, owner, StriderBugle);
+        Assert.Equal(WindStrider, strider.NpcId);
+        var item = strider.Summon!.Pet!.Inventory.Items.Single(i => i.ItemId == HatchlingChest);
+        Assert.False(item.IsEquipped);
+        Assert.Equal(1, strider.Summon.Pet.Inventory.CountOf(HatchlingChest));
+        Assert.Null(await bench.World.TrySummonCommandAsync(owner.Session,
+            new SummonCommandNetMsg { Kind = SummonCommandKind.Unsummon }, Ct));
+        var saved = bench.Store.FindPet(oid)!.Items.Single(i => i.ItemId == HatchlingChest);
+        Assert.Equal(-1, saved.EquippedSlot);
+        Assert.Equal(1, saved.Count);
+    }
+
+    [Fact]
+    public async Task Equipping_second_weapon_replaces_first_weapon_stats()
+    {
+        var (bench, _) = Open();
+        var owner = await OwnerAsync(bench, "Swap",
+            new StoredItem(IronCanine, 1, -1, 0, 880_131), new StoredItem(Lizardspear, 1, -1, 0, 880_132));
+        var wolf = await SummonWolfWithBagAsync(bench, owner, IronCanine, Lizardspear);
+        var oracle = Wolf15BaseOracle();
+        int first = wolf.Summon!.Pet!.Inventory.Items.Single(i => i.ItemId == IronCanine).ObjectId;
+        int second = wolf.Summon.Pet.Inventory.Items.Single(i => i.ItemId == Lizardspear).ObjectId;
+        Assert.Null(await UsePetItem(bench, owner, first));
+        Assert.Equal(277, LastSummonInfo(bench).PAtkSpd);
+        Assert.Null(await UsePetItem(bench, owner, second));
+        var info = LastSummonInfo(bench);
+        Assert.Equal((int)Math.Round(oracle.PAtk + 5), info.PAtk);
+        Assert.Equal(433, info.PAtkSpd);
+        Assert.False(wolf.Summon.Pet.Inventory.Items.Single(i => i.ItemId == IronCanine).IsEquipped);
+        Assert.True(wolf.Summon.Pet.Inventory.Items.Single(i => i.ItemId == Lizardspear).IsEquipped);
+    }
+
+    [Fact]
+    public async Task Two_wolves_equip_weapons_independently()
+    {
+        var (bench, _) = Open();
+        var ownerA = await OwnerAsync(bench, "WolfA", new StoredItem(IronCanine, 1, -1, 0, 880_141));
+        var ownerB = await OwnerAsync(bench, "WolfB", new StoredItem(IronCanine, 1, -1, 0, 880_142));
+        var wolfA = await SummonWolfWithBagAsync(bench, ownerA, IronCanine);
+        var wolfB = await SummonWolfWithBagAsync(bench, ownerB, IronCanine);
+        var oracle = Wolf15BaseOracle();
+        int oidA = wolfA.Summon!.Pet!.Inventory.Items.Single(i => i.ItemId == IronCanine).ObjectId;
+        Assert.Null(await UsePetItem(bench, ownerA, oidA));
+        Assert.Equal((int)Math.Round(oracle.PAtk + 4), LastSummonInfo(bench).PAtk);
+        Assert.Equal(277, wolfA.PAtkSpd);
+        Assert.Equal((int)Math.Round(oracle.PAtk), wolfB.PAtk);
+        Assert.Equal(oracle.PAtkSpd, wolfB.PAtkSpd);
     }
 }

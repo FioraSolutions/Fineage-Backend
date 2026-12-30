@@ -205,6 +205,33 @@ public sealed class BotObservationLog
         return false;
     }
 
+    public bool TryPickInteractNpc(int? templateId, int maxRange, out int objectId, out int distance)
+    {
+        lock (_stateGate)
+        {
+            objectId = _tracker.PickInteractNpc(maxRange, out distance, templateId);
+            return objectId != 0;
+        }
+    }
+
+    public bool TryGetQuestCond(int questId, out int cond)
+    {
+        lock (_stateGate)
+            return _tracker.TryGetQuestCond(questId, out cond);
+    }
+
+    public bool TryGetNpcHtml(int npcObjectId, out string html)
+    {
+        lock (_stateGate)
+            return _tracker.TryGetNpcHtml(npcObjectId, out html!);
+    }
+
+    public int NpcHtmlRevision(int npcObjectId)
+    {
+        lock (_stateGate)
+            return _tracker.NpcHtmlRevision(npcObjectId);
+    }
+
     public bool TryPickAttackTarget(out int targetObjectId) =>
         TryPickAttackTarget(requiredTemplateId: null, out targetObjectId);
 
@@ -244,6 +271,9 @@ public sealed class BotObservationLog
         readonly List<LatencySample> _skillSamples = [];
         readonly List<LatencySample> _legacyCommandToFanoutSamples = [];
         readonly List<SpawnObservation> _spawnObservations = [];
+        readonly List<QuestJournalEntryNet> _activeQuests = [];
+        readonly Dictionary<int, string> _npcHtmlByObjectId = new();
+        readonly Dictionary<int, int> _npcHtmlRevisionByObjectId = new();
         ulong _selfEntityValue;
         public ulong SelfEntityValue => _selfEntityValue;
         int _attackSampleCount;
@@ -296,6 +326,28 @@ public sealed class BotObservationLog
         /// </summary>
         public IReadOnlyList<SpawnObservation> SpawnObservations => _spawnObservations;
 
+        public IReadOnlyList<QuestJournalEntryNet> ActiveQuests => _activeQuests;
+
+        public bool TryGetNpcHtml(int npcObjectId, out string html) =>
+            _npcHtmlByObjectId.TryGetValue(npcObjectId, out html!);
+
+        public int NpcHtmlRevision(int npcObjectId) =>
+            _npcHtmlRevisionByObjectId.GetValueOrDefault(npcObjectId);
+
+        public bool TryGetQuestCond(int questId, out int cond)
+        {
+            foreach (var row in _activeQuests)
+            {
+                if (row.QuestId != questId)
+                    continue;
+                cond = row.Cond;
+                return true;
+            }
+
+            cond = 0;
+            return false;
+        }
+
         public void SetSelfEntity(ulong entityValue) => _selfEntityValue = entityValue;
 
         /// <summary>
@@ -324,6 +376,8 @@ public sealed class BotObservationLog
 
             _pendingCombat.Clear();
             _selfEntityValue = 0;
+            _activeQuests.Clear();
+            _npcHtmlByObjectId.Clear();
         }
 
         public EntityTracker Clone()
@@ -348,6 +402,11 @@ public sealed class BotObservationLog
             foreach (var (skill, ready) in _skillReadyAt)
                 t._skillReadyAt[skill] = ready;
             t._spawnObservations.AddRange(_spawnObservations);
+            t._activeQuests.AddRange(_activeQuests);
+            foreach (var (oid, page) in _npcHtmlByObjectId)
+                t._npcHtmlByObjectId[oid] = page;
+            foreach (var (oid, rev) in _npcHtmlRevisionByObjectId)
+                t._npcHtmlRevisionByObjectId[oid] = rev;
             return t;
         }
 
@@ -359,6 +418,26 @@ public sealed class BotObservationLog
                 case SessionBoundaryOpcode:
                     BeginSession();
                     break;
+                case NetOpcode.QuestList:
+                    {
+                        var list = NetCodec.DecodeQuestList(payload);
+                        _activeQuests.Clear();
+                        if (list.Active is { Length: > 0 })
+                            _activeQuests.AddRange(list.Active);
+                        break;
+                    }
+                case NetOpcode.NpcHtml:
+                    {
+                        var page = NetCodec.DecodeNpcHtml(payload);
+                        if (page.NpcObjectId > 0)
+                        {
+                            _npcHtmlByObjectId[page.NpcObjectId] = page.Html;
+                            _npcHtmlRevisionByObjectId[page.NpcObjectId] =
+                                _npcHtmlRevisionByObjectId.GetValueOrDefault(page.NpcObjectId) + 1;
+                        }
+
+                        break;
+                    }
                 case NetOpcode.DropItem:
                     {
                         var d = NetCodec.DecodeDropItem(payload);
@@ -726,6 +805,38 @@ public sealed class BotObservationLog
             foreach (var ent in _byValue.Values)
             {
                 if (ent.Despawned || !ent.Attackable || ent.Kind != EntityKindNet.Npc || !ent.Alive)
+                    continue;
+                if (requiredTemplateId is int tid && ent.TemplateId != tid)
+                    continue;
+                int dist = Distance(self.X, self.Y, ent.X, ent.Y);
+                if (dist > maxRange)
+                    continue;
+                if (dist < bestDist || (dist == bestDist && (bestId == 0 || ent.ObjectId < bestId)))
+                {
+                    bestDist = dist;
+                    bestId = ent.ObjectId;
+                }
+            }
+
+            if (bestId == 0)
+                return 0;
+
+            distance = bestDist;
+            return bestId;
+        }
+
+        /// <summary>Nearest living NPC within talk range (attackable or not).</summary>
+        public int PickInteractNpc(int maxRange, out int distance, int? requiredTemplateId = null)
+        {
+            distance = -1;
+            if (_selfEntityValue == 0 || !_byValue.TryGetValue(_selfEntityValue, out var self))
+                return 0;
+
+            int bestId = 0;
+            int bestDist = int.MaxValue;
+            foreach (var ent in _byValue.Values)
+            {
+                if (ent.Despawned || ent.Kind != EntityKindNet.Npc || !ent.Alive)
                     continue;
                 if (requiredTemplateId is int tid && ent.TemplateId != tid)
                     continue;

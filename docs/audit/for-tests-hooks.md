@@ -94,7 +94,7 @@ cover them.
 | `CastNpcSuicide` | `src/Fineage.Zone/World/ZoneWorldNpcSkills.Members.cs:448` | <summary>Test hook: force Death Bomb (AoE + self-die) ignoring HP%/chance gates.</summary> |
 | `SetPlayerHp` | `src/Fineage.Zone/World/ZoneWorldParty.cs:195` | <summary>Test hook: set a player's HP through the normal vitals fanout (party bars included).</summary> |
 | `TryAcceptPetitionAsync` | `src/Fineage.Zone/World/ZoneWorldPetitions.cs:113` | <summary>GM accepts a pending petition into consultation (admin / test seam).</summary> |
-| `AdvancePetFeed` | `src/Fineage.Zone/World/ZoneWorldPets.cs:949` | test hooks |
+| `AdvancePetFeed` | `src/Fineage.Zone/World/ZoneWorldPets.cs:952` | test hooks |
 | `RequestDelegation` | `src/Fineage.Zone/World/ZoneWorldPledge.Commands.cs:402` | <summary>Test hook: the village master change_clan_leader request, stored for the next start.</summary> |
 | `RefusesSiegeFriendlyFire` | `src/Fineage.Zone/World/ZoneWorldPledge.Commands.cs:420` | <summary>Test hook: the Mobius <c>Player.isSiegeFriend</c> gate, including its SysMsg 2158 side effect.</summary> |
 | `CrestBytes` | `src/Fineage.Zone/World/ZoneWorldPledge.Crests.cs:141` | <summary>Test hook: the stored crest bytes (null when absent).</summary> |
@@ -115,7 +115,7 @@ cover them.
 | `ApplyQuestAttackHit` | `src/Fineage.Zone/World/ZoneWorldQuests.cs:279` | <summary>Test hook: one landed hit by <paramref name="attacker"/> on <paramref name="npc"/>.</summary> |
 | `PendingRequests` | `src/Fineage.Zone/World/ZoneWorldRequests.cs:109` | <summary>Test hook: the pending asks on the board, ascending target order.</summary> |
 | `AdvanceSevenSignsAsync` | `src/Fineage.Zone/World/ZoneWorldSevenSigns.cs:32` | <summary>Admin and test hook: runs the Seven Signs actor now; true when the period moved on.</summary> |
-| `DischargeSoulshot` | `src/Fineage.Zone/World/ZoneWorldShots.cs:273` | <summary>Test seam: fire the soulshot charge as a swing would, then run the auto recharge.</summary> |
+| `DischargeSoulshot` | `src/Fineage.Zone/World/ZoneWorldShots.cs:263` | <summary>Test seam: fire the soulshot charge as a swing would, then run the auto recharge.</summary> |
 | `AdvanceSieges` | `src/Fineage.Zone/World/ZoneWorldSiege.Battle.cs:576` | <summary>Test hook: one simulation pass of the siege timers.</summary> |
 | `SpawnSiegeArtifact` | `src/Fineage.Zone/World/ZoneWorldSiege.Structures.cs:587` | <summary>Test hook: place the holy artifact of <paramref name="castleId"/> next to the given point.</summary> |
 | `LoadCastleDoorsFromTable` | `src/Fineage.Zone/World/ZoneWorldSiege.Structures.cs:603` | <summary>Test hook: worlds with injected geo start without doors; give them a door table and spawn the gates.</summary> |

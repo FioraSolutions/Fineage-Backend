@@ -24,7 +24,8 @@ public sealed record AuthOkBody(
     string Mode,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? DeviceId = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? DeviceToken = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? ExpiresAtUtc = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? ExpiresAtUtc = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? TokenScope = null);
 
 public sealed record AuthErrBody(bool Ok, string Error);
 
@@ -139,17 +140,17 @@ public sealed class LoginHttpHost : IAsyncDisposable
 
         app.Use(async (ctx, next) =>
         {
-            ctx.Response.Headers.CacheControl = "no-store";
+            ctx.Response.Headers.CacheControl = "private, no-store";
             await next().ConfigureAwait(false);
         });
 
-        app.Use(NormalizeMutatingAuthPathMiddleware());
+        app.Use(NormalizeLandingAuthPathMiddleware());
         app.UseRouting();
-        app.Use(MutatingAuthOriginMiddleware(securityState));
+        app.Use(LandingOriginMiddleware(securityState));
 
         app.MapGet("/api/status", async (HttpContext http, CancellationToken token) =>
         {
-            http.Response.Headers.CacheControl = "no-store";
+            http.Response.Headers.CacheControl = "private, no-store";
             ZoneStatusReading reading;
             try
             {
@@ -180,6 +181,10 @@ public sealed class LoginHttpHost : IAsyncDisposable
         MapMutatingAuthPost(app, "/api/auth/device/revoke-all", login: true, registrationLimiter, clock, service,
             (request, http, token) => HandleRevokeAllDevicesAsync(request, http, token, service));
         MapMutatingAuthOptions(app, "/api/auth/device/revoke-all");
+
+        MapWebAuthPost(app, "/api/auth/web/logout", service,
+            (http, token) => HandleWebLogoutAsync(http, token, service));
+        MapWebAuthOptions(app, "/api/auth/web/logout");
 
         try
         {
@@ -267,31 +272,48 @@ public sealed class LoginHttpHost : IAsyncDisposable
         app.MapMethods(path, [HttpMethods.Options], () => Results.StatusCode(StatusCodes.Status204NoContent))
             .WithMetadata(new LandingMutatingAuthEndpoint());
 
-    static Func<RequestDelegate, RequestDelegate> NormalizeMutatingAuthPathMiddleware() =>
+    static void MapWebAuthPost(
+        WebApplication app,
+        string path,
+        LoginService service,
+        Func<HttpContext, CancellationToken, Task<IResult>> handler)
+    {
+        app.MapPost(path, (HttpContext http, CancellationToken token) => handler(http, token))
+            .WithMetadata(new LandingWebAuthEndpoint());
+    }
+
+    static void MapWebAuthOptions(WebApplication app, string path) =>
+        app.MapMethods(path, [HttpMethods.Options], () => Results.StatusCode(StatusCodes.Status204NoContent))
+            .WithMetadata(new LandingWebAuthEndpoint());
+
+    static Func<RequestDelegate, RequestDelegate> NormalizeLandingAuthPathMiddleware() =>
         next => async http =>
         {
             string? raw = http.Request.Path.Value;
             if (raw != null && raw.Length > 1 && raw.EndsWith('/'))
             {
                 string trimmed = raw.TrimEnd('/');
-                if (IsMutatingAuthCanonicalPath(trimmed))
+                if (IsLandingAuthCanonicalPath(trimmed))
                     http.Request.Path = trimmed;
             }
 
             await next(http).ConfigureAwait(false);
         };
 
-    static bool IsMutatingAuthCanonicalPath(string path) =>
+    static bool IsLandingAuthCanonicalPath(string path) =>
         path.Equals("/api/auth/register", StringComparison.Ordinal)
         || path.Equals("/api/auth/login", StringComparison.Ordinal)
         || path.Equals("/api/auth/device/revoke", StringComparison.Ordinal)
-        || path.Equals("/api/auth/device/revoke-all", StringComparison.Ordinal);
+        || path.Equals("/api/auth/device/revoke-all", StringComparison.Ordinal)
+        || path.Equals("/api/auth/web/logout", StringComparison.Ordinal);
 
-    static Func<RequestDelegate, RequestDelegate> MutatingAuthOriginMiddleware(LoginHttpSecurityState securityState) =>
+    static Func<RequestDelegate, RequestDelegate> LandingOriginMiddleware(LoginHttpSecurityState securityState) =>
         next => async http =>
         {
             Endpoint? endpoint = http.GetEndpoint();
-            if (endpoint?.Metadata.GetMetadata<LandingMutatingAuthEndpoint>() is null)
+            bool mutating = endpoint?.Metadata.GetMetadata<LandingMutatingAuthEndpoint>() is not null;
+            bool webAuth = endpoint?.Metadata.GetMetadata<LandingWebAuthEndpoint>() is not null;
+            if (!mutating && !webAuth)
             {
                 await next(http).ConfigureAwait(false);
                 return;
@@ -391,11 +413,16 @@ public sealed class LoginHttpHost : IAsyncDisposable
             string? deviceId = Field(read.Document.RootElement, "deviceId");
             string? deviceName = Field(read.Document.RootElement, "deviceName");
             string? deviceToken = Field(read.Document.RootElement, "deviceToken");
+            string? scopeRaw = Field(read.Document.RootElement, "scope");
+            if (DeviceTokenScopeRules.ParseRequestedScope(scopeRaw, out DeviceTokenScope deviceScope) is { } scopeError)
+                return Err(400, scopeError);
             EndPoint remote = ClientEndPoint(http) ?? throw new InvalidOperationException("login_http_remote_ip_missing");
 
             LoginResult<HttpLoginSuccess> result;
             if (!string.IsNullOrWhiteSpace(deviceToken))
             {
+                if (deviceScope == DeviceTokenScope.Web)
+                    return Err(400, "invalid_scope");
                 result = await service
                     .LoginLandingDeviceTokenAsync(username ?? email, deviceId, deviceToken, remote, ct)
                     .ConfigureAwait(false);
@@ -403,7 +430,14 @@ public sealed class LoginHttpHost : IAsyncDisposable
             else
             {
                 result = await service
-                    .LoginLandingPasswordAsync(username ?? email, password, deviceId, deviceName, remote, ct)
+                    .LoginLandingPasswordAsync(
+                        username ?? email,
+                        password,
+                        deviceId,
+                        deviceName,
+                        deviceScope,
+                        remote,
+                        ct)
                     .ConfigureAwait(false);
             }
 
@@ -461,6 +495,16 @@ public sealed class LoginHttpHost : IAsyncDisposable
                 return Results.Json(new { ok = true, revoked = result.Value }, statusCode: StatusCodes.Status200OK);
             return FromRevoke(result);
         }
+    }
+
+    static Task<IResult> HandleWebLogoutAsync(HttpContext http, CancellationToken ct, LoginService service)
+    {
+        ct.ThrowIfCancellationRequested();
+        string? authorization = http.Request.Headers.Authorization;
+        string? deviceId = http.Request.Headers["X-Fineage-Device-Id"];
+        string? claimedAccount = http.Request.Headers["X-Fineage-Account"];
+        LoginResult<bool> result = service.WebLogout(authorization, deviceId, claimedAccount);
+        return Task.FromResult(FromWebLogout(result));
     }
 
     static void LogLandingAuth(HttpContext http, string? identifier, LoginResult<HttpLoginSuccess> result)
@@ -582,6 +626,9 @@ public sealed class LoginHttpHost : IAsyncDisposable
         if (result.Ok && result.Value != null)
         {
             DeviceTokenGrant? remember = result.Value.RememberDevice;
+            string? scope = remember == null
+                ? null
+                : DeviceTokenScopeRules.ToStorageValue(result.Value.TokenScope);
             return Results.Json(
                 new AuthOkBody(
                     true,
@@ -589,11 +636,21 @@ public sealed class LoginHttpHost : IAsyncDisposable
                     LandingAuth.Mode,
                     remember?.DeviceId,
                     remember?.Token,
-                    remember?.ExpiresAtUtc.ToString("O")),
+                    remember?.ExpiresAtUtc.ToString("O"),
+                    scope),
                 statusCode: successStatus);
         }
 
         return FromFailure(result.Code);
+    }
+
+    static IResult FromWebLogout(LoginResult<bool> result)
+    {
+        if (result.Ok)
+            return Results.Json(new { ok = true }, statusCode: StatusCodes.Status200OK);
+        return Results.Json(
+            new AuthErrBody(false, DeviceTokenValidator.UnauthorizedErrorCode),
+            statusCode: StatusCodes.Status401Unauthorized);
     }
 
     static IResult FromRevoke(LoginResult<int> result) => FromFailure(result.Code);

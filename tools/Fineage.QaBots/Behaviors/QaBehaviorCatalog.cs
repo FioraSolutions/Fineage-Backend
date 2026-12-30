@@ -11,6 +11,9 @@ public static class QaBehaviorCatalog
         [new RestBehavior().Name] = new RestBehavior(),
         [new RelogBehavior().Name] = new RelogBehavior(),
         [new AssertPersistedBehavior().Name] = new AssertPersistedBehavior(),
+        [new QuestDialogBehavior().Name] = new QuestDialogBehavior(),
+        [new AssertQuestBehavior().Name] = new AssertQuestBehavior(),
+        [new GrindLevelBehavior().Name] = new GrindLevelBehavior(),
     };
 
     public static IQaBehavior Resolve(string name) =>

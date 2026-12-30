@@ -571,7 +571,7 @@ public sealed partial class ZoneWorld
             bool up = level > s.Level;
             double hp = s.CurHp, mp = s.CurMp;
             _summonTemplates ??= NpcCatalog.LoadDefault();
-            ApplyPetLevel(s, pet, _summonTemplates.Get(s.NpcId), level, refillVitals: false);
+            ApplyPetLevel(s, pet, _summonTemplates.Get(s.NpcId), level, refillVitals: up);
             if (!up)
             {
                 s.CurHp = (int)Math.Min(s.MaxHp, hp);
@@ -771,6 +771,7 @@ public sealed partial class ZoneWorld
     {
         if (count <= 0 || owner.Inventory == null || pet.Inventory.Find(objectId) is not { } item || count > item.Count)
             return;
+        bool hadGear = item.IsEquipped;
         if (!CommitPetOwnerTransfer(owner, pet, pet.Inventory, owner.Inventory, item, count, () =>
             {
                 var changes = new List<InventoryUpdateEntryMsg>();
@@ -778,11 +779,10 @@ public sealed partial class ZoneWorld
                 FanInventory(session, Collapse(changes));
             }))
             return;
-        bool hadGear = item.IsEquipped;
-        SaveInventory(session, owner.Inventory);
-        StorePet(owner, s);
         if (hadGear)
             ReapplyPetCombatStats(s, pet);
+        SaveInventory(session, owner.Inventory);
+        StorePet(owner, s);
         SendPetInventory(owner, s);
         SendSummonInfo(s);
     }
@@ -804,9 +804,10 @@ public sealed partial class ZoneWorld
                 StorePet(owner, s);
             return;
         }
-        if (TryTogglePetGear(session, s, pet, item))
+        if (TryTogglePetGear(session, s, pet, item, out bool gearChanged))
         {
-            StorePet(owner, s);
+            if (gearChanged)
+                StorePet(owner, s);
             SendPetInventory(owner, s);
             SendSummonInfo(s);
             return;

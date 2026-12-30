@@ -10,13 +10,15 @@ public sealed partial class PostgresAccountStore
         string? deviceName,
         byte[] tokenHash,
         DateTimeOffset issuedAt,
-        DateTimeOffset expiresAt)
+        DateTimeOffset expiresAt,
+        DeviceTokenScope scope)
     {
         using (EnterPersist())
         {
             using var conn = _dataSource.OpenConnection();
             using var tx = conn.BeginTransaction();
-            NormalizedStoreWriter.UpsertDeviceToken(conn, tx, account, deviceId, deviceName, tokenHash, issuedAt, expiresAt);
+            NormalizedStoreWriter.UpsertDeviceToken(
+                conn, tx, account, deviceId, deviceName, tokenHash, issuedAt, expiresAt, scope);
             tx.Commit();
             return true;
         }
@@ -72,5 +74,15 @@ public sealed partial class PostgresAccountStore
             tx.Commit();
             return count;
         }
+    }
+
+    public DeviceTokenValidateStatus TryValidateWebDeviceToken(
+        string deviceId,
+        byte[] presentedHash,
+        DateTimeOffset now,
+        out string account)
+    {
+        using var conn = OpenReadConnection();
+        return NormalizedStoreReader.TryValidateWebDeviceToken(conn, deviceId, presentedHash, now, out account);
     }
 }
