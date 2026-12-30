@@ -89,6 +89,7 @@ public sealed partial class ZoneWorld
         // Mobius keeps the leader at index 0 of the member list (the party window draws rows in that order).
         party.MemberIds.Remove(targetObjectId);
         party.MemberIds.Insert(0, targetObjectId);
+        _party.NotifyRosterMetadataChanged();
         FanPartyLeaderChange(party);
         FanPartyList(party);
         return null;

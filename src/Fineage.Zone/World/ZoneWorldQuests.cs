@@ -6,6 +6,7 @@ using Fineage.Game.Services;
 using Fineage.Protocol;
 using Fineage.Zone.Combat;
 using Fineage.Zone.Npcs;
+using Fineage.Zone.Party;
 using Fineage.Zone.Rewards;
 using Fineage.Zone.Simulation;
 using Fineage.Zone.Spawns;
@@ -258,7 +259,10 @@ public sealed partial class ZoneWorld
     internal void ApplyQuestKillReward(ZoneEntity killer, ZoneEntity npc)
     {
         using (_affinity.Step())
-            GrantKillReward(killer, npc);
+        {
+            var catalog = _party.MembershipCatalog;
+            GrantKillReward(killer, npc, catalog);
+        }
     }
 
     /// <summary>Mobius <c>Quest.onAttack</c>: a player's hit on an NPC some quest listens to (Q234 Pipette Knife on Baium).</summary>
@@ -288,11 +292,11 @@ public sealed partial class ZoneWorld
     const int AlliancePenaltyRange = 1500;
 
     /// <summary>Mobius VarkaKetra.onKill: allies of the slain monster's side near the corpse lose a mark level.</summary>
-    void ApplyAllianceBetrayal(ZoneEntity killer, ZoneEntity npc)
+    void ApplyAllianceBetrayal(ZoneEntity killer, ZoneEntity npc, PartyMembershipCatalog catalog)
     {
         if (!QuestMachine.KetraMobs.Contains(npc.NpcId) && !QuestMachine.VarkaMobs.Contains(npc.NpcId))
             return;
-        foreach (var member in QuestPartyCandidates(killer))
+        foreach (var member in QuestPartyCandidates(killer, catalog))
         {
             if (member.Inventory == null || member.Session == null)
                 continue;
@@ -307,20 +311,23 @@ public sealed partial class ZoneWorld
         }
     }
 
-    void ApplyQuestKill(ZoneEntity killer, ZoneEntity npc)
+    void ApplyQuestKill(ZoneEntity killer, ZoneEntity npc) =>
+        ApplyQuestKill(killer, npc, _party.MembershipCatalog);
+
+    void ApplyQuestKill(ZoneEntity killer, ZoneEntity npc, PartyMembershipCatalog catalog)
     {
         if (npc.QuestSpawn != null)
             ApplyOwnedKill(killer, npc);
         if (killer.Inventory == null || killer.Dead || killer.Session == null)
             return;
-        ApplyAllianceBetrayal(killer, npc);
+        ApplyAllianceBetrayal(killer, npc, catalog);
         var outcome = RecordQuest(killer, () => _quests.OnKill(killer.Quests, killer.Inventory, npc.NpcId, QuestActorOf(killer)));
         PublishKill(killer, outcome, npc);
 
         // Mobius executeForEachPlayer: party members near the corpse share raid-head style steps.
         if (_quests.HasEveryoneSteps(npc.NpcId))
         {
-            foreach (var member in QuestPartyCandidates(killer))
+            foreach (var member in QuestPartyCandidates(killer, catalog))
             {
                 if (member == killer || member.Inventory == null || member.Dead || member.Session == null)
                     continue;
@@ -333,7 +340,7 @@ public sealed partial class ZoneWorld
         foreach (int questId in _quests.PartyKillQuests(npc.NpcId))
         {
             var eligible = new List<ZoneEntity>();
-            foreach (var member in QuestPartyCandidates(killer))
+            foreach (var member in QuestPartyCandidates(killer, catalog))
             {
                 if (member.Inventory != null && !member.Dead && member.Session != null &&
                     _quests.PartyKillApplies(member.Quests, member.Inventory, questId, npc.NpcId, QuestActorOf(member)))
@@ -348,23 +355,32 @@ public sealed partial class ZoneWorld
         }
     }
 
-    /// <summary>L2J/Mobius <c>Config.ALT_PARTY_RANGE</c> default (Character.ini AltPartyRange = 1600).</summary>
-    public const int QuestPartyRange = 1600;
+    /// <summary>aCis 382 pinned Interlude C6 <c>players.properties PartyRange</c> (kill credit / party quest helpers).</summary>
+    public const int QuestPartyRange = PartyRangeSettings.Range;
 
-    IEnumerable<ZoneEntity> QuestPartyCandidates(ZoneEntity killer)
+    IEnumerable<ZoneEntity> QuestPartyCandidates(ZoneEntity killer, PartyMembershipCatalog catalog)
     {
         yield return killer;
-        if (_party.Of(killer.ObjectId) is not { } party)
+        if (!catalog.TryGetRoster(killer.ObjectId, out var roster))
             yield break;
-        foreach (int id in party.MemberIds)
+        foreach (int id in roster.MemberIds)
         {
             if (id == killer.ObjectId || !_byId.TryGetValue(id, out var member) || member.Kind != ZoneEntityKind.Player)
                 continue;
-            long dx = member.X - killer.X, dy = member.Y - killer.Y;
-            if (dx * dx + dy * dy <= (long)QuestPartyRange * QuestPartyRange)
+            if (InPartyKillRange(killer, member))
                 yield return member;
         }
     }
+
+    bool InPartyKillRange(ZoneEntity anchor, ZoneEntity other) =>
+        ZoneCombat.InPartyKillRange(
+            anchor.X, anchor.Y, anchor.Z, CollisionRadiusOf(anchor),
+            other.X, other.Y, other.Z, CollisionRadiusOf(other));
+
+    bool InPartyKillRangeFromCorpse(ZoneEntity corpse, ZoneEntity player) =>
+        ZoneCombat.InPartyKillRange(
+            corpse.X, corpse.Y, corpse.Z, CollisionRadiusOf(corpse),
+            player.X, player.Y, player.Z, CollisionRadiusOf(player));
 
     void PublishKill(ZoneEntity player, QuestOutcome outcome, ZoneEntity npc)
     {

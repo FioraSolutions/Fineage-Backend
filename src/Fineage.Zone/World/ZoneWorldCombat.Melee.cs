@@ -2,6 +2,7 @@ using Fineage.Game;
 using Fineage.Protocol;
 using Fineage.Zone.Combat;
 using Fineage.Zone.Drops;
+using Fineage.Zone.Party;
 using Fineage.Zone.Simulation;
 
 namespace Fineage.Zone.World;
@@ -169,10 +170,11 @@ public sealed partial class ZoneWorld
         {
             if (attacker.Summon != null)
                 attacker.Summon.TargetId = 0;
-            if (RemoveDeadNpc(target, killer: credit))
+            var partyCatalog = _party.MembershipCatalog;
+            if (RemoveDeadNpc(target, killer: credit, partyCatalog))
             {
                 TryGrantFestivalBloodOffering(credit, target);
-                GrantKillReward(credit, target);
+                GrantKillReward(credit, target, partyCatalog);
             }
         }
     }
@@ -183,7 +185,7 @@ public sealed partial class ZoneWorld
     /// A respawn materializes a fresh entity, so the flag does not leak into the next lifecycle.
     /// </summary>
     /// <returns><c>true</c> when this call performed the death transition; <c>false</c> when the NPC was already dead.</returns>
-    bool RemoveDeadNpc(ZoneEntity npc, ZoneEntity? killer = null)
+    bool RemoveDeadNpc(ZoneEntity npc, ZoneEntity? killer = null, PartyMembershipCatalog? partyCatalog = null)
     {
         if (npc.Dead)
             return false;
@@ -250,8 +252,9 @@ public sealed partial class ZoneWorld
         }
 
         int dropNpcId = ChestDropNpcId(npcId, npc.ChestSpecialDrop);
+        PartyMembershipCatalog catalog = partyCatalog ?? _party.MembershipCatalog;
         int lootOwner = raid
-            ? RaidLootOwnerObjectId(npc, killer, id => _byId.TryGetValue(id, out var e) ? e : null, _party.Of)
+            ? RaidLootOwnerObjectId(npc, killer, id => _byId.TryGetValue(id, out var e) ? e : null, catalog, CollisionRadiusOf)
             : killer?.ObjectId ?? 0;
         SpawnDeathDrops(dropNpcId, x, y, z, killer, watchers, npc.Level, dropAttackerLevel, raid, seeded: npc.Seeded,
             lootOwnerObjectId: lootOwner);

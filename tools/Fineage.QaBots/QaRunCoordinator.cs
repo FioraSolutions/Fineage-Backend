@@ -6,6 +6,7 @@ using Fineage.QaBots.Invariants;
 using Fineage.QaBots.Reporting;
 using Fineage.QaBots.Scenarios;
 using Fineage.QaBots.Sdk;
+using Fineage.QaBots.Soak;
 
 namespace Fineage.QaBots;
 
@@ -18,7 +19,15 @@ public sealed class QaRunCoordinator
         CancellationToken ct,
         QaRunOptions? options = null)
     {
+        options ??= new QaRunOptions();
         var started = DateTimeOffset.UtcNow;
+
+        if (scenario.Soak)
+        {
+            var soak = new QaSoakRunner();
+            return (await soak.RunAsync(scenario, runId, commitSha, started, options, ct)).Report;
+        }
+
         var collector = new QaAnomalyCollector();
         var inventoryInvariant = new InventoryPersistenceInvariant();
         var invariantRunner = QaInvariantRunner.CreateDefault(inventoryInvariant);
@@ -37,45 +46,7 @@ public sealed class QaRunCoordinator
                 goto Finish;
             }
 
-            string prefix = QaAccountPrefix.ForRun(
-                scenario.AccountPrefix,
-                runId,
-                scenario.AppendRunIdToAccountPrefix);
-
-            var loadScenario = new LoadScenario
-            {
-                Name = scenario.Name,
-                BotCount = scenario.BotCount,
-                RampUpSeconds = scenario.RampUpSeconds,
-                DurationSeconds = scenario.DurationSeconds,
-                SpawnX = scenario.SpawnX,
-                SpawnY = scenario.SpawnY,
-                SpawnZ = scenario.SpawnZ,
-                ClassId = scenario.ClassId,
-                Race = scenario.Race,
-                AccountPrefix = prefix,
-                Password = scenario.Password,
-                LoginHost = scenario.LoginHost,
-                LoginPort = scenario.LoginPort,
-                ZonePort = scenario.ZonePort,
-                ActionWeights = new Dictionary<string, double> { ["sit"] = 1 }
-            };
-
-            for (int i = 0; i < scenario.BotCount; i++)
-            {
-                var profile = QaScenarioFleet.ResolveBot(scenario, i);
-                var (sx, sy, sz) = QaScenarioFleet.HuntingSpawn(scenario, i);
-                loadScenario.BotProfiles[i] = new QaBotSpawnProfile
-                {
-                    ClassId = profile.ClassId,
-                    Race = profile.Race,
-                    SpawnX = sx,
-                    SpawnY = sy,
-                    SpawnZ = sz
-                };
-            }
-
-            var peers = new BotPeerDirectory();
+            var (loadScenario, peers) = QaFleetBootstrap.BuildLoadScenario(scenario, runId);
             for (int i = 0; i < scenario.BotCount; i++)
             {
                 var stats = new BotStats { BotId = i };
@@ -155,7 +126,7 @@ public sealed class QaRunCoordinator
     Finish:
         inventoryInvariant.SetLedgerViolations(
             QaServerValidator.ReadLedgerViolations(await metricsSampler.SampleZoneOnceAsync(ct)));
-        if (options is not null)
+        if (options.LoginLogPath is not null || options.ZoneLogPath is not null)
         {
             var logFail = QaServerLogGate.Validate(
                 new[] { options.LoginLogPath, options.ZoneLogPath }.Where(p => !string.IsNullOrWhiteSpace(p))!);
@@ -166,7 +137,7 @@ public sealed class QaRunCoordinator
         return BuildReport(scenario, runId, commitSha, started, accounts, collector, failure);
     }
 
-    static async Task WaitForSelfTrackedAsync(FineageBotClient client, CancellationToken ct)
+    public static async Task WaitForSelfTrackedAsync(FineageBotClient client, CancellationToken ct)
     {
         DateTimeOffset deadline = DateTimeOffset.UtcNow.AddSeconds(12);
         while (DateTimeOffset.UtcNow < deadline)
@@ -182,7 +153,7 @@ public sealed class QaRunCoordinator
             $"bot {client.BotId}: enter world did not produce a tracked self entity within 12s");
     }
 
-    static void RecordStepFailure(
+    public static void RecordStepFailure(
         QaAnomalyCollector collector,
         QaBehaviorContext ctx,
         string stepId,
@@ -197,16 +168,26 @@ public sealed class QaRunCoordinator
             snap);
     }
 
-    static QaReport BuildReport(
+    public static QaReport BuildReport(
         QaScenario scenario,
         string runId,
         string commitSha,
         DateTimeOffset started,
         List<string> accounts,
         QaAnomalyCollector collector,
-        string? failure)
+        string? failure,
+        QaPerfSummary? perf = null,
+        QaZoneBaselineCheck? zoneBaseline = null,
+        QaRunnerHealthSummary? runnerHealth = null)
     {
         bool passed = failure is null && collector.Anomalies.Count == 0;
+        if (perf is not null && !perf.GatesPassed && scenario.Soak)
+            passed = false;
+        if (zoneBaseline is { Passed: false })
+            passed = false;
+        if (runnerHealth is { Passed: false })
+            passed = false;
+
         return new QaReport
         {
             Scenario = scenario.Name,
@@ -219,8 +200,11 @@ public sealed class QaRunCoordinator
             Passed = passed,
             FailureSummary = failure,
             Anomalies = collector.Anomalies,
-            SchemaVersion = 2,
-            InvariantSummary = new QaInvariantSummary(Checked: 5, Failed: collector.Anomalies.Count)
+            SchemaVersion = scenario.Soak ? 3 : 2,
+            InvariantSummary = new QaInvariantSummary(Checked: scenario.Soak ? 7 : 5, Failed: collector.Anomalies.Count),
+            Perf = perf,
+            ZoneBaseline = zoneBaseline,
+            RunnerHealth = runnerHealth
         };
     }
 }

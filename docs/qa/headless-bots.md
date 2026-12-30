@@ -12,6 +12,10 @@ PR **1a** covers movement, combat, loot, equip, rest, relog, and persistence che
 
 PR **2a** adds aCis-only class/skill oracles (`ref/acis-382-stable/data/xml/classes/` + skill XML), multi-bot hunting lanes, skill verification (MP + effect + reuse gate), weapon refusal checks, mandatory server log gate, and scenarios **smoke-2a-mini** (3 bots, runs after **smoke-1b** in CI by default) and **smoke-2a-starters** (9 base classes, local/nightly).
 
+PR **2c-2a** adds grind/economy/travel **aCis oracles** (npc kill XP/SP + level-gap penalty, death exp loss, `HuntingGroundCatalog`, `GatekeeperRoutes` vs `teleportLocations.xml`, `AcisShopPriceOracle`) and `QaActionChannel` travel/economy/shot SDK helpers. Scenario brain (**2c-2b**) follows. See `docs/qa/phase-2c-2a-oracles.md`.
+
+PR **2c-1** adds **soak-50-2c** (50 bots, wall-clock soak loop, schema v3 `qa-report.json` with `perf` / `zoneBaseline` / `runnerHealth`). CI: `qa-soak-50` job on `dev` PRs labeled **`perf`** (300 s) and on **`main`** schedule/push (3600 s). See `docs/qa/phase-2c-evidence.md`. Scheduled GitHub workflows only run from the default branch (`main`).
+
 ## Command success criteria (`QaActionChannel`)
 
 `Ok` means an **observed effect**, not merely that a packet was sent.
