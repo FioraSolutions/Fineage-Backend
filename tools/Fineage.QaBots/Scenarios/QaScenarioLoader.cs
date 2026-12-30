@@ -50,6 +50,14 @@ public static class QaScenarioLoader
         if (scenario.BotCount < 1)
             throw new InvalidOperationException($"scenario {scenario.Name}: botCount must be >= 1.");
 
+        if (scenario.Bots.Count > scenario.BotCount)
+        {
+            throw new InvalidOperationException(
+                $"scenario {scenario.Name}: bots[] has {scenario.Bots.Count} entries but botCount={scenario.BotCount}");
+        }
+
+        QaScenarioFleet.ValidateUniformStartingLevel(scenario);
+
         scenario.Password = LoadTestEnvironment.RequirePassword();
     }
 }

@@ -38,6 +38,17 @@ public sealed class ScenarioValidationTests
         Assert.Contains(scenario.Steps, s => s.Behavior == "quest_dialog" && s.QuestId == 101);
     }
 
+    [Fact]
+    public void Smoke_2a_mini_yaml_loads_skill_steps()
+    {
+        string path = RepoScenario("smoke-2a-mini.yaml");
+        var scenario = QaScenarioLoader.Load(path);
+        Assert.Equal(3, scenario.BotCount);
+        Assert.Contains(scenario.Steps, s => s.Behavior == "skill_rotation");
+        Assert.Contains(scenario.Steps, s => s.Behavior == "skill_weapon_refusal");
+        Assert.DoesNotContain(scenario.Steps, s => s.Behavior == "assert_acis_skills");
+    }
+
     internal static string RepoScenario(string file)
     {
         string? dir = AppContext.BaseDirectory;

@@ -6,6 +6,9 @@ public static class BotSpawn
 {
     public static (int x, int y, int z) Position(LoadScenario scenario, int index)
     {
+        if (scenario.BotProfiles.TryGetValue(index, out var profile))
+            return (profile.SpawnX, profile.SpawnY, profile.SpawnZ);
+
         return scenario.SpawnLayout.ToLowerInvariant() switch
         {
             "spread" => Spread(scenario, index),
