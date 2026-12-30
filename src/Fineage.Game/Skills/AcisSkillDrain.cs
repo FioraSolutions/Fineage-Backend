@@ -7,10 +7,10 @@ namespace Fineage.Game.Skills;
 public static class AcisSkillDrain
 {
     /// <summary>
-    /// Port of <c>L2SkillDrain.useSkill</c> drain base (lines 59–77): playable attackers subtract target CP from
-    /// rolled magic damage; others cap by target current HP when damage exceeds it.
+    /// Port of <c>L2SkillDrain.useSkill</c> drain base (lines 59–77): playable targets subtract CP from rolled
+    /// magic damage; others cap by target current HP when damage exceeds it.
     /// </summary>
-      public static int DrainBase(int rolledDamage, bool targetIsPlayable, int targetCurCp, int targetCurHp)
+    public static int DrainBase(int rolledDamage, bool targetIsPlayable, int targetCurCp, int targetCurHp)
     {
         if (rolledDamage <= 0)
             return 0;
