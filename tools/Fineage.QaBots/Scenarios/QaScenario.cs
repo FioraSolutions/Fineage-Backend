@@ -23,7 +23,8 @@ public sealed class QaScenario
     public bool ForbidLoadtestCombat { get; set; } = true;
     public List<QaWaypoint> Waypoints { get; set; } = [];
     public List<QaScenarioStep> Steps { get; set; } = [];
-    public int? FightNpcTemplateId { get; set; } = 18342;
+    /// <summary>TI gremlin template (Cedric hall / village road, npc 20001).</summary>
+    public int? FightNpcTemplateId { get; set; } = 20001;
     public string Password { get; set; } = "";
 }
 

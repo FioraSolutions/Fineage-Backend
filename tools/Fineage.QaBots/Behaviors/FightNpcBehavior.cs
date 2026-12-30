@@ -12,7 +12,7 @@ public sealed class FightNpcBehavior : IQaBehavior
         while (DateTimeOffset.UtcNow < deadline)
         {
             ct.ThrowIfCancellationRequested();
-            if (!ctx.Bot.ObservationLog.TryPickAttackTarget(out int target))
+            if (!ctx.Bot.ObservationLog.TryPickAttackTarget(ctx.Scenario.FightNpcTemplateId, out int target))
             {
                 await Task.Delay(250, ct);
                 continue;

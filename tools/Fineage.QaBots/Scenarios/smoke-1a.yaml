@@ -12,15 +12,13 @@ accountPrefix: qabot
 appendRunIdToAccountPrefix: true
 expectedStartingLevel: 1
 progressStallSeconds: 30
-commandTimeoutSeconds: 12
+commandTimeoutSeconds: 20
 forbidLoadtestCombat: true
-fightNpcTemplateId: 18342
+fightNpcTemplateId: 20001
 waypoints:
   - { x: -71338, y: 258271, z: -3104 }
-  - { x: -71290, y: 258285, z: -3104 }
-  - { x: -71240, y: 258300, z: -3104 }
-  - { x: -71190, y: 258315, z: -3104 }
-  - { x: -71156, y: 258327, z: -3148 }
+  - { x: -71325, y: 258800, z: -3115 }
+  - { x: -71300, y: 259500, z: -3120 }
 steps:
   - id: walk_hall
     behavior: waypoints

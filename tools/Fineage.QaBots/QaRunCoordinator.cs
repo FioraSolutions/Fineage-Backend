@@ -145,11 +145,11 @@ public sealed class QaRunCoordinator
     static async Task WaitForSelfTrackedAsync(FineageBotClient client, CancellationToken ct)
     {
         DateTimeOffset deadline = DateTimeOffset.UtcNow.AddSeconds(12);
-        ulong self = client.ObservationLog.Tracker.SelfEntityValue;
         while (DateTimeOffset.UtcNow < deadline)
         {
             ct.ThrowIfCancellationRequested();
-            if (client.SelfObjectId != 0 && client.ObservationLog.Tracker.Entities.ContainsKey(self))
+            ulong self = client.ObservationLog.Tracker.SelfEntityValue;
+            if (client.SelfObjectId != 0 && self != 0 && client.ObservationLog.Tracker.Entities.ContainsKey(self))
                 return;
             await Task.Delay(50, ct);
         }
