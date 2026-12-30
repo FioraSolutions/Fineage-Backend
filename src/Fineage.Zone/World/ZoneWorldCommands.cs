@@ -15,6 +15,10 @@ public sealed partial class ZoneWorld
     const string PhaseDequeue = "commands.ingress_dequeue";
     const string PhaseApply = "commands.apply";
     const string PhaseFlush = "commands.flush_dirty_inventory";
+    internal const string PhaseFlushSteal = "commands.flush_dirty_inventory.steal";
+    internal const string PhaseFlushBagsSerialize = "commands.flush_dirty_inventory.bags_serialize";
+    internal const string PhaseFlushEnqueue = "commands.flush_dirty_inventory.enqueue";
+    internal const string PhaseFlushLeaseRefresh = "commands.flush_dirty_inventory.lease_refresh";
     const string PhaseSeal = "commands.fanout_seal";
     const string PhaseReply = "commands.reply_completion";
 
@@ -110,6 +114,7 @@ public sealed partial class ZoneWorld
         Dictionary<string, double>? applyMsByCommand = null;
         var submits = t_commandSubmitMarks ??= [];
         submits.Clear();
+        using var deferInventory = BeginInventoryPersistDeferScope();
         try
         {
             while (true)

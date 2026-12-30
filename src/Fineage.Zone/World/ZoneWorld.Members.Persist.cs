@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Fineage.Protocol.Telemetry;
 using Fineage.Zone.Geo;
 using Fineage.Game;
@@ -212,8 +213,13 @@ public sealed partial class ZoneWorld
 
             if (!HasDirtyEconomy())
                 return true;
-            stolen = StealDirtyEconomy();
+            stolen = StealDirtyEconomyMaps();
         }
+
+        long snapStart = Stopwatch.GetTimestamp();
+        stolen.Bags = BuildImmutableBagSnapshots(stolen);
+        if (InSimulationStep)
+            RecordEconomyFlushSubphase(PhaseFlushBagsSerialize, snapStart);
 
         if (InSimulationStep)
             NotePhase("economy-commit");
@@ -221,12 +227,15 @@ public sealed partial class ZoneWorld
         if (_economyPersist == null)
             throw new InvalidOperationException("economy persist service is not configured");
 
+        long enqueueStart = Stopwatch.GetTimestamp();
         var result = _economyPersist.TryEnqueue(
             stolen,
             discardWithoutPublish,
             heldReplies,
             RestoreDirtyEconomy,
             out var finished);
+        if (InSimulationStep)
+            RecordEconomyFlushSubphase(PhaseFlushEnqueue, enqueueStart);
 
         // A character with a durable commit still in flight cannot start another. Off the step the caller has to
         // see its own write land, so it waits for the batches holding those characters and retries instead of
@@ -245,9 +254,10 @@ public sealed partial class ZoneWorld
                 {
                     if (!HasDirtyEconomy())
                         return true;
-                    stolen = StealDirtyEconomy();
+                    stolen = StealDirtyEconomyMaps();
                 }
 
+                stolen.Bags = BuildImmutableBagSnapshots(stolen);
                 result = _economyPersist.TryEnqueue(
                     stolen,
                     discardWithoutPublish,
@@ -387,8 +397,9 @@ public sealed partial class ZoneWorld
         }
     }
 
-    EconomyPersistBatch StealDirtyEconomy()
+    EconomyPersistBatch StealDirtyEconomyMaps()
     {
+        long stealStart = Stopwatch.GetTimestamp();
         var stolen = new EconomyPersistBatch();
         foreach (var (objectId, pair) in _dirtyInventories)
             stolen.Inventories.Add((objectId, pair.Session, pair.Inventory));
@@ -401,14 +412,31 @@ public sealed partial class ZoneWorld
         _dirtyWarehouses.Clear();
         _dirtyFreight.Clear();
         _dirtyOfflineBags.Clear();
-        SyncStolenSessionFences(stolen);
         stolen.WorldState = _worldState.Steal();
         // Taken with the bags, under the economy lock: the rows up to here are exactly the moves these bags show.
         stolen.LedgerThrough = _ledger.Position;
         stolen.InFlightIds = EconomyPersistService.CharacterIdsOfBatch(stolen);
         foreach (int id in stolen.InFlightIds)
             _economyInFlight[id] = _economyInFlight.GetValueOrDefault(id) + 1;
+        if (InSimulationStep)
+            RecordEconomyFlushSubphase(PhaseFlushSteal, stealStart);
         return stolen;
+    }
+
+    static List<EconomyBagWrite> BuildImmutableBagSnapshots(EconomyPersistBatch stolen) => BagsOf(stolen);
+
+    /// <summary>
+    /// Enter still calls this after insert. Lease heartbeat no longer runs on the simulation thread (#1576); the economy
+    /// worker extends leases in one batched query inside <see cref="IAccountStore.CommitEconomy"/>.
+    /// </summary>
+    void SyncSessionFenceFromStore(ZoneSession session) => _ = session;
+
+    internal static void RecordEconomyFlushSubphase(string phase, long started)
+    {
+        double ms = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
+        if (ms < 0)
+            ms = 0;
+        FineageTelemetry.StageMilliseconds.Record(ms, new KeyValuePair<string, object?>("stage", phase));
     }
 
     void RestoreDirtyEconomy(EconomyPersistBatch stolen)
@@ -428,39 +456,6 @@ public sealed partial class ZoneWorld
             // Dirty again in the same lock hold, so a reply check never sees the change as neither dirty nor in flight.
             EndInFlightLocked(stolen);
         }
-    }
-
-    /// <summary>
-    /// Batches are stolen on the simulation thread but applied later; the account lease is canonical in the store.
-    /// </summary>
-    void SyncStolenSessionFences(EconomyPersistBatch stolen)
-    {
-        if (_accounts == null)
-            return;
-        foreach (var (_, session, _) in stolen.Inventories)
-            SyncSessionFenceFromStore(session);
-        foreach (var (_, player) in stolen.Warehouses)
-        {
-            if (player.Session != null)
-                SyncSessionFenceFromStore(player.Session);
-        }
-
-        foreach (var (_, player) in stolen.Freight)
-        {
-            if (player.Session != null)
-                SyncSessionFenceFromStore(player.Session);
-        }
-
-        stolen.Bags = BagsOf(stolen);
-    }
-
-    void SyncSessionFenceFromStore(ZoneSession session)
-    {
-        if (_accounts == null || !session.HasValidSessionFence)
-            return;
-        // Only refresh the heartbeat for this session's own fence. A newer handoff on the same account must not
-        // rewrite another live session object's fence — that made a superseded logout release the new lease (#1309).
-        _accounts.TryRefreshAccountSessionLease(session.Account, session.SessionFence);
     }
 
     static List<EconomyBagWrite> BagsOf(EconomyPersistBatch stolen)
@@ -544,19 +539,31 @@ public sealed partial class ZoneWorld
             return WithDeferredInventoryPersistUnderTurn(change);
     }
 
+    IDisposable BeginInventoryPersistDeferScope()
+    {
+        _deferInventoryPersistDepth++;
+        return new InventoryPersistDeferScope(this);
+    }
+
+    sealed class InventoryPersistDeferScope(ZoneWorld world) : IDisposable
+    {
+        bool _disposed;
+
+        public void Dispose()
+        {
+            if (_disposed)
+                return;
+            _disposed = true;
+            if (world._deferInventoryPersistDepth > 0)
+                world._deferInventoryPersistDepth--;
+        }
+    }
+
     T WithDeferredInventoryPersistUnderTurn<T>(Func<T> change)
     {
-        T result;
         bool outermost = _deferInventoryPersistDepth == 0;
-        _deferInventoryPersistDepth++;
-        try
-        {
-            result = change();
-        }
-        finally
-        {
-            _deferInventoryPersistDepth--;
-        }
+        using var defer = BeginInventoryPersistDeferScope();
+        T result = change();
 
         if (outermost)
         {
