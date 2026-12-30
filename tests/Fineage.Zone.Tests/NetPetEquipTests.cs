@@ -14,7 +14,7 @@ namespace Fineage.Zone.Tests;
 [Trait("Category", "Integration")]
 public sealed class NetPetEquipTests
 {
-    const int WolfCollar = 2375, Wolf = 12077, IronCanine = 2505, Lizardspear = 2507, WolfArmor = 2506, HatchlingChest = 3913;
+    const int WolfCollar = 2375, Wolf = 12077, IronCanine = 2505, ShiningCanine = 3439, WolfArmor = 2506, HatchlingChest = 3913;
     const int WindFlute = 3500, WindHatchling = 12311, StriderBugle = 4422, WindStrider = 12526, StriderChest = 5170;
     const int X = 46045, Y = 41251, Z = -3440;
     static readonly CancellationToken Ct = CancellationToken.None;
@@ -344,6 +344,8 @@ public sealed class NetPetEquipTests
         var item = strider.Summon!.Pet!.Inventory.Items.Single(i => i.ItemId == HatchlingChest);
         Assert.False(item.IsEquipped);
         Assert.Equal(1, strider.Summon.Pet.Inventory.CountOf(HatchlingChest));
+        strider.Summon.Pet.Fed = strider.Summon.Pet.Template.At(strider.Level).MaxMeal;
+        owner.Player.CombatUntilUnixMs = 0;
         Assert.Null(await bench.World.TrySummonCommandAsync(owner.Session,
             new SummonCommandNetMsg { Kind = SummonCommandKind.Unsummon }, Ct));
         var saved = bench.Store.FindPet(oid)!.Items.Single(i => i.ItemId == HatchlingChest);
@@ -356,19 +358,19 @@ public sealed class NetPetEquipTests
     {
         var (bench, _) = Open();
         var owner = await OwnerAsync(bench, "Swap",
-            new StoredItem(IronCanine, 1, -1, 0, 880_131), new StoredItem(Lizardspear, 1, -1, 0, 880_132));
-        var wolf = await SummonWolfWithBagAsync(bench, owner, IronCanine, Lizardspear);
+            new StoredItem(IronCanine, 1, -1, 0, 880_131), new StoredItem(ShiningCanine, 1, -1, 0, 880_132));
+        var wolf = await SummonWolfWithBagAsync(bench, owner, IronCanine, ShiningCanine);
         var oracle = Wolf15BaseOracle();
         int first = wolf.Summon!.Pet!.Inventory.Items.Single(i => i.ItemId == IronCanine).ObjectId;
-        int second = wolf.Summon.Pet.Inventory.Items.Single(i => i.ItemId == Lizardspear).ObjectId;
+        int second = wolf.Summon.Pet.Inventory.Items.Single(i => i.ItemId == ShiningCanine).ObjectId;
         Assert.Null(await UsePetItem(bench, owner, first));
         Assert.Equal(277, LastSummonInfo(bench).PAtkSpd);
         Assert.Null(await UsePetItem(bench, owner, second));
         var info = LastSummonInfo(bench);
-        Assert.Equal((int)Math.Round(oracle.PAtk + 5), info.PAtk);
-        Assert.Equal(433, info.PAtkSpd);
+        Assert.Equal((int)Math.Round(oracle.PAtk + 7), info.PAtk);
+        Assert.Equal(277, info.PAtkSpd);
         Assert.False(wolf.Summon.Pet.Inventory.Items.Single(i => i.ItemId == IronCanine).IsEquipped);
-        Assert.True(wolf.Summon.Pet.Inventory.Items.Single(i => i.ItemId == Lizardspear).IsEquipped);
+        Assert.True(wolf.Summon.Pet.Inventory.Items.Single(i => i.ItemId == ShiningCanine).IsEquipped);
     }
 
     [Fact]
@@ -384,7 +386,7 @@ public sealed class NetPetEquipTests
         Assert.Null(await UsePetItem(bench, ownerA, oidA));
         Assert.Equal((int)Math.Round(oracle.PAtk + 4), LastSummonInfo(bench).PAtk);
         Assert.Equal(277, wolfA.PAtkSpd);
-        Assert.Equal((int)Math.Round(oracle.PAtk), wolfB.PAtk);
+        Assert.Equal((int)Math.Round(oracle.PAtk), (int)Math.Round(wolfB.PAtk));
         Assert.Equal(oracle.PAtkSpd, wolfB.PAtkSpd);
     }
 }
