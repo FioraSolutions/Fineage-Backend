@@ -139,6 +139,8 @@ public sealed partial class ZoneWorld
         if (npc.Summon != null && npc.Summon.OwnerObjectId == player.ObjectId)
         {
             SendSummonInfo(npc);
+            if (PetOf(npc) != null)
+                SendPetInventory(player, npc);
             return null;
         }
 

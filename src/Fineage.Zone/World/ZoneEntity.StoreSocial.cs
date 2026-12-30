@@ -86,7 +86,7 @@ sealed partial class ZoneEntity
     public int PAtkSpd
     {
         get => NpcTemplate?.PAtkSpd ?? 0;
-        init => EnsureNpcTemplate().PAtkSpd = value;
+        set => EnsureNpcTemplate().PAtkSpd = value;
     }
 
     /// <summary>NPC Mobius cast speed (Cspd / MAtkSpd on wire, 0 = default 333).</summary>
@@ -100,7 +100,7 @@ sealed partial class ZoneEntity
     public int AttackRange
     {
         get => NpcTemplate?.AttackRange ?? 0;
-        init => EnsureNpcTemplate().AttackRange = value;
+        set => EnsureNpcTemplate().AttackRange = value;
     }
 
     /// <summary>Mobius <c>stats/attack type</c> (BOW, SWORD, …); empty for players or typeless NPCs.</summary>
@@ -215,13 +215,13 @@ sealed partial class ZoneEntity
     public int BaseCritical
     {
         get => NpcTemplate?.BaseCritical ?? 0;
-        init => EnsureNpcTemplate().BaseCritical = value;
+        set => EnsureNpcTemplate().BaseCritical = value;
     }
 
     public int RandomDamage
     {
         get => NpcTemplate?.RandomDamage ?? 0;
-        init => EnsureNpcTemplate().RandomDamage = value;
+        set => EnsureNpcTemplate().RandomDamage = value;
     }
     /// <summary>Shared combat timing payload; null until first combat access (#353 composition).</summary>
     public ZoneEntityCombatPayload? Combat { get; set; }
