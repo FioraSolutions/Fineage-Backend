@@ -26,6 +26,15 @@ public static class StructuredLogScanner
 {
     static readonly Regex LevelRx = new(@"\b(ERR|ERROR|WRN|WARN|WARNING)\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
+    public static string? LineLevel(string line)
+    {
+        var levelMatch = LevelRx.Match(line);
+        if (!levelMatch.Success)
+            return null;
+        string level = NormalizeLevel(levelMatch.Groups[1].Value);
+        return level is ("Error" or "Warning") ? level : null;
+    }
+
     public static StructuredLogSummary Scan(IEnumerable<string> paths, int maxFirstErrors = 20, int lineTruncate = 240)
     {
         var counts = new Dictionary<string, LogLevelCount>(StringComparer.Ordinal);
@@ -42,10 +51,7 @@ public static class StructuredLogScanner
 
             foreach (string line in File.ReadLines(path))
             {
-                var levelMatch = LevelRx.Match(line);
-                if (!levelMatch.Success)
-                    continue;
-                string level = NormalizeLevel(levelMatch.Groups[1].Value);
+                string? level = LineLevel(line);
                 if (level is not ("Error" or "Warning"))
                     continue;
 

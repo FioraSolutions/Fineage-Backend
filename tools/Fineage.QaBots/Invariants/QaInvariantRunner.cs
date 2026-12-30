@@ -14,6 +14,7 @@ public sealed class QaInvariantRunner
             new VitalsAndPositionInvariant(),
             new RequestResponseInvariant(),
             new ProgressInvariant(),
+            new RejectStormInvariant(),
             inventory);
 
     public IReadOnlyList<QaInvariantFinding> CheckAll(QaBehaviorContext ctx, QaWorldSnapshot snapshot) =>

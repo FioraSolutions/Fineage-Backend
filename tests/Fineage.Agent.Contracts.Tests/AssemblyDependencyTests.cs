@@ -18,6 +18,8 @@ public sealed class AssemblyDependencyTests
         "Fineage.Zone",
         "Fineage.LoadTest",
         "Fineage.MobiusDiff",
+        "Fineage.QaBots",
+        "Fineage.QaBots.Runner",
     ];
 
     [Fact]

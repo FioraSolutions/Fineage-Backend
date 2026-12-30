@@ -14,6 +14,9 @@ public static class QaBehaviorCatalog
         [new QuestDialogBehavior().Name] = new QuestDialogBehavior(),
         [new AssertQuestBehavior().Name] = new AssertQuestBehavior(),
         [new GrindLevelBehavior().Name] = new GrindLevelBehavior(),
+        [new SkillRotationBehavior().Name] = new SkillRotationBehavior(),
+        [new SkillWeaponRefusalBehavior().Name] = new SkillWeaponRefusalBehavior(),
+        [new AssertAcisSkillsBehavior().Name] = new AssertAcisSkillsBehavior(),
     };
 
     public static IQaBehavior Resolve(string name) =>

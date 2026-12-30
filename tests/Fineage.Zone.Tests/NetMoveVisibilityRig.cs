@@ -47,7 +47,7 @@ internal sealed class NetMoveVisibilityRig : IAsyncDisposable
     public DateTimeOffset Clock() => _clock.Now;
 
     public static async Task<NetMoveVisibilityRig> StartAsync(CancellationToken ct, SpawnCatalog? spawns = null, string? mapId = null,
-        Random? combatRandom = null, GeoEngine? geo = null)
+        Random? combatRandom = null, GeoEngine? geo = null, LoadTestCombatSettings? loadTestCombat = null)
     {
         var store = MemoryAccountStore.InMemory();
         var clock = new MutableClock { Now = ManualSimulationDriver.FixedStartUtc };
@@ -58,7 +58,7 @@ internal sealed class NetMoveVisibilityRig : IAsyncDisposable
             [SpawnCatalog.DefaultMapId] = new(SpawnCatalog.DefaultMapId, true, [])
         });
         var world = TestZoneWorld.Own(new ZoneWorld(
-            LoadTestCombatSettings.Disabled,
+            loadTestCombat ?? LoadTestCombatSettings.Disabled,
             expertisePenalty: true,
             trainerSpLearn: true,
             aoi: new RangeAoi(Range),

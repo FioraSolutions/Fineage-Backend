@@ -3,12 +3,42 @@ using Fineage.QaBots;
 using Fineage.QaBots.Reporting;
 using Fineage.QaBots.Scenarios;
 
+if (args.Length > 0 && string.Equals(args[0], "scan-server-logs", StringComparison.OrdinalIgnoreCase))
+{
+    var paths = args[1..].Where(p => !string.IsNullOrWhiteSpace(p)).ToList();
+    if (paths.Count == 0)
+    {
+        Console.Error.WriteLine("usage: scan-server-logs <login-or-zone-log> [...]");
+        Environment.ExitCode = 1;
+        return;
+    }
+
+    Console.WriteLine("=== Distinct Login/Zone Error messages ===");
+    foreach (var err in QaServerLogGate.CollectDistinctErrors(paths))
+    {
+        string tag = QaServerLogGate.IsAllowlisted(err.SampleMessage) ? "allowlisted" : "BLOCKED";
+        string countSuffix = err.OccurrenceCount > 1 ? $" (×{err.OccurrenceCount})" : "";
+        Console.WriteLine($"[{tag}] {err.SampleMessage}{countSuffix}");
+    }
+
+    var gateFail = QaServerLogGate.Validate(paths);
+    if (gateFail is not null)
+    {
+        Console.Error.WriteLine();
+        Console.Error.WriteLine(gateFail.Message);
+        Environment.ExitCode = 1;
+    }
+
+    return;
+}
+
 if (args.Length > 0 && string.Equals(args[0], "run", StringComparison.OrdinalIgnoreCase))
     args = args[1..];
 
 if (args.Length == 0 || args.Contains("-h") || args.Contains("--help"))
 {
-    Console.WriteLine("Fineage.QaBots.Runner — run --scenario <yaml> [--report-dir dir] [--run-id id]");
+    Console.WriteLine(
+        "Fineage.QaBots.Runner — run --scenario <yaml> [...] | scan-server-logs <log> [...]");
     return;
 }
 
@@ -22,6 +52,11 @@ if (scenarioPath == null)
 
 string reportDir = Arg(args, "--report-dir") ?? Path.Combine("local-logs", "qa", DateTime.UtcNow.ToString("yyyyMMdd-HHmmss"));
 string runId = Arg(args, "--run-id") ?? Guid.NewGuid().ToString("N")[..8];
+var runOptions = new QaRunOptions
+{
+    LoginLogPath = Arg(args, "--login-log"),
+    ZoneLogPath = Arg(args, "--zone-log")
+};
 
 var scenario = QaScenarioLoader.Load(scenarioPath);
 string commit = ResolveCommit();
@@ -37,7 +72,7 @@ QaReport report;
 try
 {
     var coordinator = new QaRunCoordinator();
-    report = await coordinator.RunAsync(scenario, runId, commit, cts.Token);
+    report = await coordinator.RunAsync(scenario, runId, commit, cts.Token, runOptions);
 }
 catch (Exception ex)
 {

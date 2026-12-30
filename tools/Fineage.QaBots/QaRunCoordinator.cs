@@ -15,7 +15,8 @@ public sealed class QaRunCoordinator
         QaScenario scenario,
         string runId,
         string commitSha,
-        CancellationToken ct)
+        CancellationToken ct,
+        QaRunOptions? options = null)
     {
         var started = DateTimeOffset.UtcNow;
         var collector = new QaAnomalyCollector();
@@ -59,6 +60,20 @@ public sealed class QaRunCoordinator
                 ZonePort = scenario.ZonePort,
                 ActionWeights = new Dictionary<string, double> { ["sit"] = 1 }
             };
+
+            for (int i = 0; i < scenario.BotCount; i++)
+            {
+                var profile = QaScenarioFleet.ResolveBot(scenario, i);
+                var (sx, sy, sz) = QaScenarioFleet.HuntingSpawn(scenario, i);
+                loadScenario.BotProfiles[i] = new QaBotSpawnProfile
+                {
+                    ClassId = profile.ClassId,
+                    Race = profile.Race,
+                    SpawnX = sx,
+                    SpawnY = sy,
+                    SpawnZ = sz
+                };
+            }
 
             var peers = new BotPeerDirectory();
             for (int i = 0; i < scenario.BotCount; i++)
@@ -140,6 +155,14 @@ public sealed class QaRunCoordinator
     Finish:
         inventoryInvariant.SetLedgerViolations(
             QaServerValidator.ReadLedgerViolations(await metricsSampler.SampleZoneOnceAsync(ct)));
+        if (options is not null)
+        {
+            var logFail = QaServerLogGate.Validate(
+                new[] { options.LoginLogPath, options.ZoneLogPath }.Where(p => !string.IsNullOrWhiteSpace(p))!);
+            if (logFail is not null)
+                failure = failure is null ? logFail.Message : $"{failure}; {logFail.Message}";
+        }
+
         return BuildReport(scenario, runId, commitSha, started, accounts, collector, failure);
     }
 
@@ -196,7 +219,8 @@ public sealed class QaRunCoordinator
             Passed = passed,
             FailureSummary = failure,
             Anomalies = collector.Anomalies,
-            InvariantSummary = new QaInvariantSummary(Checked: 4, Failed: collector.Anomalies.Count)
+            SchemaVersion = 2,
+            InvariantSummary = new QaInvariantSummary(Checked: 5, Failed: collector.Anomalies.Count)
         };
     }
 }

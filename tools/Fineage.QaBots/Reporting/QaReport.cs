@@ -2,7 +2,7 @@ namespace Fineage.QaBots.Reporting;
 
 public sealed class QaReport
 {
-    public int SchemaVersion { get; init; } = 1;
+    public int SchemaVersion { get; init; } = 2;
     public required string Scenario { get; init; }
     public int Seed { get; init; }
     public required string RunId { get; init; }

@@ -76,6 +76,20 @@ Handled on the zone read loop (not queued into the world simulation). Excess `Pi
 
 **Idle timeout (`FINEAGE_IDLE_SECONDS`, default 1800):** resets on any authenticated zone frame **except** `Ping`. Keepalive alone cannot hold a gameplay session open indefinitely; only real gameplay/session traffic resets the watchdog.
 
+## Appearing (post-teleport, retail `0x30`)
+
+Retail Interlude / aCis C2S `Appearing` after the client finishes a **local** teleport (camera / pawn snap). Fineage names it `Appearing` with Net opcode **`0x0030`** (empty body, same pattern as retail `RequestItemList` at `0x000F`).
+
+| Opcode | Dir | Payload | Handler |
+|--------|-----|---------|---------|
+| `Appearing` `0x0030` | C→Z | empty | Simulation: owner-only `UserInfo` at authoritative XYZ (no broadcast to knownlist watchers). Refused before `EnterWorld` (`protocol_state`). Dead-but-in-world players still receive `UserInfo`. |
+
+Handled on the zone read loop with a per-session burst cap of **5 requests / 10 s**; excess frames are dropped silently (no `Reject`, no disconnect) and counted on `fineage.appearing.rate_limited`. Non-empty payloads are refused with `handler_error`.
+
+Parity source: aCis `aCis_gameserver/java/net/sf/l2j/gameserver/network/clientpackets/Appearing.java` (`readImpl` empty; `runImpl` sends `UserInfo`). aCis `Player.onTeleported` (spawn protection, toggle stop, pet summon reposition) is **not** invoked from this packet — Fineage does not implement that path in this change.
+
+**Unknown opcodes:** any frame whose opcode is not in `NetOpcode` / the zone dispatcher is rejected with `unknown_opcode` and the TCP session is closed after the `Reject` is flushed. Clients must not send retail `0x30` until a zone that advertises this handler is deployed.
+
 ## Server select (login Net, #3037)
 
 Negotiated with `FeatureServerSelect` (`1 << 4`) in `Hello` / `HelloAck`. The client must set this bit in `Hello` (it is not implied by `FeatureFlags==0` legacy hello). Peers without the flag keep the legacy flow (auth → character list with the default shard implied).

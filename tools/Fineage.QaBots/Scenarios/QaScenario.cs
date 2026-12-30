@@ -1,3 +1,5 @@
+using Fineage.Accounts;
+
 namespace Fineage.QaBots.Scenarios;
 
 public sealed class QaScenario
@@ -18,6 +20,9 @@ public sealed class QaScenario
     public int LoginPort { get; set; } = 9106;
     public int ZonePort { get; set; } = 9777;
     public int ExpectedStartingLevel { get; set; } = 1;
+    public int HuntingLaneSpacingX { get; set; } = 520;
+    public int HuntingLaneSpacingY { get; set; } = 380;
+    public List<QaBotProfile> Bots { get; set; } = [];
     public int ProgressStallSeconds { get; set; } = 30;
     public int CommandTimeoutSeconds { get; set; } = 12;
     public bool ForbidLoadtestCombat { get; set; } = true;
@@ -37,6 +42,18 @@ public sealed class QaWaypoint
     public int Z { get; set; }
 }
 
+public sealed class QaBotProfile
+{
+    public int BotId { get; set; }
+    public int ClassId { get; set; }
+    public int Race { get; set; } = HumanClasses.RaceHuman;
+    public int? ExpectedStartingLevel { get; set; }
+    public int? SpawnX { get; set; }
+    public int? SpawnY { get; set; }
+    public int? SpawnZ { get; set; }
+    public int? FightNpcTemplateId { get; set; }
+}
+
 public sealed class QaScenarioStep
 {
     public string Id { get; set; } = "";
@@ -47,6 +64,7 @@ public sealed class QaScenarioStep
     public int? ExpectCond { get; set; }
     public int? ExpectItemId { get; set; }
     public int? FightNpcTemplateId { get; set; }
+    public int? SkillId { get; set; }
     public int? TargetLevel { get; set; }
     /// <summary>Pick the first link whose label contains this text (case-insensitive).</summary>
     public string? LinkLabelContains { get; set; }
