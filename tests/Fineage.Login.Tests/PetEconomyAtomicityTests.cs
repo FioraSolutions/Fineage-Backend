@@ -328,21 +328,21 @@ public sealed class PetEconomyAtomicityTests
             CommitPetRow(store, account, charId, dupRow);
         }
 
-        string sqlPath = Path.Combine(RepoPaths.Root, "docs", "sql", "pet-item-duplication-check.sql");
-        string sql = string.Join(
-            Environment.NewLine,
-            File.ReadAllLines(sqlPath).Where(static line => !line.TrimStart().StartsWith('#')));
+        string sql = LoadDuplicationCheckSql();
         using var conn = db.OpenConnection();
-        using var cmd = conn.CreateCommand();
-        cmd.CommandText = sql;
-        using var reader = cmd.ExecuteReader();
-        bool found = false;
-        while (reader.Read())
+        bool found;
+        using (var cmd = conn.CreateCommand())
         {
-            if (reader.GetInt64(0) == dupOid)
+            cmd.CommandText = sql;
+            using var reader = cmd.ExecuteReader();
+            found = false;
+            while (reader.Read())
             {
-                found = true;
-                break;
+                if (reader.GetInt64(0) == dupOid)
+                {
+                    found = true;
+                    break;
+                }
             }
         }
 
