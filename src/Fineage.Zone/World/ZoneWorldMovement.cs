@@ -36,7 +36,7 @@ public sealed partial class ZoneWorld
         if (_geo.HasGeo(entity.X, entity.Y))
         {
             // L2 geo: server Z = ground under the current XY; dest truncated before walls / steep climbs.
-            entity.Z = _geo.GetHeight(entity.X, entity.Y, entity.Z);
+            TrySnapGroundZAtCurrentXY(entity, entity.Z);
             (destX, destY, destZ) = _geo.MoveCheck(entity.X, entity.Y, entity.Z, move.DestX, move.DestY, move.DestZ, out bool blocked, Doors);
             if (blocked && TryNpcPathCacheOnly(entity.X, entity.Y, move.DestX, move.DestY, out var path) && path.Count > 0)
             {
@@ -122,9 +122,15 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>Stop in place (StopMove / attack / cast). Returns current server position.</summary>
-    internal void StopTimedMove(ZoneEntity entity)
+    internal void StopTimedMove(ZoneEntity entity) => StopTimedMove(entity, NowUnixMs());
+
+    /// <summary>Stop in place using the simulation tick clock (NPC suspend, movement stages).</summary>
+    internal void StopTimedMove(ZoneEntity entity, long now)
     {
-        AdvanceMove(entity, NowUnixMs());
+        bool wasMoving = entity.MoveActive;
+        AdvanceMove(entity, now);
+        if (wasMoving)
+            TrySnapGroundZAtCurrentXY(entity, entity.Z);
         SetMoveActive(entity, false);
         entity.MovePath.Clear();
         entity.MoveSegmentDirty = false;
@@ -209,7 +215,7 @@ public sealed partial class ZoneWorld
         AdvanceMove(e, NowUnixMs());
         bool geo = _geo.HasGeo(e.X, e.Y);
         if (geo)
-            e.Z = _geo.GetHeight(e.X, e.Y, e.Z);
+            TrySnapGroundZAtCurrentXY(e, e.Z);
         SyncSession(e, session);
         double dx = clientX - e.X, dy = clientY - e.Y;
         dxy = (int)Math.Sqrt(dx * dx + dy * dy);
@@ -236,6 +242,8 @@ public sealed partial class ZoneWorld
     internal const int AoiRefreshDistance = 250;
 
     long AoiCellKeyAt(int x, int y) => _aoi is Interest.GridAoi grid ? grid.CellKeyAt(x, y) : 0;
+
+    static long GeoCellKeyAt(int x, int y) => SpatialCells.KeyAt(x, y, GeoEngine.CellSize);
 
     /// <summary>
     /// Grid AOI: refresh knownlist when the mover crosses a cell (Mobius region revalidate). Range AOI (tests): distance gate.

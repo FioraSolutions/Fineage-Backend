@@ -68,10 +68,10 @@ public sealed class NpcStatsMatrixTests
 
     // Literal Java-traced values, so the expectations survive an accidental oracle refresh against a bad driver.
     [Theory]
-    [InlineData(20001, 62, 44, 8.64, 39.6, 278)]          // Gremlin L1: was 40 HP / 8.475 P.Atk / 40 P.Def
-    [InlineData(20135, 1527, 531, 272.448, 201.24, 278)]  // Alligator L40
-    [InlineData(20219, 1943, 707, 401.76, 245.7, 278)]    // Validus L46
-    [InlineData(18329, 6060, 2168, 2268.336, 607.16, 278)] // Hall Keeper Captain L83
+    [InlineData(20001, 62, 48, 8.64, 39.6, 278)]          // Gremlin L1 (aCis men 20 fold)
+    [InlineData(20135, 1527, 584, 272.448, 201.24, 278)]  // Alligator L40 (aCis men 20)
+    [InlineData(20219, 1943, 778, 401.76, 245.7, 278)]    // Validus L46 (aCis men 20)
+    [InlineData(18329, 6060, 2168, 2228.772, 596.57, 278)] // Hall Keeper Captain L80 (aCis bases)
     [InlineData(25001, 95986, 514, 168.7392, 320.32, 410)] // Greyclaw Kutus (raid, non-default DEX)
     public void Common_npcs_carry_hand_traced_mobius_numbers(int npcId, int hp, int mp, double pAtk, double pDef, int pAtkSpd)
     {

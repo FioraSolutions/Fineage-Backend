@@ -49,6 +49,25 @@ public sealed partial class ZoneWorld
         FanoutStopInPlace(player);
     }
 
+    /// <summary>
+    /// Mobius / aCis <c>Player.doPickupItem</c>: <c>sendPacket(new StopMove(this))</c> to the owner and watchers
+    /// before <c>pickupMe</c> / GetItem. Mirrors <see cref="ApplyImmobileBuffMovementStop"/> (advance, halt, peer + owner stop).
+    /// </summary>
+    void StopForGroundPickup(ZoneEntity player, ZoneSession session, long now)
+    {
+        AdvanceMove(player, now);
+        player.Intent.ClearApproach();
+        player.Intent.SitOnArrive = false;
+        bool wasMoving = player.MoveActive;
+        StopTimedMove(player);
+        if (session != null)
+            SyncSession(player, session);
+        if (!wasMoving || NetBridge == null)
+            return;
+        FanoutStopInPlace(player);
+        NotifyOwnerStopInPlace(player);
+    }
+
     /// <summary>Mobius <c>stopMove</c> before <c>doAttack</c>: halt the run and tell watchers, all weapons.</summary>
     void StopForAttack(ZoneEntity player, ZoneSession session)
     {

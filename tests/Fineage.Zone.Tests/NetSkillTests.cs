@@ -3,6 +3,7 @@ using Fineage.Accounts;
 using Fineage.Net.Contract;
 using Fineage.Protocol;
 using Fineage.Zone.Net;
+using Fineage.Zone.Spawns;
 using Fineage.Zone.World;
 using Xunit;
 
@@ -21,8 +22,21 @@ public sealed class NetSkillTests
     const int WindStrike = 1177;
     const int AuraFlare = 1231;
     const int FireVortex = 1339;
+    /// <summary>Cedric datapack uses 62 HP; skill-damage tests need a survivable target after Power Strike.</summary>
+    const int SkillTestGremlinMaxHp = 96;
 
     static DateTimeOffset Now { get; set; } = DateTimeOffset.FromUnixTimeMilliseconds(1_800_000_000_000);
+
+    static SpawnCatalog CedricHallForSkillDamageTests()
+    {
+        var loaded = SpawnCatalog.LoadDefault();
+        var hall = loaded.GetMap(SpawnCatalog.DefaultMapId);
+        var npcs = hall.Npcs.Select(row =>
+            row.NpcId == TalkingIsland.GremlinNpcId ? row with { MaxHp = SkillTestGremlinMaxHp } : row).ToArray();
+        var maps = loaded.Maps.ToDictionary(static kv => kv.Key, static kv => kv.Value);
+        maps[SpawnCatalog.DefaultMapId] = hall with { Npcs = npcs };
+        return SpawnCatalog.From(maps);
+    }
 
     /// <summary>
     /// #1276: <c>MagicSkillUse.HitTimeMs</c> stays the hit moment, and the new <c>CastTimeMs</c> carries Mobius' whole
@@ -136,7 +150,7 @@ public sealed class NetSkillTests
         // A fixed clock keeps the cast / hit timers deterministic.
         Now = DateTimeOffset.FromUnixTimeMilliseconds(1_800_000_000_000);
         var bench = new WorldBench(LoadTestCombatSettings.Disabled, clock: () => Now,
-            spawns: Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(),
+            spawns: CedricHallForSkillDamageTests(),
             mapId: null);
         // Enter where the gremlins stand: the training hall is far from the default town spawn, and a click-to-move
         // beyond MaxStep is refused as "range".

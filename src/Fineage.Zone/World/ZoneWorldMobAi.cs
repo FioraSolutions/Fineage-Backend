@@ -119,19 +119,36 @@ public sealed partial class ZoneWorld
             ? RollSkillDamage(player, target, hit.Combat, hit.Level, share: share)
             : new SkillHitRoll(hit.Damage, 0);
         int damage = roll.Damage;
+        var combatTemplate = hit.Combat != null
+            ? (_game.Skills.Find(hit.Combat.SkillId) ?? _game.Skills.Require(hit.Combat.SkillId))
+            : null;
+        if (combatTemplate != null && target.Kind == ZoneEntityKind.Player)
+            FlagHostileSkillPvP(player, target, now);
+        var reflect = combatTemplate != null
+            ? RollAcisSkillReflect(target, combatTemplate, player)
+            : ZoneCombat.AcisSkillReflect.Failed;
+        var (reportedDamage, magicRedirect, physicalVengeance) = combatTemplate != null
+            ? ResolveSkillReflectDamage(player, target, combatTemplate, damage, reflect)
+            : (damage, false, 0);
+        int launchedDamage = magicRedirect ? 0 : damage;
+        damage = reportedDamage;
         if (share != null && share.ShotsCaptured)
             DischargeCastShots(player, share.Soulshot, share.Spiritshot);
         if (hit.Combat != null)
         {
-            FanoutSkillHitLaunched(player, hit.Combat.SkillId, hit.Level, target, damage, roll.Flags);
+            FanoutSkillHitLaunched(player, hit.Combat.SkillId, hit.Level, target, launchedDamage, roll.Flags);
             ApplyFocusEnergyAfterCombatHit(player, hit.Combat.SkillId, hit.Level);
             ZoneHotPathLogs.MobSkillHit(hit.Combat.SkillId, hit.Level, target.ObjectId, damage);
+            // Mobius onMagicHitTimer → sendDamageMessage for mobs: same moment as hostile area skills (see
+            // ResolveHostileAreaSkillDamage). Playable victims get the line in ApplySkillDamageToPlayer at the barrier.
+            if (damage > 0 && target.Kind != ZoneEntityKind.Player)
+                QueueAttackerDamageLine(player, target, damage, roll.Flags);
         }
 
         // The target may be owned by another region: HP, hate, death and rewards travel as region messages and land
         // at the stage barrier (outside a body, Post applies them at once).
         Post(new SkillDamageMessage(player.ObjectId, target.ObjectId, damage, hit.Combat?.SkillId ?? 0, hit.Level, now,
-            roll.Lethal, roll.Flags));
+            roll.Lethal, roll.Flags, 0, roll.AcisShieldDefense, reflect, magicRedirect, physicalVengeance));
 
         // Debuff-nukes (Aura Flare, Fire Vortex, …): the abnormal lands with the damage at hitTime. Mobius applies
         // it to a playable only when the hit dealt damage; a monster takes it either way.
@@ -140,7 +157,7 @@ public sealed partial class ZoneWorld
             nuke.TryLevelData(hit.Level, out _))
         {
             Post(new AbnormalApplyMessage(player.ObjectId, target.ObjectId, hit.Combat.SkillId, hit.Level, now,
-                share?.Spiritshot ?? 0));
+                share?.Spiritshot ?? 0, roll.AcisShieldDefense, reflect));
         }
     }
 
@@ -175,7 +192,7 @@ public sealed partial class ZoneWorld
         // Mobius FolkStatus: offensive skills may cast on merchants, but they take no HP / hate.
         if (!ZoneCombat.TakesNpcCombatDamage(target.NpcType, target.Attackable))
         {
-            player.CombatUntilUnixMs = now + ClanProtocol.CombatStanceMillis;
+            RefreshSharedOwnerCombatStance(player, now);
             return;
         }
         if (TryExplodeTreasureBox(player, target, now))
@@ -194,7 +211,7 @@ public sealed partial class ZoneWorld
         RecordDamage(target, player, damage);
         ApplyQuestAttack(player, target);
         AddHate(target, player, DamageHate(damage, target.Level));
-        player.CombatUntilUnixMs = now + ClanProtocol.CombatStanceMillis;
+        RefreshSharedOwnerCombatStance(player, now);
 
         if (target.CurHp <= 0 && RemoveDeadNpc(target, killer: player))
             GrantKillReward(player, target);
@@ -297,12 +314,20 @@ public sealed partial class ZoneWorld
         // CC immobilize: no chase and no swing. ImmobileBuff: no chase, but adjacent melee still runs (Mobius).
         if (MobAttackThinkStoppedByImmobilize(npc, player))
             return;
-        // Mobius thinkAttack: no LOS to the most hated → moveTo(target) instead of swinging.
-        if (!ZoneCombat.Within(npc.X, npc.Y, player.X, player.Y, AttackReachAgainst(npc, player)) ||
-            !CanSeeTarget(npc, player))
+        // aCis 382 AttackableAI.thinkAttack melee gate: dynamic range, then LOS; chase uses live pawn offset / pathfind.
+        var think = MobMeleeThinkRangeFor(npc, player);
+        double meleeDist = PlanarDistance(npc, player);
+        bool inMeleeReach = meleeDist <= think.Range;
+        bool los = CanSeeTarget(npc, player);
+        if (!inMeleeReach)
         {
-            // Mobius AttackableAI.thinkAttack -> moveToPawn(target, range): mob runs to the attacker.
-            ChaseStep(npc, player, now);
+            MobDirectChaseStep(npc, player, think.ChaseOffset, now);
+            return;
+        }
+
+        if (!los)
+        {
+            MobLosChaseStep(npc, player, now);
             return;
         }
         if (npc.Chasing)

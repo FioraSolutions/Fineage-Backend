@@ -76,6 +76,25 @@ Handled on the zone read loop (not queued into the world simulation). Excess `Pi
 
 **Idle timeout (`FINEAGE_IDLE_SECONDS`, default 1800):** resets on any authenticated zone frame **except** `Ping`. Keepalive alone cannot hold a gameplay session open indefinitely; only real gameplay/session traffic resets the watchdog.
 
+## Server select (login Net, #3037)
+
+Negotiated with `FeatureServerSelect` (`1 << 4`) in `Hello` / `HelloAck`. The client must set this bit in `Hello` (it is not implied by `FeatureFlags==0` legacy hello). Peers without the flag keep the legacy flow (auth → character list with the default shard implied).
+
+| Opcode | Dir | Payload |
+|--------|-----|---------|
+| `ListServers` `0x020C` | C→L | empty |
+| `ServerList` `0x020D` | L→C | `lastServerId` i32, `count` u16, rows (`serverId`, `name`, `host`, `port`, `status`, `traffic`, `type` strings) |
+| `SelectServer` `0x020E` | C→L | `serverId` i32 |
+| `SelectServerResult` `0x020F` | L→C | `ok` byte, `code`, `message`, `serverId` i32 |
+
+`status` is `online`, `offline`, `traffic`, or `unknown` (never invented). `traffic` is `good`, `normal`, `busy`, `full`, or `unknown`. Client-side ping uses `host`/`port` (zone TCP). Login reads zone presence from the loopback `/status` probe when configured (`FINEAGE_ZONE_STATUS_URL` / `FINEAGE_ZONE_STATUS_PORT`); when the probe is disabled, status and traffic are `unknown`.
+
+Account column `last_server_id` stores the last `SelectServer` choice. Catalog env: `FINEAGE_GAME_SERVER_ID`, `FINEAGE_GAME_SERVER_NAME`, `FINEAGE_GAME_SERVER_TYPE`, `FINEAGE_GAME_SERVER_MAX_PLAYERS` (0 ⇒ traffic stays `unknown` even when online).
+
+### Zone health probe
+
+`FeatureZoneHealthProbe` (`1 << 5`) in zone `Hello` / `HelloAck`. The client must set this bit in `Hello` (it is not implied by `FeatureFlags==0` legacy hello). A probe may send `Hello`, receive `HelloAck`, optionally exchange one `Ping`/`Pong`, then disconnect without `ZoneAuth`. It must not create a world session or log errors on a clean disconnect. Probe traffic stays on the normal pre-authentication deadline and inbound byte cap until `ZoneAuth` would have authenticated the transport; Hello plus one small ping easily fits within those limits. After `Hello`, only `Ping` is admitted until disconnect—`ZoneAuth` and gameplay opcodes are rejected with `health_probe_only`.
+
 ## Lobby roster (CharSelect)
 
 `CharacterRoster` / `CreateResult` carry a **Mobius CharSelectionInfo-shaped** summary (same fields as V2 `CharacterSummaryMsg` keys used by the lobby UI):
@@ -128,7 +147,7 @@ V2 MessagePack flushes still go to a discarded stream on the Net path. Net peers
 | Stop | `StopMove` `0x0307` while moving → `PositionCorrection` to self + zero-length `MoveState` (origin == dest == server stop point) to peers. Idle `StopMove` fans nothing. `ValidatePosition` / refused `MoveInput` only ever correct the sender. |
 | Sit / social | `RequestActionUse` `0x0351`: 0 sit/stand → `ChangeWaitType` to self + peers (gait unchanged; sit while running = sit on arrival, cancelled by a new move order; sitting refuses move/attack/cast). 1 walk/run → `ChangeMoveType` `0x0352` (+ re-targeted `MoveState` if mid-run). Panel socials: the server translates the ActionWnd id to the Interlude wire id (`InterludeSocialTable`, Mobius `RequestActionUse` 12→2 … 66→15) and sends `SocialAction` `0x035F` carrying only the wire id; refused (`Reject blocked`, logged with the reason) per Mobius `canMakeSocialAction` (store, active request, alike-dead, skills disabled, casting, intention not IDLE: seated / mid sit-stand / moving / attacking) or while fishing. Sit/stand hold a 2500 ms server lock (Mobius `SitDownTask`/`StandUpTask`); a stand keeps logical sitting until the lock ends. |
 | NPC chase (sim) | `MoveState` to Net watchers that already know the NPC (`INetPresenceBridge`). |
-| Select / Attack | `SelectTarget` `0x030D` → `TargetSelected` `0x030F`. `AttackRequest` `0x030E` → world combat; `AttackState` `0x0310` + `StatusUpdate` `0x0311` via NetBridge (incl. mob swings / hit timer). Approach uses the same MoveState bridge as player move. |
+| Select / Attack | `SelectTarget` `0x030D` → `TargetSelected` `0x030F`. `AttackRequest` `0x030E` → world combat; refused requests → `AttackRefused` `0x0345` (attacker only: `int32 targetObjectId`, `byte forced`, `byte attackActive`); hits → `AttackState` `0x0310` + `StatusUpdate` `0x0311` via NetBridge (incl. mob swings / hit timer). Approach uses the same MoveState bridge as player move. |
 | Attack audience / hits | Mobius `broadcastPacket`: `AttackState` goes to the attacker, its player target and every player whose knownlist holds the **attacker** (not the target's watchers). Optional tail after the fixed header: **positive** `int32 count` + rows `int32 damage, byte flags` = legacy further hits (dual / fist second hit, same target as the header); **negative** `int32 -count` + rows `int32 targetObjectId, int32 damage, byte flags` = polearm splash hits with per-row targets (up to 8 splash rows on the wire; damage still applies to every valid splash target even when the tail is truncated). Absent ⇒ single hit (old decoders ignore it). The extended negative tail is emitted only when `FINEAGE_ENABLE_EXTENDED_ATTACK_SPLASH` is on (default off; clients need CL-6). Dual/fist keeps the positive tail when extended splash is enabled. Flags: `0x10` soulshot, `0x20` crit, `0x40` shield, `0x80` miss. |
 | Combat lines | Private `SystemMessage` only, never to watchers (they read the numbers from `AttackState`): attacker — 43 "You have missed." / 44 "Critical hit!" / 2264 "You hit $s1 for $s2 damage." at swing (also after a damage skill lands); victim — 42 "You have avoided $s1's attack." / 111 "Your shield defense has succeeded." / 36 "$s1 hit you for $s2 damage." at hit time (melee, player or mob skills; not DoT). |
 | PvP attack | `AttackRequest` `0x030E` = `int32 targetObjectId` + optional **`byte forced`** (Ctrl). Absent (old clients) ⇒ treated as forced (legacy meaning). `forced = 0` on a player that is not auto-attackable — white (no flag, karma 0) or a party mate — is refused silently (ActionFailed, no swing/approach). Flagged / karma players (and anyone when both stand in an arena / active siege) are auto-attackable. `UseSkill.CtrlPressed` plays the same role for offensive skills (damage, debuff, cancel, mana burn). Peace zones refuse playable-vs-playable regardless of Ctrl. AoE debuffs skip white players and party mates other than the picked target. `TargetSelected.colorHint` follows the same auto-attackable rule. |

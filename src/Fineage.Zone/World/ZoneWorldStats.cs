@@ -14,6 +14,7 @@ public readonly record struct PlayerCombatStats(
     double PhysicalMpConsumeRate = 1d, double MagicalMpConsumeRate = 1d, double DanceMpConsumeRate = 1d,
     double ReflectDam = 0d, double AbsorbDam = 0d, double HealEffect = 1d,
     int SkillCritical = 0, double SkillCriticalProbability = 1d, int AtkCountMax = 1,
+    int PowerAttackAngle = ZoneCombat.DefaultPowerAttackAngle,
     double DarkRes = 0d, double HolyRes = 0d, double FireRes = 0d, double WaterRes = 0d,
     double WindRes = 0d, double EarthRes = 0d, double TransDam = 0d, double ManaShield = 0d,
     double TransDamToPlayer = 0d, double DamageZoneVuln = 0d,
@@ -92,6 +93,7 @@ public sealed partial class ZoneWorld
             SkillCriticalProbability: mods.Apply(CombatStat.SkillCriticalProbability, 1d),
             // Mobius calcStat(ATTACK_COUNT_MAX, 1): a pole starts at 1 hit; Fell Swoop adds extras.
             AtkCountMax: Math.Max(1, mods.Apply(CombatStat.AtkCountMax, 1)),
+            PowerAttackAngle: Math.Max(1, mods.Apply(CombatStat.PowerAttackAngle, ZoneCombat.DefaultPowerAttackAngle)),
             DarkRes: mods.Apply(CombatStat.DarkRes, 0d),
             HolyRes: mods.Apply(CombatStat.HolyRes, 0d),
             FireRes: mods.Apply(CombatStat.FireRes, 0d),

@@ -13,5 +13,9 @@ namespace Fineage.Net.Contract
         public const uint FeatureWorldPresence = 1 << 2;
         /// <summary>Zone Ping/Pong keepalive (<see cref="NetOpcode.Ping"/> / <see cref="NetOpcode.Pong"/>).</summary>
         public const uint FeaturePing = 1 << 3;
+        /// <summary>Login server list between Auth and character lobby (#3037).</summary>
+        public const uint FeatureServerSelect = 1 << 4;
+        /// <summary>Zone Hello (+ optional Ping) reachability probe without zone auth (#3037).</summary>
+        public const uint FeatureZoneHealthProbe = 1 << 5;
     }
 }

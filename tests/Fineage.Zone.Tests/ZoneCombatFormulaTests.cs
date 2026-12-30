@@ -43,7 +43,7 @@ public sealed class ZoneCombatFormulaTests
         Assert.Equal(39.6, gremlin.PDef, 3);
         Assert.Equal(278, gremlin.AttackSpeed);
         Assert.Equal(62, gremlin.Hp);
-        Assert.Equal(44, gremlin.Mp);
+        Assert.Equal(48, gremlin.Mp);
         Assert.Equal(40, gremlin.AttackRange);
     }
 

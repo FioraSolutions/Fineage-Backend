@@ -145,6 +145,7 @@ internal enum FanoutKind : byte
     ShowBoard = 138,
     PcCafePointInfo = 139,
     GetItem = 140,
+    AttackRefused = 141,
 }
 
 internal static class FanoutKinds

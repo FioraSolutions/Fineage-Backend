@@ -219,8 +219,7 @@ public sealed partial class ZoneWorld
         }
     }
 
-    bool InAttackStance(ZoneEntity owner, long now) =>
-        owner.CombatUntilUnixMs > now || SummonOf(owner) is { } s && s.CombatUntilUnixMs > now;
+    bool InAttackStance(ZoneEntity owner, long now) => owner.CombatUntilUnixMs > now;
 
     void TickCubic(ZoneEntity owner, CubicState cubic, long now)
     {
@@ -425,7 +424,7 @@ public sealed partial class ZoneWorld
                 }
                 break;
             default:
-                CubicAbnormal(owner, action, row, target, now);
+                CubicAbnormal(owner, cubic, action, row, target, now);
                 break;
         }
     }
@@ -469,7 +468,7 @@ public sealed partial class ZoneWorld
     /// Debuff, DoT, Paralysis, Shock, Hold: Mobius <c>calcCubicSkillSuccess</c> (land rate × stat × trait × level
     /// bonus) then the abnormal.
     /// </summary>
-    void CubicAbnormal(ZoneEntity owner, CubicAction action, CubicActionLevel row, ZoneEntity target, long now)
+    void CubicAbnormal(ZoneEntity owner, CubicState cubic, CubicAction action, CubicActionLevel row, ZoneEntity target, long now)
     {
         var template = CubicActionSkill(action);
         if (!template.TryLevelData(row.Level, out var levelData))
@@ -478,8 +477,14 @@ public sealed partial class ZoneWorld
             UpdatePvPStatus(owner, target, now);
         else if (OwnerOf(target) is { } victimOwner)
             UpdatePvPStatus(owner, victimOwner, now);
-        // A failed roll answers with the shared resist line (Mobius sends YOUR_ATTACK_HAS_FAILED here).
-        if (!ApplyAbnormalFromSkill(template, levelData, target, now, attacker: owner))
+        if (action.Debuff && cubic.Power <= 0)
+        {
+            ZoneLog.Error(
+                $"[cubic-land] cubic {cubic.Id} level {cubic.Template.Level} missing power (M.Atk) for action {action.SkillId}");
+            return;
+        }
+        double? cubicMAtk = action.Debuff ? cubic.Power : null;
+        if (!ApplyAbnormalFromSkill(template, levelData, target, now, attacker: owner, debuffMAtkOverride: cubicMAtk))
             return;
         if (target.Kind == ZoneEntityKind.Npc && target.Summon == null)
         {
@@ -497,25 +502,40 @@ public sealed partial class ZoneWorld
             return def;
         var levels = action.Levels.Select(l => new SkillLevelData(l.Level, mpConsume: 0, power: (int)l.Power,
             abnormalLevel: l.AbnormalLevel > 0 ? l.AbnormalLevel : 1, magicLevel: Math.Max(1, l.MagicLevel))).ToArray();
+        var catalogRow = _game.Skills.Find(action.SkillId);
         def = new SkillDefinition(action.SkillId, action.Name, passive: false, operateType: "A2", targetType: "ONE",
             castRange: CubicRange, reuseDelayMs: 0, abnormalTimeSeconds: action.AbnormalTimeSec,
-            isDebuff: true, levels: levels)
+            isDebuff: action.Debuff, levels: levels)
         {
             AbnormalType = action.AbnormalType,
             ActivateRate = action.ActivateRate,
             BasicProperty = action.BasicProperty.Equals("NONE", StringComparison.OrdinalIgnoreCase) ? "" : action.BasicProperty,
             Trait = action.Trait,
             LvlBonusRate = action.LvlBonusRate,
-            // Fineage: fold owner M.Atk into calcEffectSuccess (Mobius Interlude still TODO on cubics).
-            MagicType = 1
+            EffectPower = action.Debuff ? action.EffectPower : 0,
+            EffectType = action.Debuff ? action.EffectType : "",
+            LevelDepend = action.Debuff ? action.LevelDepend : 0,
+            MagicType = 1,
+            AcisSkillType = catalogRow?.AcisSkillType ?? "",
+            CanBeReflected = catalogRow?.CanBeReflected ?? true,
+            AcisCastRange = catalogRow?.AcisCastRange ?? -1,
+            IgnoreResists = catalogRow?.IgnoreResists ?? false,
         };
         _cubicActionSkills[action.SkillId] = def;
         return def;
     }
 
     /// <summary>Test hook: offensive cubic actions participate in M.Atk debuff land rolls.</summary>
-    internal bool CubicActionUsesMagicAtk(int skillId) =>
-        Cubics.Action(skillId) is { } action && CubicActionSkill(action).MagicType == 1;
+    internal bool CubicActionUsesMagicAtk(int skillId)
+    {
+        if (Cubics.Action(skillId) is not { } action)
+            return false;
+        if (action.Kind is "mdam" or "drain")
+            return true;
+        return action.Debuff && CubicActionSkill(action).MagicType == 1;
+    }
+
+    internal SkillDefinition TestCubicActionSkill(CubicAction action) => CubicActionSkill(action);
 
     /// <summary>
     /// Mobius <c>CubicHeal.run</c>: the most hurt (by HP %) living party member or party summon within 900, or the

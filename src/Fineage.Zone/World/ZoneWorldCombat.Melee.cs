@@ -18,6 +18,8 @@ public sealed partial class ZoneWorld
         // Mobius onHitTimer: recharge auto shots at hit time — also when the target died or left reach meanwhile.
         if (hit.RechargeShots && attacker.Kind == ZoneEntityKind.Player)
             RechargeAutoShots(attacker);
+        else if (hit.RechargeShots && attacker.Summon != null && OwnerOf(attacker) is { } beastOwner)
+            RechargeBeastShots(beastOwner, physical: true, magic: false);
         else if (hit.RechargeShots && attacker.Kind == ZoneEntityKind.Npc && attacker.Summon == null)
             NpcRechargeShots(attacker, physical: true, magic: false);
         if (!_byId.TryGetValue(hit.TargetId, out var target) || target.CurHp <= 0 || target.Dead)
@@ -66,8 +68,11 @@ public sealed partial class ZoneWorld
             // reduceCurrentHp and so hate sit inside `if (!miss && damage > 0)` (Creature.java:4886, 4955-4959). So a
             // miss starts the attacker's stance (doAttack) and, against a player, that player's auto-attack stance
             // (onHitTimer clientStartAutoAttack), but never puts hate on an NPC. An aggressive mob still aggros by range.
-            attacker.CombatUntilUnixMs = now + ClanProtocol.CombatStanceMillis;
-            target.CombatUntilUnixMs = now + ClanProtocol.CombatStanceMillis;
+            RefreshCombatStanceActor(attacker, now);
+            if (target.Summon != null && OwnerOf(target) is { } summonOwner)
+                RefreshSharedOwnerCombatStance(summonOwner, now);
+            else if (target.Summon == null)
+                target.CombatUntilUnixMs = now + ClanProtocol.CombatStanceMillis;
             return;
         }
 
@@ -140,7 +145,7 @@ public sealed partial class ZoneWorld
         // Mobius FolkStatus.reduceHp: swing may land, but Folk/Merchant/Trainer take no damage and never hate.
         if (!ZoneCombat.TakesNpcCombatDamage(target.NpcType, target.Attackable))
         {
-            attacker.CombatUntilUnixMs = now + ClanProtocol.CombatStanceMillis;
+            RefreshCombatStanceActor(attacker, now);
             return;
         }
 
@@ -159,7 +164,7 @@ public sealed partial class ZoneWorld
         AddHate(target, attacker, DamageHate(damage, target.Level));
         if (IsGuard(target))
             CallGuardHelp(target, attacker);
-        attacker.CombatUntilUnixMs = now + ClanProtocol.CombatStanceMillis;
+        RefreshCombatStanceActor(attacker, now);
         if (target.CurHp <= 0)
         {
             if (attacker.Summon != null)
@@ -288,6 +293,9 @@ public sealed partial class ZoneWorld
         int objectId = npc.ObjectId;
         uint despawnGeneration = RequireWireGeneration(npc);
         _signets.Remove(objectId);
+
+        if ((npc.ActiveSets & ActiveSets.Thinking) != 0)
+            DequeueThink(npc);
 
         _aoi.Leave(objectId);
         NoteNpcDespawned();

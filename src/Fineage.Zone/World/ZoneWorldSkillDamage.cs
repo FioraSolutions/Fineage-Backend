@@ -102,7 +102,11 @@ public sealed partial class ZoneWorld
     /// <paramref name="Lethal"/> is the blow's Lethal effect on a player victim: Mobius sets CP (half) or CP and HP
     /// (full) to 1 instead of dealing that HP as damage, so it is applied at the barrier where the victim lives.
     /// </summary>
-    internal readonly record struct SkillHitRoll(int Damage, byte Flags, ZoneCombat.LethalOutcome Lethal = ZoneCombat.LethalOutcome.None);
+    internal readonly record struct SkillHitRoll(
+        int Damage,
+        byte Flags,
+        ZoneCombat.LethalOutcome Lethal = ZoneCombat.LethalOutcome.None,
+        byte? AcisShieldDefense = null);
 
     /// <summary>One AoE cast: mpConsume and soulshot/spiritshot are captured on the first victim and reused for the rest.</summary>
     sealed class SkillCastResourceShare
@@ -168,8 +172,9 @@ public sealed partial class ZoneWorld
             var targetDefence = DefenceAgainst(player, target);
             var magicShield = ZoneCombat.RollShield(Rng(_combatRandom, player), targetDefence.ShieldRate,
                 ps.Weapon == Fineage.Game.WeaponType.Bow);
+            byte acisMagicShield = ZoneCombat.AcisShieldFromRoll(magicShield);
             if (magicShield == ZoneCombat.ShieldResult.Perfect)
-                return new SkillHitRoll(1, ZoneCombat.HitFlagShield);
+                return new SkillHitRoll(1, ZoneCombat.HitFlagShield, AcisShieldDefense: acisMagicShield);
             if (magicShield == ZoneCombat.ShieldResult.Block)
                 mDef += targetDefence.ShieldDef;
             int randomPercent = ZoneCombat.MagicRandomPercent(
@@ -182,7 +187,8 @@ public sealed partial class ZoneWorld
                 MagicOutcomeNotice(player.Session, target, combat, outcome);
             return new SkillHitRoll(damage, (byte)(
                 (outcome == ZoneCombat.MagicOutcome.Critical ? ZoneCombat.HitFlagCrit : 0)
-                | (magicShield == ZoneCombat.ShieldResult.Block ? ZoneCombat.HitFlagShield : 0)));
+                | (magicShield == ZoneCombat.ShieldResult.Block ? ZoneCombat.HitFlagShield : 0)),
+                AcisShieldDefense: acisMagicShield);
         }
 
         bool ss = share != null
@@ -205,8 +211,9 @@ public sealed partial class ZoneWorld
         double pDef = defence.PDef;
         var shield = ZoneCombat.RollShield(Rng(_combatRandom, player), defence.ShieldRate,
             ps.Weapon == Fineage.Game.WeaponType.Bow);
+        byte acisShield = ZoneCombat.AcisShieldFromRoll(shield);
         if (shield == ZoneCombat.ShieldResult.Perfect)
-            return new SkillHitRoll(1, (byte)(ZoneCombat.HitFlagShield | ssFlag));
+            return new SkillHitRoll(1, (byte)(ZoneCombat.HitFlagShield | ssFlag), AcisShieldDefense: acisShield);
         if (shield == ZoneCombat.ShieldResult.Block)
             pDef += defence.ShieldDef;
         double str = EffectiveAttributes(player).StrBonus;
@@ -226,7 +233,8 @@ public sealed partial class ZoneWorld
             ZoneCombat.ProximityBonus(position));
         return new SkillHitRoll(physical, (byte)(ssFlag
             | (crit ? ZoneCombat.HitFlagCrit : 0)
-            | (shield == ZoneCombat.ShieldResult.Block ? ZoneCombat.HitFlagShield : 0)));
+            | (shield == ZoneCombat.ShieldResult.Block ? ZoneCombat.HitFlagShield : 0)),
+            AcisShieldDefense: acisShield);
     }
 
     public const int SysMsgCriticalHit = 44;
@@ -323,15 +331,21 @@ public sealed partial class ZoneWorld
             var victim = victims[i];
             var roll = RollSkillDamage(player, victim, combat, hit.Level, consumeResources, share);
             consumeResources = false;
-            rows[i] = new SkillHitRow(victim.ObjectId, roll.Damage, roll.Flags);
-            if (roll.Damage > 0 && victim.Kind != ZoneEntityKind.Player)
-                QueueAttackerDamageLine(player, victim, roll.Damage, roll.Flags);
-            Post(new SkillDamageMessage(player.ObjectId, victim.ObjectId, roll.Damage, combat.SkillId, hit.Level, now,
-                roll.Lethal, roll.Flags));
-            if (victim.Summon == null && (roll.Damage > 0 || victim.Kind == ZoneEntityKind.Npc) &&
+            if (victim.Kind == ZoneEntityKind.Player)
+                FlagHostileSkillPvP(player, victim, now);
+            var reflect = RollAcisSkillReflect(victim, template, player);
+            var (damage, magicRedirect, physicalVengeance) =
+                ResolveSkillReflectDamage(player, victim, template, roll.Damage, reflect);
+            int displayed = magicRedirect ? 0 : damage;
+            rows[i] = new SkillHitRow(victim.ObjectId, displayed, roll.Flags);
+            if (damage > 0 && victim.Kind != ZoneEntityKind.Player && !magicRedirect)
+                QueueAttackerDamageLine(player, victim, damage, roll.Flags);
+            Post(new SkillDamageMessage(player.ObjectId, victim.ObjectId, damage, combat.SkillId, hit.Level, now,
+                roll.Lethal, roll.Flags, 0, roll.AcisShieldDefense, reflect, magicRedirect, physicalVengeance));
+            if (victim.Summon == null && (damage > 0 || victim.Kind == ZoneEntityKind.Npc) &&
                 template.AppliesAbnormal && template.TryLevelData(hit.Level, out _))
                 Post(new AbnormalApplyMessage(player.ObjectId, victim.ObjectId, combat.SkillId, hit.Level, now,
-                    share.Spiritshot));
+                    share.Spiritshot, roll.AcisShieldDefense, reflect));
         }
 
         if (share.ShotsCaptured)

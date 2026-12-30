@@ -15,6 +15,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Fineage.Game\Fineage.Game.csproj" />
+    <ProjectReference Include="..\..\src\Fineage.Zone\Fineage.Zone.csproj" />
     <!-- Child process for the kill -9 crash test (AtomicJsonFileTests); copied next to the test assembly. -->
     <ProjectReference Include="..\Fineage.StateWriteProbe\Fineage.StateWriteProbe.csproj" />
   </ItemGroup>
@@ -26,6 +27,9 @@
     <Content Include="..\..\data\classes.json" Link="data\classes.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\data\experience.json" Link="data\experience.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\data\stat-bonuses.json" Link="data\stat-bonuses.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\data\npc-acis-import.json" Link="data\npc-acis-import.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\data\acis-npc-import-goldens.json" Link="data\acis-npc-import-goldens.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\data\summons.json" Link="data\summons.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\data\quests\**\*.*" Link="data\quests\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\data\quest-goldens\**\*.json" Link="data\quest-goldens\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Fixtures\**\*" CopyToOutputDirectory="PreserveNewest" />

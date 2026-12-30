@@ -42,7 +42,7 @@ public sealed class ZoneProactiveAggroTests
         var catalog = NpcCatalog.LoadDefault();
         var template = catalog.Get(KabooCaptainNpcId);
         int aggro = template.AggroRange;
-        Assert.Equal(1000, aggro);
+        Assert.Equal(500, aggro);
 
         var (world, player) = await EnterWithMobAsync(offsetX: aggro + 50);
         await world.RunCombatTickAsync(CancellationToken.None);
@@ -142,10 +142,16 @@ public sealed class ZoneProactiveAggroTests
             .Order()
             .ToArray();
 
-        // Mobius has no <ai> for these nine; NpcTemplate resolves isAggressive=true and aggroRange=0.
-        // They are script-driven/raid minions, not transcription gaps, so no positive value is invented.
-        Assert.Equal(new[] { 18119, 18256, 25224, 25225, 25232, 25239, 25240, 25258, 25262 }, zero);
-        Assert.Contains(catalog.ById.Values, t => t.NpcId == KabooCaptainNpcId && t.AggroRange == 1000);
+        // aCis aggroRange import + apply_acis_aggressive_flag: aggro 0 ⇒ aggressive false (no Mobius isAggressive default).
+        Assert.Empty(zero);
+        Assert.Contains(catalog.ById.Values, t => t.NpcId == KabooCaptainNpcId && t.AggroRange == 500 && t.Aggressive);
+        int[] mobiusScriptMinionIds = [18119, 18256, 25224, 25225, 25232, 25239, 25240, 25258, 25262];
+        foreach (int id in mobiusScriptMinionIds)
+        {
+            var row = catalog.Get(id);
+            Assert.Equal(0, row.AggroRange);
+            Assert.False(row.Aggressive);
+        }
     }
 
     [Fact]

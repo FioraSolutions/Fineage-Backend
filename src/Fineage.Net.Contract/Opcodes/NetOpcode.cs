@@ -20,6 +20,10 @@ namespace Fineage.Net.Contract
         public const ushort DeleteCharacter = 0x0209;
         public const ushort DeleteResult = 0x020A;
         public const ushort RestoreCharacter = 0x020B;
+        public const ushort ListServers = 0x020C;
+        public const ushort ServerList = 0x020D;
+        public const ushort SelectServer = 0x020E;
+        public const ushort SelectServerResult = 0x020F;
 
         // World 0x03xx (zone port)
         public const ushort ZoneAuth = 0x0301;
@@ -79,7 +83,11 @@ namespace Fineage.Net.Contract
         public const ushort QuestList = 0x0332;
         /// <summary>Zone → client: Mobius quest radar arrow target (ShowRadar / RadarControl).</summary>
         public const ushort QuestDirection = 0x0344;
-        // 0x0345 retired: server-side per-NPC quest marks (the retail client decides marks itself, APawn::IsShowQuestMark).
+        /// <summary>
+        /// Zone → attacker only: an <see cref="AttackRequest"/> was refused (force gate, cast, peace, LOS, …).
+        /// Replaces the retired server-side quest-mark opcode; retail marks stay client-side.
+        /// </summary>
+        public const ushort AttackRefused = 0x0345;
         /// <summary>Zone → client: Mobius <c>ExShowQuestMark(questId)</c> after a quest cond change (retail QuestTreeWnd event 730).</summary>
         public const ushort ShowQuestMark = 0x0347;
         /// <summary>Zone → client: newbie tutorial UI (TutorialShowHtml, question mark, client events).</summary>

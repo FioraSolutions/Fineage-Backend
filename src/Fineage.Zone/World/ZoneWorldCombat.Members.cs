@@ -39,7 +39,8 @@ public sealed partial class ZoneWorld
         }
         npc.Heading = ZoneCombat.HeadingFrom(npc.X, npc.Y, player.X, player.Y);
         // Mobius doAttack: the swing carries the charge rechargeShots left on the NPC (Attack isChargedShot).
-        bool ss = npc.NpcSoulshotCharged;
+        bool ownedSummon = npc.Summon != null;
+        bool ss = ownedSummon ? npc.SoulshotCharged : npc.NpcSoulshotCharged;
         var position = ZoneCombat.PositionOf(npc.X, npc.Y, player.X, player.Y, player.Heading);
         var roll = ZoneCombat.RollMelee(Rng(_combatRandom, npc), StatMods(npc).Apply(CombatStat.PAtk, npc.PAtk), pDef, NpcAccuracy(npc), evasion,
             NpcCritPermille(npc), npc.RandomDamage, ss, 0, shieldRate, shieldDef, false,
@@ -50,7 +51,12 @@ public sealed partial class ZoneWorld
             proximity: ZoneCombat.ProximityBonus(position));
         // Mobius Creature.doAttack: "If we didn't miss the hit, discharge the soulshots" — a miss keeps the charge.
         if (ss && ZoneCombat.HitLanded(roll.Flags))
-            npc.NpcSoulshotCharged = false;
+        {
+            if (ownedSummon)
+                npc.SoulshotCharged = false;
+            else
+                npc.NpcSoulshotCharged = false;
+        }
         return roll;
     }
 

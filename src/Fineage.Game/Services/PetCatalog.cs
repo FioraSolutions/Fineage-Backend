@@ -25,7 +25,11 @@ public sealed record PetLevel(
     double MAtk,
     double MDef,
     double HpRegen,
-    double MpRegen);
+    double MpRegen,
+    /// <summary>Mobius <c>soulshot_count</c> on this level row (beast soulshot items consumed per hit).</summary>
+    int SsCount = 0,
+    /// <summary>Mobius <c>spiritshot_count</c> on this level row.</summary>
+    int SpsCount = 0);
 
 public sealed record PetFood(int ItemId, int Feed);
 

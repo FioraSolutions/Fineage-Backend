@@ -205,12 +205,12 @@ public sealed class ZoneRunSpeedTests
     }
 
     [Fact]
-    public async Task Npc_speed_follows_acis_dex_fold_without_player_cap()
+    public async Task Npc_speed_uses_dex_and_has_no_player_cap()
     {
         var (kit, _, _, _) = await SetupAsync();
         const float Dex30 = 1.1f;
 
-        // aCis FuncMoveSpeed on all creatures; NpcStat has no MaxRunSpeed clamp (PlayerStat.java cap is players only).
+        // aCis FuncMoveSpeed on all creatures; NpcStat has no PlayerStat MaxRunSpeed cap.
         var boss = new ZoneEntity
         {
             ObjectId = 90_001,
@@ -245,7 +245,7 @@ public sealed class ZoneRunSpeedTests
         // The boost is added before the clamp, so a silly value simply saturates at 250.
         Assert.Equal(ZoneCombat.MaxRunSpeed, kit.World.RunSpeedStat(player, CombatStatMods.None, runSpeedBoost: 500), 3);
 
-        // NPCs never get the player-only boost; they still fold FuncMoveSpeed DEX.
+        // NPCs get FuncMoveSpeed but not the player-only RUN_SPD_BOOST.
         var npc = new ZoneEntity { ObjectId = 90_002, Kind = ZoneEntityKind.Npc, BaseRunSpeed = 100f, Dex = 30 };
         Assert.Equal(110f, kit.World.RunSpeedStat(npc, CombatStatMods.None, runSpeedBoost: 30), 3);
     }

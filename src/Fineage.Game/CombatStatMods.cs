@@ -54,13 +54,25 @@ public enum CombatStat
     SkillCritical,         // skillCritical
     SkillCriticalProbability, // skillCriticalProbability
     AtkCountMax,   // atkCountMax
+    PowerAttackAngle, // powerAttackAngle (Mobius/aCis Stats.POWER_ATTACK_ANGLE; pole frontal arc)
     PAtkRange,     // pAtkRange
     Breath,        // breath
     Fall,          // fall
     CancelVuln,    // cancelVuln
     DebuffVuln,    // debuffVuln
+    BleedVuln,     // bleedVuln
+    PoisonVuln,    // poisonVuln
+    StunVuln,      // stunVuln
+    ParalyzeVuln,  // paralyzeVuln
+    RootVuln,      // rootVuln
+    SleepVuln,     // sleepVuln
+    DerangementVuln, // derangementVuln (mute/fear/confusion/…)
     HolyPower,     // holyPower
     FirePower,     // firePower (Infernal Form)
+    WaterPower,    // waterPower
+    WindPower,     // windPower
+    EarthPower,    // earthPower
+    DarkPower,     // darkPower
     DarkRes,       // darkRes
     HolyRes,       // holyRes
     FireRes,       // fireRes

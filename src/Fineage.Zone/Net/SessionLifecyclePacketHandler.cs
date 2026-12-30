@@ -63,15 +63,22 @@ sealed partial class SessionLifecyclePacketHandler
         var hello = NetCodec.DecodeHello(envelope.Payload);
         uint granted = ProtocolCapabilities.FeatureSession
             | ProtocolCapabilities.FeatureWorldPresence
-            | ProtocolCapabilities.FeaturePing;
+            | ProtocolCapabilities.FeaturePing
+            | ProtocolCapabilities.FeatureZoneHealthProbe;
         if (!NetProtocol.TryAcceptHello(hello, granted, out uint featureFlags, out RejectMsg? reject))
         {
             await _reject(conn, reject!.Code, reject.Message, ct).ConfigureAwait(false);
             return;
         }
 
+        // Legacy Hello uses FeatureFlags==0 and receives the full granted mask, but zone health
+        // probe is opt-in: only connections that set FeatureZoneHealthProbe in Hello may ping/auth-lock.
+        if ((hello.FeatureFlags & ProtocolCapabilities.FeatureZoneHealthProbe) == 0)
+            featureFlags &= ~ProtocolCapabilities.FeatureZoneHealthProbe;
+
         conn.HelloCompleted = true;
         conn.FeatureFlags = featureFlags;
+        conn.ZoneHealthProbe = (featureFlags & ProtocolCapabilities.FeatureZoneHealthProbe) != 0;
 
         await conn.SendAsync(
             NetOpcode.HelloAck,

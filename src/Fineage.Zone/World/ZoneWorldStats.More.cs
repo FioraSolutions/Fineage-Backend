@@ -14,12 +14,13 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>
-    /// aCis Interlude C6 <c>Creature.addFuncsToNewCharacter</c> registers <c>FuncMoveSpeed</c> on every creature; Mobius
-    /// <c>Formulas.getStdNPCCalculators</c> omits it on NPC templates. Fineage follows aCis: template DEX folds here for
-    /// every creature (players use henna-adjusted DEX). One <c>Stat.MOVE_SPEED</c> evaluation in Mobius order:
+    /// aCis Interlude C6 <c>Creature.addFuncsToNewCharacter</c> registers <c>FuncMoveSpeed</c> on every creature
+    /// (#1511). Mobius <c>Formulas.getStdNPCCalculators</c> omits it on NPC templates. One <c>Stat.MOVE_SPEED</c>
+    /// evaluation in Mobius order:
     /// <list type="number">
     /// <item><c>FuncMoveSpeed</c> × DEX bonus — order 1, so it runs before every XML func
-    /// (<c>FuncMoveSpeed.java:34-45</c>).</item>
+    /// (<c>FuncMoveSpeed.java:34-45</c>). All creatures (players, servitors, pets, monsters): template DEX through
+    /// <c>stat-bonuses.json</c>; players use live DEX (+ henna) via <see cref="EffectiveAttributes"/>.</item>
     /// <item>XML funcs by <c>order</c>: <c>SET</c> 0 → <c>DIV</c>/<c>MUL</c> 20 → <c>ADD</c>/<c>SUB</c> 30
     /// (<c>StatFunction.java:24-31</c>).</item>
     /// <item>Players only: <c>+Config.RUN_SPD_BOOST</c> then the <c>MaxRunSpeed</c> cap
@@ -33,7 +34,7 @@ public sealed partial class ZoneWorld
         bool player = entity.Kind == ZoneEntityKind.Player;
         double speed = baseSpeed * (player
             ? EffectiveAttributes(entity).DexBonus
-            : StatBonus(PlayerClasses.StatBonuses, StatSlot.Dex, entity.Dex));
+            : NpcDexMoveMultiplier(entity));
         speed = mods.Apply(CombatStat.RunSpd, speed);
         // Mobius CreatureStat.getRunSpeed folds the //gmspeed multiplier after the stat funcs.
         speed *= entity.GmSpeedMultiplier;
@@ -110,6 +111,18 @@ public sealed partial class ZoneWorld
 
     double NpcShieldRate(ZoneEntity npc) =>
         npc.ShieldRate * StatBonus(PlayerClasses.StatBonuses, StatSlot.Dex, npc.Dex);
+
+    /// <summary>aCis <c>FuncMoveSpeed</c> on template DEX; missing DEX must not silently apply the 0→0.84 penalty.</summary>
+    double NpcDexMoveMultiplier(ZoneEntity entity)
+    {
+        if (entity.Dex > 0)
+            return StatBonus(PlayerClasses.StatBonuses, StatSlot.Dex, entity.Dex);
+        if (entity.Kind == ZoneEntityKind.Npc && entity.NpcId != 0)
+            ZoneLog.Error(
+                $"[speed] npcId={entity.NpcId} object={entity.ObjectId} \"{entity.Name}\" has invalid template DEX " +
+                $"({entity.Dex}); FuncMoveSpeed multiplier omitted until data is fixed");
+        return 1d;
+    }
 
     /// <summary>
     /// Stat bonus table lookup. Out-of-range values (henna push, bad data) clamp and warn —

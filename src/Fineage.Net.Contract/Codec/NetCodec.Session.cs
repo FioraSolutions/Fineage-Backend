@@ -119,6 +119,79 @@ namespace Fineage.Net.Contract
 
         public static ListCharactersMsg DecodeListCharacters(ReadOnlySpan<byte> _) => new();
 
+        public static byte[] EncodeListServers(ListServersMsg _) => Array.Empty<byte>();
+
+        public static ListServersMsg DecodeListServers(ReadOnlySpan<byte> _) => new();
+
+        public static byte[] EncodeServerList(ServerListMsg m) => Write(w =>
+        {
+            w.WriteInt32(m.LastServerId);
+            w.WriteUInt16((ushort)m.Servers.Length);
+            foreach (GameServerEntryNet row in m.Servers)
+                WriteGameServerEntry(w, row);
+        });
+
+        public static ServerListMsg DecodeServerList(ReadOnlySpan<byte> p)
+        {
+            var r = new Reader(p, "ServerList");
+            int lastServerId = r.ReadInt32();
+            int n = r.ReadUInt16CollectionCount(NetCodecLimits.MaxServerListEntries, "servers");
+            var rows = new GameServerEntryNet[n];
+            for (int i = 0; i < n; i++)
+                rows[i] = ReadGameServerEntry(ref r);
+            return new ServerListMsg { LastServerId = lastServerId, Servers = rows };
+        }
+
+        public static byte[] EncodeSelectServer(SelectServerMsg m) => Write(w => w.WriteInt32(m.ServerId));
+
+        public static SelectServerMsg DecodeSelectServer(ReadOnlySpan<byte> p)
+        {
+            var r = new Reader(p, "SelectServer");
+            return new SelectServerMsg { ServerId = r.ReadInt32() };
+        }
+
+        public static byte[] EncodeSelectServerResult(SelectServerResultMsg m) => Write(w =>
+        {
+            w.WriteByte(m.Ok ? (byte)1 : (byte)0);
+            w.WriteString(m.Code);
+            w.WriteString(m.Message);
+            w.WriteInt32(m.ServerId);
+        });
+
+        public static SelectServerResultMsg DecodeSelectServerResult(ReadOnlySpan<byte> p)
+        {
+            var r = new Reader(p, "SelectServerResult");
+            return new SelectServerResultMsg
+            {
+                Ok = r.ReadByte() != 0,
+                Code = r.ReadString(),
+                Message = r.ReadString(),
+                ServerId = r.ReadInt32()
+            };
+        }
+
+        static void WriteGameServerEntry(Writer w, GameServerEntryNet row)
+        {
+            w.WriteInt32(row.ServerId);
+            w.WriteString(row.Name);
+            w.WriteString(row.Host);
+            w.WriteInt32(row.Port);
+            w.WriteString(row.Status);
+            w.WriteString(row.Traffic);
+            w.WriteString(row.Type);
+        }
+
+        static GameServerEntryNet ReadGameServerEntry(ref Reader r) => new()
+        {
+            ServerId = r.ReadInt32(),
+            Name = r.ReadString(NetCodecLimits.MaxGameServerNameUtf8Bytes),
+            Host = r.ReadString(NetCodecLimits.MaxGameServerHostUtf8Bytes),
+            Port = r.ReadInt32(),
+            Status = r.ReadString(NetCodecLimits.MaxServerStatusUtf8Bytes),
+            Traffic = r.ReadString(NetCodecLimits.MaxServerTrafficUtf8Bytes),
+            Type = r.ReadString(NetCodecLimits.MaxServerTypeUtf8Bytes)
+        };
+
         public static byte[] EncodeCharacterRoster(CharacterRosterMsg m) => Write(w =>
         {
             w.WriteUInt16((ushort)m.Characters.Length);
