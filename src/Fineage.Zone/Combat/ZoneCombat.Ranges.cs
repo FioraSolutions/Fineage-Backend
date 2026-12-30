@@ -1,3 +1,5 @@
+using Fineage.Zone.Party;
+
 namespace Fineage.Zone.Combat;
 
 public static partial class ZoneCombat
@@ -77,6 +79,21 @@ public static partial class ZoneCombat
         long dx = ax - (long)bx;
         long dy = ay - (long)by;
         return dx * dx + dy * dy <= (long)range * range;
+    }
+
+    /// <summary>
+    /// aCis 382 <c>MathUtil.checkIfInRange</c> with <c>includeZAxis=true</c>: 3D distance ≤ range + both collision radii.
+    /// </summary>
+    public static bool InPartyKillRange(
+        int ax, int ay, int az, int aCollision,
+        int bx, int by, int bz, int bCollision,
+        int range = PartyRangeSettings.Range)
+    {
+        long reach = range + Math.Max(0, aCollision) + Math.Max(0, bCollision);
+        long dx = ax - (long)bx;
+        long dy = ay - (long)by;
+        long dz = az - (long)bz;
+        return dx * dx + dy * dy + dz * dz <= reach * reach;
     }
 
     /// <summary>Mobius <c>Util.checkIfInRange</c> (3D) for party affect skills.</summary>
