@@ -12,7 +12,11 @@ public sealed class RelogBehavior : IQaBehavior
         var budget = TimeSpan.FromSeconds(Math.Max(20, ctx.Scenario.CommandTimeoutSeconds * 2));
         var result = await ctx.Channel.RelogAsync(budget, ct);
         if (result is QaActionResult.Ok)
+        {
             ctx.ProgressCounter++;
+            ctx.Ledger.Note(QaInventoryChangeCause.RelogVerified, "relog handshake completed");
+        }
+
         return result;
     }
 }

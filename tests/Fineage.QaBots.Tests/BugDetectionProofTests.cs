@@ -92,6 +92,9 @@ public sealed class BugDetectionProofTests
         public Task<QaActionResult> AttackAsync(int targetObjectId, TimeSpan budget, CancellationToken ct) =>
             throw new NotSupportedException();
 
+        public Task<QaActionResult> AttackUntilKillAsync(int targetObjectId, TimeSpan budget, CancellationToken ct) =>
+            throw new NotSupportedException();
+
         public Task<QaActionResult> PickupAsync(int groundObjectId, TimeSpan budget, CancellationToken ct) =>
             Task.FromResult<QaActionResult>(
                 PickupAlwaysTimeout

@@ -9,6 +9,7 @@ public sealed class LootGroundBehavior : IQaBehavior
     public async Task<QaActionResult> ExecuteAsync(QaBehaviorContext ctx, CancellationToken ct)
     {
         DateTimeOffset deadline = DateTimeOffset.UtcNow + ctx.CommandBudget + ctx.CommandBudget;
+        long adenaBefore = ctx.Bot.Bag.Adena;
         long itemsBefore = ctx.Bot.Bag.Items.Count;
         while (DateTimeOffset.UtcNow < deadline)
         {
@@ -32,9 +33,10 @@ public sealed class LootGroundBehavior : IQaBehavior
                 await Task.Delay(200, ct);
         }
 
-        if (ctx.Bot.Bag.Items.Count > itemsBefore)
+        if (ctx.Bot.Bag.Adena > adenaBefore || ctx.Bot.Bag.Items.Count > itemsBefore)
         {
             ctx.ProgressCounter++;
+            ctx.Ledger.Note(QaInventoryChangeCause.Loot, "inventory grew before ground pickup");
             return new QaActionResult.Ok("inventory grew without explicit pickup ack");
         }
 

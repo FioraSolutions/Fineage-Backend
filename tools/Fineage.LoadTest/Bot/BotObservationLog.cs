@@ -186,6 +186,25 @@ public sealed class BotObservationLog
         }
     }
 
+    public bool TryGetEntityPosition(int objectId, out int x, out int y, out int z)
+    {
+        lock (_stateGate)
+        {
+            foreach (var ent in _tracker.Entities.Values)
+            {
+                if (ent.ObjectId != objectId || ent.Despawned)
+                    continue;
+                x = ent.X;
+                y = ent.Y;
+                z = ent.Z;
+                return true;
+            }
+        }
+
+        x = y = z = 0;
+        return false;
+    }
+
     public bool TryPickAttackTarget(out int targetObjectId) =>
         TryPickAttackTarget(requiredTemplateId: null, out targetObjectId);
 
@@ -340,6 +359,36 @@ public sealed class BotObservationLog
                 case SessionBoundaryOpcode:
                     BeginSession();
                     break;
+                case NetOpcode.DropItem:
+                    {
+                        var d = NetCodec.DecodeDropItem(payload);
+                        ulong key = d.EntityValue;
+                        _byValue[key] = new TrackedEntity
+                        {
+                            ObjectId = (int)key,
+                            EntityGeneration = d.EntityGeneration,
+                            Kind = EntityKindNet.Item,
+                            X = d.X,
+                            Y = d.Y,
+                            Z = d.Z,
+                            PositionUpdatedAt = at,
+                            Despawned = false
+                        };
+                        break;
+                    }
+                case NetOpcode.GetItem:
+                    {
+                        var g = NetCodec.DecodeGetItem(payload);
+                        foreach (var (key, ent) in _byValue.ToList())
+                        {
+                            if (ent.ObjectId != g.ItemObjectId)
+                                continue;
+                            _byValue[key] = ent with { Despawned = true };
+                            break;
+                        }
+
+                        break;
+                    }
                 case NetOpcode.EntitySpawn:
                     {
                         var s = NetCodec.DecodeEntitySpawn(payload);

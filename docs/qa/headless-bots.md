@@ -18,9 +18,10 @@ PR **1a** covers movement, combat, loot, equip, rest, relog, and persistence che
 |---------|-----------|------------------|----------------|
 | `MoveToAsync` | Self moves ≥40 units toward the waypoint, or ends within 180 units of destination | Zone `Reject` on move | No position advance before budget |
 | `AttackAsync` | `AttackState` fanout closes pending attack, or kill count increases | `target`, `attack`, … | No fanout/kill before budget |
+| `AttackUntilKillAsync` | Kill count increases (one select+attack burst, no command spam) | `target`, `attack`, `disconnect`, … | No kill before budget |
 | `PickupAsync` | Adena or bag item count increases | `pickup`, `range`, … | Inventory unchanged before budget |
 | `UseItemAsync` | Equipped slot count or paperdoll signature changes | `use_item` / `bad_request` / … | Paperdoll unchanged before budget |
-| `SitRestAsync` | `SocialAction` received | (sit rarely refused) | No sit feedback before budget |
+| `SitRestAsync` | `ChangeWaitType` (sit) or `SocialAction` received | `sit rejected` via `Reject` | No sit feedback before budget |
 | `RelogAsync` | Relog handshake completes and level matches pre-relog | Login/enter errors (surfaced as exception → failure) | Handshake or re-enter exceeds budget |
 
 ## Run PR 1a smoke locally
@@ -46,5 +47,4 @@ Reports never include passwords, tokens, or handoff secrets.
 ## CI
 
 - `Fineage.QaBots.Tests` runs in the fast unit matrix on every `dev` PR.
-- `qa-smoke` (optional gate) runs `scripts/ci-qa-smoke.sh` with one bot against Postgres + local Login/Zone.
-  CI sets `FINEAGE_QA_CI_SMOKE=1` and `FINEAGE_ZONE_LOADTEST_TELEPORT=1` so `qabot*` accounts teleport to the scenario spawn (Cedric hall) before walking; combat profile env vars stay off.
+- `qa-smoke` (optional gate) runs `scripts/ci-qa-smoke.sh` with one bot against Postgres + local Login/Zone. Load-test combat and teleport env vars must stay off; the bot walks from the real class spawn.

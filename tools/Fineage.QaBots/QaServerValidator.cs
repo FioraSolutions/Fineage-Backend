@@ -10,17 +10,12 @@ public static class QaServerValidator
 {
     public const string LoadTestCombatEnv = "FINEAGE_ZONE_LOADTEST_COMBAT";
     public const string LoadTestTeleportEnv = "FINEAGE_ZONE_LOADTEST_TELEPORT";
-    /// <summary>CI harness only: permits <see cref="LoadTestTeleportEnv"/> for qabot spawn alignment (<c>scripts/ci-qa-smoke.sh</c>).</summary>
-    public const string CiSmokeEnv = "FINEAGE_QA_CI_SMOKE";
     public const int LoadTestCombatLevel = 77;
     public const int WarlordClassId = 3;
 
     static bool EnvEnabled(string name) =>
         string.Equals(Environment.GetEnvironmentVariable(name), "1", StringComparison.OrdinalIgnoreCase)
         || string.Equals(Environment.GetEnvironmentVariable(name), "true", StringComparison.OrdinalIgnoreCase);
-
-    /// <summary>CI smoke aligns persisted chars to scenario spawn via load-test teleport (qabot accounts only).</summary>
-    public static bool CiSpawnTeleportEnabled() => EnvEnabled(CiSmokeEnv);
 
     public static QaServerValidationResult ValidateEnvironment(QaScenario scenario)
     {
@@ -32,7 +27,7 @@ public static class QaServerValidator
                 $"{LoadTestCombatEnv} is set; QA scenarios require retail progression.");
         }
 
-        if (scenario.ForbidLoadtestCombat && EnvEnabled(LoadTestTeleportEnv) && !EnvEnabled(CiSmokeEnv))
+        if (scenario.ForbidLoadtestCombat && EnvEnabled(LoadTestTeleportEnv))
         {
             return new QaServerValidationResult(
                 false,

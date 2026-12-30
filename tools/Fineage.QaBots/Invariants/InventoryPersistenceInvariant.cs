@@ -35,13 +35,14 @@ public sealed class InventoryPersistenceInvariant : IQaInvariant
             yield break;
         }
 
-        bool inventoryChanged = InventoryChanged(_baseline, snapshot);
-        if (inventoryChanged && !ctx.Ledger.HasKnownCauseSince(_baselineAt))
+        bool bagChanged = BagOrAdenaChanged(_baseline, snapshot);
+        bool levelChanged = _baseline.Level != snapshot.Level;
+        if ((bagChanged || levelChanged) && !ctx.Ledger.HasKnownCauseSince(_baselineAt))
         {
             yield return new QaInvariantFinding(
                 Name,
                 "unknown_inventory_delta",
-                "bag/adena changed without recorded loot/use/quest cause",
+                "bag/adena/level changed without recorded loot/use/quest cause",
                 ctx.Bot.BotId,
                 ctx.CurrentStepId,
                 ctx.CurrentQuestIdForReport,
@@ -49,7 +50,7 @@ public sealed class InventoryPersistenceInvariant : IQaInvariant
                 now);
         }
 
-        if (inventoryChanged)
+        if (bagChanged || levelChanged)
         {
             _baseline = snapshot;
             _baselineAt = now;
@@ -72,9 +73,8 @@ public sealed class InventoryPersistenceInvariant : IQaInvariant
         }
     }
 
-    static bool InventoryChanged(QaWorldSnapshot before, QaWorldSnapshot after) =>
+    static bool BagOrAdenaChanged(QaWorldSnapshot before, QaWorldSnapshot after) =>
         before.Inventory.Adena != after.Inventory.Adena ||
-        before.Level != after.Level ||
         !string.Equals(
             string.Join(",", before.Inventory.Bag.Select(b => b.ItemId)),
             string.Join(",", after.Inventory.Bag.Select(b => b.ItemId)),

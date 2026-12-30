@@ -5,20 +5,21 @@ durationSeconds: 180
 rampUpSeconds: 5
 classId: 0
 race: 0
-# Cedric Training Hall (TalkingIslandSpawn); CI aligns via qabot load-test teleport.
-spawnX: -72674
-spawnY: 256819
-spawnZ: -3112
+# Human Fighter class spawn (data/classes.json); bot walks to TI road gremlins.
+spawnX: -71338
+spawnY: 258271
+spawnZ: -3104
 accountPrefix: qabot
 appendRunIdToAccountPrefix: true
 expectedStartingLevel: 1
 progressStallSeconds: 30
-commandTimeoutSeconds: 20
+commandTimeoutSeconds: 45
 forbidLoadtestCombat: true
-fightNpcTemplateId: 20001
+# training_hall_gremlins (18342): Mobius droplist adena; template 20001 has no drops.
+fightNpcTemplateId: 18342
 waypoints:
-  - { x: -72674, y: 256819, z: -3112 }
-  - { x: -72524, y: 256899, z: -3112 }
+  - { x: -71338, y: 258271, z: -3104 }
+  - { x: -71292, y: 258524, z: -3148 }
 steps:
   - id: walk_hall
     behavior: waypoints

@@ -89,34 +89,55 @@ public sealed class QaActionChannel : IQaActionChannel
     static int HopZ(int fromZ, int toZ) =>
         Math.Abs(toZ - fromZ) <= 64 ? toZ : fromZ;
 
-    public async Task<QaActionResult> AttackAsync(int targetObjectId, TimeSpan budget, CancellationToken ct)
+    public Task<QaActionResult> AttackAsync(int targetObjectId, TimeSpan budget, CancellationToken ct) =>
+        AttackCoreAsync(targetObjectId, budget, ct, completeOnAttackFanout: true);
+
+    public Task<QaActionResult> AttackUntilKillAsync(int targetObjectId, TimeSpan budget, CancellationToken ct) =>
+        AttackCoreAsync(targetObjectId, budget, ct, completeOnAttackFanout: false);
+
+    async Task<QaActionResult> AttackCoreAsync(
+        int targetObjectId,
+        TimeSpan budget,
+        CancellationToken ct,
+        bool completeOnAttackFanout)
     {
+        if (_bot.Stats.Disconnected)
+            return new QaActionResult.Refused("disconnect", "zone session closed");
+
         TrackPending("attack", budget, $"target={targetObjectId}");
-        Trace.Record("out", nameof(NetOpcode.AttackRequest), $"target={targetObjectId}", DateTimeOffset.UtcNow);
+        Trace.Record("out", nameof(NetOpcode.SelectTarget), $"target={targetObjectId}", DateTimeOffset.UtcNow);
         await _bot.SendZoneAsync(
             NetOpcode.SelectTarget,
             NetCodec.EncodeSelectTarget(new SelectTargetNetMsg { TargetObjectId = targetObjectId }),
             ct);
+        Trace.Record("out", nameof(NetOpcode.AttackRequest), $"target={targetObjectId}", DateTimeOffset.UtcNow);
         await _bot.SendTrackedZoneAsync(
             NetOpcode.AttackRequest,
             NetCodec.EncodeAttackRequest(new AttackRequestNetMsg { TargetObjectId = targetObjectId }),
             ct,
             targetObjectId);
         int killsBefore = _bot.ObservationLog.Tracker.KillsBySelf;
+        int mark = _bot.ObservationLog.FrameCount;
         return await WaitUntilAsync(
             budget,
             ct,
             () =>
             {
+                if (_bot.Stats.Disconnected)
+                    return new QaActionResult.Refused("disconnect", "zone session closed");
                 if (_bot.ObservationLog.Tracker.KillsBySelf > killsBefore)
                     return new QaActionResult.Ok("kill observed");
-                if (!_bot.ObservationLog.Tracker.HasPending(NetOpcode.AttackRequest, DateTimeOffset.UtcNow))
+                if (completeOnAttackFanout
+                    && !_bot.ObservationLog.Tracker.HasPending(NetOpcode.AttackRequest, DateTimeOffset.UtcNow))
+                {
                     return new QaActionResult.Ok("attack fanout observed");
-                if (_bot.ObservationLog.ContainsRejectAfter(0, out string? code))
+                }
+
+                if (_bot.ObservationLog.ContainsRejectAfter(mark, out string? code))
                     return new QaActionResult.Refused(code ?? "reject", "attack rejected");
                 return null;
             },
-            "no AttackState or kill observed");
+            completeOnAttackFanout ? "no AttackState or kill observed" : "no kill observed");
     }
 
     public async Task<QaActionResult> PickupAsync(int groundObjectId, TimeSpan budget, CancellationToken ct)
@@ -173,21 +194,58 @@ public sealed class QaActionChannel : IQaActionChannel
     public async Task<QaActionResult> SitRestAsync(TimeSpan budget, CancellationToken ct)
     {
         TrackPending("rest", budget, "sit");
-        Trace.Record("out", nameof(NetOpcode.RequestActionUse), "action=sit", DateTimeOffset.UtcNow);
-        await _bot.SendZoneAsync(
-            NetOpcode.RequestActionUse,
-            NetCodec.EncodeActionUse(new ActionUseNetMsg { ActionId = 0 }),
-            ct);
-        return await WaitUntilAsync(
-            budget,
-            ct,
-            () =>
+        DateTimeOffset deadline = DateTimeOffset.UtcNow + budget;
+        QaActionResult? lastRefused = null;
+        while (DateTimeOffset.UtcNow < deadline)
+        {
+            ct.ThrowIfCancellationRequested();
+            TimeSpan slice = deadline - DateTimeOffset.UtcNow;
+            if (slice > TimeSpan.FromSeconds(4))
+                slice = TimeSpan.FromSeconds(4);
+
+            int mark = _bot.ObservationLog.FrameCount;
+            Trace.Record("out", nameof(NetOpcode.RequestActionUse), "action=sit", DateTimeOffset.UtcNow);
+            await _bot.SendZoneAsync(
+                NetOpcode.RequestActionUse,
+                NetCodec.EncodeActionUse(new ActionUseNetMsg { ActionId = 0 }),
+                ct);
+
+            var sliceResult = await WaitUntilAsync(
+                slice,
+                ct,
+                () =>
+                {
+                    if (_bot.ObservationLog.ContainsOpcodeAfter(mark, NetOpcode.ChangeWaitType))
+                        return new QaActionResult.Ok("sit ChangeWaitType observed");
+                    if (_bot.ObservationLog.ContainsOpcodeAfter(mark, NetOpcode.SocialAction))
+                        return new QaActionResult.Ok("social action observed");
+                    if (_bot.ObservationLog.ContainsRejectAfter(mark, out string? code))
+                        return new QaActionResult.Refused(code ?? "reject", "sit rejected");
+                    return null;
+                },
+                "sit slice");
+
+            if (sliceResult is QaActionResult.Ok)
             {
-                if (_bot.ObservationLog.ContainsOpcodeAfter(0, NetOpcode.SocialAction))
-                    return new QaActionResult.Ok("social action observed");
-                return null;
-            },
-            "rest did not observe sit feedback");
+                _pending.RemoveAll(p => p.Name == "rest");
+                return sliceResult;
+            }
+
+            if (sliceResult is QaActionResult.Refused(var rCode, var detail))
+            {
+                lastRefused = sliceResult;
+                if (rCode == "action_blocked")
+                {
+                    await Task.Delay(750, ct);
+                    continue;
+                }
+
+                return sliceResult;
+            }
+        }
+
+        _pending.RemoveAll(p => p.Name == "rest");
+        return lastRefused ?? new QaActionResult.Timeout("rest did not observe sit feedback");
     }
 
     public async Task<QaActionResult> RelogAsync(TimeSpan budget, CancellationToken ct)
