@@ -10,6 +10,8 @@ namespace Fineage.Login.Tests;
 
 /// <summary>Device token scope + read-only web validation against real PostgreSQL (migration 036).</summary>
 [Trait("Category", "Integration")]
+[Collection(nameof(PostgresLoginIntegrationCollection))]
+[Trait("Category", "Postgres")]
 public sealed class PostgresDeviceTokenScopeTests
 {
     [Fact]
