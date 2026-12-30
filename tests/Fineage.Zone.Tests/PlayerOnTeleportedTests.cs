@@ -148,7 +148,7 @@ public sealed class PlayerOnTeleportedTests
         }
         finally
         {
-            ZonePlayerSpawnSettings.ResetForTests();
+            ZonePlayerSpawnSettings.TestOverrideSpawnProtectionSeconds = null;
         }
     }
 
@@ -200,7 +200,7 @@ public sealed class PlayerOnTeleportedTests
     [Fact]
     public void Spawn_protection_config_defaults_to_acis_zero()
     {
-        ZonePlayerSpawnSettings.ResetForTests();
+        ZonePlayerSpawnSettings.TestOverrideSpawnProtectionSeconds = null;
         Assert.Equal(0, ZonePlayerSpawnSettings.SpawnProtectionSeconds);
     }
 }
