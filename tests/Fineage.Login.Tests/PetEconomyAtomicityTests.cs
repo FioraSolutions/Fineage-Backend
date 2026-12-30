@@ -94,8 +94,8 @@ public sealed class PetEconomyAtomicityTests
                     Inventory = [new StoredItem(57, 99, -1, ObjectId: 931_010)],
                 }],
                 null,
-                [PetWrite(account, charId, new StoredPet(collarOid, charId, WolfNpc, "", 20, 0, 100, 100, 500,
-                    [new StoredItem(57, 1, -1, ObjectId: 0)]))]));
+                [PetWrite(account, charId, new StoredPet(collarOid, charId, 0, "", 20, 0, 100, 100, 500,
+                    [new StoredItem(57, 1, -1, ObjectId: 931_011)]))]));
             Assert.Equal(10, store.FindById(account, charId)!.Items!.Single().Count);
             Assert.Null(store.FindPet(collarOid));
         }
