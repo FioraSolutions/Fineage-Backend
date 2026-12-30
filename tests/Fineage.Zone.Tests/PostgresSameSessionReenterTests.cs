@@ -28,8 +28,11 @@ public sealed class PostgresSameSessionReenterTests
         await using var env = await PostgresReenterEnv.CreateAsync();
         Assert.Null(await env.World.TryGiveItemAsync(env.Session, Adena, 7, CancellationToken.None));
         Assert.True(await env.ReenterWithPumpAsync(shouldSucceed: true));
-        Assert.True(env.World.TryGetLivePlayer(env.Session, out var live));
-        Assert.Equal(17, live.Inventory!.CountOf(Adena));
+        env.World.RunOnWorldThread(() =>
+        {
+            Assert.True(env.World.TryGetLivePlayer(env.Session, out var live));
+            Assert.Equal(17, live.Inventory!.CountOf(Adena));
+        });
 
         using var store = env.Db.OpenStore();
         var rows = store.FindById(env.Account, env.CharacterId)!.Items!;
@@ -40,10 +43,12 @@ public sealed class PostgresSameSessionReenterTests
     [Fact]
     public async Task Failed_persist_refuses_reenter_and_keeps_prior_bag()
     {
-        await using var env = await PostgresReenterEnv.CreateAsync(journal: new FlakyLedgerJournal(1));
+        var journal = new FlakyLedgerJournal(0);
+        await using var env = await PostgresReenterEnv.CreateAsync(journal: journal);
         Assert.Null(await env.World.TryGiveItemAsync(env.Session, Adena, 1, CancellationToken.None));
         Assert.True(env.World.DrainEconomyPersist());
         Assert.Null(await env.World.TryGiveItemAsync(env.Session, Adena, 3, CancellationToken.None));
+        journal.ArmFailures(1);
         Assert.False(await env.ReenterWithPumpAsync(shouldSucceed: false));
         using (var store = env.Db.OpenStore())
             Assert.Equal(11, store.FindById(env.Account, env.CharacterId)!.Items!.Single(i => i.ItemId == Adena).Count);
@@ -51,8 +56,11 @@ public sealed class PostgresSameSessionReenterTests
         Assert.True(env.World.HasDeferredInventory(env.CharacterId));
 
         Assert.True(await env.ReenterWithPumpAsync(shouldSucceed: true), env.Session.EnterRefusal);
-        Assert.True(env.World.TryGetLivePlayer(env.Session, out var live));
-        Assert.Equal(14, live.Inventory!.CountOf(Adena));
+        env.World.RunOnWorldThread(() =>
+        {
+            Assert.True(env.World.TryGetLivePlayer(env.Session, out var live));
+            Assert.Equal(14, live.Inventory!.CountOf(Adena));
+        });
         using (var store = env.Db.OpenStore())
         {
             var rows = store.FindById(env.Account, env.CharacterId)!.Items!;
@@ -68,6 +76,7 @@ public sealed class PostgresSameSessionReenterTests
         var fast = await env.AddAndEnterSecondAsync("fast", "Fast");
         Assert.Null(await env.World.TryGiveItemAsync(env.Session, Adena, 1, CancellationToken.None));
 
+        env.World.DriveRegenAffinity();
         using var shutdown = new CancellationTokenSource(TimeSpan.FromSeconds(20));
         var pump = Task.Run(() => env.World.PumpCommandsAsync(shutdown.Token), CancellationToken.None);
         try
@@ -216,18 +225,19 @@ public sealed class PostgresSameSessionReenterTests
                 Assert.NotNull(created);
             }
 
-            var inner = Db.OpenStore();
-            int charId = inner.FindByName(account, heroName)!.Id;
-            var play = _login.Select(account, charId);
+            int charId;
+            using (var lookup = Db.OpenStore())
+                charId = lookup.FindByName(account, heroName)!.Id;
             var session = new ZoneSession();
-            ZoneHandoffTestKit.BindSessionFromHandoff(
-                session, inner, _zoneId, play.Value!, DateTimeOffset.UtcNow, World);
+            ZoneHandoffTestKit.BindSessionFromFreshSelect(
+                session, Db.OpenStore(), _zoneId, account, charId, DateTimeOffset.UtcNow, World);
             Assert.True(await World.TryEnterAsync(session, CancellationToken.None));
             return (session, charId);
         }
 
         public async Task<bool> ReenterWithPumpAsync(bool shouldSucceed)
         {
+            World.DriveRegenAffinity();
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(15));
             var pump = Task.Run(() => World.PumpCommandsAsync(cts.Token), CancellationToken.None);
             try
@@ -300,6 +310,8 @@ public sealed class PostgresSameSessionReenterTests
     {
         int _failuresLeft = failuresBeforeSuccess;
         int _unflushed;
+
+        internal void ArmFailures(int count) => _failuresLeft = count;
 
         public override void Append(LedgerEntry entry)
         {
