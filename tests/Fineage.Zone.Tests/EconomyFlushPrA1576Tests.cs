@@ -103,6 +103,40 @@ public sealed class EconomyFlushPrA1576Tests
     }
 
     [Fact]
+    public async Task New_session_lease_prevents_stale_queued_owner_bag_from_committing()
+    {
+        var gate = new BlockingAccountStore();
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, accounts: gate.Store, store: gate.Inner);
+        bench.World.StartEconomyPersist();
+        var player = await bench.EnterAsync("stale", "Stale", items: [new StoredItem(Adena, 12, -1)]);
+        Assert.True(bench.World.DrainEconomyPersist());
+        int commitsBefore = gate.CommitEconomyCalls;
+
+        var destroy = bench.World.ExecuteAsync(
+            player.Session, new DestroyItemCommand(player.Slot(Adena), 2), CancellationToken.None);
+        bench.World.StepSimulationWithoutEconomyWait();
+
+        Assert.Equal(
+            AccountSessionLeaseAcquireStatus.Acquired,
+            gate.Inner.TryAcquireAccountSessionLease(
+                "stale",
+                player.ObjectId,
+                bench.World.SessionOwner,
+                Guid.NewGuid(),
+                AccountSessionLeaseCaptureMode.HandoffTicket,
+                out _));
+
+        Assert.True(bench.World.TryFlushLedger());
+        Assert.True(bench.World.DrainEconomyPersist());
+
+        Assert.Equal(commitsBefore, gate.CommitEconomyCalls);
+        Assert.Equal(12, player.Saved().Sum(i => i.ItemId == Adena ? i.Count : 0));
+        Assert.False(player.Session.InWorld);
+        Assert.Null(await destroy);
+        bench.World.StopEconomyPersist();
+    }
+
+    [Fact]
     public async Task Loadtest_combat_profile_does_not_dirty_inventory_when_already_satisfied()
     {
         var loadTest = new LoadTestCombatSettings(enabled: true, teleportEnabled: false, accountPrefix: "loadbot");
@@ -230,6 +264,8 @@ public sealed class EconomyFlushPrA1576Tests
         public MemoryAccountStore Inner { get; } = MemoryAccountStore.InMemory();
         public IAccountStore Store { get; }
         public volatile bool Armed = true;
+        int _commitEconomyCalls;
+        public int CommitEconomyCalls => Volatile.Read(ref _commitEconomyCalls);
 
         public BlockingAccountStore()
         {
@@ -252,10 +288,14 @@ public sealed class EconomyFlushPrA1576Tests
             protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
             {
                 ArgumentNullException.ThrowIfNull(targetMethod);
-                if (targetMethod.Name == nameof(IAccountStore.CommitEconomy) && _owner.Armed)
+                if (targetMethod.Name == nameof(IAccountStore.CommitEconomy))
                 {
-                    _owner.Entered.Set();
-                    _owner.Release.Wait();
+                    Interlocked.Increment(ref _owner._commitEconomyCalls);
+                    if (_owner.Armed)
+                    {
+                        _owner.Entered.Set();
+                        _owner.Release.Wait();
+                    }
                 }
 
                 try

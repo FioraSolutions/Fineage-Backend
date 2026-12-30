@@ -433,30 +433,63 @@ internal sealed class EconomyPersistService
         }
     }
 
-    /// <summary>Logout commits may clear an invalid captured fence; never adopt a newer active fence (#1576).</summary>
-    static IReadOnlyList<EconomyBagWrite> BagsForCommit(IReadOnlyList<EconomyBagWrite> bags, PendingBatch? pendingBatch)
+    /// <summary>
+    /// Logout commits may run after handoff bumps the lease (offline fence). Other batches keep fail-closed fencing:
+    /// only the captured fence counts; a stale capture never adopts the active lease (#1581).
+    /// </summary>
+    List<EconomyBagWrite> ResolveBagsForApply(ulong batchId, IReadOnlyList<EconomyBagWrite> bags)
     {
-        int? logoutCharacterId = pendingBatch?.DiscardWithoutPublish;
-        if (logoutCharacterId == null)
-            return bags;
-        var copy = new List<EconomyBagWrite>(bags.Count);
-        foreach (var bag in bags)
+        if (_store == null || bags.Count == 0)
+            return bags.ToList();
+        if (!_pending.TryGetValue(batchId, out PendingBatch? pending))
+            return bags.ToList();
+
+        int? logoutCharacterId = pending.DiscardWithoutPublish;
+        var resolved = new List<EconomyBagWrite>(bags.Count);
+        var superseded = new List<int>();
+        foreach (EconomyBagWrite bag in bags)
         {
-            if (logoutCharacterId == bag.CharacterId && !bag.SessionFence.IsValid)
+            var outcome = AccountSessionFenceForPersist.ResolveEconomyOwnerBag(
+                _store,
+                bag.Account,
+                bag.CharacterId,
+                bag.SessionFence,
+                logoutOfflineWhenStale: logoutCharacterId == bag.CharacterId);
+            switch (outcome.Status)
             {
-                copy.Add(new EconomyBagWrite(bag.Account, bag.CharacterId)
-                {
-                    Inventory = bag.Inventory,
-                    Warehouse = bag.Warehouse,
-                    Freight = bag.Freight,
-                    SessionFence = default,
-                });
+                case AccountSessionFencePersistStatus.Ready:
+                    AppendResolvedBag(resolved, bag, outcome.Fence);
+                    break;
+                case AccountSessionFencePersistStatus.Offline:
+                    AppendResolvedBag(resolved, bag, default);
+                    break;
+                case AccountSessionFencePersistStatus.Superseded:
+                    superseded.Add(bag.CharacterId);
+                    break;
             }
-            else
-                copy.Add(bag);
         }
 
-        return copy;
+        if (superseded.Count > 0)
+            throw new EconomyFenceSupersededException(superseded);
+
+        return resolved;
+    }
+
+    static void AppendResolvedBag(List<EconomyBagWrite> resolved, EconomyBagWrite bag, AccountSessionFence fence)
+    {
+        if (fence.Equals(bag.SessionFence))
+        {
+            resolved.Add(bag);
+            return;
+        }
+
+        resolved.Add(new EconomyBagWrite(bag.Account, bag.CharacterId)
+        {
+            Inventory = bag.Inventory,
+            Warehouse = bag.Warehouse,
+            Freight = bag.Freight,
+            SessionFence = fence,
+        });
     }
 
     ApplyOutcome Apply(EconomyPersistWork work)
@@ -473,8 +506,7 @@ internal sealed class EconomyPersistService
                 return new ApplyOutcome(EconomyPersistCompletionKind.Failed, null);
             }
 
-            _pending.TryGetValue(work.BatchId, out PendingBatch? pending);
-            IReadOnlyList<EconomyBagWrite> bags = BagsForCommit(work.Batch.Bags, pending);
+            IReadOnlyList<EconomyBagWrite> bags = ResolveBagsForApply(work.BatchId, work.Batch.Bags);
 
             long commitStart = Stopwatch.GetTimestamp();
             _journal.CommitThrough(
