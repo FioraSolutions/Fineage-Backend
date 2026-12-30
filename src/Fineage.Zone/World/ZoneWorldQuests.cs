@@ -309,6 +309,9 @@ public sealed partial class ZoneWorld
         }
     }
 
+    void ApplyQuestKill(ZoneEntity killer, ZoneEntity npc) =>
+        ApplyQuestKill(killer, npc, _party.MembershipCatalog);
+
     void ApplyQuestKill(ZoneEntity killer, ZoneEntity npc, PartyMembershipCatalog catalog)
     {
         if (npc.QuestSpawn != null)
