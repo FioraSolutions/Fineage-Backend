@@ -28,6 +28,14 @@ namespace Fineage.Net.Contract
             w.WriteInt32(m.Heading);
         });
 
+        public static byte[] EncodeAppearing() => Array.Empty<byte>();
+
+        public static void DecodeAppearing(ReadOnlySpan<byte> p)
+        {
+            if (p.Length != 0)
+                throw new FormatException($"Appearing payload must be empty, got {p.Length} bytes.");
+        }
+
         public static ValidatePositionMsg DecodeValidatePosition(ReadOnlySpan<byte> p)
         {
             var r = new Reader(p);

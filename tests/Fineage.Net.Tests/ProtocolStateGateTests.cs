@@ -56,6 +56,7 @@ public sealed class ProtocolStateGateTests
 
         ctx = new ProtocolAdmissionContext(ProtocolSessionState.InWorld, HelloCompleted: true);
         Assert.True(ProtocolStateGate.TryAdmit(ProtocolEndpoint.Zone, NetOpcode.MoveInput, in ctx, out _, out _));
+        Assert.True(ProtocolStateGate.TryAdmit(ProtocolEndpoint.Zone, NetOpcode.Appearing, in ctx, out _, out _));
     }
 
     [Fact]

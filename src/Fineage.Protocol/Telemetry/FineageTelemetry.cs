@@ -63,6 +63,11 @@ public static class FineageTelemetry
     public static readonly Counter<long> PacketsRejected =
         Meter.CreateCounter<long>("fineage.packets.rejected", description: "Packets refused before normal handling (rate limit, unknown opcode, wrong port)");
 
+    public static readonly Counter<long> AppearingRateLimited =
+        Meter.CreateCounter<long>(
+            "fineage.appearing.rate_limited",
+            description: "Client Appearing (0x30) requests dropped by per-session burst cap");
+
     public static readonly Counter<long> PacketsErrored =
         Meter.CreateCounter<long>("fineage.packets.errored", description: "Packets that produced an error response or failed while handling");
 
