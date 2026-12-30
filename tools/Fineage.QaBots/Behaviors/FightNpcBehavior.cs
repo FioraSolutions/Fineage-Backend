@@ -4,6 +4,8 @@ namespace Fineage.QaBots.Behaviors;
 
 public sealed class FightNpcBehavior : IQaBehavior
 {
+    public const int MeleePickRange = 450;
+
     public string Name => "fight";
 
     public async Task<QaActionResult> ExecuteAsync(QaBehaviorContext ctx, CancellationToken ct)
@@ -12,7 +14,10 @@ public sealed class FightNpcBehavior : IQaBehavior
         while (DateTimeOffset.UtcNow < deadline)
         {
             ct.ThrowIfCancellationRequested();
-            if (!ctx.Bot.ObservationLog.TryPickAttackTarget(ctx.Scenario.FightNpcTemplateId, out int target))
+            if (!ctx.Bot.ObservationLog.TryPickAttackTarget(
+                    ctx.Scenario.FightNpcTemplateId,
+                    MeleePickRange,
+                    out int target))
             {
                 await Task.Delay(250, ct);
                 continue;

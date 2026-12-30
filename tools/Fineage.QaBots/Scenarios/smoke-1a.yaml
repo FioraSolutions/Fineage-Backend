@@ -5,9 +5,10 @@ durationSeconds: 180
 rampUpSeconds: 5
 classId: 0
 race: 0
-spawnX: -71338
-spawnY: 258271
-spawnZ: -3104
+# Cedric Training Hall (TalkingIslandSpawn); CI aligns via qabot load-test teleport.
+spawnX: -72674
+spawnY: 256819
+spawnZ: -3112
 accountPrefix: qabot
 appendRunIdToAccountPrefix: true
 expectedStartingLevel: 1
@@ -16,9 +17,8 @@ commandTimeoutSeconds: 20
 forbidLoadtestCombat: true
 fightNpcTemplateId: 20001
 waypoints:
-  - { x: -71338, y: 258271, z: -3104 }
-  - { x: -71325, y: 258800, z: -3115 }
-  - { x: -71300, y: 259500, z: -3120 }
+  - { x: -72674, y: 256819, z: -3112 }
+  - { x: -72524, y: 256899, z: -3112 }
 steps:
   - id: walk_hall
     behavior: waypoints

@@ -47,3 +47,4 @@ Reports never include passwords, tokens, or handoff secrets.
 
 - `Fineage.QaBots.Tests` runs in the fast unit matrix on every `dev` PR.
 - `qa-smoke` (optional gate) runs `scripts/ci-qa-smoke.sh` with one bot against Postgres + local Login/Zone.
+  CI sets `FINEAGE_QA_CI_SMOKE=1` and `FINEAGE_ZONE_LOADTEST_TELEPORT=1` so `qabot*` accounts teleport to the scenario spawn (Cedric hall) before walking; combat profile env vars stay off.

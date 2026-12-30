@@ -57,6 +57,7 @@ public sealed class QaRunCoordinator
                 LoginHost = scenario.LoginHost,
                 LoginPort = scenario.LoginPort,
                 ZonePort = scenario.ZonePort,
+                TeleportToSpawnOnEnter = QaServerValidator.CiSpawnTeleportEnabled(),
                 ActionWeights = new Dictionary<string, double> { ["sit"] = 1 }
             };
 

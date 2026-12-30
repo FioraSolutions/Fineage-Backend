@@ -189,11 +189,14 @@ public sealed class BotObservationLog
     public bool TryPickAttackTarget(out int targetObjectId) =>
         TryPickAttackTarget(requiredTemplateId: null, out targetObjectId);
 
-    public bool TryPickAttackTarget(int? requiredTemplateId, out int targetObjectId)
+    public bool TryPickAttackTarget(int? requiredTemplateId, out int targetObjectId) =>
+        TryPickAttackTarget(requiredTemplateId, MaxAttackRange, out targetObjectId);
+
+    public bool TryPickAttackTarget(int? requiredTemplateId, int maxRange, out int targetObjectId)
     {
         lock (_stateGate)
         {
-            targetObjectId = _tracker.PickAttackableNpc(MaxAttackRange, out int dist, requiredTemplateId);
+            targetObjectId = _tracker.PickAttackableNpc(maxRange, out int dist, requiredTemplateId);
             _lastPickedTarget = targetObjectId;
             LastPickedTargetDistance = dist;
             return targetObjectId > 0;
