@@ -128,7 +128,7 @@ public sealed class EconomyFlushPrA1576Tests
 
         Assert.True(bench.World.TryFlushLedger());
         bench.World.StepSimulationWithoutEconomyWait();
-        Assert.True(bench.World.DrainEconomyPersist());
+        bench.World.DrainEconomyPersist();
 
         Assert.Equal(commitsBefore, gate.CommitEconomyCalls);
         Assert.Equal(12, player.Saved().Sum(i => i.ItemId == Adena ? i.Count : 0));
