@@ -16,6 +16,24 @@ public sealed class AcisNpcRewardOracleTests
         Assert.Equal(29, exp.Exp);
     }
 
+    [Fact]
+    public void Gremlin_18342_L10_diff9_matches_ci_failure_profile()
+    {
+        var oracle = new AcisNpcRewardOracle(Root);
+        var exp = oracle.SoloKill(18342, playerLevel: 10, damageDealt: 100, totalDamage: 100);
+        Assert.Equal(13, exp.Exp);
+        Assert.Equal(0, exp.Sp);
+    }
+
+    [Fact]
+    public void Gremlin_18342_L6_diff5_is_full_base_reward()
+    {
+        var oracle = new AcisNpcRewardOracle(Root);
+        var exp = oracle.SoloKill(18342, playerLevel: 6, damageDealt: 100, totalDamage: 100);
+        Assert.Equal(29, exp.Exp);
+        Assert.Equal(2, exp.Sp);
+    }
+
     [Theory]
     [InlineData(10)]
     [InlineData(15)]

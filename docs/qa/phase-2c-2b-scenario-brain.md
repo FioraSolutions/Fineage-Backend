@@ -30,3 +30,11 @@ Gatekeeper travel is **not** in CI smoke: Mobius-transcribed `teleports.json` ca
 ## aCis parity
 
 All expected rewards/fees/prices come from `ref/acis-382-stable` via the **2c-2a** oracle layer — not Fineage `data/` alone.
+
+## Known server gap (kill XP/SP level-diff)
+
+`assert_acis_kill_reward` compares live drops to **aCis** `L2Attackable.calculateExpAndSp` (`PinnedAcisKillRewardFormulas`: when `levelDiff > 5`, multiply by `(5/6)^(levelDiff-5)`).
+
+Fineage zone kill payouts use `src/Fineage.Zone/Rewards/KillRewardFormula.cs` (`CalculateExpAndSp`), ported from **Mobius** `Attackable.calculateExpAndSp` — it applies damage share and the level-85+ grey-mob table only, **not** the aCis killer-above-mob penalty. Example: L10 vs L1 gremlin (18342) yields **29/2** on the server vs **13/0** in the aCis oracle (diff 9).
+
+**CI** runs `smoke-2c-mini` at **starting level 6** (restart before that leg) so diff is 5 and both stacks agree. Fix belongs in `KillRewardFormula` + `DistributeKillReward` wiring, tracked separately from QA bots.

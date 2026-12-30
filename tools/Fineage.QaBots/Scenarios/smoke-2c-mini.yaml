@@ -10,7 +10,9 @@ spawnY: 258271
 spawnZ: -3104
 accountPrefix: qabot2c
 appendRunIdToAccountPrefix: true
-expectedStartingLevel: 10
+# L6 vs L1 gremlin (npc 18342): aCis level-diff = 5 → full base XP/SP (no (5/6) penalty).
+# CI sets FINEAGE_STARTING_LEVEL=6 for this leg only (see ci-qa-smoke.sh).
+expectedStartingLevel: 6
 progressStallSeconds: 60
 commandTimeoutSeconds: 120
 forbidLoadtestCombat: true

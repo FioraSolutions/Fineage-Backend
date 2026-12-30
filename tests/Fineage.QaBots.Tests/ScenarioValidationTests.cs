@@ -55,6 +55,7 @@ public sealed class ScenarioValidationTests
         string path = RepoScenario("smoke-2c-mini.yaml");
         var scenario = QaScenarioLoader.Load(path);
         Assert.Equal("smoke-2c-mini", scenario.Name);
+        Assert.Equal(6, scenario.ExpectedStartingLevel);
         Assert.Contains(scenario.Steps, s => s.Behavior == "assert_acis_kill_reward");
         Assert.Contains(scenario.Steps, s => s.Behavior == "buy_merchant_supply");
         Assert.Contains(scenario.Steps, s => s.Behavior == "verify_soulshot");

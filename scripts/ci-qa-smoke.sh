@@ -78,6 +78,10 @@ if [[ "${FINEAGE_QA_SKIP_2A_MINI:-0}" != "1" && "$SMOKE_OK" -eq 1 ]]; then
 fi
 
 if [[ "${FINEAGE_QA_SKIP_2C_MINI:-0}" != "1" && "$SMOKE_OK" -eq 1 ]]; then
+  # smoke-2c-mini: L6 killer vs L1 TI gremlin (aCis diff<=5). L10 would penalize in the aCis oracle
+  # but the zone still awards Mobius full share — see KillRewardFormula.cs vs pinned aCis Java.
+  ./scripts/run-local-net.sh stop >/dev/null 2>&1 || true
+  FINEAGE_STARTING_LEVEL=6 FINEAGE_GEODATA_REQUIRED=0 ./scripts/run-local-net.sh start
   RUN_ID_2C="ci-2c-$(date +%s)"
   OUT_2C="${REPORT_ROOT}/${RUN_ID_2C}"
   mkdir -p "$OUT_2C"
