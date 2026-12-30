@@ -156,17 +156,7 @@ public sealed partial class ZoneWorld
             CastTimeMs = 0
         };
         var netWatchers = NetWatchersOf(player);
-        NetBridge?.FanoutMagicSkillUse(netWatchers, new MagicSkillUseMsg
-        {
-            CasterObjectId = player.ObjectId,
-            CasterPos = player.ToWorldPoint(),
-            TargetObjectId = player.ObjectId,
-            TargetPos = player.ToWorldPoint(),
-            SkillId = skill,
-            SkillLevel = 1,
-            HitTimeMs = 0,
-            CastTimeMs = 0
-        });
+        NetBridge?.FanoutMagicSkillUse(netWatchers, cast);
 
         SaveInventory(session, player.Inventory);
         ZoneLog.Info($"shot object={player.ObjectId} item={shot.ItemId} consumed={need} left={(removed ? 0 : stack.Count)} auto={quiet}");

@@ -127,6 +127,27 @@ public sealed class ZoneAutoShotTests
     }
 
     [Fact]
+    public async Task Soulshot_charge_emits_exactly_one_MagicSkillUse_per_charge()
+    {
+        // TryChargeShot must fan out the glow once to NetWatchersOf(player). A duplicate call doubled every viewer's packets (#3049).
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Adjacent(), "ss-glow-dedup");
+        var rec = kit.Record();
+        var (session, player) = await kit.EnterAsync(classId: 0, race: 0);
+        var bag = player.Inventory!;
+        if (bag.GetEquipped(PaperdollSlot.RHand)?.Template.Soulshots is not > 0)
+            bag.Equip(bag.Add(219));
+        bag.Add(1835, 100);
+
+        Assert.Null(await kit.World.TryAutoSoulShotAsync(session, 1835, true, CancellationToken.None));
+
+        var soulGlows = rec.Of(nameof(IWorldEventPublisher.FanoutMagicSkillUse))
+            .Select(a => (MagicSkillUseMsg)a[1]!)
+            .Where(m => m.CasterObjectId == player.ObjectId && m.SkillId == 2039)
+            .ToList();
+        Assert.Single(soulGlows);
+    }
+
+    [Fact]
     public async Task Melee_soulshot_recharges_at_hit_time_not_at_swing_start()
     {
         // Force a hit: discharge is only on a landed swing (Creature.java:1218-1226).
