@@ -4,14 +4,43 @@ using System.Runtime.ExceptionServices;
 using Fineage.Accounts;
 using Fineage.Game.Economy;
 using Fineage.Game.Services;
+using Fineage.Login;
+using Fineage.Zone;
 using Fineage.Zone.World;
 using Xunit;
 
 namespace Fineage.Zone.Tests;
 
+[CollectionDefinition(nameof(SameSessionReenterBarrierTests), DisableParallelization = true)]
+public sealed class SameSessionReenterBarrierTestsCollection : ICollectionFixture<object?>
+{
+}
+
+[Collection(nameof(SameSessionReenterBarrierTests))]
 public sealed class SameSessionReenterBarrierTests
 {
     const int Adena = WarehouseRules.AdenaItemId;
+
+    [Fact]
+    public async Task Same_session_reenter_enter_scope_forbids_account_store_on_simulation_thread()
+    {
+        SimulationSyncIoStrictMode.SetEnabledForTests(true);
+        try
+        {
+            var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
+            bench.World.StartPersistWorkers();
+            var player = await bench.EnterAsync(items: [new StoredItem(Adena, 4, -1)]);
+            Assert.Null(await player.World.TryGiveItemAsync(player.Session, Adena, 2, CancellationToken.None));
+            Assert.True(bench.World.DrainEconomyPersist());
+            Assert.True(await player.World.TryEnterAsync(player.Session, CancellationToken.None), player.Session.EnterRefusal);
+            Assert.True(bench.World.TryGetLivePlayer(player.Session, out var live));
+            Assert.Equal(6, live.Inventory!.CountOf(Adena));
+        }
+        finally
+        {
+            SimulationSyncIoStrictMode.SetEnabledForTests(false);
+        }
+    }
 
     [Fact]
     public async Task Driven_world_same_session_reenter_flushes_without_sim_step_store_reads()
@@ -56,7 +85,7 @@ public sealed class SameSessionReenterBarrierTests
         try
         {
             delay.Armed = true;
-            var reenter = bench.World.TryEnterAsync(slow.Session, CancellationToken.None);
+            var reenter = slow.World.TryEnterAsync(slow.Session, CancellationToken.None);
             long worstStepMs = 0;
             while (!reenter.IsCompleted && !shutdown.IsCancellationRequested)
             {
@@ -80,22 +109,233 @@ public sealed class SameSessionReenterBarrierTests
     }
 
     [Fact]
-    public async Task Ledger_flush_failure_refuses_reenter_without_loading_stale_bag()
+    public async Task Ledger_flush_failure_refuses_reenter_then_second_enter_persists_new_bag_once()
     {
         var journal = new FlakyLedgerJournal(failuresBeforeSuccess: 0);
         var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, ledgerJournal: journal);
         var player = await bench.EnterAsync(items: [new StoredItem(Adena, 5, -1)]);
-        Assert.Equal(5, player.Saved().Sum(row => row.ItemId == Adena ? row.Count : 0));
-        player.Inventory.AddPieces(Adena, 3);
-        Assert.Equal(8, player.Inventory.CountOf(Adena));
+        player.Inventory.AddPieces(Adena, 9);
+        Assert.Equal(14, player.Inventory.CountOf(Adena));
         bench.World.StageDeferredInventory(player.Session, player.Inventory);
 
         journal.ArmFailures(1);
         bench.World.StartPersistWorkers();
         Assert.False(await bench.World.TryEnterAsync(player.Session, CancellationToken.None));
         Assert.Equal(5, player.Saved().Sum(row => row.ItemId == Adena ? row.Count : 0));
-        Assert.Equal(8, player.Inventory.CountOf(Adena));
         Assert.False(player.Session.InWorld);
+        Assert.True(bench.World.HasDeferredInventory(player.ObjectId));
+
+        Assert.True(await bench.World.TryEnterAsync(player.Session, CancellationToken.None), player.Session.EnterRefusal);
+        Assert.True(bench.World.TryGetLivePlayer(player.Session, out var live));
+        Assert.Equal(14, live.Inventory!.CountOf(Adena));
+        Assert.Equal(14, player.Saved().Sum(row => row.ItemId == Adena ? row.Count : 0));
+        Assert.Single(player.Saved(), row => row.ItemId == Adena);
+    }
+
+    [Fact]
+    public async Task Cancelled_barrier_wait_clears_flag_and_allows_a_later_enter()
+    {
+        var delay = new DelayingAccountStore(TimeSpan.FromSeconds(3));
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, accounts: delay.Store, store: delay.Inner);
+        bench.World.StartPersistWorkers();
+        bench.World.EnterChainBudget = TimeSpan.FromMilliseconds(800);
+        var player = await bench.EnterAsync(items: [new StoredItem(Adena, 3, -1)]);
+        Assert.Null(await player.World.TryGiveItemAsync(player.Session, Adena, 1, CancellationToken.None));
+
+        bench.World.DriveRegenAffinity();
+        using var shutdown = new CancellationTokenSource();
+        var pump = bench.World.PumpCommandsAsync(shutdown.Token);
+        using var cancel = new CancellationTokenSource(TimeSpan.FromMilliseconds(500));
+        try
+        {
+            delay.Armed = true;
+            bool entered;
+            try
+            {
+                entered = await player.World.TryEnterAsync(player.Session, cancel.Token);
+            }
+            catch (OperationCanceledException)
+            {
+                entered = false;
+            }
+
+            Assert.False(entered);
+            Assert.False(player.World.IsSameSessionReenterBarrierPending(player.ObjectId));
+        }
+        finally
+        {
+            delay.Armed = false;
+            shutdown.Cancel();
+            await pump;
+        }
+
+        bench.World.EnterChainBudget = TimeSpan.FromSeconds(10);
+        Assert.True(bench.World.DrainEconomyPersist());
+
+        using var shutdown2 = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        var pump2 = player.World.PumpCommandsAsync(shutdown2.Token);
+        try
+        {
+            Assert.True(
+                await player.World.TryEnterAsync(player.Session, CancellationToken.None),
+                player.Session.EnterRefusal);
+            player.World.RunOnWorldThread(() =>
+                Assert.True(player.World.TryGetLivePlayer(player.Session, out _)));
+        }
+        finally
+        {
+            shutdown2.Cancel();
+            await pump2;
+        }
+    }
+
+    [Fact]
+    public async Task Concurrent_enter_requests_serialize_to_one_live_body()
+    {
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
+        bench.World.StartPersistWorkers();
+        var player = await bench.EnterAsync(items: [new StoredItem(Adena, 2, -1)]);
+        bench.World.DriveRegenAffinity();
+        using var shutdown = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        var pump = bench.World.PumpCommandsAsync(shutdown.Token);
+        try
+        {
+            var first = bench.World.TryEnterAsync(player.Session, CancellationToken.None);
+            var second = bench.World.TryEnterAsync(player.Session, CancellationToken.None);
+            bool[] results = await Task.WhenAll(first, second);
+            Assert.True(results.All(r => r), "serialized re-enters both complete successfully");
+            bench.World.RunOnWorldThread(() =>
+                Assert.True(bench.World.TryGetLivePlayer(player.Session, out _)));
+        }
+        finally
+        {
+            shutdown.Cancel();
+            await pump;
+        }
+    }
+
+    [Fact]
+    public async Task Reenter_waits_for_an_in_flight_economy_reservation_instead_of_refusing()
+    {
+        var gate = new GatedEconomyStore();
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, accounts: gate.Store, store: gate.Inner);
+        bench.World.StartEconomyPersist();
+        var player = await bench.EnterAsync(items: [new StoredItem(Adena, 4, -1)]);
+        gate.Armed = true;
+        _ = bench.World.ExecuteAsync(player.Session, new DestroyItemCommand(player.Slot(Adena), 1), CancellationToken.None);
+        bench.World.StepSimulationWithoutEconomyWait();
+        Assert.True(gate.Entered.Wait(TimeSpan.FromSeconds(10)));
+
+        bench.World.DriveRegenAffinity();
+        using var shutdown = new CancellationTokenSource(TimeSpan.FromSeconds(12));
+        var pump = bench.World.PumpCommandsAsync(shutdown.Token);
+        try
+        {
+            var reenter = Task.Run(() => bench.World.TryEnterAsync(player.Session, CancellationToken.None));
+            await Task.Delay(400);
+            Assert.False(reenter.IsCompleted);
+            gate.Release.Set();
+            Assert.True(await reenter.WaitAsync(TimeSpan.FromSeconds(10)));
+            bench.World.RunOnWorldThread(() =>
+            {
+                Assert.True(bench.World.TryGetLivePlayer(player.Session, out var live));
+                Assert.Equal(3, live.Inventory!.CountOf(Adena));
+            });
+        }
+        finally
+        {
+            gate.Armed = false;
+            gate.Release.Set();
+            shutdown.Cancel();
+            await pump;
+            bench.World.StopEconomyPersist();
+        }
+    }
+
+    [Fact]
+    public async Task Superseding_login_while_reenter_barrier_waits_leaves_one_session()
+    {
+        var delay = new DelayingAccountStore(TimeSpan.FromSeconds(2));
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, accounts: delay.Store, store: delay.Inner);
+        bench.World.StartPersistWorkers();
+        var player = await bench.EnterAsync(items: [new StoredItem(Adena, 8, -1)]);
+
+        var second = new ZoneSession();
+        ZoneHandoffTestKit.BindSessionFromFreshSelect(
+            second,
+            bench.Store,
+            bench.World.SessionOwner,
+            player.Ticket.Account,
+            player.Ticket.CharacterId,
+            bench.Now(),
+            bench.World);
+
+        bench.World.DriveRegenAffinity();
+        using var shutdown = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        var pump = bench.World.PumpCommandsAsync(shutdown.Token);
+        try
+        {
+            delay.Armed = true;
+            var reenter = bench.World.TryEnterAsync(player.Session, CancellationToken.None);
+            await bench.World.SupersedeAccountSessionAsync(second, second.SessionFence, CancellationToken.None);
+            delay.Armed = false;
+            _ = await reenter;
+            Assert.True(await bench.World.TryEnterAsync(second, CancellationToken.None));
+            Assert.False(player.Session.InWorld);
+            Assert.True(second.InWorld);
+            Assert.False(bench.World.IsSameSessionReenterBarrierPending(player.ObjectId));
+        }
+        finally
+        {
+            shutdown.Cancel();
+            await pump;
+        }
+    }
+
+    [Fact]
+    public async Task Reenter_chains_behind_a_logout_save_still_in_flight()
+    {
+        var gate = new GatedEconomyStore();
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, accounts: gate.Store, store: gate.Inner);
+        var player = await bench.EnterAsync(items: [new StoredItem(Adena, 20, -1)]);
+        bench.World.StartEconomyPersist();
+        Task? leave = null;
+        try
+        {
+            leave = HoldLogoutSaveInFlight(bench, gate, player);
+            var relog = ZoneHandoffTestKit.NewRelogSession(player, bench.Store.Clock());
+            var entering = Task.Run(() => bench.World.TryEnterAsync(relog, CancellationToken.None));
+            await Task.Delay(300);
+            Assert.False(entering.IsCompleted);
+
+            gate.Release.Set();
+            await leave.WaitAsync(TimeSpan.FromSeconds(15));
+            Assert.True(await entering.WaitAsync(TimeSpan.FromSeconds(15)));
+            Assert.True(bench.World.TryGetLivePlayer(relog, out var live));
+            Assert.Equal(19, live.Inventory!.CountOf(Adena));
+        }
+        finally
+        {
+            gate.Release.Set();
+            if (leave != null)
+                await leave.WaitAsync(TimeSpan.FromSeconds(15));
+            bench.World.StopEconomyPersist();
+        }
+    }
+
+    static Task HoldLogoutSaveInFlight(WorldBench bench, GatedEconomyStore gate, BenchPlayer player)
+    {
+        gate.Armed = true;
+        _ = bench.World.ExecuteAsync(player.Session, new DestroyItemCommand(player.Slot(Adena), 1), CancellationToken.None);
+        bench.World.StepSimulationWithoutEconomyWait();
+        Assert.True(gate.Entered.Wait(TimeSpan.FromSeconds(10)), "the economy commit never reached the store");
+
+        var leave = Task.Run(() => bench.World.LeaveAsync(player.Session, CancellationToken.None));
+        var deadline = DateTime.UtcNow.AddSeconds(10);
+        while (!bench.World.IsLogoutSavePending(player.ObjectId) && DateTime.UtcNow < deadline)
+            Thread.Sleep(5);
+        Assert.True(bench.World.IsLogoutSavePending(player.ObjectId), "the logout save was never registered");
+        return leave;
     }
 
     sealed class DelayingAccountStore
@@ -166,6 +406,53 @@ public sealed class SameSessionReenterBarrierTests
             }
 
             _unflushed = 0;
+        }
+    }
+
+    /// <summary>Holds every economy commit after <see cref="Armed"/> until <see cref="Release"/>.</summary>
+    sealed class GatedEconomyStore
+    {
+        public ManualResetEventSlim Entered { get; } = new(false);
+        public ManualResetEventSlim Release { get; } = new(false);
+        public IAccountStore Store { get; }
+        public MemoryAccountStore Inner { get; } = MemoryAccountStore.InMemory();
+        public volatile bool Armed;
+
+        public GatedEconomyStore()
+        {
+            var proxy = DispatchProxy.Create<IAccountStore, Proxy>()!;
+            ((Proxy)(object)proxy).Init(Inner, this);
+            Store = proxy;
+        }
+
+        class Proxy : DispatchProxy
+        {
+            IAccountStore _inner = null!;
+            GatedEconomyStore _owner = null!;
+
+            public void Init(IAccountStore inner, GatedEconomyStore owner)
+            {
+                _inner = inner;
+                _owner = owner;
+            }
+
+            protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
+            {
+                ArgumentNullException.ThrowIfNull(targetMethod);
+                if (targetMethod.Name == nameof(IAccountStore.CommitEconomy) && _owner.Armed)
+                {
+                    _owner.Entered.Set();
+                    _owner.Release.Wait();
+                }
+                try
+                {
+                    return targetMethod.Invoke(_inner, args);
+                }
+                catch (TargetInvocationException ex) when (ex.InnerException != null)
+                {
+                    throw ex.InnerException;
+                }
+            }
         }
     }
 }

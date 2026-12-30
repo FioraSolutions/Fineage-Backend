@@ -74,8 +74,13 @@ public sealed partial class ZoneWorld
         {
             while (true)
             {
+                bool resumeDeferredReenter = !session.InWorld && HasDeferredInventory(session.ObjectId);
                 // #1116: chain after this character's previous logout save, and read the store only once it is durable.
-                string? waitRefusal = await AwaitPreviousSaveAsync(session.ObjectId, session.InWorld, deadline, ct).ConfigureAwait(false);
+                string? waitRefusal = await AwaitPreviousSaveAsync(
+                    session.ObjectId,
+                    session.InWorld || resumeDeferredReenter,
+                    deadline,
+                    ct).ConfigureAwait(false);
                 if (waitRefusal != null)
                 {
                     ZoneEnterFailure.SetRetryable(session, waitRefusal);
@@ -85,24 +90,53 @@ public sealed partial class ZoneWorld
 
                 Task<bool>? reenterEconomy = null;
                 int reenterPetControl = 0;
-                if (session.InWorld)
+                if (session.InWorld || resumeDeferredReenter)
                 {
-                    bool detached = await OnSimulationAsync(session, "reenter-prepare", () =>
-                        TryPrepareSameSessionReenterDetach(session, out reenterEconomy, out reenterPetControl), ct)
-                        .ConfigureAwait(false);
-                    if (!detached)
-                        return null;
-                    string? barrierRefusal = await AwaitSameSessionReenterBarrierOffStepAsync(
-                        session.ObjectId,
-                        reenterEconomy,
-                        reenterPetControl,
-                        deadline,
-                        ct).ConfigureAwait(false);
-                    if (barrierRefusal != null)
+                    bool barrierTracked = false;
+                    try
                     {
-                        ZoneEnterFailure.SetRetryable(session, barrierRefusal);
-                        ZoneLog.Warn(barrierRefusal);
-                        return null;
+                        if (session.InWorld)
+                        {
+                            bool detached = await OnSimulationAsync(session, "reenter-prepare", () =>
+                            {
+                                using var enterScope = _syncIo.EnterScope();
+                                return TryPrepareSameSessionReenterDetach(session, out reenterPetControl);
+                            }, ct).ConfigureAwait(false);
+                            if (!detached)
+                                return null;
+                        }
+
+                        barrierTracked = IsSameSessionReenterBarrierPending(session.ObjectId)
+                            || resumeDeferredReenter;
+                        if (resumeDeferredReenter && !IsSameSessionReenterBarrierPending(session.ObjectId))
+                            _sameSessionReenterBarrier[session.ObjectId] = 0;
+
+                        if (!TryEnqueueReenterEconomyBarrier(session.ObjectId, deadline, out reenterEconomy))
+                        {
+                            session.EnterRefusal = $"enter refused: character {session.ObjectId} economy commit failed";
+                            ZoneEnterFailure.SetRetryable(session, session.EnterRefusal);
+                            ZoneLog.Warn(session.EnterRefusal);
+                            return null;
+                        }
+
+                        string? barrierRefusal = await AwaitSameSessionReenterBarrierOffStepAsync(
+                            session.ObjectId,
+                            reenterEconomy,
+                            reenterPetControl,
+                            deadline,
+                            ct).ConfigureAwait(false);
+                        barrierTracked = false;
+                        if (barrierRefusal != null)
+                        {
+                            ZoneEnterFailure.SetRetryable(session, barrierRefusal);
+                            ZoneLog.Warn(barrierRefusal);
+                            return null;
+                        }
+                    }
+                    finally
+                    {
+                        if (barrierTracked && IsSameSessionReenterBarrierPending(session.ObjectId))
+                            ClearSameSessionReenterBarrier(session.ObjectId);
                     }
                 }
 
@@ -171,6 +205,8 @@ public sealed partial class ZoneWorld
         }
         finally
         {
+            if (session.ObjectId > 0)
+                ClearSameSessionReenterBarrier(session.ObjectId);
             enterGate?.Release();
         }
 

@@ -363,15 +363,10 @@ public sealed partial class ZoneWorld
     /// InSimulationStep == false so TryCommitDirtyEconomy waits for the durable batch (WaitForBatch)
     /// without tripping AssertNoBlockingWaitOnSimulationThread.
     /// </summary>
-    void PersistUnlinkSnapshot(UnlinkPersistSnapshot snapshot)
+    void StageUnlinkEconomyDirty(UnlinkPersistSnapshot snapshot)
     {
         var session = snapshot.Session;
         var entity = snapshot.Entity;
-
-        DropSupersededSessionFenceForLogoutFlush(session);
-
-        // Stage and commit the character's dirty economy on the logout lane. InSimulationStep is false here,
-        // so TryCommitDirtyEconomy will wait for the durable commit (WaitForBatch).
         using (_economyLock.Enter())
         {
             if (entity.Inventory != null)
@@ -381,14 +376,33 @@ public sealed partial class ZoneWorld
             if (entity.Freight != null)
                 _dirtyFreight[session.ObjectId] = entity;
         }
+    }
 
-        DropSupersededSessionFenceForLogoutFlush(session);
-        TryCommitDirtyEconomy(discardWithoutPublish: session.ObjectId);
-
+    /// <summary>Character snapshot rows queued for the persist worker (same fields as logout, without economy).</summary>
+    void StageUnlinkCharacterSnapshots(UnlinkPersistSnapshot snapshot)
+    {
+        var session = snapshot.Session;
+        var entity = snapshot.Entity;
         SaveVitals(session, entity);
         SaveQuestProgress(session, entity);
         SaveEffects(session, entity);
         SavePresence(session, entity.X, entity.Y, entity.Z, touchAccess: false);
+    }
+
+    void PersistUnlinkSnapshot(UnlinkPersistSnapshot snapshot)
+    {
+        var session = snapshot.Session;
+
+        DropSupersededSessionFenceForLogoutFlush(session);
+
+        // Stage and commit the character's dirty economy on the logout lane. InSimulationStep is false here,
+        // so TryCommitDirtyEconomy will wait for the durable commit (WaitForBatch).
+        StageUnlinkEconomyDirty(snapshot);
+
+        DropSupersededSessionFenceForLogoutFlush(session);
+        TryCommitDirtyEconomy(discardWithoutPublish: session.ObjectId);
+
+        StageUnlinkCharacterSnapshots(snapshot);
     }
 
     /// <summary>Test hook: the next logout flush throws (simulates a failing character store).</summary>

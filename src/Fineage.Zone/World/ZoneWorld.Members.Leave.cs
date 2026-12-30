@@ -11,71 +11,40 @@ public sealed partial class ZoneWorld
 {
     /// <summary>Characters detached for same-session re-enter are waiting off-step for their own durable barrier.</summary>
     readonly ConcurrentDictionary<int, byte> _sameSessionReenterBarrier = new();
-
-    internal static TimeSpan SameSessionReenterBarrierTimeout { get; set; } = TimeSpan.FromSeconds(10);
     /// <summary>
     /// Shared leave / kick / same-session re-enter barrier: auditable economy ledger flush, then durable inventory rows
     /// for <paramref name="objectId"/>, without leaving stale deferred maps.
     /// </summary>
     /// <summary>
-    /// Simulation step only: stage economy for <paramref name="objectId"/> and enqueue a durable batch. The caller
-    /// waits off-step via <see cref="AwaitSameSessionReenterBarrierOffStepAsync"/>.
+    /// Off the simulation step: enqueue this character's staged economy, waiting out reservation conflicts until
+    /// <paramref name="deadlineTimestamp"/>.
     /// </summary>
-    bool TryEnqueuePlayerPersistBarrier(int objectId, ZoneSession session, ZoneEntity live, out Task<bool>? economyCompletion)
+    bool TryEnqueueReenterEconomyBarrier(int objectId, long deadlineTimestamp, out Task<bool>? economyCompletion)
     {
         economyCompletion = null;
-        using (_economyLock.Enter())
+        while (true)
         {
-            if (live.Inventory != null)
-                _dirtyInventories[objectId] = (session, live.Inventory);
-        }
+            TimeSpan budget = Stopwatch.GetElapsedTime(Stopwatch.GetTimestamp(), deadlineTimestamp);
+            if (budget <= TimeSpan.Zero)
+                return false;
 
-        if (!TryEnqueueDirtyEconomy(objectId, out economyCompletion))
-        {
-            ZoneLog.Warn($"player persist blocked object {objectId}: auditable economy commit failed");
-            return false;
-        }
+            if (TryEnqueueDirtyEconomy(objectId, out economyCompletion))
+                return true;
 
-        live.Inventory?.DiscardChanges();
-        return true;
-    }
+            if (_economyPersist == null)
+                return false;
 
-    /// <summary>
-    /// Non-economic durable rows (position, progress, vitals, pet bag) captured before detach; economy is staged
-    /// separately. <paramref name="petControlObjectId"/> is the collar object id when a pet is out (0 otherwise).
-    /// </summary>
-    void CaptureSameSessionReenterSnapshots(ZoneSession session, ZoneEntity live, out int petControlObjectId)
-    {
-        petControlObjectId = 0;
-        _persist.SavePresence(session, live.X, live.Y, live.Z, lastAccess: null);
-        _persist.SaveProgress(
-            session,
-            live.Level,
-            live.Exp,
-            live.Sp,
-            live.MaxHp,
-            live.CurHp,
-            live.MaxMp,
-            live.CurMp,
-            live.MaxCp,
-            live.CurCp);
-        SaveVitals(session, live);
-        if (SummonOf(live) is { } summon && summon.Summon?.Pet != null)
-        {
-            petControlObjectId = summon.Summon.Pet.ControlObjectId;
-            StorePet(live, summon);
+            if (!_economyPersist.WaitForReservations([objectId], budget, this))
+                return false;
         }
     }
 
     /// <summary>
-    /// Detach and mark the character between-world for this session. Returns false when the barrier cannot be queued.
+    /// Simulation step only: capture logout-equivalent snapshots, detach, and mark between-world. Economy enqueue and
+    /// durable wait happen off-step (#1587).
     /// </summary>
-    internal bool TryPrepareSameSessionReenterDetach(
-        ZoneSession session,
-        out Task<bool>? economyCompletion,
-        out int petControlObjectId)
+    internal bool TryPrepareSameSessionReenterDetach(ZoneSession session, out int petControlObjectId)
     {
-        economyCompletion = null;
         petControlObjectId = 0;
         if (!session.InWorld)
             return true;
@@ -88,12 +57,12 @@ public sealed partial class ZoneWorld
             return false;
         }
 
-        CaptureSameSessionReenterSnapshots(session, live, out petControlObjectId);
-        if (!TryEnqueuePlayerPersistBarrier(session.ObjectId, session, live, out economyCompletion))
-        {
-            session.EnterRefusal = $"enter refused: character {session.ObjectId} economy commit failed";
-            return false;
-        }
+        var unlink = new UnlinkPersistSnapshot(session, live);
+        if (SummonOf(live) is { } summon && summon.Summon?.Pet != null)
+            petControlObjectId = summon.Summon.Pet.ControlObjectId;
+
+        StageUnlinkCharacterSnapshots(unlink);
+        StageUnlinkEconomyDirty(unlink);
 
         if (!TryDetachPlayer(session, capturePersist: false, out _, out _))
         {
@@ -101,13 +70,17 @@ public sealed partial class ZoneWorld
             return false;
         }
 
-        ClearDeferredPersistRows(session.ObjectId);
+        _lastPresenceSaveMs.TryRemove(session.ObjectId, out _);
+        _pendingPresenceAccess.TryRemove(session.ObjectId, out _);
         _sameSessionReenterBarrier[session.ObjectId] = 0;
         return true;
     }
 
     internal bool IsSameSessionReenterBarrierPending(int objectId) =>
         _sameSessionReenterBarrier.ContainsKey(objectId);
+
+    internal void ClearSameSessionReenterBarrier(int objectId) =>
+        _sameSessionReenterBarrier.TryRemove(objectId, out _);
 
     internal async Task<string?> AwaitSameSessionReenterBarrierOffStepAsync(
         int objectId,
@@ -116,38 +89,64 @@ public sealed partial class ZoneWorld
         long deadlineTimestamp,
         CancellationToken ct)
     {
-        TimeSpan Budget() => Stopwatch.GetElapsedTime(Stopwatch.GetTimestamp(), deadlineTimestamp);
-        if (Budget() <= TimeSpan.Zero)
+        try
         {
-            _sameSessionReenterBarrier.TryRemove(objectId, out _);
-            return $"enter refused: character {objectId} re-enter barrier timed out after {SameSessionReenterBarrierTimeout.TotalSeconds:0.#}s";
-        }
-
-        bool ok = await Task.Run(() =>
-        {
-            if (_economyPersist != null)
+            TimeSpan Budget() => Stopwatch.GetElapsedTime(Stopwatch.GetTimestamp(), deadlineTimestamp);
+            if (Budget() <= TimeSpan.Zero)
             {
-                if (economyCompletion != null)
-                {
-                    if (!_economyPersist.WaitForBatch(economyCompletion, Budget(), this))
-                        return false;
-                }
-                else if (!_economyPersist.WaitForReservations([objectId], Budget(), this))
-                    return false;
+                return $"enter refused: character {objectId} re-enter barrier timed out after {EnterChainBudget.TotalSeconds:0.#}s";
             }
 
-            if (!_snapshots.DrainOwner(CharacterPersistWorker.CharacterDomain, objectId, Budget()))
-                return false;
-            if (petControlObjectId > 0
-                && !_snapshots.DrainOwner(CharacterPersistWorker.PetDomain, petControlObjectId, Budget()))
-                return false;
-            return true;
-        }, ct).ConfigureAwait(false);
+            bool ok;
+            try
+            {
+                ok = await RunBarrierWaitWithCancellation(ct, () =>
+                {
+                    if (_economyPersist != null)
+                    {
+                        if (economyCompletion != null)
+                        {
+                            if (!_economyPersist.WaitForBatch(economyCompletion, Budget(), this))
+                                return false;
+                        }
+                        else if (!_economyPersist.WaitForReservations([objectId], Budget(), this))
+                            return false;
+                    }
 
-        _sameSessionReenterBarrier.TryRemove(objectId, out _);
-        if (ok)
-            return null;
-        return $"enter refused: character {objectId} re-enter durable barrier failed or timed out after {SameSessionReenterBarrierTimeout.TotalSeconds:0.#}s";
+                    if (!_snapshots.DrainOwner(CharacterPersistWorker.CharacterDomain, objectId, Budget()))
+                        return false;
+                    if (petControlObjectId > 0
+                        && !_snapshots.DrainOwner(CharacterPersistWorker.PetDomain, petControlObjectId, Budget()))
+                        return false;
+                    return true;
+                }).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch
+            {
+                return $"enter refused: character {objectId} re-enter durable barrier failed or timed out after {EnterChainBudget.TotalSeconds:0.#}s";
+            }
+
+            if (ok)
+                return null;
+            return $"enter refused: character {objectId} re-enter durable barrier failed or timed out after {EnterChainBudget.TotalSeconds:0.#}s";
+        }
+        finally
+        {
+            ClearSameSessionReenterBarrier(objectId);
+        }
+    }
+
+    static async Task<bool> RunBarrierWaitWithCancellation(CancellationToken ct, Func<bool> work)
+    {
+        Task<bool> running = Task.Run(work, CancellationToken.None);
+        Task completed = await Task.WhenAny(running, Task.Delay(Timeout.InfiniteTimeSpan, ct)).ConfigureAwait(false);
+        if (completed != running)
+            throw new OperationCanceledException(ct);
+        return await running.ConfigureAwait(false);
     }
 
     void ClearDeferredPersistRows(int objectId)

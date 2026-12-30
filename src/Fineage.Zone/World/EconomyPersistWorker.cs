@@ -334,7 +334,7 @@ internal sealed class EconomyPersistService
         lock (_holdBack)
         {
             if (restoredBatchId == _failedBatch)
-                _heldBackUntil = (ulong)Interlocked.Read(ref _nextBatchId) + 1;
+                _heldBackUntil = restoredBatchId + 1;
         }
     }
 

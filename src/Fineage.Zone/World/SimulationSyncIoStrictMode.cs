@@ -2,19 +2,13 @@ namespace Fineage.Zone.World;
 
 /// <summary>
 /// When enabled, synchronous <see cref="Fineage.Accounts.IAccountStore"/> calls on the simulation step throw
-/// instead of only being recorded. Enabled in CI so regressions fail tests immediately.
+/// instead of only being recorded. Tests enable this explicitly; production and live zones leave it off.
 /// </summary>
 internal static class SimulationSyncIoStrictMode
 {
-    static readonly Lazy<bool> EnabledLazy = new(DetectCi);
+    static volatile bool _enabledForTests;
 
-    public static bool Enabled => EnabledLazy.Value;
+    public static bool Enabled => _enabledForTests;
 
-    static bool DetectCi()
-    {
-        string? ci = Environment.GetEnvironmentVariable("CI");
-        if (string.Equals(ci, "true", StringComparison.OrdinalIgnoreCase) || ci == "1")
-            return true;
-        return string.Equals(Environment.GetEnvironmentVariable("GITHUB_ACTIONS"), "true", StringComparison.OrdinalIgnoreCase);
-    }
+    internal static void SetEnabledForTests(bool enabled) => _enabledForTests = enabled;
 }

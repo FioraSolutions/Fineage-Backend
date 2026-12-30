@@ -48,6 +48,17 @@ public sealed class PostgresSameSessionReenterTests
         using (var store = env.Db.OpenStore())
             Assert.Equal(11, store.FindById(env.Account, env.CharacterId)!.Items!.Single(i => i.ItemId == Adena).Count);
         Assert.False(env.Session.InWorld);
+        Assert.True(env.World.HasDeferredInventory(env.CharacterId));
+
+        Assert.True(await env.ReenterWithPumpAsync(shouldSucceed: true), env.Session.EnterRefusal);
+        Assert.True(env.World.TryGetLivePlayer(env.Session, out var live));
+        Assert.Equal(14, live.Inventory!.CountOf(Adena));
+        using (var store = env.Db.OpenStore())
+        {
+            var rows = store.FindById(env.Account, env.CharacterId)!.Items!;
+            Assert.Equal(14, rows.Where(i => i.ItemId == Adena).Sum(i => i.Count));
+            Assert.Single(rows, i => i.ItemId == Adena);
+        }
     }
 
     [Fact]
