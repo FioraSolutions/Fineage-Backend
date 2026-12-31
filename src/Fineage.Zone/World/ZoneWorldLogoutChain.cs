@@ -107,6 +107,25 @@ public sealed partial class ZoneWorld
         while (true)
         {
             TimeSpan remaining = Stopwatch.GetElapsedTime(Stopwatch.GetTimestamp(), deadline);
+            if (IsSameSessionReenterBarrierPending(objectId))
+            {
+                if (remaining > TimeSpan.Zero)
+                {
+                    try
+                    {
+                        await Task.Delay(TimeSpan.FromMilliseconds(20), ct).ConfigureAwait(false);
+                        continue;
+                    }
+                    catch (OperationCanceledException) when (ct.IsCancellationRequested)
+                    {
+                        throw;
+                    }
+                }
+
+                return $"enter refused: character {objectId} same-session re-enter barrier still in flight after " +
+                       $"{EnterChainBudget.TotalSeconds:0.#}s";
+            }
+
             if (PendingLogoutSave(objectId) is { } pending)
             {
                 if (remaining > TimeSpan.Zero)

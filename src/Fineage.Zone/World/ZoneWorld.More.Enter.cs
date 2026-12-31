@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using Fineage.Security.Behavior;
 using Fineage.Zone.Geo;
@@ -27,6 +28,8 @@ namespace Fineage.Zone.World;
 
 public sealed partial class ZoneWorld
 {
+    readonly ConcurrentDictionary<int, SemaphoreSlim> _enterChainLocks = new();
+
     readonly SemaphoreSlim _enterLoads = new(
         ZoneSimulationSettings.EnterLoadConcurrency,
         ZoneSimulationSettings.EnterLoadConcurrency);
@@ -62,78 +65,149 @@ public sealed partial class ZoneWorld
         ZoneEnterFailure.Clear(session);
         EnterOutcome<Fineage.Zone.Net.EnterSnapshot>? entered = null;
         long deadline = Stopwatch.GetTimestamp() + (long)(EnterChainBudget.TotalSeconds * Stopwatch.Frequency);
-        while (true)
+        SemaphoreSlim? enterGate = session.ObjectId > 0
+            ? _enterChainLocks.GetOrAdd(session.ObjectId, static _ => new SemaphoreSlim(1, 1))
+            : null;
+        if (enterGate != null)
+            await enterGate.WaitAsync(ct).ConfigureAwait(false);
+        int reenterPetControl = 0;
+        try
         {
-            // #1116: chain after this character's previous logout save, and read the store only once it is durable.
-            string? waitRefusal = await AwaitPreviousSaveAsync(session.ObjectId, session.InWorld, deadline, ct).ConfigureAwait(false);
-            if (waitRefusal != null)
+            while (true)
             {
-                ZoneEnterFailure.SetRetryable(session, waitRefusal);
-                ZoneLog.Warn(waitRefusal);
-                return null;
-            }
-
-            EnteringPlayer loaded = await LoadEnteringPlayerAsync(session, ct).ConfigureAwait(false);
-            if (loaded.Failure != null || loaded.Entity == null)
-            {
-                string reason = loaded.Failure ?? $"enter refused: character {session.ObjectId} load produced no player";
-                ZoneEnterFailure.SetRetryable(session, reason);
-                ZoneLog.Warn(reason);
-                return null;
-            }
-
-            session.PendingEnterSelfPrepare = Fineage.Zone.Net.EnterSelfPrepare.FromStored(loaded.Stored, _game.Items, _itemIds);
-            try
-            {
-                projectOffTick?.Invoke(loaded.Entity);
-            }
-            catch (Exception ex) when (ex is not OperationCanceledException)
-            {
-                session.PendingEnterSelfPrepare = null;
-                session.PendingEnterProjection = null;
-                string frame = ex.StackTrace?.Split('\n', 2)[0].Trim() ?? "";
-                string reason = $"enter refused: character {session.ObjectId} self projection failed: {ex.GetType().Name}: {ex.Message}"
-                    + (frame.Length == 0 ? "" : $" ({frame})");
-                ZoneEnterFailure.SetRetryable(session, reason);
-                ZoneLog.Warn(reason);
-                return null;
-            }
-            bool stale = false;
-            List<(UnlinkPersistSnapshot Snapshot, LogoutSave Save)>? evictedForReload = null;
-            try
-            {
-                using var enterScope = _syncIo.EnterScope();
-                entered = await OnSimulationAsync(session, "enter", () =>
+                bool resumeDeferredReenter = !session.InWorld && HasDeferredInventory(session.ObjectId);
+                // #1116: chain after this character's previous logout save, and read the store only once it is durable.
+                string? waitRefusal = await AwaitPreviousSaveAsync(
+                    session.ObjectId,
+                    session.InWorld || resumeDeferredReenter,
+                    deadline,
+                    ct).ConfigureAwait(false);
+                if (waitRefusal != null)
                 {
-                    if (!TryInsertEnteringPlayer(session, loaded, out int known, out int x, out int y, out int z, out evictedForReload, out stale))
-                        return null;
-                    CountOnlinePlayers();
-                    if (!TryGetLivePlayer(session, out var player))
-                        throw new InvalidOperationException($"object {session.ObjectId} entered without a live player");
-                    return new EnterOutcome<Fineage.Zone.Net.EnterSnapshot>(commit(player), known, x, y, z);
-                }, ct).ConfigureAwait(false);
-            }
-            finally
-            {
-                session.PendingEnterSelfPrepare = null;
-                session.PendingEnterProjection = null;
-                string? syncIo = _syncIo.ConsumeSummary();
-                if (syncIo != null)
-                    ZoneLog.Warn($"enter object={session.ObjectId} sync-io on simulation thread: {syncIo}");
-            }
+                    ZoneEnterFailure.SetRetryable(session, waitRefusal);
+                    ZoneLog.Warn(waitRefusal);
+                    return null;
+                }
 
-            // Another session still held this character: it was evicted now, so this load predates its last state.
-            // Its save runs before the next load (AwaitPreviousSaveAsync waits for the save registered at the evict).
-            if (evictedForReload != null)
-                await PersistEvictedAsync(evictedForReload).ConfigureAwait(false);
-            if (!stale)
-                break;
-            if (Stopwatch.GetTimestamp() < deadline)
-                continue;
-            string changed = $"enter refused: character {session.ObjectId} changed while loading for {EnterChainBudget.TotalSeconds:0.#}s";
-            ZoneEnterFailure.SetRetryable(session, changed);
-            ZoneLog.Warn(changed);
-            return null;
+                Task<bool>? reenterEconomy = null;
+                if (session.InWorld || resumeDeferredReenter)
+                {
+                    bool barrierTracked = false;
+                    try
+                    {
+                        if (session.InWorld)
+                        {
+                            bool detached = await OnSimulationAsync(session, "reenter-prepare", () =>
+                            {
+                                using var enterScope = _syncIo.EnterScope();
+                                return TryPrepareSameSessionReenterDetach(session, out reenterPetControl);
+                            }, ct).ConfigureAwait(false);
+                            if (!detached)
+                                return null;
+                        }
+
+                        barrierTracked = IsSameSessionReenterBarrierPending(session.ObjectId)
+                            || resumeDeferredReenter;
+                        if (resumeDeferredReenter && !IsSameSessionReenterBarrierPending(session.ObjectId))
+                            _sameSessionReenterBarrier[session.ObjectId] = 0;
+
+                        if (!TryEnqueueReenterEconomyBarrier(session.ObjectId, deadline, ct, out reenterEconomy))
+                        {
+                            session.EnterRefusal = $"enter refused: character {session.ObjectId} economy commit failed";
+                            ZoneEnterFailure.SetRetryable(session, session.EnterRefusal);
+                            ZoneLog.Warn(session.EnterRefusal);
+                            return null;
+                        }
+
+                        string? barrierRefusal = await AwaitSameSessionReenterBarrierOffStepAsync(
+                            session.ObjectId,
+                            reenterEconomy,
+                            reenterPetControl,
+                            deadline,
+                            ct).ConfigureAwait(false);
+                        barrierTracked = false;
+                        if (barrierRefusal != null)
+                        {
+                            ZoneEnterFailure.SetRetryable(session, barrierRefusal);
+                            ZoneLog.Warn(barrierRefusal);
+                            return null;
+                        }
+                    }
+                    finally
+                    {
+                        if (barrierTracked && IsSameSessionReenterBarrierPending(session.ObjectId))
+                            ClearSameSessionReenterBarrier(session.ObjectId);
+                    }
+                }
+
+                EnteringPlayer loaded = await LoadEnteringPlayerAsync(session, ct).ConfigureAwait(false);
+                if (loaded.Failure != null || loaded.Entity == null)
+                {
+                    string reason = loaded.Failure ?? $"enter refused: character {session.ObjectId} load produced no player";
+                    ZoneEnterFailure.SetRetryable(session, reason);
+                    ZoneLog.Warn(reason);
+                    return null;
+                }
+
+                session.PendingEnterSelfPrepare = Fineage.Zone.Net.EnterSelfPrepare.FromStored(loaded.Stored, _game.Items, _itemIds);
+                try
+                {
+                    projectOffTick?.Invoke(loaded.Entity);
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    session.PendingEnterSelfPrepare = null;
+                    session.PendingEnterProjection = null;
+                    string frame = ex.StackTrace?.Split('\n', 2)[0].Trim() ?? "";
+                    string reason = $"enter refused: character {session.ObjectId} self projection failed: {ex.GetType().Name}: {ex.Message}"
+                        + (frame.Length == 0 ? "" : $" ({frame})");
+                    ZoneEnterFailure.SetRetryable(session, reason);
+                    ZoneLog.Warn(reason);
+                    return null;
+                }
+                bool stale = false;
+                List<(UnlinkPersistSnapshot Snapshot, LogoutSave Save)>? evictedForReload = null;
+                try
+                {
+                    using var enterScope = _syncIo.EnterScope();
+                    entered = await OnSimulationAsync(session, "enter", () =>
+                    {
+                        if (!TryInsertEnteringPlayer(session, loaded, out int known, out int x, out int y, out int z, out evictedForReload, out stale))
+                            return null;
+                        CountOnlinePlayers();
+                        if (!TryGetLivePlayer(session, out var player))
+                            throw new InvalidOperationException($"object {session.ObjectId} entered without a live player");
+                        return new EnterOutcome<Fineage.Zone.Net.EnterSnapshot>(commit(player), known, x, y, z);
+                    }, ct).ConfigureAwait(false);
+                }
+                finally
+                {
+                    session.PendingEnterSelfPrepare = null;
+                    session.PendingEnterProjection = null;
+                    string? syncIo = _syncIo.ConsumeSummary();
+                    if (syncIo != null)
+                        ZoneLog.Warn($"enter object={session.ObjectId} sync-io on simulation thread: {syncIo}");
+                }
+
+                // Another session still held this character: it was evicted now, so this load predates its last state.
+                // Its save runs before the next load (AwaitPreviousSaveAsync waits for the save registered at the evict).
+                if (evictedForReload != null)
+                    await PersistEvictedAsync(evictedForReload).ConfigureAwait(false);
+                if (!stale)
+                    break;
+                if (Stopwatch.GetTimestamp() < deadline)
+                    continue;
+                string changed = $"enter refused: character {session.ObjectId} changed while loading for {EnterChainBudget.TotalSeconds:0.#}s";
+                ZoneEnterFailure.SetRetryable(session, changed);
+                ZoneLog.Warn(changed);
+                return null;
+            }
+        }
+        finally
+        {
+            if (session.ObjectId > 0)
+                ClearSameSessionReenterBarrier(session.ObjectId);
+            enterGate?.Release();
         }
 
         if (entered == null)

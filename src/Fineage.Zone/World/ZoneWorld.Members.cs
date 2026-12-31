@@ -369,6 +369,32 @@ public sealed partial class ZoneWorld
     /// InSimulationStep == false so TryCommitDirtyEconomy waits for the durable batch (WaitForBatch)
     /// without tripping AssertNoBlockingWaitOnSimulationThread.
     /// </summary>
+    void StageUnlinkEconomyDirty(UnlinkPersistSnapshot snapshot)
+    {
+        var session = snapshot.Session;
+        var entity = snapshot.Entity;
+        using (_economyLock.Enter())
+        {
+            if (entity.Inventory != null)
+                _dirtyInventories[session.ObjectId] = (session, entity.Inventory);
+            if (entity.Warehouse != null)
+                _dirtyWarehouses[session.ObjectId] = entity;
+            if (entity.Freight != null)
+                _dirtyFreight[session.ObjectId] = entity;
+        }
+    }
+
+    /// <summary>Character snapshot rows queued for the persist worker (same fields as logout, without economy).</summary>
+    void StageUnlinkCharacterSnapshots(UnlinkPersistSnapshot snapshot)
+    {
+        var session = snapshot.Session;
+        var entity = snapshot.Entity;
+        SaveVitals(session, entity);
+        SaveQuestProgress(session, entity);
+        SaveEffects(session, entity);
+        SavePresence(session, entity.X, entity.Y, entity.Z, touchAccess: false);
+    }
+
     void PersistUnlinkSnapshot(UnlinkPersistSnapshot snapshot)
     {
         var session = snapshot.Session;
@@ -389,18 +415,7 @@ public sealed partial class ZoneWorld
 
         if (!economyAlreadyDurable)
         {
-            // Stage and commit the character's dirty economy on the logout lane. InSimulationStep is false here,
-            // so TryCommitDirtyEconomy waits for the durable commit (WaitForBatch).
-            using (_economyLock.Enter())
-            {
-                if (entity.Inventory != null)
-                    _dirtyInventories[session.ObjectId] = (session, entity.Inventory);
-                if (entity.Warehouse != null)
-                    _dirtyWarehouses[session.ObjectId] = entity;
-                if (entity.Freight != null)
-                    _dirtyFreight[session.ObjectId] = entity;
-            }
-
+            StageUnlinkEconomyDirty(snapshot);
             DropSupersededSessionFenceForLogoutFlush(session);
             TryCommitDirtyEconomy(discardWithoutPublish: session.ObjectId);
         }
@@ -409,10 +424,7 @@ public sealed partial class ZoneWorld
             entity.Inventory?.DiscardChanges();
         }
 
-        SaveVitals(session, entity);
-        SaveQuestProgress(session, entity);
-        SaveEffects(session, entity);
-        SavePresence(session, entity.X, entity.Y, entity.Z, touchAccess: false);
+        StageUnlinkCharacterSnapshots(snapshot);
     }
 
     /// <summary>Test hook: the next logout flush throws (simulates a failing character store).</summary>
