@@ -58,12 +58,33 @@ public sealed class PetEconomyZoneScenarioTests
         await SummonAsync(bench, owner);
         int collarOid = owner.Inventory.Items.Single(i => i.ItemId == WolfCollar).ObjectId;
         int foodObj = owner.Inventory.Items.Single(i => i.ItemId == WolfFood).ObjectId;
-        Assert.Null(await bench.World.TrySummonCommandAsync(owner.Session,
-            new SummonCommandNetMsg { Kind = SummonCommandKind.GiveItem, ItemObjectId = foodObj, Count = 1 },
-            CancellationToken.None));
 
-        // New lease generation: batch fence is stale; #1581 fail-closed refuses to adopt the active lease.
-        AccountSessionLeaseTestKit.AcquireLease(bench.Store, owner.Ticket.Account, owner.Ticket.CharacterId);
+        // Bump the store lease while this session still carries the previous fence (#1581).
+        AccountSessionLeaseTestKit.AcquireLease(
+            bench.Store, owner.Ticket.Account, owner.Ticket.CharacterId, bench.World.SessionOwner);
+
+        var give = bench.World.ExecuteAsync(owner.Session,
+            new SummonCommand(new SummonCommandNetMsg
+            {
+                Kind = SummonCommandKind.GiveItem,
+                ItemObjectId = foodObj,
+                Count = 1,
+            }),
+            CancellationToken.None);
+        using var giveBudget = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        bench.World.StepSimulationWithoutEconomyWait();
+        Assert.True(
+            bench.World.HasDirtyEconomyForCharacter(owner.ObjectId) || bench.World.IsEconomyInFlight(owner.ObjectId),
+            "step end should queue the pet bag onto the persist worker");
+
+        while (!give.IsCompleted)
+        {
+            giveBudget.Token.ThrowIfCancellationRequested();
+            bench.World.StepSimulationWithoutEconomyWait();
+            await Task.Delay(5, giveBudget.Token);
+        }
+
+        Assert.Null(await give);
         Assert.True(bench.World.TryFlushLedger());
         bench.World.DrainEconomyPersist();
         var pet = bench.Store.FindPet(collarOid);
