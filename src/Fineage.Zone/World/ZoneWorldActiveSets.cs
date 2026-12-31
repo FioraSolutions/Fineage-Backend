@@ -71,6 +71,8 @@ public sealed partial class ZoneWorld
 
     internal void SetAggroTarget(ZoneEntity npc, int targetId)
     {
+        if (targetId > 0 && npc.ReturningHome)
+            CancelReturnHome(npc);
         npc.AggroTargetId = targetId;
         SyncAiBusy(npc);
         if (targetId > 0)

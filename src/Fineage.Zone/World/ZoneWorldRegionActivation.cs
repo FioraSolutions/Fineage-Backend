@@ -269,7 +269,7 @@ public sealed partial class ZoneWorld
         npc.HighestAttackerLevel = 0;
         npc.Chasing = false;
         npc.AttackTimeoutAtMs = 0;
-        SetReturningHome(npc, false);
+        CancelReturnHome(npc);
         if (npc.MoveActive)
             StopTimedMove(npc);
         if (npc.Running)
