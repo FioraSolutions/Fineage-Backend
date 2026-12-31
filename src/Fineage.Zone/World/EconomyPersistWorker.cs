@@ -31,6 +31,7 @@ internal sealed class EconomyPersistService
     readonly ILedgerJournal _journal;
     readonly WorldAffinity _affinity;
     readonly EconomyReservation _reservations;
+    readonly int _queueCapacity;
     readonly Channel<EconomyPersistWork> _queue;
     readonly ConcurrentQueue<EconomyPersistCompletion> _completions = new();
     readonly Channel<bool> _completed = Channel.CreateBounded<bool>(
@@ -56,16 +57,19 @@ internal sealed class EconomyPersistService
     ulong _failedBatch;
     ulong _heldBackUntil;
 
-    public EconomyPersistService(IAccountStore? store, ILedgerJournal journal, WorldAffinity affinity)
+    public EconomyPersistService(IAccountStore? store, ILedgerJournal journal, WorldAffinity affinity, int queueCapacity = DefaultQueueCapacity)
     {
         ArgumentNullException.ThrowIfNull(journal);
         ArgumentNullException.ThrowIfNull(affinity);
+        if (queueCapacity < 1)
+            throw new ArgumentOutOfRangeException(nameof(queueCapacity));
+        _queueCapacity = queueCapacity;
         _store = store;
         _journal = journal;
         _affinity = affinity;
         _reservations = new EconomyReservation();
         _warn = ZoneLog.Warn;
-        _queue = Channel.CreateBounded<EconomyPersistWork>(new BoundedChannelOptions(DefaultQueueCapacity)
+        _queue = Channel.CreateBounded<EconomyPersistWork>(new BoundedChannelOptions(queueCapacity)
         {
             FullMode = BoundedChannelFullMode.Wait,
             SingleReader = true,
@@ -390,7 +394,7 @@ internal sealed class EconomyPersistService
                 }
             }
 
-            if (waitOn == null && PendingCount >= DefaultQueueCapacity)
+            if (waitOn == null && PendingCount >= _queueCapacity)
             {
                 foreach (var pending in _pending.Values)
                 {
@@ -443,7 +447,11 @@ internal sealed class EconomyPersistService
         lock (_holdBack)
         {
             if (restoredBatchId == _failedBatch)
-                _heldBackUntil = ulong.MaxValue;
+            {
+                // Block every batch id already handed out (<see cref="_nextBatchId"/>), not only restored+1, so
+                // nothing queued before the restore can write without the failed bags. New ids may commit after restore.
+                _heldBackUntil = (ulong)Volatile.Read(ref _nextBatchId) + 1;
+            }
         }
     }
 
@@ -457,15 +465,6 @@ internal sealed class EconomyPersistService
         _reservations.Release(pending.CharacterIds);
         if (completion.Success)
         {
-            lock (_holdBack)
-            {
-                if (completion.BatchId == _failedBatch)
-                {
-                    _failedBatch = 0;
-                    _heldBackUntil = 0;
-                }
-            }
-
             world.PublishStolenEconomyInternal(pending.Batch, pending.DiscardWithoutPublish);
             if (pending.HeldReplies is { Count: > 0 })
                 ZoneCommandIngress.Complete(pending.HeldReplies);

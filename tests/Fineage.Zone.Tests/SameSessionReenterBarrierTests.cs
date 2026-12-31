@@ -22,6 +22,34 @@ public sealed class SameSessionReenterBarrierTests
     const int Adena = WarehouseRules.AdenaItemId;
 
     [Fact]
+    public void Forbid_sync_account_store_throws_before_inner_store_on_simulation_thread()
+    {
+        var affinity = new WorldAffinity();
+        var guard = new SimulationSyncIoGuard(affinity);
+        var inner = MemoryAccountStore.InMemory();
+        IAccountStore accounts = SimulationGuardedAccountStore.Wrap(inner, guard, forbidSyncIoOnSimulationThread: true);
+
+        using (affinity.Step())
+        {
+            SimulationThreadMarker.Enter();
+            try
+            {
+                using (guard.EnterScope())
+                {
+                    var ex = Assert.Throws<InvalidOperationException>(() => accounts.AccountExists("probe"));
+                    Assert.Contains("forbidden", ex.Message, StringComparison.OrdinalIgnoreCase);
+                }
+            }
+            finally
+            {
+                SimulationThreadMarker.Exit();
+            }
+        }
+
+        Assert.False(inner.AccountExists("probe"));
+    }
+
+    [Fact]
     public async Task Driven_world_same_session_reenter_flushes_without_sim_step_store_reads()
     {
         var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
@@ -117,8 +145,11 @@ public sealed class SameSessionReenterBarrierTests
         Assert.True(bench.World.HasDeferredInventory(player.ObjectId));
 
         Assert.True(await bench.World.TryEnterAsync(player.Session, CancellationToken.None), player.Session.EnterRefusal);
-        Assert.True(bench.World.TryGetLivePlayer(player.Session, out var live));
-        Assert.Equal(14, live.Inventory!.CountOf(Adena));
+        bench.World.RunOnWorldThread(() =>
+        {
+            Assert.True(bench.World.TryGetLivePlayer(player.Session, out var live));
+            Assert.Equal(14, live.Inventory!.CountOf(Adena));
+        });
         Assert.Equal(14, player.Saved().Sum(row => row.ItemId == Adena ? row.Count : 0));
         Assert.Single(player.Saved(), row => row.ItemId == Adena);
     }
@@ -200,6 +231,74 @@ public sealed class SameSessionReenterBarrierTests
         }
         finally
         {
+            shutdown.Cancel();
+            await pump;
+        }
+    }
+
+    [Fact]
+    public async Task Step_queued_economy_journal_failure_refuses_reenter_then_second_enter_succeeds()
+    {
+        var journal = new FlakyLedgerJournal(failuresBeforeSuccess: 0);
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, ledgerJournal: journal);
+        var player = await bench.EnterAsync(items: [new StoredItem(Adena, 8, -1)]);
+        bench.World.StartPersistWorkers();
+        journal.ArmFailures(2);
+        _ = bench.World.ExecuteAsync(
+            player.Session, new DestroyItemCommand(player.Slot(Adena), 1), CancellationToken.None);
+        bench.World.StepSimulationWithoutEconomyWait();
+        Assert.Equal(7, player.Inventory.CountOf(Adena));
+        // Live-loop step leaves the failed commit on the worker; barrier re-enter refuses without a command pump.
+        Assert.False(await bench.World.TryEnterAsync(player.Session, CancellationToken.None));
+        Assert.Equal(8, player.Saved().Sum(row => row.ItemId == Adena ? row.Count : 0));
+
+        Assert.True(await bench.World.TryEnterAsync(player.Session, CancellationToken.None), player.Session.EnterRefusal);
+        bench.World.RunOnWorldThread(() =>
+        {
+            Assert.True(bench.World.TryGetLivePlayer(player.Session, out var live));
+            Assert.Equal(7, live.Inventory!.CountOf(Adena));
+        });
+        Assert.Equal(7, player.Saved().Sum(row => row.ItemId == Adena ? row.Count : 0));
+    }
+
+    [Fact]
+    public async Task Reenter_waits_when_persist_queue_is_full_then_succeeds_after_drain()
+    {
+        var gate = new GatedEconomyStore();
+        var bench = new WorldBench(
+            loadTestCombat: LoadTestCombatSettings.Disabled,
+            accounts: gate.Store,
+            store: gate.Inner,
+            economyPersistQueueCapacity: 2);
+        bench.World.StartPersistWorkers();
+        var blocking = await bench.EnterAsync("blk", "Blk", items: [new StoredItem(Adena, 1, -1)]);
+        var waiting = await bench.EnterAsync("wait", "Wait", items: [new StoredItem(Adena, 2, -1)]);
+        var reenter = await bench.EnterAsync("ren", "Ren", items: [new StoredItem(Adena, 3, -1)]);
+
+        gate.Armed = true;
+        _ = bench.World.ExecuteAsync(
+            blocking.Session, new DestroyItemCommand(blocking.Slot(Adena), 1), CancellationToken.None);
+        bench.World.StepSimulationWithoutEconomyWait();
+        Assert.True(gate.Entered.Wait(TimeSpan.FromSeconds(10)), "the first economy batch never reached the store");
+        _ = bench.World.ExecuteAsync(
+            waiting.Session, new DestroyItemCommand(waiting.Slot(Adena), 1), CancellationToken.None);
+        bench.World.StepSimulationWithoutEconomyWait();
+        Assert.Null(await bench.World.TryGiveItemAsync(reenter.Session, Adena, 1, CancellationToken.None));
+
+        bench.World.DriveRegenAffinity();
+        using var shutdown = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        var pump = bench.World.PumpCommandsAsync(shutdown.Token);
+        try
+        {
+            var enter = bench.World.TryEnterAsync(reenter.Session, CancellationToken.None);
+            await Task.Delay(400);
+            Assert.False(enter.IsCompleted);
+            gate.Release.Set();
+            Assert.True(await enter.WaitAsync(TimeSpan.FromSeconds(12)), reenter.Session.EnterRefusal);
+        }
+        finally
+        {
+            gate.Release.Set();
             shutdown.Cancel();
             await pump;
         }
@@ -301,9 +400,12 @@ public sealed class SameSessionReenterBarrierTests
 
             gate.Release.Set();
             await leave.WaitAsync(TimeSpan.FromSeconds(15));
-            Assert.True(await entering.WaitAsync(TimeSpan.FromSeconds(15)));
-            Assert.True(bench.World.TryGetLivePlayer(relog, out var live));
-            Assert.Equal(19, live.Inventory!.CountOf(Adena));
+            Assert.True(await entering.WaitAsync(TimeSpan.FromSeconds(15)), relog.EnterRefusal);
+            bench.World.RunOnWorldThread(() =>
+            {
+                Assert.True(bench.World.TryGetLivePlayer(relog, out var live));
+                Assert.Equal(19, live.Inventory!.CountOf(Adena));
+            });
         }
         finally
         {

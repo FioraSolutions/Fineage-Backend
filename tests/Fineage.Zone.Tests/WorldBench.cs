@@ -81,7 +81,8 @@ internal sealed class WorldBench : IDisposable
         IAppliedCommandReleaseObserver? appliedCommandReleaseObserver = null,
         bool honorRegionWorkersEnvironment = false,
         int playerSpawnProtectionSeconds = 0,
-        bool forbidSyncAccountStoreOnSimulationThread = false)
+        bool forbidSyncAccountStoreOnSimulationThread = false,
+        int economyPersistQueueCapacity = EconomyPersistService.DefaultQueueCapacity)
     {
         appliedCommandReleaseObserver ??= AppliedCommandRelease;
         Game = game ?? TestCatalogs.Game;
@@ -147,7 +148,8 @@ internal sealed class WorldBench : IDisposable
             chatSettings: chatSettings,
             appliedCommandReleaseObserver: appliedCommandReleaseObserver,
             playerSpawnProtectionSeconds: playerSpawnProtectionSeconds,
-            forbidSyncAccountStoreOnSimulationThread: forbidSyncAccountStoreOnSimulationThread
+            forbidSyncAccountStoreOnSimulationThread: forbidSyncAccountStoreOnSimulationThread,
+            economyPersistQueueCapacity: economyPersistQueueCapacity
 );
         if (zoneId != null)
             World.SessionOwner = zoneId;

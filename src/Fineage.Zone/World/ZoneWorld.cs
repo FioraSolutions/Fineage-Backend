@@ -286,7 +286,8 @@ public sealed partial class ZoneWorld
         Fineage.Zone.Time.IZoneTime? time = null,
         IAppliedCommandReleaseObserver? appliedCommandReleaseObserver = null,
         int? playerSpawnProtectionSeconds = null,
-        bool forbidSyncAccountStoreOnSimulationThread = false)
+        bool forbidSyncAccountStoreOnSimulationThread = false,
+        int economyPersistQueueCapacity = EconomyPersistService.DefaultQueueCapacity)
     {
         ArgumentNullException.ThrowIfNull(adminPolicy);
 
@@ -419,7 +420,7 @@ public sealed partial class ZoneWorld
                     "accounts.OpenLedgerJournal(); tests must pass new MemoryLedgerJournal().")
                 : new MemoryLedgerJournal());
         _journal = journal;
-        _economyPersist = new EconomyPersistService(_accounts, journal, _affinity);
+        _economyPersist = new EconomyPersistService(_accounts, journal, _affinity, economyPersistQueueCapacity);
         _ledger = new EconomyLedger(
             journal, LedgerIdempotencyMilliseconds / _simulationClock.StepMilliseconds, WorldStateAudit.TalliedKinds);
         foreach (var entry in journal.ReadAll())
