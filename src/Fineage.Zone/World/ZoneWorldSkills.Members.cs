@@ -153,6 +153,7 @@ public sealed partial class ZoneWorld
         player.Intent.PendingCastSkillId = request.SkillId;
         player.Intent.PendingCastTargetId = target.ObjectId;
         player.Intent.PendingCastAtUnixMs = now + travelMs;
+        player.Intent.PendingCastTargetWireGeneration = 0;
         return false;
     }
 

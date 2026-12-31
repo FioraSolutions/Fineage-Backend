@@ -470,18 +470,11 @@ public sealed partial class ZoneWorld
             IncorrectTarget(session);
             return null;
         }
-        if (target.Kind != ZoneEntityKind.Npc || (!target.Dead && target.CurHp > 0))
-        {
-            IncorrectTarget(session);
-            return null;
-        }
-        if (!VisibleTo(player.ObjectId, targetId))
-        {
-            IncorrectTarget(session);
-            return null;
-        }
-        if (template.CastRange > 0 && !InSkillCastRange(player, target, template.CastRange))
-            return SkillProtocol.Range;
+        if (!TryValidateMobCorpseForSkill(session, player, target, template, request.SkillId, sweep: false,
+                requireDrainWindow: true, request.PendingTargetWireGeneration, out var corpseError))
+            return corpseError;
+        if (!TryEnsureSingleCorpseCastRange(session, player, target, request, template, now, out var rangeError))
+            return rangeError;
         if (ConsumeItemBlocked(session, player, levelData))
             return null;
 
@@ -496,9 +489,12 @@ public sealed partial class ZoneWorld
         player.CastingUntilMs = now + Math.Max(0, castMs);
         SetPlayerCombatTarget(session, player, target);
 
+        int corpseId = target.ObjectId;
+        uint corpseWire = RequireWireGeneration(target);
         ScheduleEffect(player, target, template, level, now, hitMs, (t, at) =>
         {
-            if (!_byId.ContainsKey(t.ObjectId))
+            if (t.ObjectId != corpseId || !_byId.ContainsKey(corpseId)
+                || RequireWireGeneration(t) != corpseWire || !IsNpcCorpse(t, at))
                 return;
             if (_skillEffects.TryGet(request.SkillId, out var rows))
             {
