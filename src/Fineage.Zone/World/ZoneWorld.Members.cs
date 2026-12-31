@@ -382,26 +382,31 @@ public sealed partial class ZoneWorld
         if (priorInFlight)
             ResyncInventoryAfterDurableEconomy(session, entity);
 
-        // When a step batch for this character is already durable, restaging inventory queues a redundant logout
-        // batch. Reconnect storms doubled economy-worker load and kept saves in flight past EnterChainBudget (#1581).
-        bool inventoryAlreadyDurable = priorInFlight && !EconomyPendingFor(session.ObjectId);
+        // When a step batch for this character is already durable, restaging bags queues a redundant logout batch.
+        // Reconnect storms backed up the logout lane and exceeded EnterChainBudget (#1581 reconnect-storm).
+        bool economyAlreadyDurable = priorInFlight && !EconomyPendingFor(session.ObjectId);
 
-        // Stage and commit the character's dirty economy on the logout lane. InSimulationStep is false here,
-        // so TryCommitDirtyEconomy will wait for the durable commit (WaitForBatch).
-        using (_economyLock.Enter())
+        if (!economyAlreadyDurable)
         {
-            if (!inventoryAlreadyDurable && entity.Inventory != null)
-                _dirtyInventories[session.ObjectId] = (session, entity.Inventory);
-            else
-                entity.Inventory?.DiscardChanges();
-            if (entity.Warehouse != null)
-                _dirtyWarehouses[session.ObjectId] = entity;
-            if (entity.Freight != null)
-                _dirtyFreight[session.ObjectId] = entity;
-        }
+            // Stage and commit the character's dirty economy on the logout lane. InSimulationStep is false here,
+            // so TryCommitDirtyEconomy waits for the durable commit (WaitForBatch).
+            using (_economyLock.Enter())
+            {
+                if (entity.Inventory != null)
+                    _dirtyInventories[session.ObjectId] = (session, entity.Inventory);
+                if (entity.Warehouse != null)
+                    _dirtyWarehouses[session.ObjectId] = entity;
+                if (entity.Freight != null)
+                    _dirtyFreight[session.ObjectId] = entity;
+            }
 
-        DropSupersededSessionFenceForLogoutFlush(session);
-        TryCommitDirtyEconomy(discardWithoutPublish: session.ObjectId);
+            DropSupersededSessionFenceForLogoutFlush(session);
+            TryCommitDirtyEconomy(discardWithoutPublish: session.ObjectId);
+        }
+        else
+        {
+            entity.Inventory?.DiscardChanges();
+        }
 
         SaveVitals(session, entity);
         SaveQuestProgress(session, entity);

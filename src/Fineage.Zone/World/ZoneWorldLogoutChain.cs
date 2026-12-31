@@ -19,8 +19,12 @@ namespace Fineage.Zone.World;
 /// </summary>
 public sealed partial class ZoneWorld
 {
-    /// <summary>How long one enter may wait for that character's previous save before it is refused.</summary>
-    internal TimeSpan EnterChainBudget { get; set; } = TimeSpan.FromSeconds(10);
+    /// <summary>
+    /// How long one enter may wait for that character's previous save before it is refused. Matches off-step economy
+    /// persist and logout-lane wait budgets (30 s); a shorter enter cap
+    /// refused valid reconnects while logout persist was still durable (#1581 reconnect-storm).
+    /// </summary>
+    internal TimeSpan EnterChainBudget { get; set; } = TimeSpan.FromSeconds(30);
 
     sealed class LogoutSave(Task combined)
     {
