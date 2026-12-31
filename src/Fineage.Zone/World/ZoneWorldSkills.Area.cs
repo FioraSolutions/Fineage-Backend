@@ -1,3 +1,4 @@
+using Fineage.Game;
 using Fineage.Game.Quests;
 using Fineage.Game.Skills;
 using Fineage.Protocol;
@@ -135,6 +136,45 @@ public sealed partial class ZoneWorld
         return null;
     }
 
+    /// <summary>
+    /// aCis <c>Manadam</c> / MANADAM <c>MagicalAttackMp</c>: drain MP on hit using <see cref="ZoneCombat.CalcAcisManaDam"/>
+    /// when <see cref="SkillDefinition.IsAcisManaDam"/>; otherwise flat <see cref="SkillLevelData.Power"/>.
+    /// </summary>
+    int ApplyMagicalAttackMpDrain(ZoneEntity caster, ZoneEntity target, SkillDefinition template, int level)
+    {
+        if (target.Dead || target.CurMp <= 0)
+            return 0;
+        if (!template.TryLevelData(level, out var levelData))
+            return 0;
+
+        double mAtk = caster.Kind == ZoneEntityKind.Player
+            ? PlayerStats(caster).MAtkPrecise
+            : StatMods(caster).Apply(CombatStat.MAtk, Math.Max(1d, caster.MAtk));
+        double mDef = target.Kind == ZoneEntityKind.Player
+            ? Math.Max(1d, PlayerStats(target).MDef)
+            : StatMods(target).Apply(CombatStat.MDef, target.MDef > 0 ? target.MDef : Math.Max(1, target.Level) * 30d);
+        int spirit = caster.Kind == ZoneEntityKind.Player ? caster.SpiritshotCharge : 0;
+        double damage = template.IsAcisManaDam
+            ? ZoneCombat.CalcAcisManaDam(mAtk, mDef, Math.Max(1, target.MaxMp), levelData.Power, spirit)
+            : Math.Max(0, levelData.Power);
+        if (damage <= 0)
+            return 0;
+        int burned = (int)Math.Min(target.CurMp, damage);
+        if (burned <= 0)
+            return 0;
+        target.CurMp = Math.Max(0, target.CurMp - burned);
+        FanoutVitals(target, new StatusUpdateMsg
+        {
+            ObjectId = target.ObjectId,
+            WireGeneration = RequireWireGeneration(target),
+            AttributeIds = [InterludeStatus.CurMp, InterludeStatus.MaxMp],
+            Values = [target.CurMp, target.MaxMp]
+        });
+        if (target.Kind == ZoneEntityKind.Npc)
+            AddHate(target, caster, hate: Math.Max(1, burned));
+        return burned;
+    }
+
     /// <summary>Mobius MagicalAttackMp (Mana Burn): burns target MP, not HP.</summary>
     string? TrySkillUseManaBurn(
         ZoneSession session,
@@ -190,7 +230,6 @@ public sealed partial class ZoneWorld
         player.CastingUntilMs = now + Math.Max(0, castMs);
         if (primary != null)
             SetPlayerCombatTarget(session, player, primary);
-        int power = Math.Max(1, levelData.Power);
         var victims = IsMultiHostileTarget(template)
             ? HostileAffectTargets(player, primary, template, level).ToList()
             : [primary!];
@@ -211,19 +250,7 @@ public sealed partial class ZoneWorld
                     continue;
                 if (BlocksIncomingPlayableHarm(drainTarget))
                     continue;
-                int burned = Math.Min(drainTarget.CurMp, power);
-                if (burned <= 0)
-                    continue;
-                drainTarget.CurMp = Math.Max(0, drainTarget.CurMp - burned);
-                FanoutVitals(drainTarget, new StatusUpdateMsg
-                {
-                    ObjectId = drainTarget.ObjectId,
-                    WireGeneration = RequireWireGeneration(drainTarget),
-                    AttributeIds = [InterludeStatus.CurMp, InterludeStatus.MaxMp],
-                    Values = [drainTarget.CurMp, drainTarget.MaxMp]
-                });
-                if (drainTarget.Kind == ZoneEntityKind.Npc)
-                    AddHate(drainTarget, player, hate: Math.Max(1, burned));
+                ApplyMagicalAttackMpDrain(player, drainTarget, template, level);
             }
         });
         return null;
