@@ -473,21 +473,17 @@ sealed class CharacterPersistWorker
 
     (AccountSessionFence Fence, bool Superseded) ResolveSnapshotFence(PersistWork work, bool allowOffline = false)
     {
-        AccountSessionFence fence = work.Fence;
-        if (_store == null || !fence.IsValid)
-            return (fence, false);
-        if (_store.TryRefreshAccountSessionLease(work.Account, fence))
-            return (fence, false);
-        if (_store.TryGetActiveSessionFence(work.Account, work.OwnerId, out AccountSessionFence active)
-            && active.IsValid)
+        if (_store == null)
+            return (work.Fence, false);
+        var outcome = AccountSessionFenceForPersist.ResolveCharacterSnapshot(
+            _store, work.Account, work.OwnerId, work.Fence, allowOffline);
+        return outcome.Status switch
         {
-            if (active.SessionId == fence.SessionId && active.Generation == fence.Generation
-                && _store.TryRefreshAccountSessionLease(work.Account, active))
-                return (active, false);
-            return (default, true);
-        }
-
-        return allowOffline ? (default, false) : (fence, false);
+            AccountSessionFencePersistStatus.Superseded => (default, true),
+            AccountSessionFencePersistStatus.Offline => (default, false),
+            AccountSessionFencePersistStatus.Ready => (outcome.Fence, false),
+            _ => throw new InvalidOperationException($"unknown fence persist status {outcome.Status}"),
+        };
     }
 
     bool IsLikelyFenceRejection(PersistWork work, AccountSessionFence attempted)

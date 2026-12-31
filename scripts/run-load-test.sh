@@ -174,6 +174,7 @@ run_one() {
   scenario_env "$scenario"
   export FINEAGE_ZONE_REGION_WORKERS="$workers"
   stop_stack
+  ./scripts/purge-loadtest-accounts.sh
   if ! ./scripts/run-local-net.sh start; then
     echo "FAIL: local stack was not listening (zone boot may still have been in progress)" >&2
     stop_stack

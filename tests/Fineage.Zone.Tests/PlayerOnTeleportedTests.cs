@@ -172,6 +172,17 @@ public sealed class PlayerOnTeleportedTests
     }
 
     [Fact]
+    public async Task LeaveAsync_completes_while_client_teleport_pending()
+    {
+        var (kit, _, session, player) = await EnterWithBridgeAsync();
+        InvokeRelocate(kit.World, player, player.X + 120, player.Y, player.Z);
+        Assert.True(player.ClientTeleportPending);
+
+        await kit.World.LeaveAsync(session, CancellationToken.None);
+        Assert.False(session.InWorld);
+    }
+
+    [Fact]
     public async Task Spawn_protection_blocks_damage_after_appearing_when_configured()
     {
         var (kit, _, _, player) = await EnterWithBridgeAsync(spawnProtectionSeconds: 30);

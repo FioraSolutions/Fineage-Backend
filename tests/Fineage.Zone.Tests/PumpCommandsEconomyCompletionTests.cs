@@ -85,14 +85,16 @@ public sealed class PumpCommandsEconomyCompletionTests
         public void CommitWith(Action<IReadOnlyList<LedgerEntry>> write)
         {
             CommitEntered.Set();
-            CommitRelease.Wait();
+            if (!CommitRelease.Wait(TimeSpan.FromSeconds(30)))
+                throw new TimeoutException("economy test journal: CommitRelease never signaled");
             ((ILedgerJournal)_inner).CommitWith(write);
         }
 
         public void CommitThrough(long position, Action<IReadOnlyList<LedgerEntry>> write)
         {
             CommitEntered.Set();
-            CommitRelease.Wait();
+            if (!CommitRelease.Wait(TimeSpan.FromSeconds(30)))
+                throw new TimeoutException("economy test journal: CommitRelease never signaled");
             ((ILedgerJournal)_inner).CommitThrough(position, write);
         }
     }

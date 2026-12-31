@@ -26,6 +26,13 @@ public sealed class QaScenario
     public int ProgressStallSeconds { get; set; } = 30;
     public int CommandTimeoutSeconds { get; set; } = 12;
     public bool ForbidLoadtestCombat { get; set; } = true;
+
+    /// <summary>
+    /// Town/hub scenarios list spawn coordinates that differ from the class creation template. The harness relocates
+    /// with the load-test <c>TeleportToLocation</c> path (requires <c>FINEAGE_ZONE_LOADTEST_TELEPORT=1</c> in CI).
+    /// </summary>
+    public bool PlaceBotsAtScenarioSpawn { get; set; } = true;
+
     /// <summary>
     /// Bots send load-test <c>TeleportToLocation</c> on enter (zone needs <c>FINEAGE_ZONE_LOADTEST_TELEPORT=1</c>).
     /// Used for party/clan co-spawn (clan invite AOI) and smoke-2c grocer start (one walk leg to gremlins).

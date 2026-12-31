@@ -150,7 +150,6 @@ public sealed partial class ZoneWorld
 
         try
         {
-            SyncSessionFenceFromStore(session);
             RequireValidSessionLease(session);
             SavePresence(session, entered.X, entered.Y, entered.Z, touchAccess: true);
         }
@@ -493,15 +492,18 @@ public sealed partial class ZoneWorld
 
         else if (_byId.TryGetValue(session.ObjectId, out var current) &&
                  current.Session != null &&
-                 !ReferenceEquals(current.Session, session) &&
-                 TryDetachPlayer(current.Session, capturePersist: true, out _, out var evicted))
+                 !ReferenceEquals(current.Session, session))
         {
-            // The load ran while that session was live, so it misses whatever that session changed. Evict it,
-            // register its save, and load again once the save lands instead of inserting the stale body.
-            CountOnlinePlayers();
-            evictedForReload = [(evicted!.Value, BeginLogoutSave(session.ObjectId))];
-            stale = true;
-            return false;
+            FlushLiveEconomyBeforeEvict(current.Session, current);
+            if (TryDetachPlayer(current.Session, capturePersist: true, out _, out var evicted))
+            {
+                // The load ran while that session was live, so it misses whatever that session changed. Evict it,
+                // register its save, and load again once the save lands instead of inserting the stale body.
+                CountOnlinePlayers();
+                evictedForReload = [(evicted!.Value, BeginLogoutSave(session.ObjectId))];
+                stale = true;
+                return false;
+            }
         }
 
         // A logout save registered after the enter's wait began, or economy not durable yet: the load may be older

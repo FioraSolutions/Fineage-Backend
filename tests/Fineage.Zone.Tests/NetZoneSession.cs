@@ -42,12 +42,14 @@ internal sealed class NetZoneHost : IAsyncDisposable
 {
     readonly CancellationTokenSource _cts;
     readonly Task _serve;
+    readonly Task _pump;
 
-    NetZoneHost(CancellationTokenSource cts, Task serve, int port, MemoryAccountStore store, IHandoffStore handoff, ZoneWorld world,
+    NetZoneHost(CancellationTokenSource cts, Task serve, Task pump, int port, MemoryAccountStore store, IHandoffStore handoff, ZoneWorld world,
         NetPresenceHub presence)
     {
         _cts = cts;
         _serve = serve;
+        _pump = pump;
         Port = port;
         Store = store;
         Handoff = handoff;
@@ -140,7 +142,7 @@ internal sealed class NetZoneHost : IAsyncDisposable
         // economy batches ride the worker queue and held replies answer from completions, exactly as on the live loop.
         world.StartPersistWorkers();
         // The world's clock is driven by the test, so no simulation loop drains handler commands: pump them.
-        _ = world.PumpCommandsAsync(cts.Token);
+        var pump = world.PumpCommandsAsync(cts.Token);
 
         int port = 0;
         for (int i = 0; i < 200 && port == 0; i++)
@@ -150,7 +152,7 @@ internal sealed class NetZoneHost : IAsyncDisposable
         }
 
         Assert.True(port > 0, "zone net server did not bind");
-        return new NetZoneHost(cts, serve, port, store, handoff, world, presence);
+        return new NetZoneHost(cts, serve, pump, port, store, handoff, world, presence);
     }
 
     public async Task<NetZoneSession> ConnectAsync()
@@ -172,6 +174,7 @@ internal sealed class NetZoneHost : IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         try { await _cts.CancelAsync(); } catch { /* ignore */ }
+        try { await _pump.WaitAsync(TimeSpan.FromSeconds(5)); } catch { /* ignore */ }
         try { await _serve.WaitAsync(TimeSpan.FromSeconds(2)); } catch { /* ignore */ }
         _cts.Dispose();
 
