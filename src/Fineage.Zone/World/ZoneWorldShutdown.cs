@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Fineage.Zone;
 using Fineage.Zone.Persistence;
 
@@ -59,12 +60,22 @@ public sealed partial class ZoneWorld : IDisposable
 
     internal void ShutdownSaveOnlinePlayers()
     {
+        long deadline = Stopwatch.GetTimestamp()
+            + (long)(CharacterPersistWorker.ShutdownFlushBudget.TotalSeconds * Stopwatch.Frequency);
+        var unsaved = new List<int>();
         RunStep(_ =>
         {
             foreach (var entity in Players().ToList())
             {
                 if (entity.Session is not { } session)
                     continue;
+                TimeSpan remaining = Stopwatch.GetElapsedTime(Stopwatch.GetTimestamp(), deadline);
+                if (remaining <= TimeSpan.Zero)
+                {
+                    unsaved.Add(session.ObjectId);
+                    continue;
+                }
+
                 if (!TryDetachPlayer(session, capturePersist: true, out ZoneEntity? detached, out var snapshot) ||
                     snapshot == null)
                     continue;
@@ -72,15 +83,22 @@ public sealed partial class ZoneWorld : IDisposable
                 PersistUnlinkSnapshot(snapshot.Value);
                 try
                 {
-                    CompleteCharacterLogoutPersist(session.ObjectId, session);
+                    CompleteCharacterLogoutPersist(session.ObjectId, session, remaining);
                 }
                 catch (Exception ex)
                 {
+                    unsaved.Add(session.ObjectId);
                     ZoneLog.Error(
                         $"shutdown save failed character={session.ObjectId} account={session.Account}: {ex}");
                 }
 
                 ZoneLog.LeaveWorld(session);
+            }
+
+            if (unsaved.Count > 0)
+            {
+                ZoneLog.Error(
+                    $"shutdown save timed out before every character was durable characters=[{string.Join(',', unsaved.Order())}]");
             }
 
             CountOnlinePlayers();

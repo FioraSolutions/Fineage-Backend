@@ -137,6 +137,46 @@ public sealed class CharacterPersistWorkerTests
     }
 
     [Fact]
+    public void Request_flush_lands_on_the_persist_thread_not_the_caller()
+    {
+        var store = MemoryAccountStore.InMemory();
+        var created = Character(store, "flush", "Fran");
+        var counting = CountingStore.Wrap(store);
+        var worker = new CharacterPersistWorker(counting.Proxy);
+        var persist = new ZoneCharacterPersist(counting.Proxy, worker);
+        var session = BoundSession(created, store);
+        worker.Start();
+        worker.Pause();
+        persist.SavePresence(session, 3, 4, 5, null);
+        var flush = worker.RequestFlush(CharacterPersistWorker.CharacterDomain, created.Id);
+        worker.Resume();
+        Assert.True(worker.WaitFlush(flush, TimeSpan.FromSeconds(5)));
+        Assert.NotEqual(Environment.CurrentManagedThreadId, worker.LastWriterThreadId);
+        Assert.Equal(1, counting.PresenceWrites);
+        worker.Stop();
+    }
+
+    [Fact]
+    public void Wait_flush_waits_for_the_requested_version_not_a_later_enqueue()
+    {
+        var store = MemoryAccountStore.InMemory();
+        var created = Character(store, "ver", "Vera");
+        var worker = new CharacterPersistWorker(store);
+        var persist = new ZoneCharacterPersist(store, worker);
+        var session = BoundSession(created, store);
+        worker.Start();
+        worker.Pause();
+        persist.SavePresence(session, 1, 2, 3, null);
+        var flush = worker.RequestFlush(CharacterPersistWorker.CharacterDomain, created.Id);
+        persist.SavePresence(session, 9, 8, 7, null);
+        worker.Resume();
+        Assert.True(worker.WaitFlush(flush, TimeSpan.FromSeconds(5)));
+        worker.Stop();
+        var saved = store.FindById(created.Account, created.Id)!;
+        Assert.Equal(9, saved.X);
+    }
+
+    [Fact]
     public async Task Items_stay_on_the_caller_and_the_client_hears_success_only_after_commit()
     {
         var journal = new FailingFlushJournal();

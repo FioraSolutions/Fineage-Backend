@@ -9,7 +9,7 @@ the tick-time histogram never saw the freeze.
 ## Root cause: thread-pool starvation
 
 - **Logout writes ran synchronously on pool threads.** `LeaveAsync` ran `PersistUnlinkSnapshot`, which goes
-  through `TryCommitDirtyEconomy` → `WaitForBatch`, and `FlushCharacterSnapshots` → `CharacterPersistWorker.FlushSync`.
+  through `TryCommitDirtyEconomy` → `WaitForBatch`, and `FlushCharacterSnapshots` → `CharacterPersistWorker.RequestFlush` / `WaitFlush`.
   These are store writes behind the single `PostgresAccountStore` write gate. Under a relog storm, stack dumps
   showed 72 pool threads blocked on that gate and 9–24 in `WaitForBatch`. The thread-pool queue was about 300.
 - **The simulation loop, its step watchdog and the economy persist worker all resumed through the pool.** The loop
