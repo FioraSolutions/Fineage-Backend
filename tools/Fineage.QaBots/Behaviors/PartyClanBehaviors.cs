@@ -151,6 +151,46 @@ static class PartyMobEngage
         return new QaActionResult.Timeout(timeoutDetail);
     }
 
+    /// <summary>
+    /// Retail awards one killing blow; party members in range share XP without each earning <see cref="EntityTracker.KillsBySelf"/>.
+    /// </summary>
+    public static async Task<QaActionResult> FleetAttackUntilTargetDeadAsync(
+        IReadOnlyList<QaBehaviorContext> fleet,
+        int targetObjectId,
+        TimeSpan budget,
+        CancellationToken ct)
+    {
+        if (fleet.Count == 0)
+            return new QaActionResult.Refused("bad_request", "fleet empty");
+
+        DateTimeOffset deadline = DateTimeOffset.UtcNow + budget;
+        var log = fleet[0].Bot.ObservationLog;
+        int killsBefore = fleet.Sum(peer => peer.Bot.ObservationLog.Tracker.KillsBySelf);
+
+        while (DateTimeOffset.UtcNow < deadline)
+        {
+            ct.ThrowIfCancellationRequested();
+            if (!log.IsLiveAttackTarget(targetObjectId))
+                return new QaActionResult.Ok("target dead or despawned");
+            if (fleet.Sum(peer => peer.Bot.ObservationLog.Tracker.KillsBySelf) > killsBefore)
+                return new QaActionResult.Ok("kill credited to a party attacker");
+
+            TimeSpan slice = deadline - DateTimeOffset.UtcNow;
+            if (slice <= TimeSpan.Zero)
+                break;
+
+            TimeSpan burst = slice < TimeSpan.FromSeconds(8) ? slice : TimeSpan.FromSeconds(8);
+            var bursts = fleet.Select(peer => peer.Channel.AttackAsync(targetObjectId, burst, ct)).ToArray();
+            var results = await Task.WhenAll(bursts);
+            if (results.Any(r => r is QaActionResult.Refused))
+                return results.First(r => r is QaActionResult.Refused)!;
+
+            await Task.Delay(150, ct);
+        }
+
+        return new QaActionResult.Timeout("party kill did not complete before budget");
+    }
+
     static int QaPeerApproachDistance(int x1, int y1, int x2, int y2)
     {
         long dx = x1 - x2;
@@ -240,11 +280,9 @@ public sealed class PartySharedKillBehavior : IQaBehavior
                 return move;
         }
 
-        var attacks = ctx.Fleet.Select(peer =>
-            peer.Channel.AttackUntilKillAsync(target, Remaining(), ct)).ToArray();
-        var results = await Task.WhenAll(attacks);
-        if (results.Any(r => r is QaActionResult.Refused))
-            return results.First(r => r is QaActionResult.Refused)!;
+        var kill = await PartyMobEngage.FleetAttackUntilTargetDeadAsync(ctx.Fleet, target, Remaining(), ct);
+        if (kill is not QaActionResult.Ok)
+            return kill;
 
         ctx.ProgressCounter++;
         ctx.Ledger.Note(QaInventoryChangeCause.Loot, "party shared kill");
