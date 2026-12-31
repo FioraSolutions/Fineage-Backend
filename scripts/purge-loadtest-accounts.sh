@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
-# Remove load-test bot accounts (and their characters / economy journal) from Postgres so a matrix
-# scenario does not inherit prior scenarios' ledgers and bags. Must run while Login+Zone are stopped:
-# Login keeps accounts in memory at boot while TryGetCredential reads SQL — purging after start made
-# AccountExists true but credentials missing (invalid_credentials on RegisterIfMissing=false path).
+# Remove load-test bot accounts from Postgres so a matrix scenario does not inherit
+# prior scenarios' ledgers and bags. Must run while Login+Zone are stopped.
+#
+# Load-test matrix only (FINEAGE_LOGIN_LOADTEST_ACCOUNT_PREFIX set by run-load-test.sh).
+# economy_ledger is append-only with a hash chain: partial deletes are invalid, so when this
+# script runs we clear the whole journal. CI Postgres for load tests is dedicated to these
+# bots; production must never set the prefix/password pair that enables auto-registration.
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # shellcheck source=lib/run-secrets.sh
@@ -36,7 +39,8 @@ BEGIN
   IF to_regclass('public.characters') IS NOT NULL THEN
     EXECUTE format('DELETE FROM characters WHERE lower(account) LIKE lower(%L)', '${escaped_prefix}%%');
   END IF;
-  EXECUTE format('DELETE FROM accounts WHERE name LIKE %L', '${escaped_prefix}%%');
+  EXECUTE format('DELETE FROM accounts WHERE lower(name) LIKE lower(%L)', '${escaped_prefix}%%');
+  -- Load-test matrix uses an isolated DB; wiping the journal avoids orphan ledger accounts after character purge.
   IF to_regclass('public.economy_ledger') IS NOT NULL THEN
     ALTER TABLE economy_ledger DISABLE TRIGGER economy_ledger_no_mutate;
     DELETE FROM economy_ledger;

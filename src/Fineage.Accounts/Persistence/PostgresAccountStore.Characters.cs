@@ -45,6 +45,9 @@ public sealed partial class PostgresAccountStore
 
     public AddAccountStatus TryAddAccount(string name, string passwordHash, string passwordSalt, int iterations, string? email)
     {
+        if (AccountExists(name))
+            return AddAccountStatus.NameTaken;
+
         var status = _inner.TryAddAccount(name, passwordHash, passwordSalt, iterations, email);
         if (status != AddAccountStatus.Created)
             return status;

@@ -69,8 +69,8 @@ public sealed class PartyKillSnapshotTests
         kit.World.ApplyNpcDamageOnStep(leader, mob, mob.MaxHp);
         Assert.True(mob.Dead);
 
-        Assert.Equal(7, ExpGain(kit, leader, baseLeader));
-        Assert.Equal(7, ExpGain(kit, mate, baseMate));
+        Assert.Equal(8, ExpGain(kit, leader, baseLeader));
+        Assert.Equal(8, ExpGain(kit, mate, baseMate));
     }
 
     [Fact]

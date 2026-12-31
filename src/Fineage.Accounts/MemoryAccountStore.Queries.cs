@@ -59,6 +59,32 @@ public sealed partial class MemoryAccountStore
         }
     }
 
+    internal IReadOnlyList<string> ListAllInMemoryAccountNames()
+    {
+        using (EnterStore())
+            return _data.Accounts.Select(a => a.Name).ToList();
+    }
+
+    /// <summary>
+    /// Drops a snapshot account shell when normalized SQL has no <c>accounts</c> row. Does not touch SQL or snapshots.
+    /// </summary>
+    internal void EvictAccountMirror(string account)
+    {
+        using (EnterStore())
+        {
+            var row = FindAccount(account);
+            if (row == null)
+                return;
+            foreach (var character in row.Characters.ToList())
+            {
+                _data.Pets.RemoveAll(p => p.OwnerCharacterId == character.Id);
+                _data.WeddingCouples.RemoveAll(c => c.Player1Id == character.Id || c.Player2Id == character.Id);
+            }
+
+            _data.Accounts.Remove(row);
+        }
+    }
+
     bool DeleteCharacterLocked(string account, int characterId, bool publish)
     {
         var row = FindAccount(account);

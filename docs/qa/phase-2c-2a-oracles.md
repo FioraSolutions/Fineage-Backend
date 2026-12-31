@@ -7,6 +7,7 @@
 | Component | Role |
 |-----------|------|
 | `AcisNpcRewardOracle` | Solo kill XP/SP from aCis npc XML + `PinnedAcisKillRewardFormulas` (level-gap penalty, rates) |
+| `AcisPartyXpOracle` | Party kill XP pool from pinned `Party.java` `BONUS_EXP_SP` + `PinnedAcisKillRewardFormulas` |
 | `AcisLevelExpOracle` | aCis `Experience.LEVEL` + `L2PcInstance.deathPenalty` bar loss |
 | `HuntingGroundCatalog` | Curated level bands; invariants vs aCis templates + Fineage spawn deployment |
 | `GatekeeperRoutes` | `GatekeeperDirectory` NORMAL rows vs `ref/.../teleportLocations.xml` (coords + adena) |

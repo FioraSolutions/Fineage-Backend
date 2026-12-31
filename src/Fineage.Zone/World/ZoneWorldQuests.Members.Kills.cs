@@ -88,7 +88,7 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>
-    /// Mobius <c>Party.distributeXpAndSp</c> / aCis over the members of one party that took part in the kill.
+    /// aCis <c>Party.distributeXpAndSp</c> over the members of one party that took part in the kill.
     /// Vitality points and <c>useVitalityRate</c> from Mobius are not ported (Interlude Fineage has no vitality system).
     /// </summary>
     void SharePartyKill(
@@ -140,7 +140,7 @@ public sealed partial class ZoneWorld
             return;
         }
 
-        // Mobius PartyXpCutoffMethod = level: members more than PartyXpCutoffLevel below the top level earn nothing.
+        // aCis PartyXpCutoffMethod = level: members more than PartyXpCutoffLevel below the top level earn nothing.
         var valid = members.Where(m => partyLevel - m.Level <= KillRewardFormula.PartyXpCutoffLevel).ToList();
         if (valid.Count == 0)
             return;

@@ -1,52 +1,31 @@
 namespace Fineage.QaBots.Oracle;
 
 /// <summary>
-/// Party kill XP share aligned with Mobius <c>Party.distributeXpAndSp</c> / Fineage
-/// <c>KillRewardFormula</c> (pinned aCis Interlude via ref/acis-382-stable datapack parity on the server).
+/// Party kill XP share aligned with pinned aCis <c>Party.distributeXpAndSp</c> / <c>BONUS_EXP_SP</c>
+/// (independent of Fineage <c>KillRewardFormula</c>).
 /// </summary>
-public static class AcisPartyXpOracle
+public sealed class AcisPartyXpOracle
 {
     public const int PartyXpCutoffLevel = 20;
     public const int DefaultPartyRange = 1600;
-    public const int DefaultMonsterExpMaxLevelDifference = 40;
 
-    static readonly double[] BonusExpSp = [1.0, 1.10, 1.20, 1.30, 1.40, 1.50, 2.0, 2.10, 2.20];
+    readonly string _repoRoot;
 
-    public static double PartyBonus(int memberCount)
-    {
-        int i = memberCount - 1;
-        if (i < 1)
-            return 1;
-        if (i >= BonusExpSp.Length)
-            i = BonusExpSp.Length - 1;
-        return BonusExpSp[i];
-    }
+    public AcisPartyXpOracle(string repoRoot) => _repoRoot = repoRoot;
 
-    public static (double Exp, double Sp) CalculateExpAndSp(
-        int charLevel,
-        int npcLevel,
-        long rewardExp,
-        int rewardSp,
-        long damage,
-        long totalDamage,
-        int maxLevelDifference)
-    {
-        int levelDiff = charLevel - npcLevel;
-        if (totalDamage <= 0 || levelDiff <= -maxLevelDifference || levelDiff >= maxLevelDifference)
-            return (0, 0);
+    public static AcisPartyXpOracle FromRepo() => new(AcisClassSkillOracle.FindRepoRoot());
 
-        double exp = Math.Max(0, (double)(rewardExp * damage / totalDamage));
-        double sp = Math.Max(0, (double)(rewardSp * damage / totalDamage));
-        return (exp, sp);
-    }
+    public double PartyRateForValidMemberCount(int validMemberCount) =>
+        PinnedAcisPartyBonusTable.PartyRateForValidMemberCount(validMemberCount, _repoRoot);
 
     public static long Round(double value) => (long)Math.Round(value, MidpointRounding.AwayFromZero);
 
     /// <summary>
-    /// Expected exp gain per party member (before rate multipliers) when all listed members are in range
-    /// and dealt the given damage shares on the same kill.
+    /// Expected exp gain per party member level (before rate multipliers) when members listed are in range,
+    /// dealt the given damage shares on the same kill, and pass the level cutoff. Members omitted from
+    /// <paramref name="membersInRange"/> earn nothing.
     /// </summary>
-    public static IReadOnlyDictionary<int, long> ExpectedPartyExpByMemberLevel(
+    public IReadOnlyDictionary<int, long> ExpectedPartyExpByMemberLevel(
         int npcLevel,
         long rewardExp,
         int rewardSp,
@@ -60,39 +39,43 @@ public static class AcisPartyXpOracle
 
         int partyLevel = membersInRange.Max(m => m.Level);
         var valid = membersInRange.Where(m => partyLevel - m.Level <= PartyXpCutoffLevel).ToList();
-        if (valid.Count == 0)
-            return membersInRange.ToDictionary(m => m.Level, _ => 0L);
+        var result = new Dictionary<int, long>();
 
-        long partyDamage = valid.Sum(m => m.Damage);
+        foreach (var m in membersInRange.Where(m => !valid.Contains(m)))
+            result[m.Level] = 0;
+
+        if (valid.Count == 0)
+            return result;
+
+        long partyDamage = membersInRange.Sum(m => m.Damage);
         double partyMul = partyDamage < totalDamageAcrossAllAttackers
             ? (double)partyDamage / totalDamageAcrossAllAttackers
             : 1;
 
-        var pool = CalculateExpAndSp(
-            partyLevel,
-            npcLevel,
-            rewardExp,
-            rewardSp,
-            partyDamage,
+        int levelDiff = partyLevel - npcLevel;
+        (int poolExp, _) = PinnedAcisKillRewardFormulas.CalculateExpAndSp(
+            levelDiff,
+            (int)Math.Min(partyDamage, int.MaxValue),
             totalDamageAcrossAllAttackers,
-            DefaultMonsterExpMaxLevelDifference);
+            rewardExp,
+            rewardSp);
 
-        double bonus = PartyBonus(valid.Count);
-        double expPool = pool.Exp * partyMul * bonus * rateXp;
+        double bonus = PartyRateForValidMemberCount(valid.Count);
+        double expPool = poolExp * partyMul * bonus * rateXp;
 
         long sqLevelSum = valid.Sum(m => (long)m.Level * m.Level);
         if (sqLevelSum <= 0)
-            return valid.ToDictionary(m => m.Level, _ => 0L);
+        {
+            foreach (var m in valid)
+                result[m.Level] = 0;
+            return result;
+        }
 
-        var result = new Dictionary<int, long>();
         foreach (var m in valid)
         {
             double share = (double)((long)m.Level * m.Level) / sqLevelSum;
             result[m.Level] = Round(expPool * share);
         }
-
-        foreach (var m in membersInRange.Where(m => !valid.Contains(m)))
-            result[m.Level] = 0;
 
         return result;
     }
