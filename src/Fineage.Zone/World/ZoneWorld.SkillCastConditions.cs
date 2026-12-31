@@ -34,13 +34,22 @@ public sealed partial class ZoneWorld
         Fineage.Game.Skills.SkillDefinition template,
         int skillId,
         out int? refusalMessageId,
-        out bool refusalAddSkillName)
+        out bool refusalAddSkillName,
+        bool skipResurrectionJavaGate = false)
     {
         refusalMessageId = null;
         refusalAddSkillName = false;
         // Mobius fishing skills (1312–1314): cast gates are handled on the fishing path; do not run skill castCondition here.
         if (IsFishingSkill(skillId))
             return true;
+
+        // aCis L2Skill.getWeaponDependancy before cond-tree checks (Focused Force / Sonic Focus weapon gates).
+        if (template.UsingKinds.Length > 0 && !Wearing(player, template.UsingKinds))
+        {
+            refusalMessageId = SysMsgUnsuitableTerms;
+            refusalAddSkillName = true;
+            return false;
+        }
 
         if (template.CastConditionBlocks.Count > 0)
         {
@@ -56,16 +65,16 @@ public sealed partial class ZoneWorld
             }
         }
 
-        // aCis L2Skill.checkCondition + getWeaponDependancy: cond tree AND weaponsAllowed mask.
-        if (template.UsingKinds.Length > 0 && !Wearing(player, template.UsingKinds))
+        if (_summonSkills.Find(skillId) != null && SummonOf(player) != null)
         {
-            refusalMessageId = SysMsgUnsuitableTerms;
+            refusalMessageId = SkillCastConditionRefusal.MultiplePetsOrServitors;
             return false;
         }
 
-        if (!AcisJavaCastGatesMet(session, player, target, template, skillId))
+        if (!AcisJavaCastGatesMet(session, player, target, template, skillId, skipResurrectionJavaGate))
         {
             refusalMessageId = SysMsgUnsuitableTerms;
+            refusalAddSkillName = true;
             return false;
         }
 
@@ -94,6 +103,10 @@ public sealed partial class ZoneWorld
             case SkillCastConditionRefusal.InventoryFull:
                 world.SelfLine(session, msgId, "Your inventory is full.");
                 return;
+            case SysMsgUnsuitableTerms:
+                world.SelfLine(session, SysMsgUnsuitableTerms,
+                    $"{skillOrItemName} cannot be used due to unsuitable terms.", skillOrItemName);
+                return;
             default:
                 if (addSkillName)
                     world.SelfLine(session, SysMsgUnsuitableTerms,
@@ -111,11 +124,13 @@ public sealed partial class ZoneWorld
         SkillDefinition template,
         int skillId,
         string itemName,
+        ZoneEntity? conditionTarget,
+        bool skipResurrectionJavaGate,
         out int? refusalMessageId,
         out bool refusalAddSkillName)
     {
-        if (!SkillCastConditionsMet(session, player, target: player, template, skillId,
-                out refusalMessageId, out refusalAddSkillName))
+        if (!SkillCastConditionsMet(session, player, conditionTarget ?? player, template, skillId,
+                out refusalMessageId, out refusalAddSkillName, skipResurrectionJavaGate))
             return false;
         return true;
     }
@@ -129,7 +144,8 @@ public sealed partial class ZoneWorld
         ZoneEntity player,
         ZoneEntity? target,
         SkillDefinition template,
-        int skillId)
+        int skillId,
+        bool skipResurrectionJavaGate = false)
     {
         if (_skillEffects.TryEscape(skillId, out _))
         {
@@ -145,7 +161,9 @@ public sealed partial class ZoneWorld
         if (_spoilRules.IsSweepSkill(skillId) && target != null && !CanSweepForSkillCheck(player, target))
             return false;
 
-        if (_skillEffects.HasResurrection(skillId) && !CanResurrectForSkillCheck(player, target))
+        if (!skipResurrectionJavaGate &&
+            _skillEffects.HasResurrection(skillId) &&
+            !CanResurrectForSkillCheck(player, target))
             return false;
 
         if (_summonSkills.Find(skillId) != null)
@@ -362,6 +380,7 @@ public sealed partial class ZoneWorld
         public override bool Running => player.Running;
         public override bool Standing => !player.Sitting && !player.MoveActive;
         public override bool Chaotic => player.Karma > 0;
+        public override bool InClan => world.ClanIdFor(player.ObjectId) > 0;
         public override int ClanHallId => world.PlayerHallId(player);
         public override bool BehindTarget => target != null &&
             ZoneCombat.IsBehind(player.X, player.Y, target.X, target.Y, target.Heading);
