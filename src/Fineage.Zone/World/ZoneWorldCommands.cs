@@ -253,6 +253,7 @@ public sealed partial class ZoneWorld
 
             while (true)
             {
+                ct.ThrowIfCancellationRequested();
                 Task first = await Task.WhenAny(submitted, completed).ConfigureAwait(false);
                 await first.ConfigureAwait(false);
                 if (first == submitted)

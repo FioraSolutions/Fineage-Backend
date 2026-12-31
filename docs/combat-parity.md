@@ -41,7 +41,7 @@ Feature-level status lives in [`mobius-parity-matrix.md`](mobius-parity-matrix.m
 - Known skills' passive funcs fold into the live player stat pipeline with buffs (set → mul → add).
 - `using` follows Mobius ConditionUsingItemType: weapon kinds = right-hand type; LIGHT/HEAVY/MAGIC = chest type plus matching legs unless full-body; SHIELD = left-hand shield.
 - NPC reach = max(40, template atkRange) + collision allowance (melee 80, archers 1140); chase stop and hit-timer reach use it.
-- Gaps: passive funcs with non-`using` conditions (hp, behind, zone…) and non-combat stats (atkCountMax) are skipped; NPC passive skills not applied. (`weightLimit`/`weightPenalty`/`regHp`/`regMp` are collected now — see slice 9.)
+- `atkCountMax` (Polearm Mastery 216, weapon 3599, Fell Swoop 421, Focus Attack 317 SET) folds via ordered `calcStat(0)` for pole splash cap; NPC passive skills not applied. (`weightLimit`/`weightPenalty`/`regHp`/`regMp` — slice 9.)
 
 ## Slice 8 — aggro range, hate list / clan help, attack stance on Net
 - `npcs.json` gains Mobius `ai` aggroRange, clanHelpRange, clans, ignoreNpcIds.

@@ -50,6 +50,7 @@ internal sealed class EconomyPersistService
     readonly Action<string> _warn;
     Thread? _thread;
     int _running;
+    int _stopping;
     int _inFlight;
     int _queued;
     long _commitFailures;
@@ -128,13 +129,19 @@ internal sealed class EconomyPersistService
 
     public int LastWriterThreadId { get; private set; }
 
+    Func<int>? _pendingTelemetryProbe;
+    Func<double>? _oldestTelemetryProbe;
+
     public void Start()
     {
-        FineageTelemetry.EconomyPersistPendingCount = () => PendingCount;
-        FineageTelemetry.EconomyPersistOldestAgeMs = () => OldestAgeMilliseconds;
+        Volatile.Write(ref _stopping, 0);
+        _pendingTelemetryProbe = () => PendingCount;
+        _oldestTelemetryProbe = () => OldestAgeMilliseconds;
+        FineageTelemetry.EconomyPersistPendingCount = _pendingTelemetryProbe;
+        FineageTelemetry.EconomyPersistOldestAgeMs = _oldestTelemetryProbe;
         if (_running == 1)
             return;
-        _running = 1;
+        Interlocked.Exchange(ref _running, 1);
         _thread = new Thread(Loop)
         {
             IsBackground = true,
@@ -145,12 +152,18 @@ internal sealed class EconomyPersistService
 
     public void Stop()
     {
+        Volatile.Write(ref _stopping, 1);
         DrainWorkerOnCallerThread();
-        _running = 0;
+        Interlocked.Exchange(ref _running, 0);
         _queue.Writer.TryComplete();
+        _completed.Writer.TryComplete();
         _available.Release();
         _thread?.Join(TimeSpan.FromSeconds(5));
         _thread = null;
+        if (ReferenceEquals(FineageTelemetry.EconomyPersistPendingCount, _pendingTelemetryProbe))
+            FineageTelemetry.EconomyPersistPendingCount = null;
+        if (ReferenceEquals(FineageTelemetry.EconomyPersistOldestAgeMs, _oldestTelemetryProbe))
+            FineageTelemetry.EconomyPersistOldestAgeMs = null;
     }
 
     /// <summary>
@@ -433,7 +446,7 @@ internal sealed class EconomyPersistService
     {
         while (true)
         {
-            _available.Wait();
+            _available.Wait(TimeSpan.FromMilliseconds(100));
             while (_queue.Reader.TryRead(out var work))
             {
                 Interlocked.Decrement(ref _queued);
@@ -449,7 +462,7 @@ internal sealed class EconomyPersistService
                 Interlocked.Decrement(ref _inFlight);
             }
 
-            if (_queue.Reader.Completion.IsCompleted)
+            if (_queue.Reader.Completion.IsCompleted && Volatile.Read(ref _running) == 0)
                 return;
         }
     }
@@ -557,6 +570,8 @@ internal sealed class EconomyPersistService
                 + (long)(Stopwatch.Frequency * TimeSpan.FromSeconds(120).TotalSeconds);
             while (HeldBack(work.BatchId) is { } blockedId)
             {
+                if (Volatile.Read(ref _stopping) == 1)
+                    return new ApplyOutcome(EconomyPersistCompletionKind.Failed, null);
                 EconomyHoldBackReason reason;
                 lock (_holdBack)
                     reason = _holdBackReason;

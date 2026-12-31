@@ -91,8 +91,8 @@ public sealed partial class ZoneWorld
             HealEffect: mods.Apply(CombatStat.HealEffect, 1d),
             SkillCritical: mods.Apply(CombatStat.SkillCritical, 0),
             SkillCriticalProbability: mods.Apply(CombatStat.SkillCriticalProbability, 1d),
-            // Mobius calcStat(ATTACK_COUNT_MAX, 1): a pole starts at 1 hit; Fell Swoop adds extras.
-            AtkCountMax: Math.Max(1, mods.Apply(CombatStat.AtkCountMax, 1)),
+            // aCis L2Character.doAttackHitByPole: calcStat(Stats.ATTACK_COUNT_MAX, 0, …) − 1 extra targets (+ primary).
+            AtkCountMax: PlayerAtkCountMax(player),
             PowerAttackAngle: Math.Max(1, mods.Apply(CombatStat.PowerAttackAngle, ZoneCombat.DefaultPowerAttackAngle)),
             DarkRes: mods.Apply(CombatStat.DarkRes, 0d),
             HolyRes: mods.Apply(CombatStat.HolyRes, 0d),
@@ -153,6 +153,26 @@ public sealed partial class ZoneWorld
     /// Gear SA and complete armor-set skills live in <see cref="ZoneEntity.GearSkills"/>
     /// (rebuilt on equip/enter by <see cref="RefreshGearSkills"/>, not on every stat read).
     /// </summary>
+    /// <summary>aCis <c>calcStat(ATTACK_COUNT_MAX, 0)</c> with ordered funcs (passives → buffs; SET after ADD within buffs).</summary>
+    internal int PlayerAtkCountMax(ZoneEntity player)
+    {
+        double hpPercent = player.MaxHp <= 0 ? 100d : 100d * player.CurHp / player.MaxHp;
+        var sources = player.Abnormals.Select(a => new SkillStatSource(a.Id, a.SkillLevel, a.Value));
+        return SkillStatEffectCatalog.FoldOrderedStat(
+            CombatStat.AtkCountMax,
+            _passives,
+            _statEffects,
+            ActivePassiveLevels(player),
+            sources,
+            kinds => ConditionUsingItemType.Matches(player.Inventory, kinds),
+            init: 0,
+            resting: player.Sitting,
+            hpPercent: hpPercent,
+            moving: player.MoveActive,
+            wearingSlot: slots => ConditionUsingItemType.MatchesSlot(player.Inventory, slots),
+            extraFuncs: player.TestCombatFuncs);
+    }
+
     internal CombatStatMods PlayerStatMods(ZoneEntity player)
     {
         var mods = FoldAbnormals(player);

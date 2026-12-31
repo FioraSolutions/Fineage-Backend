@@ -11,10 +11,12 @@ public sealed class SkillMdotCatalog
 {
     public const string FileName = "skill-mdots.json";
 
-    public readonly record struct Mdot(int PeriodSeconds, int[] TickCounts, double[] MpPerTick)
+    public readonly record struct Mdot(int PeriodSeconds, bool Infinite, int[] TickCounts, double[] MpPerTick)
     {
         public int TickCountAt(int level) =>
-            TickCounts.Length == 0 ? 0 : TickCounts[Math.Clamp(level, 1, TickCounts.Length) - 1];
+            Infinite || TickCounts.Length == 0
+                ? 0
+                : TickCounts[Math.Clamp(level, 1, TickCounts.Length) - 1];
 
         public double MpAt(int level) =>
             MpPerTick.Length == 0 ? 0 : MpPerTick[Math.Clamp(level, 1, MpPerTick.Length) - 1];
@@ -48,13 +50,25 @@ public sealed class SkillMdotCatalog
         {
             int id = row.GetProperty("skillId").GetInt32();
             int period = row.TryGetProperty("periodSeconds", out var ps) ? ps.GetInt32() : 1;
-            var counts = row.GetProperty("counts").EnumerateArray().Select(v => v.GetInt32()).ToArray();
+            bool infinite = row.TryGetProperty("infinite", out var inf) && inf.GetBoolean();
+            int[] counts = [];
+            if (!infinite)
+            {
+                if (!row.TryGetProperty("counts", out var countsEl))
+                    throw new InvalidDataException($"{source} skill {id} missing counts (not infinite).");
+                counts = countsEl.EnumerateArray().Select(v => v.GetInt32()).ToArray();
+            }
+
             var mp = row.GetProperty("mpPerTick").EnumerateArray().Select(v => v.GetDouble()).ToArray();
-            if (id <= 0 || counts.Length == 0 || mp.Length == 0)
+            if (id <= 0 || mp.Length == 0 || (!infinite && counts.Length == 0))
                 continue;
-            byId[id] = new Mdot(Math.Max(1, period), counts, mp);
+            byId[id] = new Mdot(Math.Max(1, period), infinite, counts, mp);
         }
 
         return new SkillMdotCatalog(byId);
     }
+
+    /// <summary>aCis <c>reduceCurrentMp(manaDam)</c>: whole amounts are exact; fractional val loses sub-units.</summary>
+    public static int MpLossFromTick(double mpPerTick) =>
+        mpPerTick <= 0 ? 0 : (int)Math.Floor(mpPerTick);
 }
