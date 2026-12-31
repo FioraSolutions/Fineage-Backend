@@ -157,4 +157,11 @@ public sealed partial class ZoneWorld
         }
         return 0;
     }
+
+    /// <summary>Object ids of every live ground stack (test helper).</summary>
+    internal IReadOnlyList<int> GroundObjectIds()
+    {
+        using (_affinity.Step())
+            return _byId.Values.Where(e => e.Kind == ZoneEntityKind.GroundItem).Select(e => e.ObjectId).ToList();
+    }
 }

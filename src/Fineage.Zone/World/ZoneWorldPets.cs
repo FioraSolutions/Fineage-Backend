@@ -624,18 +624,13 @@ public sealed partial class ZoneWorld
         var inventory = owner.Inventory;
         if (inventory != null && session != null)
         {
-            var changes = new List<InventoryUpdateEntryMsg>();
-            foreach (var item in pet.Inventory.Items.ToArray())
-                MovePetItem(pet.Inventory, inventory, item, item.Count, null, changes);
-            if (inventory.Find(pet.ControlObjectId) is { } collar)
+            if (!TryReturnPetBagOnDecay(owner, session, pet))
             {
-                inventory.Remove(collar);
-                changes.Add(InventoryMessages.Update(InventoryChange.Remove, collar).Changes[0]);
-                string name = ItemName(session.Language, collar.ItemId);
-                SelfLine(session, SysMsgItemDisappeared, $"{name} has disappeared.", name);
+                ZoneLog.Warn(
+                    $"pet decay bag return refused owner={owner.ObjectId} control={pet.ControlObjectId}");
+                return;
             }
-            if (changes.Count > 0)
-                FanInventory(session, Collapse(changes));
+
             QueuePetBagDelete(session, owner, pet.ControlObjectId, touchOwnerInventory: true, inventory: inventory);
         }
         else if (TryAccountForOfflineEconomy(owner.ObjectId, owner.Session, out _))

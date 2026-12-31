@@ -36,6 +36,7 @@ Fineage routes most adena/item movement through `EconomyLedger` + `LedgerMove` (
 | Consume (potions, shots) | `RecordConsumeOne` | `ZoneWorldConsumeLedger.cs` | same |
 | Crystallize / enchant / augment | `RecordPlayerBagChange` | `ZoneWorldCrystallize.cs`, `ZoneWorldEnchant.cs`, … | observe-after-mutate* |
 | Pet bag moves | `CommitPetOwnerTransfer` | `ZoneWorldGatheringLedger.cs`, `ZoneWorldPets.cs` | same |
+| Pet corpse decay bag return | `LedgerTxKind.PetBagReturn` | `ZoneWorldPets.BagReturn.cs` | same |
 | Character movement | `SavePresence` | *(no ledger)* | position throttle map |
 | NPC spawn/presence | `ZoneWorldNpcMaterialize` | *(no ledger)* | see zone-consistency review |
 
