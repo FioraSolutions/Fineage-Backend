@@ -341,6 +341,9 @@ public enum LedgerTxKind
     /// <see cref="SystemAccount.Destroyed"/>. <c>Reference</c> is the owner id; <c>CausedBy</c> is 0.
     /// </summary>
     OwnerDeleted = 62,
+
+    /// <summary>Pet bag returned after permanent loss (corpse decay): <c>Reference</c> is control item object id.</summary>
+    PetBagReturn = 63,
 }
 
 /// <summary>
