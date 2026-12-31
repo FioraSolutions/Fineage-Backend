@@ -1,4 +1,5 @@
 using Fineage.Zone.Geo.ZoneTypes;
+using Fineage.Zone.Tests.Support;
 using Fineage.Zone.World;
 using Xunit;
 
@@ -18,7 +19,8 @@ public sealed class ZoneGodadSwampPcEffectZoneTests
     static NetTestKit OpenKit() => new(
         loadTestCombat: LoadTestCombatSettings.Disabled,
         combatRandom: new AlwaysLandCombatRandom(),
-        serviceRandom: new AlwaysLowServiceRandom());
+        serviceRandom: new AlwaysLowServiceRandom(),
+        game: GodadSwampPcTestSkills.GameWithGodadAreaSkills());
 
     static void AdvanceEffects(NetTestKit kit, long unixMs) => kit.World.AdvanceRuleZones(unixMs);
 
@@ -36,6 +38,7 @@ public sealed class ZoneGodadSwampPcEffectZoneTests
         Assert.True(kit.World.InDangerArea(player));
 
         long t0 = kit.Now.ToUnixTimeMilliseconds();
+        AdvanceEffects(kit, t0);
         AdvanceEffects(kit, t0 + 1_100);
 
         Assert.Contains(player.Abnormals, a => a.Id == 4148);
@@ -77,6 +80,7 @@ public sealed class ZoneGodadSwampPcEffectZoneTests
 
         kit.World.TeleportPlayer(session, Pc1X, Pc1Y, Pc1Z);
         long t0 = kit.Now.ToUnixTimeMilliseconds();
+        AdvanceEffects(kit, t0);
         AdvanceEffects(kit, t0 + 1_100);
         Assert.True(kit.World.InDangerArea(player));
         int abnormalKinds = player.Abnormals.Count;

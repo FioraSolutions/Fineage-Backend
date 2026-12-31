@@ -96,9 +96,10 @@ public sealed class ZoneInterludeC6ZoneDataTests
                 && (z.GetProperty("name").GetString() ?? "").StartsWith("godad_swamp_pc", StringComparison.Ordinal))
             .ToList();
         Assert.Equal(26, godad.Count);
+        static int GodadPcIndex(string name) => int.Parse(name["godad_swamp_pc".Length..], System.Globalization.CultureInfo.InvariantCulture);
         Assert.Equal(
             Enumerable.Range(1, 26).Select(i => $"godad_swamp_pc{i}").ToArray(),
-            godad.Select(z => z.GetProperty("name").GetString()).OrderBy(n => n, StringComparer.Ordinal).ToArray());
+            godad.Select(z => z.GetProperty("name").GetString()!).OrderBy(GodadPcIndex).ToArray());
 
         Assert.Equal(PreGodadSwampPcZoneTypesSha256, Sha256NonGodadSwampPcZones(zones));
         Assert.DoesNotContain(godad, z => z.GetProperty("name").GetString() == "godad_swamp_pcr21");
@@ -211,9 +212,10 @@ public sealed class ZoneInterludeC6ZoneDataTests
             })
             .OrderBy(z => z.GetProperty("type").GetString(), StringComparer.Ordinal)
             .ThenBy(z => z.GetProperty("name").GetString(), StringComparer.Ordinal)
-            .ThenBy(z => z.TryGetProperty("id", out var id) ? id.GetInt32() : 0);
-        var options = new JsonSerializerOptions { WriteIndented = false };
-        string payload = "[" + string.Join(",", kept.Select(z => JsonSerializer.Serialize(z, options))) + "]";
+            .ThenBy(z => z.TryGetProperty("id", out var id) ? id.GetInt32() : 0)
+            .Select(z => z.GetRawText())
+            .ToArray();
+        string payload = "[" + string.Join(",", kept) + "]";
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(payload))).ToLowerInvariant();
     }
 
