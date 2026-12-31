@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Import aCis ManaDamOverTime metadata for vortex suite (1338-1343) into data/skill-mdots.json.
+"""Import aCis ManaDamOverTime metadata into data/skill-mdots.json.
 
 Pinned source: ref/acis-382-stable/data/xml/skills/
 
-Strips Mobius ManaDamOverTime rows from data/skill-effects.json for those skills.
+Strips Mobius ManaDamOverTime rows from data/skill-effects.json for synced skills.
 
 Usage:
   sync_acis_skill_mdot.py
@@ -17,11 +17,13 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SKILLS_JSON = ROOT / "data/skills.json"
 EFFECTS_JSON = ROOT / "data/skill-effects.json"
 MDOTS_JSON = ROOT / "data/skill-mdots.json"
 ACIS_SKILLS = ROOT / "ref/acis-382-stable/data/xml/skills"
 VORTEX_IDS = frozenset(range(1338, 1344))
+PR3A_IDS = frozenset({1001, 1283, 4140})
+SYNCED_IDS = VORTEX_IDS | PR3A_IDS
+INFINITE_COUNT_HEX = 0x7FFFFFFF
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from sync_acis_debuff_land_meta import resolve_val, skill_tables  # noqa: E402
@@ -53,6 +55,21 @@ def parse_count(raw: str | None, tables: dict, level_idx: int) -> int:
     return int(float(v))
 
 
+def count_is_infinite(raw: str | None, tables: dict, level_idx: int) -> bool:
+    if not raw:
+        return False
+    raw = raw.strip().lower()
+    if raw.startswith("0x"):
+        return int(raw, 16) >= INFINITE_COUNT_HEX
+    v = resolve_val(raw, tables, level_idx)
+    if v is None:
+        try:
+            return int(raw) >= INFINITE_COUNT_HEX
+        except ValueError:
+            return False
+    return int(float(v)) >= INFINITE_COUNT_HEX
+
+
 def extract_mdot(skill: ET.Element) -> dict:
     levels = int(skill.get("levels") or 1)
     tables = skill_tables(skill)
@@ -65,12 +82,18 @@ def extract_mdot(skill: ET.Element) -> dict:
         period_sec = int(resolve_val(eff.get("time"), tables, 0) or eff.get("time") or 1)
         counts: list[int] = []
         vals: list[float] = []
+        infinite = False
         for i in range(levels):
+            if count_is_infinite(eff.get("count"), tables, i):
+                infinite = True
             counts.append(parse_count(eff.get("count"), tables, i))
             v = resolve_val(eff.get("val"), tables, i)
             vals.append(float(v) if v is not None else float(eff.get("val") or 0))
+        if infinite and any(c < INFINITE_COUNT_HEX for c in counts):
+            raise ValueError(f"aCis skill {skill.get('id')} mixed finite/infinite mdot counts")
         return {
             "periodSeconds": max(1, period_sec),
+            "infinite": infinite,
             "counts": counts,
             "mpPerTick": vals,
         }
@@ -79,25 +102,29 @@ def extract_mdot(skill: ET.Element) -> dict:
 
 def build_mdots(acis: dict[int, ET.Element]) -> list[dict]:
     out: list[dict] = []
-    for sid in sorted(VORTEX_IDS):
+    for sid in sorted(SYNCED_IDS):
         if sid not in acis:
             raise ValueError(f"missing aCis skill xml for {sid}")
         skill = acis[sid]
         md = extract_mdot(skill)
-        out.append({
+        row: dict = {
             "skillId": sid,
             "name": skill.get("name") or "",
             "periodSeconds": md["periodSeconds"],
-            "counts": md["counts"],
             "mpPerTick": md["mpPerTick"],
-        })
+        }
+        if md["infinite"]:
+            row["infinite"] = True
+        else:
+            row["counts"] = md["counts"]
+        out.append(row)
     return out
 
 
 def strip_effects(effects: list[dict]) -> bool:
     changed = False
     for row in effects:
-        if row.get("skillId") not in VORTEX_IDS:
+        if row.get("skillId") not in SYNCED_IDS:
             continue
         before = len(row.get("effects") or [])
         row["effects"] = [e for e in row.get("effects") or [] if e.get("name") != "ManaDamOverTime"]
@@ -127,7 +154,7 @@ def main() -> int:
         effects = eff_root.get("effects") or eff_root.get("skills") or []
         for row in effects:
             sid = row.get("skillId")
-            if sid not in VORTEX_IDS:
+            if sid not in SYNCED_IDS:
                 continue
             for e in row.get("effects") or []:
                 if e.get("name") == "ManaDamOverTime":

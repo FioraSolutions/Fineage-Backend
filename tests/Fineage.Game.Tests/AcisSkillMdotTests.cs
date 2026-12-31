@@ -6,16 +6,30 @@ namespace Fineage.Game.Tests;
 public sealed class AcisSkillMdotTests
 {
     [Theory]
-    [InlineData(1338, 10, 3, 72)]
-    [InlineData(1339, 5, 2, 40)]
-    [InlineData(1343, 5, 2, 40)]
-    public void Vortex_suite_mdot_rows_match_acis_xml(int skillId, int ticks, int periodSeconds, double mpPerTick)
+    [InlineData(1338, false, 10, 3, 72, 1)]
+    [InlineData(1339, false, 5, 2, 40, 1)]
+    [InlineData(1343, false, 5, 2, 40, 1)]
+    [InlineData(1001, true, 0, 3, 3, 1)]
+    [InlineData(1283, true, 0, 3, 15, 1)]
+    [InlineData(4140, false, 20, 3, 3.0, 1)]
+    [InlineData(4140, false, 20, 3, 3.3, 2)]
+    public void Mdot_rows_match_acis_xml(
+        int skillId,
+        bool infinite,
+        int ticks,
+        int periodSeconds,
+        double mpPerTick,
+        int level)
     {
         var mdots = SkillMdotCatalog.LoadDefault();
         Assert.True(mdots.TryGet(skillId, out var row));
         Assert.Equal(periodSeconds, row.PeriodSeconds);
-        Assert.Equal(ticks, row.TickCountAt(1));
-        Assert.Equal(mpPerTick, row.MpAt(1));
+        Assert.Equal(infinite, row.Infinite);
+        if (infinite)
+            Assert.Equal(0, row.TickCountAt(level));
+        else
+            Assert.Equal(ticks, row.TickCountAt(level));
+        Assert.Equal(mpPerTick, row.MpAt(level));
     }
 
     [Fact]
@@ -25,5 +39,24 @@ public sealed class AcisSkillMdotTests
         var mdots = SkillMdotCatalog.LoadDefault();
         var errors = AcisSkillMdotMetadata.CollectValidationErrors(catalog.Skills, mdots);
         Assert.Empty(errors);
+    }
+
+    [Fact]
+    public void Sync_acis_skill_mdot_check_passes()
+    {
+        string repo = DebuffLandGuaranteedRegistryTests.FindRepoRoot();
+        var psi = new System.Diagnostics.ProcessStartInfo
+        {
+            FileName = "python3",
+            Arguments = "scripts/sync_acis_skill_mdot.py --check",
+            WorkingDirectory = repo,
+            RedirectStandardError = true,
+            RedirectStandardOutput = true,
+        };
+        using var proc = System.Diagnostics.Process.Start(psi)!;
+        string err = proc.StandardError.ReadToEnd();
+        string stdout = proc.StandardOutput.ReadToEnd();
+        proc.WaitForExit(60_000);
+        Assert.True(proc.ExitCode == 0, stdout + err);
     }
 }
