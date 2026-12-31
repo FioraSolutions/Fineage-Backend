@@ -31,7 +31,7 @@ public sealed class ProgressInvariant : IQaInvariant
         yield return new QaInvariantFinding(
             Name,
             "progress_stall",
-            $"no progress for {stall.TotalSeconds:0}s at step {ctx.CurrentStepId}",
+            $"no progress for {stall.TotalSeconds:0}s at step {ctx.CurrentStepId}; {QaStepDiagnostics.Describe(ctx)}",
             bot,
             ctx.CurrentStepId,
             ctx.CurrentQuestIdForReport,

@@ -49,4 +49,48 @@ public sealed class NpcHtmlParserTests
         Assert.Single(links);
         Assert.Equal("Chat 1", links[0].BypassCommand);
     }
+
+    [Fact]
+    public void Merchant_30004_html_yields_Buy_3000400_bypass()
+    {
+        string htmlPath = Path.Combine(
+            RepoRoot(),
+            "data",
+            "html",
+            "merchant",
+            "30004.htm");
+        string html = File.ReadAllText(htmlPath);
+        var links = QaNpcHtml.Links(html);
+        Assert.True(
+            QaMerchantDialog.TryPickBuyLink(links, preferredListId: 14, out var link, out int wireListId));
+        Assert.Equal("Buy 3000400", link.BypassCommand);
+        Assert.Equal(3000400, wireListId);
+    }
+
+    [Fact]
+    public void TryPickBuyLink_prefers_matching_list_id_when_present()
+    {
+        var links = new[]
+        {
+            new QaHtmlLink("Sell", "Sell"),
+            new QaHtmlLink("Buy A", "Buy 7"),
+            new QaHtmlLink("Buy B", "Buy 3000400"),
+        };
+        Assert.True(QaMerchantDialog.TryPickBuyLink(links, 7, out var link, out int wire));
+        Assert.Equal("Buy 7", link.BypassCommand);
+        Assert.Equal(7, wire);
+    }
+
+    static string RepoRoot()
+    {
+        string? dir = AppContext.BaseDirectory;
+        for (int i = 0; i < 10 && dir != null; i++)
+        {
+            if (Directory.Exists(Path.Combine(dir, "data", "html", "merchant")))
+                return dir;
+            dir = Directory.GetParent(dir)?.FullName;
+        }
+
+        throw new DirectoryNotFoundException("repo root");
+    }
 }

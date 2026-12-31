@@ -1,0 +1,26 @@
+# Local/nightly: TI gremlin band via HuntingGroundCatalog (not CI — long run from L1).
+name: grind-2c-ti
+seed: 1565
+botCount: 1
+durationSeconds: 3600
+rampUpSeconds: 5
+classId: 0
+race: 0
+spawnX: -71338
+spawnY: 258271
+spawnZ: -3104
+accountPrefix: qabotgrind
+appendRunIdToAccountPrefix: true
+expectedStartingLevel: 1
+targetLevel: 6
+huntingGroundId: ti_gremlins
+progressStallSeconds: 90
+commandTimeoutSeconds: 90
+forbidLoadtestCombat: true
+waypoints:
+  - { x: -71338, y: 258271, z: -3104 }
+steps:
+  - id: grind_gremlins
+    behavior: grind_hunting_ground
+    huntingGroundId: ti_gremlins
+    targetLevel: 6
