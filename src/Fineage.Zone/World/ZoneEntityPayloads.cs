@@ -309,6 +309,12 @@ sealed class ZonePlayerSkillsPayload
     internal HashSet<(int ItemId, int SkillId)> ReportedMissingEquipSkills { get; } = [];
     public Dictionary<int, long> SkillReuseUntilMs { get; } = [];
     public Dictionary<int, long> ItemReuseUntilMs { get; } = [];
+    /// <summary>Bumped when <see cref="ZoneWorld.InvalidatePlayerStatModsCache"/> runs; invalidates cached <see cref="CombatStatMods"/>.</summary>
+    internal int StatModsCacheGeneration { get; set; }
+    internal int StatModsCachedGeneration { get; set; } = -1;
+    internal bool StatModsCachedNight { get; set; }
+    internal bool StatModsCachedEmpty { get; set; }
+    internal CombatStatMods? StatModsCached { get; set; }
 }
 
 /// <summary>Player penalty / shot / regen-carry fields composed off <see cref="ZoneEntity"/> (#353).</summary>

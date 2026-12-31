@@ -163,6 +163,7 @@ public sealed class CombatStatMods
     readonly bool[] _elemSubDivUsed = new bool[Enum.GetValues<CombatStat>().Length];
 
     List<OrderedEntry>?[]? _ordered;
+    bool[]? _orderedSorted;
     int _tie;
 
     public static readonly CombatStatMods None = new();
@@ -193,8 +194,10 @@ public sealed class CombatStatMods
         if (SkillStatOrderCatalog.NeedsOrderedFold(func.Stat))
         {
             _ordered ??= new List<OrderedEntry>?[Enum.GetValues<CombatStat>().Length];
+            _orderedSorted ??= new bool[Enum.GetValues<CombatStat>().Length];
             _ordered[i] ??= new List<OrderedEntry>();
             _ordered[i]!.Add(new OrderedEntry(order, _tie++, func.Op, v));
+            _orderedSorted[i] = false;
             IsEmpty = false;
             return;
         }
@@ -233,16 +236,32 @@ public sealed class CombatStatMods
     {
         int i = (int)stat;
         if (_ordered?[i] is { Count: > 0 } list)
+        {
+            EnsureOrderedSorted(i);
             return ApplyOrdered(list, value);
+        }
 
         double baseMulTerm = _baseMul[i] != 0d ? value * _baseMul[i] : 0d;
         return (_set[i] ?? value) * _mul[i] + _add[i] + baseMulTerm;
     }
 
+    void EnsureOrderedSorted(int statIndex)
+    {
+        if (_orderedSorted == null || _orderedSorted[statIndex])
+            return;
+        var list = _ordered![statIndex]!;
+        list.Sort(static (a, b) =>
+        {
+            int c = a.Order.CompareTo(b.Order);
+            return c != 0 ? c : a.Tie.CompareTo(b.Tie);
+        });
+        _orderedSorted[statIndex] = true;
+    }
+
     static double ApplyOrdered(List<OrderedEntry> entries, double init)
     {
         double val = init;
-        foreach (var e in entries.OrderBy(x => x.Order).ThenBy(x => x.Tie))
+        foreach (var e in entries)
         {
             val = e.Op switch
             {

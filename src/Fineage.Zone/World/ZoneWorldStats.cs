@@ -162,12 +162,39 @@ public sealed partial class ZoneWorld
 
     internal CombatStatMods PlayerStatMods(ZoneEntity player, bool isNight)
     {
+        if (player.Skills is { } skills
+            && skills.StatModsCachedGeneration == skills.StatModsCacheGeneration
+            && skills.StatModsCachedNight == isNight)
+        {
+            if (skills.StatModsCachedEmpty)
+                return CombatStatMods.None;
+            if (skills.StatModsCached != null)
+                return skills.StatModsCached;
+        }
+
         var mods = FoldLearnedClanAndGearPassives(player, null, isNight);
         mods = FoldAbnormals(player, mods);
         mods = FoldTestCombatFuncs(player, mods);
         mods = FoldWeightPenalty(player, mods);
         mods = FoldGradePenalty(player, mods);
         mods = FoldDeathPenalty(player, mods);
+
+        if (player.Skills is { } cacheSlot)
+        {
+            cacheSlot.StatModsCachedGeneration = cacheSlot.StatModsCacheGeneration;
+            cacheSlot.StatModsCachedNight = isNight;
+            if (mods is null)
+            {
+                cacheSlot.StatModsCachedEmpty = true;
+                cacheSlot.StatModsCached = null;
+            }
+            else
+            {
+                cacheSlot.StatModsCachedEmpty = false;
+                cacheSlot.StatModsCached = mods;
+            }
+        }
+
         return mods ?? CombatStatMods.None;
     }
 
@@ -287,6 +314,7 @@ public sealed partial class ZoneWorld
     internal void RefreshGearSkills(ZoneEntity player)
     {
         AssertBodyOwns(player);
+        InvalidatePlayerStatModsCache(player);
         var gear = player.GearSkills;
         gear.Clear();
         _equipSkills.CollectEquipped(player.Inventory, gear);

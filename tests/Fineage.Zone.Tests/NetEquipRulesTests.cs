@@ -497,7 +497,7 @@ public sealed class NetEquipRulesTests
     /// <summary>
     /// #2201 on real data (<see cref="GameData.LoadDefault"/>): a level-40 Human Fighter equips Full Plate
     /// Armor (356) + Full Plate Helmet (2414). That completes the Full Plate set and grants set skill 3516
-    /// (<c>add stat="maxHp" 269.65</c>). The maximum must rise by 269 while current HP stays put; removing
+    /// (<c>add stat="maxHp" val="270"</c> per pinned aCis 3516). The maximum must rise by 270 while current HP stays put; removing
     /// the helmet breaks the set and clamps current HP back down.
     /// </summary>
     [Fact]
@@ -519,8 +519,8 @@ public sealed class NetEquipRulesTests
         Assert.Null(await actor.Use(actor.Slot(FullPlateArmor)));
         Assert.Null(await actor.Use(actor.Slot(FullPlateHelmet)));
 
-        Assert.Equal(baseMaxHp + 269, player.MaxHp);
-        Assert.Equal(1276, player.MaxHp);
+        Assert.Equal(baseMaxHp + 270, player.MaxHp);
+        Assert.Equal(1277, player.MaxHp);
         Assert.Equal(baseCurHp, player.CurHp);
 
         // Raise current HP into the set headroom, then break the set: maximum drops and current clamps.

@@ -11,13 +11,15 @@ public sealed class AcisSkillStatFuncGoldenTests
     static readonly string SkillsDir = Path.Combine(Root, "ref", "acis-382-stable", "data", "xml", "skills");
 
     [Fact]
-    public void Weapon_mastery_141_keeps_BIGSWORD_and_BIGBLUNT_using_kinds_from_acis()
+    public void Weapon_mastery_141_matches_acis_unconditional_mul_and_add()
     {
         var catalog = SkillStatEffectCatalog.LoadPassives();
         Assert.True(catalog.TryGet(141, out var row));
-        var func = row.Funcs.First(f => f.Stat == CombatStat.PAtk);
-        Assert.Contains("BIGSWORD", func.Using!);
-        Assert.Contains("BIGBLUNT", func.Using!);
+        // ref/acis-382-stable/data/xml/skills/0100-0199.xml skill 141: mul 1.085 + add #pAtk (no &lt;using&gt; gate).
+        var mul = Assert.Single(row.Funcs, f => f.Stat == CombatStat.PAtk && f.Op == 'm');
+        var add = Assert.Single(row.Funcs, f => f.Stat == CombatStat.PAtk && f.Op == 'a');
+        Assert.Equal(1.085, mul.ValueAt(1), 3);
+        Assert.Equal(2, add.ValueAt(1), 3);
     }
 
     [Theory]
@@ -31,17 +33,18 @@ public sealed class AcisSkillStatFuncGoldenTests
         Assert.Equal(levels, row.Levels);
         var xml = LoadAcisSkill(skillId);
         var tables = ParseTables(xml);
-        var func = xml.Descendants().First(e => IsFuncTag(e.Name.LocalName));
-        Assert.Equal(stat, StatXmlName(row.Funcs[0].Stat));
-        Assert.Equal(op, OpJsonName(row.Funcs[0].Op));
-        double xmlValue = ResolveVal(func.Attribute("val")?.Value, tables);
+        var funcEl = FindStatFuncElement(xml, stat, op);
+        var expectedStat = CombatStatFromXml(stat);
+        var expectedOp = OpFromXml(op);
+        var jsonFunc = Assert.Single(row.Funcs, f => f.Stat == expectedStat && f.Op == expectedOp);
+        double xmlValue = ResolveVal(funcEl.Attribute("val")?.Value, tables);
         Assert.Equal(firstValue, xmlValue, 3);
-        Assert.Equal(firstValue, row.Funcs[0].Values[0], 3);
+        Assert.Equal(firstValue, jsonFunc.Values[0], 3);
 
         if (skillId == 171)
-            Assert.True(row.Funcs[0].Running);
+            Assert.True(jsonFunc.Running);
         if (skillId == 294)
-            Assert.Equal(true, row.Funcs[0].Night);
+            Assert.Equal(true, jsonFunc.Night);
     }
 
     [Fact]
@@ -87,6 +90,26 @@ public sealed class AcisSkillStatFuncGoldenTests
         return tables;
     }
 
+    /// <summary>Stat func tags under <c>&lt;for&gt;</c> only — not skill metadata <c>&lt;set name="target"&gt;</c>.</summary>
+    static XElement FindStatFuncElement(XElement skill, string stat, string op)
+    {
+        var fr = skill.Elements().FirstOrDefault(e => e.Name.LocalName == "for")
+            ?? throw new InvalidOperationException($"skill {skill.Attribute("id")} has no <for>");
+        foreach (var parent in new[] { fr }.Concat(fr.Elements().Where(e => e.Name.LocalName == "effect")))
+        {
+            foreach (var fn in parent.Elements())
+            {
+                if (!IsStatFuncTag(fn.Name.LocalName))
+                    continue;
+                if (string.Equals(fn.Attribute("stat")?.Value, stat, StringComparison.OrdinalIgnoreCase)
+                    && string.Equals(fn.Name.LocalName, op, StringComparison.OrdinalIgnoreCase))
+                    return fn;
+            }
+        }
+
+        throw new InvalidOperationException($"no <{op} stat=\"{stat}\"> under <for> in skill {skill.Attribute("id")}");
+    }
+
     static double ResolveVal(string? raw, IReadOnlyDictionary<string, string[]> tables)
     {
         raw ??= "";
@@ -95,7 +118,7 @@ public sealed class AcisSkillStatFuncGoldenTests
         return double.Parse(raw, System.Globalization.CultureInfo.InvariantCulture);
     }
 
-    static bool IsFuncTag(string tag) =>
+    static bool IsStatFuncTag(string tag) =>
         tag.Equals("add", StringComparison.OrdinalIgnoreCase)
         || tag.Equals("sub", StringComparison.OrdinalIgnoreCase)
         || tag.Equals("mul", StringComparison.OrdinalIgnoreCase)
@@ -104,18 +127,18 @@ public sealed class AcisSkillStatFuncGoldenTests
         || tag.Equals("subdiv", StringComparison.OrdinalIgnoreCase)
         || tag.Equals("addmul", StringComparison.OrdinalIgnoreCase);
 
-    static string StatXmlName(CombatStat stat) => stat switch
+    static CombatStat CombatStatFromXml(string stat) => stat switch
     {
-        CombatStat.CritRate => "rCrit",
-        CombatStat.Accuracy => "accCombat",
-        CombatStat.RegHp => "regHp",
+        "rCrit" => CombatStat.CritRate,
+        "accCombat" => CombatStat.Accuracy,
+        "regHp" => CombatStat.RegHp,
         _ => throw new InvalidOperationException($"unexpected stat {stat}")
     };
 
-    static string OpJsonName(char op) => op switch
+    static char OpFromXml(string op) => op switch
     {
-        'b' => "basemul",
-        'a' => "add",
+        "basemul" => 'b',
+        "add" => 'a',
         _ => throw new InvalidOperationException($"unexpected op {op}")
     };
 }
