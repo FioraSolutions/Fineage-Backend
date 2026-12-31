@@ -20,7 +20,7 @@ public sealed class PartyClanProofTests
             EndedAt = DateTimeOffset.UtcNow,
             BotAccounts = ["qabotproof00000", "qabotproof00001"],
             Passed = false,
-            FailureSummary = "step party_xp_equal refused party_xp_mismatch: bot 1: exp +0 expected +16",
+            FailureSummary = "step party_xp_equal refused party_xp_mismatch: bot 1: exp +0 expected +8",
             InvariantSummary = new QaInvariantSummary(5, 1),
             SchemaVersion = 2
         };

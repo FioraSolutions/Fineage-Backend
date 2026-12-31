@@ -11,8 +11,7 @@ using Fineage.Protocol;
 namespace Fineage.Zone.Tests;
 
 /// <summary>
-/// aCis <c>L2Attackable.calculateRewards</c> damage share and party split (Mobius <c>Party.BONUS_EXP_SP</c> table until
-/// aCis party bonus follow-up).
+/// aCis <c>L2Attackable.calculateRewards</c> damage share and party split (<c>Party.BONUS_EXP_SP</c>).
 /// </summary>
 public sealed class KillRewardTests
 {
@@ -197,11 +196,11 @@ public sealed class KillRewardTests
 
         kit.World.ApplyQuestKillReward(leader, mob);
 
-        // Party bonus for 2 members is 1.10; the pool splits 1²:2² → 20 % / 80 %.
+        // aCis party bonus for 2 valid members is 1.30; the pool splits 1²:2² → 20 % / 80 %.
         long leaderExp = leader.Exp;
         long mateExp = mate.Exp - kit.Game.Classes.Experience.ExpToBeLevel(2);
-        Assert.Equal(220, leaderExp);
-        Assert.Equal(880, mateExp);
+        Assert.Equal(260, leaderExp);
+        Assert.Equal(1040, mateExp);
         Assert.Equal(2, KillNotices(rec).Count);
     }
 
@@ -226,16 +225,24 @@ public sealed class KillRewardTests
         Assert.True(leader.Exp > kit.Game.Classes.Experience.ExpToBeLevel(30));
     }
 
+    [Theory]
+    [InlineData(1, 1.0)]
+    [InlineData(2, 1.30)]
+    [InlineData(3, 1.39)]
+    [InlineData(8, 1.67)]
+    [InlineData(9, 1.71)]
+    public void Party_bonus_for_valid_member_count_matches_acis_table(int validMembers, double expected)
+    {
+        Assert.Equal(expected, KillRewardFormula.PartyBonus(validMembers));
+    }
+
     [Fact]
-    public void Formula_matches_acis_damage_share_and_party_bonus_constants()
+    public void Damage_share_formula_matches_acis_calculate_exp_and_sp()
     {
         Assert.Equal((1000, 100), KillRewardFormula.CalculateExpAndSp(24, 24, 1000, 100, 10, 10));
         Assert.Equal((500, 50), KillRewardFormula.CalculateExpAndSp(24, 24, 1000, 100, 5, 10));
         Assert.Equal((401, 40), KillRewardFormula.CalculateExpAndSp(95, 85, 1000, 100, 10, 10));
-        Assert.Equal(1.1, KillRewardFormula.PartyBonus(2));
-        Assert.Equal(1.2, KillRewardFormula.PartyBonus(3));
-        Assert.Equal(2.2, KillRewardFormula.PartyBonus(9));
-        Assert.Equal(2.2, KillRewardFormula.PartyBonus(12));
+        Assert.Equal(1.71, KillRewardFormula.PartyBonus(12));
     }
 
     [Fact]
@@ -254,7 +261,7 @@ public sealed class KillRewardTests
 
         kit.World.ApplyQuestKillReward(leader, mob);
 
-        // 25 - 4 > PartyXpCutoffLevel: cutOff is excluded, so no 1.10 party bonus — same pool as a solo kill.
+        // 25 - 4 > PartyXpCutoffLevel: cutOff is excluded — only one valid member, aCis bonus index 1 → 1.0.
         long leaderGain = leader.Exp - kit.Game.Classes.Experience.ExpToBeLevel(25);
         Assert.Equal(MobExp, leaderGain);
         Assert.Equal(0, cutOff.Exp - kit.Game.Classes.Experience.ExpToBeLevel(4));
@@ -276,11 +283,11 @@ public sealed class KillRewardTests
 
         kit.World.ApplyQuestKillReward(high, mob);
 
-        // topLvl - edge.Level == 20 → still in the pool; 2-member bonus 1.10, split 25²:5².
+        // topLvl - edge.Level == 20 → still in the pool; 2-member bonus 1.30, split 25²:5².
         long highGain = high.Exp - kit.Game.Classes.Experience.ExpToBeLevel(25);
         long edgeGain = edge.Exp - kit.Game.Classes.Experience.ExpToBeLevel(5);
-        Assert.Equal(1058, highGain);
-        Assert.Equal(42, edgeGain);
+        Assert.Equal(1250, highGain);
+        Assert.Equal(50, edgeGain);
         Assert.Equal((long)(MobExp * KillRewardFormula.PartyBonus(2)), highGain + edgeGain);
     }
 
@@ -299,8 +306,8 @@ public sealed class KillRewardTests
 
         long plainGain = plain.Exp;
         long tamerGain = tamer.Exp;
-        Assert.Equal(550, plainGain);
-        Assert.Equal(385, tamerGain);
+        Assert.Equal(650, plainGain);
+        Assert.Equal(455, tamerGain);
         Assert.Equal(Math.Round(plainGain * 0.7), tamerGain);
     }
 
@@ -319,5 +326,98 @@ public sealed class KillRewardTests
         Assert.Equal(MobExp, near.Exp);
         Assert.Equal(0, far.Exp);
         Assert.Single(KillNotices(rec));
+    }
+
+    [Fact]
+    public async Task Party_of_three_valid_members_uses_aCis_bonus_for_three()
+    {
+        var (kit, mob, _) = await SetupAsync();
+        var (_, a) = await kit.EnterAsync();
+        var (_, b) = await kit.EnterAsync(x: NetTestKit.ElfX + 50);
+        var (_, c) = await kit.EnterAsync(x: NetTestKit.ElfX + 100);
+        kit.World.FormQuestParty(a, b, c);
+        mob.DamageBy[a.ObjectId] = 400;
+        mob.DamageBy[b.ObjectId] = 300;
+        mob.DamageBy[c.ObjectId] = 300;
+
+        kit.World.ApplyQuestKillReward(a, mob);
+
+        long totalGain = a.Exp + (b.Exp - kit.Game.Classes!.Experience.ExpToBeLevel(1)) +
+                         (c.Exp - kit.Game.Classes.Experience.ExpToBeLevel(1));
+        // Per-member Math.round leaves at most (n-1) exp dust vs the real pool.
+        Assert.Equal(1389, totalGain);
+        Assert.InRange(totalGain, (long)(MobExp * KillRewardFormula.PartyBonus(3)) - 2, (long)(MobExp * KillRewardFormula.PartyBonus(3)));
+    }
+
+    [Fact]
+    public async Task Party_bonus_counts_only_in_range_members_not_entire_roster()
+    {
+        var (kit, mob, _) = await SetupAsync();
+        var (_, near) = await kit.EnterAsync();
+        var (_, far) = await kit.EnterAsync(x: NetTestKit.ElfX + ZoneWorld.QuestPartyRange + 100);
+        kit.World.FormQuestParty(near, far);
+        mob.DamageBy[near.ObjectId] = 1000;
+
+        kit.World.ApplyQuestKillReward(near, mob);
+
+        // One valid member → aCis rate index 1 → multiplier 1.0, not a two-member bonus.
+        Assert.Equal(MobExp, near.Exp);
+        Assert.Equal(0, far.Exp);
+    }
+
+    [Fact]
+    public async Task Party_bonus_counts_only_level_valid_members_not_entire_roster()
+    {
+        var (kit, mob, _) = await SetupAsync(level: 30);
+        var (_, leader) = await kit.EnterAsync();
+        var (_, helper) = await kit.EnterAsync(x: NetTestKit.ElfX + 50);
+        var (_, lowbie) = await kit.EnterAsync(x: NetTestKit.ElfX + 100);
+        leader.Level = 30;
+        leader.Exp = kit.Game.Classes!.Experience.ExpToBeLevel(30);
+        helper.Level = 29;
+        helper.Exp = kit.Game.Classes.Experience.ExpToBeLevel(29);
+        lowbie.Level = 5;
+        lowbie.Exp = kit.Game.Classes.Experience.ExpToBeLevel(5);
+        kit.World.FormQuestParty(leader, helper, lowbie);
+        mob.DamageBy[leader.ObjectId] = 500;
+        mob.DamageBy[helper.ObjectId] = 500;
+        mob.DamageBy[lowbie.ObjectId] = 0;
+
+        kit.World.ApplyQuestKillReward(leader, mob);
+
+        long leaderGain = leader.Exp - kit.Game.Classes.Experience.ExpToBeLevel(30);
+        long helperGain = helper.Exp - kit.Game.Classes.Experience.ExpToBeLevel(29);
+        Assert.Equal(0, lowbie.Exp - kit.Game.Classes.Experience.ExpToBeLevel(5));
+        Assert.Equal((long)(MobExp * KillRewardFormula.PartyBonus(2)), leaderGain + helperGain);
+    }
+
+    [Fact]
+    public async Task Party_with_different_levels_splits_pool_by_level_squared_under_aCis_bonus()
+    {
+        var (kit, mob, _) = await SetupAsync(level: 10);
+        var (_, high) = await kit.EnterAsync();
+        var (_, mid) = await kit.EnterAsync(x: NetTestKit.ElfX + 50);
+        var (_, low) = await kit.EnterAsync(x: NetTestKit.ElfX + 100);
+        high.Level = 10;
+        high.Exp = kit.Game.Classes!.Experience.ExpToBeLevel(10);
+        mid.Level = 7;
+        mid.Exp = kit.Game.Classes.Experience.ExpToBeLevel(7);
+        low.Level = 5;
+        low.Exp = kit.Game.Classes.Experience.ExpToBeLevel(5);
+        kit.World.FormQuestParty(high, mid, low);
+        mob.DamageBy[high.ObjectId] = 400;
+        mob.DamageBy[mid.ObjectId] = 300;
+        mob.DamageBy[low.ObjectId] = 300;
+
+        kit.World.ApplyQuestKillReward(high, mob);
+
+        double pooled = MobExp * KillRewardFormula.PartyBonus(3);
+        long sqSum = 10L * 10 + 7L * 7 + 5L * 5;
+        long highGain = high.Exp - kit.Game.Classes.Experience.ExpToBeLevel(10);
+        long midGain = mid.Exp - kit.Game.Classes.Experience.ExpToBeLevel(7);
+        long lowGain = low.Exp - kit.Game.Classes.Experience.ExpToBeLevel(5);
+        Assert.Equal(KillRewardFormula.Round(pooled * 100 / sqSum), highGain);
+        Assert.Equal(KillRewardFormula.Round(pooled * 49 / sqSum), midGain);
+        Assert.Equal(KillRewardFormula.Round(pooled * 25 / sqSum), lowGain);
     }
 }

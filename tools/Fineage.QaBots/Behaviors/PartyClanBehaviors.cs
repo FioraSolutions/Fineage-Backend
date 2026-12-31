@@ -237,7 +237,7 @@ public sealed class PartySharedKillBehavior : IQaBehavior
             .Select(p => (p.LevelBeforeStep, Damage: 500L))
             .ToList();
 
-        var expected = AcisPartyXpOracle.ExpectedPartyExpByMemberLevel(
+        var expected = AcisPartyXpOracle.FromRepo().ExpectedPartyExpByMemberLevel(
             npc.Level, npc.Exp, npc.Sp, inRange, inRange.Sum(m => m.Damage));
         foreach (var peer in ctx.Fleet)
         {
