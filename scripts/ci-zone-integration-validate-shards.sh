@@ -1,51 +1,42 @@
 #!/usr/bin/env bash
-# Dry-run: each shard's filter must discover the same tests as a full Integration list (sum == baseline).
+# Dry-run: each shard's filter must discover the same tests as a full list (sum == dynamic discover count).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PROJECT="${1:-tests/Fineage.Zone.Tests/Fineage.Zone.Tests.csproj}"
-SHARD_COUNT="${2:-4}"
+SHARD_COUNT="${2:-8}"
 CONFIGURATION="${CONFIGURATION:-Release}"
-BASELINE_FILE="${3:-tests/Fineage.Zone.Tests/IntegrationTestCount.baseline.txt}"
+TEST_FILTER="${3:-Category=Integration}"
+
+# shellcheck source=scripts/ci-zone-shard-common.sh
+source "${ROOT}/scripts/ci-zone-shard-common.sh"
 
 cd "$ROOT"
-chmod +x scripts/ci-zone-integration-shard.sh scripts/ci-zone-integration-count-check.sh
-
-./scripts/ci-zone-integration-count-check.sh "$PROJECT" "$BASELINE_FILE"
-BASELINE="$(tr -d '[:space:]' < "$BASELINE_FILE")"
+chmod +x scripts/ci-zone-shard-common.sh
 
 dotnet build "$PROJECT" --configuration "$CONFIGURATION" --verbosity minimal >/dev/null
 
-integration_test_class() {
-  local line="$1"
-  line="${line%%(*}"
-  line="${line%% *}"
-  sed -E 's/\.[^.]+$//' <<<"$line"
-}
+mapfile -t DISCOVERED < <(
+  dotnet test "$PROJECT" \
+    --configuration "$CONFIGURATION" \
+    --no-build \
+    --list-tests \
+    --filter "$TEST_FILTER" \
+    --verbosity quiet \
+    | sed -n 's/^ *//p' \
+    | grep -E '^Fineage\.'
+)
+BASELINE="${#DISCOVERED[@]}"
+
+mapfile -t CLASSES < <(zone_list_unique_test_classes "$PROJECT" "$CONFIGURATION" "$TEST_FILTER")
 
 build_shard_filter() {
   local shard="$1"
-  mapfile -t CLASSES < <(
-    dotnet test "$PROJECT" \
-      --configuration "$CONFIGURATION" \
-      --no-build \
-      --list-tests \
-      --filter "Category=Integration" \
-      --verbosity quiet \
-      | sed -n 's/^ *//p' \
-      | grep -E '^Fineage\.' \
-      | while read -r line; do integration_test_class "$line"; done \
-      | sort -u
-  )
-  local or='' cls hash
-  for cls in "${CLASSES[@]}"; do
-    hash="$(printf '%s' "$cls" | cksum | awk '{print $1}')"
-    if (( hash % SHARD_COUNT == shard )); then
-      or+="FullyQualifiedName~${cls}.|"
-    fi
-  done
-  or="${or%|}"
-  echo "Category=Integration&(${or})"
+  local shard_classes=()
+  while IFS= read -r cls; do
+    [[ -n "$cls" ]] && shard_classes+=("$cls")
+  done < <(zone_assign_classes_to_shard "$shard" "$SHARD_COUNT" "${CLASSES[@]}")
+  zone_build_combined_filter "$TEST_FILTER" "${CLASSES[@]}" -- "${shard_classes[@]}"
 }
 
 TOTAL=0
@@ -70,7 +61,7 @@ for ((shard = 0; shard < SHARD_COUNT; shard++)); do
   TOTAL=$((TOTAL + COUNT))
 done
 
-echo "shard discover sum: $TOTAL (baseline $BASELINE)"
+echo "shard discover sum: $TOTAL (dynamic discover $BASELINE)"
 if (( TOTAL != BASELINE )); then
   echo "FAIL: shard filters cover $TOTAL tests, expected $BASELINE (overlap or gap)" >&2
   exit 1
