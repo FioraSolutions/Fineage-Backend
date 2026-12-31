@@ -2,9 +2,13 @@ using System.Text.Json;
 
 namespace Fineage.Game.Tests;
 
-/// <summary>Mobius npc-ai-support skill ids may be merged into skills.json without snapshot rows.</summary>
+/// <summary>
+/// Mobius npc-ai-support and pinned-aCis EffectZone skills may be merged into skills.json without Mobius snapshot rows.
+/// </summary>
 static class SkillParityTestHelpers
 {
+    /// <summary>Godad swamp pc EffectZone skills imported from aCis XML (<c>scripts/sync_acis_effect_zone_skills.py</c>).</summary>
+    public static HashSet<int> AcisEffectZoneSkillIds() => [4146, 4148];
     public static HashSet<int> NpcAiSupportSkillIds()
     {
         var path = Path.GetFullPath(
