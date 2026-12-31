@@ -27,12 +27,21 @@ public static class QaServerValidator
                 $"{LoadTestCombatEnv} is set; QA scenarios require retail progression.");
         }
 
-        if (scenario.ForbidLoadtestCombat && EnvEnabled(LoadTestTeleportEnv))
+        if (scenario.ForbidLoadtestCombat && EnvEnabled(LoadTestTeleportEnv) && !scenario.PlaceBotsAtScenarioSpawn)
         {
             return new QaServerValidationResult(
                 false,
                 "loadtest_teleport_enabled",
                 $"{LoadTestTeleportEnv} is set; QA scenarios must not rely on test teleports.");
+        }
+
+        if (scenario.PlaceBotsAtScenarioSpawn && !EnvEnabled(LoadTestTeleportEnv))
+        {
+            return new QaServerValidationResult(
+                false,
+                "spawn_placement_teleport_required",
+                $"scenario places bots at spawn coordinates; start the zone with {LoadTestTeleportEnv}=1 " +
+                "(harness spawn placement only, not combat teleports).");
         }
 
         return new QaServerValidationResult(true, null, null);

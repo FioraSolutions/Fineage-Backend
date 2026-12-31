@@ -21,7 +21,8 @@ export FINEAGE_ZONE_METRICS_PORT="${FINEAGE_ZONE_METRICS_PORT:-9465}"
 export FINEAGE_STARTING_LEVEL=10
 # QA skill steps need combat skills on SkillList at L10; production Mobius trainer mode grants only autoGet until SP learn.
 export FINEAGE_TRAINER_SP_LEARN=0
-unset FINEAGE_ZONE_LOADTEST_COMBAT FINEAGE_ZONE_LOADTEST_TELEPORT FINEAGE_QA_CI_SMOKE
+unset FINEAGE_ZONE_LOADTEST_COMBAT FINEAGE_QA_CI_SMOKE
+export FINEAGE_ZONE_LOADTEST_TELEPORT=1
 
 SCENARIO="${ROOT}/tools/Fineage.QaBots/Scenarios/smoke-1b.yaml"
 SCENARIO_2A_MINI="${ROOT}/tools/Fineage.QaBots/Scenarios/smoke-2a-mini.yaml"
