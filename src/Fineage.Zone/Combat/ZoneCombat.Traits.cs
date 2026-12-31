@@ -159,7 +159,7 @@ public static partial class ZoneCombat
     public static int SkillTimeMs(int baseMs, bool magic, int mAtkSpd, int pAtkSpd) =>
         baseMs <= 0 ? 0 : (int)(baseMs * 333d / Math.Max(1, magic ? mAtkSpd : pAtkSpd));
 
-    /// <summary>The timing of one cast: the hit moment and the whole cast (Mobius <c>skillTime</c>).</summary>
+    /// <summary>The timing of one cast: scaled hit moment and whole cast length (aCis <c>beginCast</c>).</summary>
     public readonly record struct SkillCastTimes(int HitMs, int CastMs)
     {
         /// <summary>The aftercast the server keeps the caster casting after the hit.</summary>
@@ -167,28 +167,28 @@ public static partial class ZoneCombat
     }
 
     /// <summary>
-    /// The ONE formula of a cast's timing. Mobius <c>Creature.beginCast</c>: <c>skillTime = hitTime + coolTime</c> (:1809), then
-    /// <c>calcAtkSpd</c> over the SUM (:1812-1815) — the whole cast is scaled together, the hit moment on its own. The same
-    /// <see cref="SkillCastTimes.CastMs"/> is sent as <c>MagicSkillUse.CastTimeMs</c> and ends the server's casting state
-    /// (<c>CastingUntilMs</c>), so the packet and the server never disagree on when the cast is over.
+    /// aCis <c>Creature.beginCast</c> / <c>calcAtkSpd</c> for NPC unit tests and catalog slices:
+    /// <c>magicType</c> 1 → Cspd, 0 → Pspd, 2 → unscaled. Production NPCs use
+    /// <see cref="AcisSkillCastTimesFromTemplate"/> via <c>ZoneWorld.NpcCastTimes</c>.
     /// </summary>
-    public static SkillCastTimes SkillCast(int hitBaseMs, int coolBaseMs, bool magic, int mAtkSpd, int pAtkSpd)
-    {
-        int hit = SkillTimeMs(hitBaseMs, magic, mAtkSpd, pAtkSpd);
-        int cast = SkillTimeMs(Math.Max(0, hitBaseMs) + Math.Max(0, coolBaseMs), magic, mAtkSpd, pAtkSpd);
-        return new SkillCastTimes(hit, Math.Max(hit, cast));
-    }
-
-    /// <summary>
-    /// Mobius <c>Creature.beginCast</c> / <c>calcAtkSpd</c> for NPC skills:
-    /// <c>magicType</c> 1 → Cspd, 0 → Pspd, 2 → unscaled catalog times.
-    /// </summary>
-    public static SkillCastTimes NpcSkillCastTimes(int magicType, int hitBaseMs, int coolBaseMs, int mAtkSpd, int pAtkSpd) =>
+    public static SkillCastTimes NpcSkillCastTimes(
+        int magicType,
+        int hitBaseMs,
+        int coolBaseMs,
+        int mAtkSpd,
+        int pAtkSpd,
+        bool spiritshotChargedAtCastStart = false,
+        bool staticHitTime = false,
+        bool effectWhileCasting = false) =>
         magicType switch
         {
-            1 => SkillCast(hitBaseMs, coolBaseMs, magic: true, mAtkSpd, pAtkSpd),
-            0 => SkillCast(hitBaseMs, coolBaseMs, magic: false, mAtkSpd, pAtkSpd),
-            _ => UnscaledSkillCast(hitBaseMs, coolBaseMs),
+            2 => UnscaledSkillCast(hitBaseMs, coolBaseMs),
+            1 => AcisBeginCastTimes(
+                hitBaseMs, coolBaseMs, magic: true, mAtkSpd, pAtkSpd,
+                spiritshotChargedAtCastStart, staticHitTime, effectWhileCasting),
+            _ => AcisBeginCastTimes(
+                hitBaseMs, coolBaseMs, magic: false, mAtkSpd, pAtkSpd,
+                spiritshotChargedAtCastStart, staticHitTime, effectWhileCasting),
         };
 
     /// <summary>
