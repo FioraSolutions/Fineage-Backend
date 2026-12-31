@@ -317,9 +317,9 @@ public sealed partial class PostgresAccountStore
 
         long leaseRefreshStart = System.Diagnostics.Stopwatch.GetTimestamp();
         _ = NormalizedStoreWriter.RefreshAccountSessionLeasesBatch(conn, tx, leaseTouches);
-        Fineage.Protocol.Telemetry.FineageTelemetry.StageMilliseconds.Record(
+        Fineage.Protocol.Telemetry.FineageTelemetry.PersistWriteMilliseconds.Record(
             System.Diagnostics.Stopwatch.GetElapsedTime(leaseRefreshStart).TotalMilliseconds,
-            new KeyValuePair<string, object?>("stage", "commands.flush_dirty_inventory.lease_refresh"));
+            new KeyValuePair<string, object?>("kind", "economy_lease_refresh"));
 
         if (entries.Count > 0)
             PostgresLedgerJournal.Write(conn, tx, entries);
@@ -680,6 +680,15 @@ public sealed partial class PostgresAccountStore
             return refreshed;
         }
     }
+
+    /// <inheritdoc />
+    public AccountSessionFencePersistResult ResolveEconomyOwnerBagFence(
+        string account,
+        int characterId,
+        AccountSessionFence captured,
+        bool logoutOfflineWhenStale) =>
+        AccountSessionFenceForPersist.ResolveEconomyOwnerBag(
+            _inner, account, characterId, captured, logoutOfflineWhenStale);
 
     /// <inheritdoc />
     public bool TryReleaseAccountSessionLease(string account, int characterId, AccountSessionFence fence)

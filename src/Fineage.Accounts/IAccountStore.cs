@@ -307,6 +307,18 @@ public interface IAccountStore
     bool TryRefreshAccountSessionLease(string account, AccountSessionFence fence);
 
     /// <summary>
+    /// Classifies a bag's session fence before <see cref="CommitEconomy"/> without per-bag Postgres refresh.
+    /// Postgres uses the in-memory lease mirror; durable enforcement stays in <see cref="CommitEconomy"/>.
+    /// </summary>
+    AccountSessionFencePersistResult ResolveEconomyOwnerBagFence(
+        string account,
+        int characterId,
+        AccountSessionFence captured,
+        bool logoutOfflineWhenStale) =>
+        AccountSessionFenceForPersist.ResolveEconomyOwnerBag(
+            this, account, characterId, captured, logoutOfflineWhenStale);
+
+    /// <summary>
     /// The account session fence when a lease exists and is bound to <paramref name="characterId"/>; false when the
     /// character is not the leased one.
     /// </summary>

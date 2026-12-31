@@ -493,8 +493,7 @@ internal sealed class EconomyPersistService
                 || EconomyEvictedHandoffCharacter?.Invoke(bag.CharacterId) == true
                 || forceOfflineHandoff
                 || LogoutSavePendingForCharacter?.Invoke(bag.CharacterId) == true;
-            var outcome = AccountSessionFenceForPersist.ResolveEconomyOwnerBag(
-                _store,
+            var outcome = _store.ResolveEconomyOwnerBagFence(
                 bag.Account,
                 bag.CharacterId,
                 bag.SessionFence,
@@ -617,7 +616,9 @@ internal sealed class EconomyPersistService
                         }
                     }
                 });
-            ZoneWorld.RecordEconomyFlushSubphase(ZoneWorld.PhaseFlushEconomyCommit, commitStart);
+            FineageTelemetry.PersistWriteMilliseconds.Record(
+                Stopwatch.GetElapsedTime(commitStart).TotalMilliseconds,
+                new KeyValuePair<string, object?>("kind", "economy_commit"));
             FineageTelemetry.EconomyPersistBatches.Add(1, new KeyValuePair<string, object?>("result", "written"));
             FineageTelemetry.PersistWriteMilliseconds.Record(
                 Stopwatch.GetElapsedTime(started).TotalMilliseconds,
