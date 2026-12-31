@@ -49,6 +49,8 @@ public sealed partial class ZoneWorld
     {
         if (!IsLive(session))
             return Task.FromResult<string?>("world");
+        if (RefuseClientTeleportPendingForSession(session) is { } teleportPending)
+            return Task.FromResult<string?>(teleportPending);
         if (npcObjectId <= 0)
             return Task.FromResult<string?>("bad_request");
 
