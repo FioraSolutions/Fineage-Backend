@@ -40,22 +40,46 @@ public sealed class BossZoneOustTests
     }
 
     [Fact]
-    public async Task BossZone_valakas_route_after_volcano_allow_without_reoust()
+    public async Task Valakas_full_route_klein_hall_fire_path_to_lair_without_unwanted_oust()
     {
+        var rules = ZoneTypeRegistry.SharedDefault.Profile<BossZoneProfile>();
+        Assert.False(rules.TryGet(110004, out _), "Fire 1 disabled: pin has InvadeTime with no allowPlayerEntry for 110004/110005");
+        Assert.False(rules.TryGet(110005, out _));
+
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (session, player) = await kit.EnterAsync();
-        var rules = ZoneTypeRegistry.SharedDefault.Profile<BossZoneProfile>();
-        Assert.NotNull(rules.FindAt(HallOfFlames.X, HallOfFlames.Y, HallOfFlames.Z));
+        int startX = player.X;
 
         kit.World.TeleportPlayer(session, HallOfFlames.X, HallOfFlames.Y, HallOfFlames.Z);
-        Assert.True(Math.Abs(player.X - HallOfFlames.X) > 5000, "hall inside Fire 1 ousts without allow (aCis has no allowPlayerEntry for fire zones)");
+        Assert.Equal(HallOfFlames.X, player.X);
+        Assert.Equal(HallOfFlames.Y, player.Y);
+
+        kit.World.TeleportPlayer(session, Fire2Waypoint.X, Fire2Waypoint.Y, Fire2Waypoint.Z);
+        Assert.Equal(Fire2Waypoint.X, player.X);
 
         kit.World.BossZoneAllowPlayerEntry(ValakasZoneId, player, durationSeconds: 30);
         kit.World.TeleportPlayer(session, ValakasInside.X, ValakasInside.Y, ValakasInside.Z);
         Assert.Equal(ValakasInside.X, player.X);
+        Assert.NotEqual(startX, player.X);
+    }
 
-        kit.World.TeleportPlayer(session, Fire2Waypoint.X, Fire2Waypoint.Y, Fire2Waypoint.Z);
-        Assert.Equal(Fire2Waypoint.X, player.X);
+    [Fact]
+    public async Task BossZone_fire1_polygon_ousts_when_zone_enabled()
+    {
+        var hall = HallOfFlames;
+        string json = $$"""
+            {"zones":[{"type":"BossZone","name":"Fire 1 test","shape":"NPoly","minZ":-3326,"maxZ":-1326,
+            "nodes":[[183373,-117179],[184098,-116718],[184137,-115290],[183970,-115002],[183673,-114982],[182400,-115593],[182338,-116737]],
+            "stats":{"InvadeTime":"1800000"},"id":110004}]}
+            """;
+        var registry = ZoneTypeRegistry.Parse(json, "test-fire1-only.json");
+        Assert.Equal(1, registry.CountOf("BossZone"));
+
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
+        var (session, player) = await kit.EnterAsync();
+        kit.World.ZoneRules = registry;
+        kit.World.TeleportPlayer(session, hall.X, hall.Y, hall.Z);
+        Assert.True(Math.Abs(player.X - hall.X) > 5000, "hall inside enabled Fire 1 must oust without allow (aCis GrandBossTeleporters has no allow for 110004)");
     }
 
     [Fact]

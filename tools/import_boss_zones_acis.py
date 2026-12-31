@@ -23,8 +23,7 @@ ZONE_TYPES = REPO / "data" / "zone-types.json"
 # PR B (#1607): enable zones that have Fineage entrances or are open (no InvadeTime). Others stay disabled.
 ENABLED_IDS = {
     110002,  # Baium Boss
-    110004,  # Fire 1
-    110005,  # Fire 2
+    # 110004 Fire 1, 110005 Fire 2: pinned InvadeTime=1800000, zero allowPlayerEntry in pin — disabled until route parity
     110006,  # Royal Rush 1
     110007,  # Royal Rush 2
     110008,  # Royal Rush 3
