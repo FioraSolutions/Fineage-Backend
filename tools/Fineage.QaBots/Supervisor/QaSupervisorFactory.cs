@@ -37,7 +37,7 @@ public static class QaSupervisorFactory
             QaSupervisorMode.Disabled or QaSupervisorMode.Noop => new NoOpSupervisor(),
             QaSupervisorMode.Offline => new OfflineHeuristicSupervisor(),
             QaSupervisorMode.Http => new HybridHttpOfflineSupervisor(
-                QaSupervisorHttpSettings.FromEnvironment(),
+                QaSupervisorHttpSettings.LoadValidatedFromEnvironment(),
                 rateLimiter),
             QaSupervisorMode.Record => new RecordingAiSupervisor(
                 new OfflineHeuristicSupervisor(),

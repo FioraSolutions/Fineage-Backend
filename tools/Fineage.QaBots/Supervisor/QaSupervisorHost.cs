@@ -3,7 +3,8 @@ namespace Fineage.QaBots.Supervisor;
 public sealed class QaSupervisorHost : IAsyncDisposable
 {
     public static readonly TimeSpan DefaultDrainBudget = TimeSpan.FromSeconds(8);
-    const int WorkerCount = 2;
+    public const int MaxConcurrentEvaluations = 2;
+    const int WorkerCount = MaxConcurrentEvaluations;
 
     readonly IAiSupervisor _supervisor;
     readonly QaReproReportWriter? _reproWriter;
@@ -12,6 +13,7 @@ public sealed class QaSupervisorHost : IAsyncDisposable
     readonly QaSupervisorWorkQueue _queue = new();
     readonly CancellationTokenSource _runLifetime = new();
     readonly SemaphoreSlim _dispatchWake = new(0);
+    readonly SemaphoreSlim _concurrentEvaluations = new(MaxConcurrentEvaluations, MaxConcurrentEvaluations);
     readonly Task[] _workers;
     readonly object _dedupGate = new();
     readonly HashSet<string> _dedupKeys = new(StringComparer.Ordinal);
@@ -41,6 +43,7 @@ public sealed class QaSupervisorHost : IAsyncDisposable
     public int SuppressedExternalCallCount => _rateLimiter.SuppressedExternalCallCount;
     public int UnfinishedEvaluationCount => Volatile.Read(ref _unfinishedCount);
     public int CanceledInFlightCount => Volatile.Read(ref _canceledInFlight);
+    public int ExternalCallsStarted => _rateLimiter.ExternalCallsStarted;
     public int ExternalCallsCompleted => _rateLimiter.ExternalCallsCompleted;
 
     public void TryEnqueueDistinct(QaSupervisorAnomalyRequest request, string dedupKey)
@@ -88,9 +91,18 @@ public sealed class QaSupervisorHost : IAsyncDisposable
                     continue;
                 }
 
-                Task eval = RunEvaluationAsync(work.Request, work.DedupKey, _runLifetime.Token);
-                lock (_dedupGate)
-                    _inFlight.Add(eval);
+                await _concurrentEvaluations.WaitAsync(_runLifetime.Token).ConfigureAwait(false);
+                try
+                {
+                    Task eval = RunEvaluationAsync(work.Request, work.DedupKey, _runLifetime.Token);
+                    lock (_dedupGate)
+                        _inFlight.Add(eval);
+                    await eval.ConfigureAwait(false);
+                }
+                finally
+                {
+                    _concurrentEvaluations.Release();
+                }
             }
         }
         catch (OperationCanceledException)
@@ -197,6 +209,7 @@ public sealed class QaSupervisorHost : IAsyncDisposable
     {
         _runLifetime.Dispose();
         _dispatchWake.Dispose();
+        _concurrentEvaluations.Dispose();
         return ValueTask.CompletedTask;
     }
 }

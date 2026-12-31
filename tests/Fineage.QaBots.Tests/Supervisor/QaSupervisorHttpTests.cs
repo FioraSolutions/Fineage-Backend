@@ -25,6 +25,18 @@ public sealed class QaSupervisorHttpUrlPolicyTests
     }
 }
 
+public sealed class QaSupervisorBearerTokenTests
+{
+    [Fact]
+    public void Invalid_token_fails_at_startup_without_echoing_secret()
+    {
+        string bad = "tooshort";
+        var ex = Assert.Throws<InvalidOperationException>(() => QaSupervisorBearerToken.ValidateAndNormalize(bad));
+        Assert.DoesNotContain(bad, ex.Message);
+        Assert.Contains("length", ex.Message, StringComparison.OrdinalIgnoreCase);
+    }
+}
+
 public sealed class QaSupervisorHttpSecurityTests
 {
     static string DummyToken() =>
@@ -39,12 +51,8 @@ public sealed class QaSupervisorHttpSecurityTests
             {
                 Headers = { Location = new Uri("https://evil.example/steal") }
             }));
-        var settings = new QaSupervisorHttpSettings
-        {
-            Endpoint = new Uri("http://127.0.0.1:9/evaluate"),
-            BearerToken = token
-        };
-        using var client = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(2) };
+        var settings = ValidSettings(token);
+        using var client = new HttpClient(handler);
         using var supervisor = new HttpAiSupervisor(settings, client);
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             supervisor.EvaluateAnomalyAsync(QaSupervisorSamples.Request("x"), CancellationToken.None).AsTask());
@@ -56,12 +64,7 @@ public sealed class QaSupervisorHttpSecurityTests
     public async Task Oversized_response_is_rejected()
     {
         const int maxBytes = 1024;
-        var settings = new QaSupervisorHttpSettings
-        {
-            Endpoint = new Uri("http://127.0.0.1:9/evaluate"),
-            BearerToken = DummyToken(),
-            MaxResponseBytes = maxBytes
-        };
+        var settings = ValidSettings(DummyToken(), maxBytes);
         var handler = new StubHttpHandler((_, _) =>
         {
             byte[] body = new byte[maxBytes + 1];
@@ -77,6 +80,71 @@ public sealed class QaSupervisorHttpSecurityTests
     }
 
     [Fact]
+    public async Task Http_500_triggers_fallback_with_offline_intact()
+    {
+        var rate = new QaSupervisorRateLimiter();
+        var handler = new StubHttpHandler((_, _) =>
+            Task.FromResult(new HttpResponseMessage(HttpStatusCode.InternalServerError)
+            {
+                Content = new StringContent("server error", Encoding.UTF8, "text/plain")
+            }));
+        using var hybrid = Hybrid(handler, rate);
+        var response = await hybrid.EvaluateAnomalyAsync(
+            QaSupervisorSamples.Request("displacement_stall"),
+            CancellationToken.None);
+        Assert.Equal("inconclusive", response.Classification);
+        Assert.Equal("offline_fallback", response.Source);
+        Assert.Equal(1, rate.ExternalCallsStarted);
+        Assert.Equal(1, rate.ExternalCallsCompleted);
+    }
+
+    [Fact]
+    public async Task Broken_json_triggers_offline_fallback()
+    {
+        var rate = new QaSupervisorRateLimiter();
+        var handler = new StubHttpHandler((_, _) => OkBytes("{ not-json"u8.ToArray()));
+        using var hybrid = Hybrid(handler, rate);
+        var response = await hybrid.EvaluateAnomalyAsync(
+            QaSupervisorSamples.Request("displacement_stall"),
+            CancellationToken.None);
+        Assert.Equal("offline_fallback", response.Source);
+    }
+
+    [Fact]
+    public async Task Unknown_classification_triggers_offline_fallback()
+    {
+        var rate = new QaSupervisorRateLimiter();
+        var handler = new StubHttpHandler((_, _) => OkJson("""{"classification":"alien_signal","summary":"nope"}"""));
+        using var hybrid = Hybrid(handler, rate);
+        var response = await hybrid.EvaluateAnomalyAsync(
+            QaSupervisorSamples.Request("displacement_stall"),
+            CancellationToken.None);
+        Assert.Equal("offline_fallback", response.Source);
+        Assert.Equal("inconclusive", response.Classification);
+    }
+
+    [Fact]
+    public async Task Slow_body_read_times_out()
+    {
+        var rate = new QaSupervisorRateLimiter();
+        var settings = ValidSettings(DummyToken(), requestTimeout: TimeSpan.FromMilliseconds(80));
+        var handler = new StubHttpHandler((_, _) =>
+            Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new SlowHttpContent(delayPerRead: TimeSpan.FromMilliseconds(50), totalBytes: 64)
+            }));
+        using var client = new HttpClient(handler);
+        using var hybrid = new HybridHttpOfflineSupervisor(
+            settings,
+            rate,
+            client);
+        var response = await hybrid.EvaluateAnomalyAsync(
+            QaSupervisorSamples.Request("displacement_stall"),
+            CancellationToken.None);
+        Assert.Equal("offline_fallback", response.Source);
+    }
+
+    [Fact]
     public void Error_with_token_is_sanitized_before_logging()
     {
         string token = DummyToken();
@@ -87,6 +155,46 @@ public sealed class QaSupervisorHttpSecurityTests
         Assert.DoesNotContain(endpoint.AbsoluteUri, safe);
         Assert.Contains("redacted", safe, StringComparison.OrdinalIgnoreCase);
     }
+
+    [Fact]
+    public void Call_limit_rejects_33rd_external_call()
+    {
+        var rate = new QaSupervisorRateLimiter();
+        for (int i = 0; i < QaSupervisorRateLimiter.MaxExternalCallsPerRun; i++)
+            Assert.True(rate.TryAcquireExternalCall());
+        Assert.False(rate.TryAcquireExternalCall());
+        Assert.Equal(QaSupervisorRateLimiter.MaxExternalCallsPerRun, rate.ExternalCallsStarted);
+    }
+
+    public static QaSupervisorHttpSettings ValidSettings(
+        string token,
+        int maxBytes = QaSupervisorHttpSettings.DefaultMaxResponseBytes,
+        TimeSpan? requestTimeout = null) =>
+        new()
+        {
+            Endpoint = new Uri("http://127.0.0.1:9/evaluate"),
+            BearerToken = QaSupervisorBearerToken.ValidateAndNormalize(token),
+            MaxResponseBytes = maxBytes,
+            RequestTimeout = requestTimeout ?? TimeSpan.FromSeconds(2)
+        };
+
+    static HybridHttpOfflineSupervisor Hybrid(StubHttpHandler handler, QaSupervisorRateLimiter rate) =>
+        new(
+            ValidSettings(DummyToken()),
+            rate,
+            new HttpClient(handler));
+
+    public static Task<HttpResponseMessage> OkJson(string json) =>
+        Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent(json, Encoding.UTF8, "application/json")
+        });
+
+    static Task<HttpResponseMessage> OkBytes(byte[] body) =>
+        Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new ByteArrayContent(body)
+        });
 }
 
 public sealed class QaSupervisorClassificationPolicyTests
@@ -99,29 +207,27 @@ public sealed class QaSupervisorClassificationPolicyTests
             httpClassification: "inconclusive",
             oracleProven: true);
         Assert.Equal("server_bug", merged);
-
-        string aiTriesToClear = QaSupervisorClassificationPolicy.MergeClassification(
-            offlineClassification: "server_bug",
-            httpClassification: "inconclusive",
-            oracleProven: true);
-        Assert.Equal("server_bug", aiTriesToClear);
         Assert.True(QaSupervisorClassificationPolicy.ServerBugFailsRun(merged, oracleProven: true));
     }
 
     [Fact]
-    public void Ai_only_server_bug_does_not_fail_run()
+    public async Task BuildReport_passes_when_hybrid_merges_ai_server_bug_to_inconclusive()
     {
-        string merged = QaSupervisorClassificationPolicy.MergeClassification(
-            offlineClassification: "inconclusive",
-            httpClassification: "server_bug",
-            oracleProven: false);
-        Assert.Equal("inconclusive", merged);
-        Assert.False(QaSupervisorClassificationPolicy.ServerBugFailsRun(merged, oracleProven: false));
-    }
+        var rate = new QaSupervisorRateLimiter();
+        var handler = new StubHttpHandler((_, _) =>
+            QaSupervisorHttpSecurityTests.OkJson("""{"classification":"server_bug","summary":"ai thinks bug"}"""));
+        using var hybrid = new HybridHttpOfflineSupervisor(
+            QaSupervisorHttpSecurityTests.ValidSettings(
+                string.Concat("cccccccc", "dddddddd", "eeeeeeee", "ffffffff")),
+            rate,
+            new HttpClient(handler));
+        var aiResponse = await hybrid.EvaluateAnomalyAsync(
+            QaSupervisorSamples.Request("displacement_stall"),
+            CancellationToken.None);
+        Assert.Equal("inconclusive", aiResponse.Classification);
+        Assert.Equal("http", aiResponse.Source);
+        Assert.False(QaSupervisorClassificationPolicy.ServerBugFailsRun(aiResponse.Classification, oracleProven: false));
 
-    [Fact]
-    public void BuildReport_passes_despite_ai_only_server_bug_classification()
-    {
         var collector = new QaAnomalyCollector();
         var report = QaRunCoordinator.BuildReport(
             new Fineage.QaBots.Scenarios.QaScenario { Name = "t", Seed = 1 },
@@ -132,6 +238,7 @@ public sealed class QaSupervisorClassificationPolicyTests
             collector,
             failure: null);
         Assert.True(report.Passed);
+        Assert.Empty(report.Anomalies);
     }
 }
 
@@ -148,55 +255,60 @@ public sealed class QaSupervisorHybridHttpTests
         var handler = new StubHttpHandler((_, _) =>
         {
             calls++;
-            return OkJson("""{"classification":"inconclusive","summary":"ai"}""");
+            return QaSupervisorHttpSecurityTests.OkJson("""{"classification":"inconclusive","summary":"ai"}""");
         });
-        var settings = new QaSupervisorHttpSettings
-        {
-            Endpoint = new Uri("http://127.0.0.1:9/evaluate"),
-            BearerToken = DummyToken()
-        };
-        using var client = new HttpClient(handler);
         using var hybrid = new HybridHttpOfflineSupervisor(
-            new OfflineHeuristicSupervisor(),
-            new HttpAiSupervisor(settings, client),
-            rate);
+            QaSupervisorHttpSecurityTests.ValidSettings(DummyToken()),
+            rate,
+            new HttpClient(handler));
         var response = await hybrid.EvaluateAnomalyAsync(
             QaSupervisorSamples.Request("oracle_mismatch", oracle: true),
             CancellationToken.None);
         Assert.Equal("server_bug", response.Classification);
         Assert.Equal("offline", response.Source);
         Assert.Equal(0, calls);
-        Assert.Equal(0, rate.ExternalCallsCompleted);
+        Assert.Equal(0, rate.ExternalCallsStarted);
     }
 
     [Fact]
-    public async Task Http_success_marks_source_and_downgrades_ai_only_server_bug()
+    public async Task Forbidden_ai_summary_discarded_offline_preserved()
     {
         var rate = new QaSupervisorRateLimiter();
-        var handler = new StubHttpHandler((_, _) => OkJson("""{"classification":"server_bug","summary":"ai says bug"}"""));
-        var settings = new QaSupervisorHttpSettings
-        {
-            Endpoint = new Uri("http://127.0.0.1:9/evaluate"),
-            BearerToken = DummyToken()
-        };
-        using var client = new HttpClient(handler);
+        var handler = new StubHttpHandler((_, _) =>
+            QaSupervisorHttpSecurityTests.OkJson(
+                """{"classification":"inconclusive","summary":"suspect session hijack at 192.168.0.5"}"""));
         using var hybrid = new HybridHttpOfflineSupervisor(
-            new OfflineHeuristicSupervisor(),
-            new HttpAiSupervisor(settings, client),
-            rate);
+            QaSupervisorHttpSecurityTests.ValidSettings(DummyToken()),
+            rate,
+            new HttpClient(handler));
         var response = await hybrid.EvaluateAnomalyAsync(
             QaSupervisorSamples.Request("displacement_stall"),
             CancellationToken.None);
+        Assert.Equal("offline_fallback", response.Source);
         Assert.Equal("inconclusive", response.Classification);
-        Assert.Equal("http", response.Source);
-        Assert.Equal(1, rate.ExternalCallsCompleted);
+        Assert.Contains("inconclusive without LLM", response.Summary, StringComparison.OrdinalIgnoreCase);
     }
 
-    static Task<HttpResponseMessage> OkJson(string json) =>
-        Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+    [Fact]
+    public async Task Caller_cancellation_is_not_swallowed_as_fallback()
+    {
+        var rate = new QaSupervisorRateLimiter();
+        var handler = new StubHttpHandler(async (_, ct) =>
         {
-            Content = new StringContent(json, Encoding.UTF8, "application/json")
+            await Task.Delay(Timeout.Infinite, ct);
+            return new HttpResponseMessage(HttpStatusCode.OK);
         });
+        using var hybrid = new HybridHttpOfflineSupervisor(
+            QaSupervisorHttpSecurityTests.ValidSettings(DummyToken()),
+            rate,
+            new HttpClient(handler));
+        using var cts = new CancellationTokenSource();
+        Task<QaSupervisorResponse> eval = hybrid
+            .EvaluateAnomalyAsync(QaSupervisorSamples.Request("displacement_stall"), cts.Token)
+            .AsTask();
+        cts.Cancel();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(async () => await eval);
+    }
 }
 
 public sealed class QaSupervisorHostCancellationTests
@@ -211,6 +323,55 @@ public sealed class QaSupervisorHostCancellationTests
         await host.DrainAsync(TimeSpan.FromMilliseconds(100), CancellationToken.None);
         Assert.True(host.CanceledInFlightCount >= 1);
     }
+
+    [Fact]
+    public async Task Host_enforces_max_concurrent_evaluations()
+    {
+        int inFlight = 0;
+        int maxObserved = 0;
+        var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var supervisor = new CountingHangingSupervisor(gate.Task, () =>
+        {
+            int now = Interlocked.Increment(ref inFlight);
+            int snapshot;
+            do
+            {
+                snapshot = maxObserved;
+            } while (now > snapshot && Interlocked.CompareExchange(ref maxObserved, now, snapshot) != snapshot);
+        }, () => Interlocked.Decrement(ref inFlight));
+        await using var host = new QaSupervisorHost(QaSupervisorMode.Offline, supervisor, reproWriter: null);
+        for (int i = 0; i < 4; i++)
+            host.TryEnqueueDistinct(QaSupervisorSamples.Request("displacement_stall"), "k" + i);
+        await host.DrainAsync(TimeSpan.FromMilliseconds(50), CancellationToken.None);
+        gate.TrySetResult();
+        await host.DrainAsync(TimeSpan.FromSeconds(2), CancellationToken.None);
+        Assert.True(maxObserved <= QaSupervisorHost.MaxConcurrentEvaluations);
+    }
+}
+
+public sealed class QaSupervisorStartupTests
+{
+    [Fact]
+    public void Http_mode_validates_endpoint_and_token_at_startup()
+    {
+        string? oldMode = Environment.GetEnvironmentVariable("FINEAGE_QA_SUPERVISOR");
+        string? oldUrl = Environment.GetEnvironmentVariable("FINEAGE_QA_SUPERVISOR_HTTP_ENDPOINT");
+        string? oldToken = Environment.GetEnvironmentVariable("FINEAGE_QA_SUPERVISOR_HTTP_TOKEN");
+        try
+        {
+            Environment.SetEnvironmentVariable("FINEAGE_QA_SUPERVISOR_HTTP_ENDPOINT", "http://127.0.0.1:9/evaluate");
+            Environment.SetEnvironmentVariable("FINEAGE_QA_SUPERVISOR_HTTP_TOKEN", "bad");
+            var ex = Assert.Throws<InvalidOperationException>(() =>
+                QaSupervisorStartup.ValidateForRunner(QaSupervisorMode.Http));
+            Assert.DoesNotContain("bad", ex.Message);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("FINEAGE_QA_SUPERVISOR", oldMode);
+            Environment.SetEnvironmentVariable("FINEAGE_QA_SUPERVISOR_HTTP_ENDPOINT", oldUrl);
+            Environment.SetEnvironmentVariable("FINEAGE_QA_SUPERVISOR_HTTP_TOKEN", oldToken);
+        }
+    }
 }
 
 sealed class StubHttpHandler : HttpMessageHandler
@@ -222,4 +383,71 @@ sealed class StubHttpHandler : HttpMessageHandler
 
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
         _handler(request, cancellationToken);
+}
+
+sealed class SlowHttpContent : HttpContent
+{
+    readonly TimeSpan _delayPerRead;
+    readonly int _totalBytes;
+
+    public SlowHttpContent(TimeSpan delayPerRead, int totalBytes)
+    {
+        _delayPerRead = delayPerRead;
+        _totalBytes = totalBytes;
+    }
+
+    protected override async Task SerializeToStreamAsync(Stream stream, TransportContext? context)
+    {
+        byte[] chunk = new byte[8];
+        int written = 0;
+        while (written < _totalBytes)
+        {
+            await Task.Delay(_delayPerRead).ConfigureAwait(false);
+            int n = Math.Min(chunk.Length, _totalBytes - written);
+            await stream.WriteAsync(chunk.AsMemory(0, n)).ConfigureAwait(false);
+            written += n;
+        }
+    }
+
+    protected override bool TryComputeLength(out long length)
+    {
+        length = _totalBytes;
+        return true;
+    }
+}
+
+sealed class CountingHangingSupervisor : IAiSupervisor
+{
+    readonly Task _hang;
+    readonly Action _onEnter;
+    readonly Action _onExit;
+
+    public CountingHangingSupervisor(Task hang, Action onEnter, Action onExit)
+    {
+        _hang = hang;
+        _onEnter = onEnter;
+        _onExit = onExit;
+    }
+
+    public async ValueTask<QaSupervisorResponse> EvaluateAnomalyAsync(
+        QaSupervisorAnomalyRequest request,
+        CancellationToken ct)
+    {
+        _onEnter();
+        try
+        {
+            await _hang.WaitAsync(ct).ConfigureAwait(false);
+        }
+        finally
+        {
+            _onExit();
+        }
+
+        return new QaSupervisorResponse
+        {
+            Classification = "inconclusive",
+            Summary = "never",
+            Source = "offline"
+        };
+    }
 }

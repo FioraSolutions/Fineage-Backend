@@ -28,4 +28,5 @@ public sealed record QaSupervisorRunSummary(
     int UnfinishedEvaluations,
     int SuppressedExternalCalls,
     int CanceledInFlightCalls,
+    int ExternalCallsStarted,
     int ExternalCallsCompleted);

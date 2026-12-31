@@ -44,39 +44,59 @@ public sealed class HybridHttpOfflineSupervisor : IAiSupervisor, IDisposable
         try
         {
             var http = await _http.EvaluateAnomalyAsync(request, ct).ConfigureAwait(false);
+            if (!QaSupervisorHttpResponseGuard.TryAcceptAiFields(http, out QaSupervisorResponse safeHttp))
+            {
+                Console.Error.WriteLine(
+                    $"[qa-supervisor] bot {request.BotId}: AI supervisor text rejected by artifact guard; keeping offline result.");
+                return OfflineFallback(offline);
+            }
+
             string merged = QaSupervisorClassificationPolicy.MergeClassification(
                 offline.Classification,
-                http.Classification,
+                safeHttp.Classification,
                 oracleProven);
-            string summary = merged == http.Classification
-                ? http.Summary
-                : $"{http.Summary} (merged classification: {merged}; AI-only server_bug ignored)";
-            if (oracleProven)
-                summary = offline.Summary;
+            string summary = merged == safeHttp.Classification
+                ? safeHttp.Summary
+                : $"{safeHttp.Summary} (merged classification: {merged}; AI-only server_bug ignored)";
 
             return new QaSupervisorResponse
             {
                 Classification = merged,
                 Summary = summary,
-                ReproHints = http.ReproHints.Count > 0 ? http.ReproHints : offline.ReproHints,
+                ReproHints = safeHttp.ReproHints.Count > 0 ? safeHttp.ReproHints : offline.ReproHints,
                 Source = "http"
             };
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
             throw;
         }
-        catch (Exception)
+        catch (OperationCanceledException)
         {
-            return new QaSupervisorResponse
-            {
-                Classification = offline.Classification,
-                Summary = offline.Summary,
-                ReproHints = offline.ReproHints,
-                Source = "offline_fallback"
-            };
+            string safe = QaSupervisorHttpSecrets.SanitizeForLog("supervisor HTTP call timed out.", "", null);
+            Console.Error.WriteLine($"[qa-supervisor] bot {request.BotId} HTTP failed: {safe}");
+            return OfflineFallback(offline);
+        }
+        catch (Exception ex)
+        {
+            string safe = QaSupervisorHttpSecrets.SanitizeForLog(ex.Message, bearerToken: "", endpoint: null);
+            Console.Error.WriteLine($"[qa-supervisor] bot {request.BotId} HTTP failed: {safe}");
+            return OfflineFallback(offline);
+        }
+        finally
+        {
+            _rateLimiter.NoteExternalCallCompleted();
         }
     }
+
+    static QaSupervisorResponse OfflineFallback(QaSupervisorResponse offline) =>
+        new()
+        {
+            Classification = offline.Classification,
+            Summary = offline.Summary,
+            ReproHints = offline.ReproHints,
+            Source = "offline_fallback"
+        };
 
     public void Dispose() => _http.Dispose();
 }

@@ -65,7 +65,8 @@ var runOptions = new QaRunOptions
     ReportDir = reportDir
 };
 
-QaSupervisorFactory.ParseModeFromEnvironment();
+var supervisorMode = QaSupervisorFactory.ParseModeFromEnvironment();
+QaSupervisorStartup.ValidateForRunner(supervisorMode);
 
 var scenario = QaScenarioLoader.Load(scenarioPath);
 string commit = ResolveCommit();
