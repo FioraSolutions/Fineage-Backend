@@ -1,0 +1,18 @@
+{
+  "generated": true,
+  "source": "ref/acis-382-stable/data/xml/skills",
+  "undeadTargetSkillIds": [
+    49,
+    405,
+    1028,
+    1031,
+    1034,
+    1042,
+    1400
+  ],
+  "auraUndeadTargetSkillIds": [
+    97,
+    107,
+    1049
+  ]
+}

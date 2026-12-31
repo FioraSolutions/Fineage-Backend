@@ -61,4 +61,24 @@ public sealed class SkillChargeGeneratorIdempotencyTests
         RunPython("scripts/gen_acis_passive_weapon_using.py");
         Assert.Equal(once, Sha256(passives));
     }
+
+    [Fact]
+    public void Gen_acis_skill_cast_conditions_is_idempotent()
+    {
+        var skills = Path.Combine(RepoRoot, "data", "skills.json");
+        RunPython("scripts/gen_acis_skill_cast_conditions.py");
+        string once = Sha256(skills);
+        RunPython("scripts/gen_acis_skill_cast_conditions.py");
+        Assert.Equal(once, Sha256(skills));
+    }
+
+    [Fact]
+    public void Gen_acis_skill_java_cast_gates_is_idempotent()
+    {
+        var gates = Path.Combine(RepoRoot, "data", "acis-skill-java-cast-gates.json");
+        RunPython("scripts/gen_acis_skill_java_cast_gates.py");
+        string once = Sha256(gates);
+        RunPython("scripts/gen_acis_skill_java_cast_gates.py");
+        Assert.Equal(once, Sha256(gates));
+    }
 }

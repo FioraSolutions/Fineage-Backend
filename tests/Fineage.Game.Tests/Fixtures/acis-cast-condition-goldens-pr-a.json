@@ -1,0 +1,241 @@
+{
+  "comment": "Handwritten aCis parity goldens for PR A (#1622). castCondition/usingKinds expectations from pinned XML + PR A import rules.",
+  "skills": [
+    {
+      "skillId": 1,
+      "name": "Triple Slash",
+      "usingKinds": [
+        "DUAL"
+      ],
+      "castCondition": null,
+      "note": "Triple Slash — aCis weaponsAllowed DUAL only, no <cond>"
+    },
+    {
+      "skillId": 3,
+      "name": "Power Strike",
+      "usingKinds": [
+        "SWORD",
+        "BLUNT",
+        "BIGBLUNT",
+        "BIGSWORD"
+      ],
+      "castCondition": null,
+      "note": "Power Strike — BIGSWORD/BIGBLUNT via usingKinds, Mobius weapon castCondition removed"
+    },
+    {
+      "skillId": 6,
+      "name": "Sonic Blaster",
+      "usingKinds": [
+        "SWORD",
+        "BLUNT",
+        "DUAL",
+        "BIGBLUNT",
+        "BIGSWORD"
+      ],
+      "castCondition": {
+        "op": "player",
+        "charges": 2
+      },
+      "note": ""
+    },
+    {
+      "skillId": 8,
+      "name": "Sonic Focus",
+      "usingKinds": [
+        "SWORD",
+        "BLUNT",
+        "DUAL",
+        "BIGBLUNT",
+        "BIGSWORD"
+      ],
+      "castCondition": {
+        "op": "not",
+        "item": {
+          "op": "player",
+          "chargesByLevel": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ]
+        }
+      },
+      "note": "Sonic Focus — NOT max Charges gate"
+    },
+    {
+      "skillId": 17,
+      "name": "Force Burst",
+      "usingKinds": [
+        "DUALFIST"
+      ],
+      "castCondition": {
+        "op": "player",
+        "charges": 1
+      },
+      "note": ""
+    },
+    {
+      "skillId": 50,
+      "name": "Focused Force",
+      "usingKinds": [
+        "DUALFIST"
+      ],
+      "castCondition": {
+        "op": "not",
+        "item": {
+          "op": "player",
+          "chargesByLevel": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ]
+        }
+      },
+      "note": ""
+    },
+    {
+      "skillId": 81,
+      "name": "Punch of Doom",
+      "usingKinds": [
+        "FIST",
+        "DUALFIST"
+      ],
+      "castCondition": null,
+      "note": ""
+    },
+    {
+      "skillId": 95,
+      "name": "Cripple",
+      "usingKinds": [
+        "FIST",
+        "DUALFIST"
+      ],
+      "castCondition": null,
+      "note": ""
+    },
+    {
+      "skillId": 100,
+      "name": "Stun Attack",
+      "usingKinds": [
+        "BLUNT",
+        "BIGBLUNT"
+      ],
+      "castCondition": null,
+      "note": ""
+    },
+    {
+      "skillId": 176,
+      "name": "Frenzy",
+      "usingKinds": null,
+      "castCondition": {
+        "op": "player",
+        "hp": 30
+      },
+      "note": "Frenzy — hp<=30 only (no weapon cast gate)"
+    },
+    {
+      "skillId": 190,
+      "name": "Fatal Strike",
+      "usingKinds": [
+        "SWORD",
+        "BLUNT",
+        "BIGBLUNT",
+        "BIGSWORD"
+      ],
+      "castCondition": null,
+      "note": ""
+    },
+    {
+      "skillId": 223,
+      "name": "Sting",
+      "usingKinds": [
+        "SWORD",
+        "DAGGER",
+        "DUAL",
+        "BIGSWORD"
+      ],
+      "castCondition": null,
+      "note": ""
+    },
+    {
+      "skillId": 260,
+      "name": "Hammer Crush",
+      "usingKinds": [
+        "BLUNT",
+        "BIGBLUNT"
+      ],
+      "castCondition": null,
+      "note": ""
+    },
+    {
+      "skillId": 348,
+      "name": "Spoil Crush",
+      "usingKinds": [
+        "BLUNT",
+        "BIGBLUNT"
+      ],
+      "castCondition": null,
+      "note": ""
+    },
+    {
+      "skillId": 406,
+      "name": "Angelic Icon",
+      "usingKinds": null,
+      "castCondition": {
+        "op": "player",
+        "hp": 30
+      },
+      "note": ""
+    },
+    {
+      "skillId": 420,
+      "name": "Zealot",
+      "usingKinds": null,
+      "castCondition": {
+        "op": "player",
+        "hp": 30
+      },
+      "note": ""
+    },
+    {
+      "skillId": 441,
+      "name": "Force Meditation",
+      "usingKinds": null,
+      "castCondition": {
+        "op": "player",
+        "charges": 3
+      },
+      "note": ""
+    },
+    {
+      "skillId": 2234,
+      "name": "Disrupting Arrow",
+      "usingKinds": null,
+      "castCondition": {
+        "op": "using",
+        "kinds": [
+          "BOW"
+        ]
+      },
+      "note": "Soul Breaking Arrow — <using BOW> inside <cond>"
+    },
+    {
+      "skillId": 1419,
+      "name": "Volcano",
+      "usingKinds": null,
+      "castCondition": {
+        "op": "player",
+        "activeEffectId": 5105,
+        "activeEffectLevel": 3
+      },
+      "note": "Volcano — PR B deferred (Mobius activeEffect gate kept)"
+    }
+  ]
+}
