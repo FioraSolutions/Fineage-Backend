@@ -30,6 +30,7 @@ internal static class QaFleetBootstrap
             LoginHost = scenario.LoginHost,
             LoginPort = scenario.LoginPort,
             ZonePort = scenario.ZonePort,
+            TeleportToSpawnOnEnter = scenario.RelocateToSpawnOnEnter,
             ActionWeights = new Dictionary<string, double> { ["sit"] = 1 }
         };
 

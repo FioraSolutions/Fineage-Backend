@@ -189,6 +189,8 @@ public sealed partial class FineageBotClient : IAsyncDisposable
         if (_selfEntity != 0)
             _peers.Register(BotId, SelfObjectId);
         StartZoneReceiveLoop();
+        // Enter burst sends TeleportToLocation with client teleport pending (#1598); clear before relocation/move.
+        await SendAppearingAsync(ct);
         EnterPhase("place_at_spawn");
         await PlaceAtScenarioSpawnAsync(ct);
     }
@@ -255,7 +257,10 @@ public sealed partial class FineageBotClient : IAsyncDisposable
         {
             ct.ThrowIfCancellationRequested();
             if (_observation.ContainsOpcodeAfter(mark, NetOpcode.TeleportToLocation))
+            {
+                await SendAppearingAsync(ct).ConfigureAwait(false);
                 return;
+            }
             if (_observation.ContainsRejectAfter(mark, out string? code))
                 throw new InvalidOperationException(
                     $"scenario spawn relocation to {_spawnX},{_spawnY},{_spawnZ} rejected: {code}; " +

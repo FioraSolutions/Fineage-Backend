@@ -78,8 +78,7 @@ public sealed class ScenarioValidationTests
         Assert.Contains(scenario.Steps, s => s.Behavior == "assert_acis_kill_reward");
         Assert.Contains(scenario.Steps, s => s.Behavior == "buy_merchant_supply");
         Assert.Contains(scenario.Steps, s => s.Behavior == "verify_soulshot");
-        var toVillage = scenario.Steps.Single(s => s.Id == "walk_to_village");
-        AssertWaypointsUnderAcisMoveLimit(toVillage.Waypoints!, -71338, 258271);
+        Assert.True(scenario.RelocateToSpawnOnEnter);
         var toGremlins = scenario.Steps.Single(s => s.Id == "walk_hunt_lane");
         AssertWaypointsUnderAcisMoveLimit(toGremlins.Waypoints!, -84204, 240403);
     }

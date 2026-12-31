@@ -55,7 +55,7 @@ Reports never include passwords, tokens, or handoff secrets.
 ## CI
 
 - `Fineage.QaBots.Tests` runs in the fast unit matrix on every `dev` PR.
-- `qa-smoke` runs `scripts/ci-qa-smoke.sh` with **smoke-1b**, then **smoke-2a-mini**, then **smoke-2c-mini**. Login/Zone logs are scanned (`QaServerLogGate`) on full message bodies from `message="…"` (not truncated templates). Any distinct `Error` fails unless every substring in a `QaServerLogGate.AllowlistedErrors` entry matches (#918 — see `docs/qa/phase-2a-evidence.md`). Failures list all unallowlisted messages. `Fineage.QaBots.Runner scan-server-logs` prints distinct errors for CI diagnostics. Load-test combat and teleport env vars must stay off.
+- `qa-smoke` runs `scripts/ci-qa-smoke.sh` with **smoke-1b**, then **smoke-2a-mini**, then **smoke-2c-mini**. Login/Zone logs are scanned (`QaServerLogGate`) on full message bodies from `message="…"` (not truncated templates). Any distinct `Error` fails unless every substring in a `QaServerLogGate.AllowlistedErrors` entry matches (#918 — see `docs/qa/phase-2a-evidence.md`). Failures list all unallowlisted messages. `Fineage.QaBots.Runner scan-server-logs` prints distinct errors for CI diagnostics. Load-test combat stays off; the **smoke-2c** net restart alone sets **`FINEAGE_ZONE_LOADTEST_TELEPORT=1`** so `smoke-2c-mini` can `relocateToSpawnOnEnter` (still retail progression — no load-test combat profile).
 - `qa-smoke` runs **smoke-2a-mini** after **smoke-1b** and **smoke-2c-mini** after **smoke-2a-mini** by default (≤6 minutes total). Set `FINEAGE_QA_SKIP_2A_MINI=1` or `FINEAGE_QA_SKIP_2C_MINI=1` to skip those legs.
 - **q101-full** is local/nightly only: `FINEAGE_STARTING_LEVEL=1` and `tools/Fineage.QaBots/Scenarios/q101-full.yaml` (long run).
 

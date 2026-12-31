@@ -26,6 +26,11 @@ public sealed class QaScenario
     public int ProgressStallSeconds { get; set; } = 30;
     public int CommandTimeoutSeconds { get; set; } = 12;
     public bool ForbidLoadtestCombat { get; set; } = true;
+    /// <summary>
+    /// CI smoke only: load-test teleport to <see cref="SpawnX"/>/<see cref="SpawnY"/>/<see cref="SpawnZ"/> after enter
+    /// (requires zone <c>FINEAGE_ZONE_LOADTEST_TELEPORT=1</c>). Retail QA paths must still walk; this is not a gameplay shortcut.
+    /// </summary>
+    public bool RelocateToSpawnOnEnter { get; set; }
     public List<QaWaypoint> Waypoints { get; set; } = [];
     public List<QaScenarioStep> Steps { get; set; } = [];
     /// <summary>TI gremlin template (Cedric hall / village road, npc 20001).</summary>

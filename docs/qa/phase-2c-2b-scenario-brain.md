@@ -18,7 +18,7 @@
 
 | YAML | Use |
 |------|-----|
-| `smoke-2c-mini.yaml` | CI after **2a-mini** (1 bot **L6**, Refs **#1609**): kill at training gremlins, hop walk to TI grocer buy, return, soulshot verify |
+| `smoke-2c-mini.yaml` | CI after **2a-mini** (1 bot **L6**, Refs **#1609**): `relocateToSpawnOnEnter` at TI grocer (**`FINEAGE_ZONE_LOADTEST_TELEPORT=1`** for that leg only), buy, one hop-walk to gremlins, kill oracle, soulshot verify |
 | `grind-2c-ti.yaml` | Local/nightly L1→6 on `ti_gremlins` |
 
 Gatekeeper travel is **not** in CI smoke: Mobius-transcribed `teleports.json` can diverge from aCis coords (see `GatekeeperRoutesTests`). Use `gatekeeper_travel` in local scenarios once datapack rows align.

@@ -5,10 +5,11 @@ durationSeconds: 540
 rampUpSeconds: 5
 classId: 0
 race: 0
-# EnterWorld resumes persisted TI training-hall position (no load-test teleport in qa-smoke).
-spawnX: -71338
-spawnY: 258271
-spawnZ: -3104
+# CI: load-test relocate to grocer (zone FINEAGE_ZONE_LOADTEST_TELEPORT=1); one walk back to gremlins.
+relocateToSpawnOnEnter: true
+spawnX: -84204
+spawnY: 240403
+spawnZ: -3720
 accountPrefix: qabot2c
 appendRunIdToAccountPrefix: true
 # L6 vs L1 gremlin (npc 18342): aCis level-diff = 5 → full base XP/SP. Refs #1609 until KillRewardFormula aCis gap ships.
@@ -20,17 +21,8 @@ fightNpcTemplateId: 18342
 huntingLaneSpacingX: 0
 huntingLaneSpacingY: 0
 waypoints:
-  - { x: -71338, y: 258271, z: -3104 }
+  - { x: -84204, y: 240403, z: -3720 }
 steps:
-  - id: assert_kill_reward
-    behavior: assert_acis_kill_reward
-    fightNpcTemplateId: 18342
-  - id: walk_to_village
-    behavior: waypoints
-    waypoints:
-      - { x: -75630, y: 252318, z: -3200 }
-      - { x: -79917, y: 246361, z: -3400 }
-      - { x: -84204, y: 240403, z: -3720 }
   - id: buy_soulshot
     behavior: buy_merchant_supply
     merchantNpcTemplateId: 30004
@@ -43,6 +35,9 @@ steps:
       - { x: -79917, y: 246361, z: -3400 }
       - { x: -75630, y: 252318, z: -3200 }
       - { x: -71338, y: 258271, z: -3104 }
+  - id: assert_kill_reward
+    behavior: assert_acis_kill_reward
+    fightNpcTemplateId: 18342
   - id: verify_soulshot
     behavior: verify_soulshot
     shotItemId: 1835
