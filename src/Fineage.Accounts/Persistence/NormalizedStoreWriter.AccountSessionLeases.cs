@@ -178,10 +178,21 @@ static partial class NormalizedStoreWriter
     public static int RefreshAccountSessionLeasesBatch(
         NpgsqlConnection conn,
         NpgsqlTransaction tx,
+        IReadOnlyList<(string Account, AccountSessionFence Fence)> leases) =>
+        RefreshAccountSessionLeasesBatchReturning(conn, tx, leases).Count;
+
+    /// <summary>
+    /// Caller must hold <c>characters</c> row locks in character-id order before calling (#1581 / #1586). Returns every
+    /// fence durable storage refreshed; anything omitted from this set lost the lease.
+    /// </summary>
+    public static HashSet<(string Account, AccountSessionFence Fence)> RefreshAccountSessionLeasesBatchReturning(
+        NpgsqlConnection conn,
+        NpgsqlTransaction tx,
         IReadOnlyList<(string Account, AccountSessionFence Fence)> leases)
     {
+        var refreshed = new HashSet<(string Account, AccountSessionFence Fence)>();
         if (leases.Count == 0)
-            return 0;
+            return refreshed;
         var accounts = new string[leases.Count];
         var sessionIds = new Guid[leases.Count];
         var generations = new long[leases.Count];
@@ -198,7 +209,11 @@ static partial class NormalizedStoreWriter
         }
 
         if (n == 0)
-            return 0;
+            return refreshed;
+
+        var returnedAccounts = new List<string>();
+        var returnedSessions = new List<Guid>();
+        var returnedGenerations = new List<long>();
 
         using var cmd = conn.CreateCommand();
         cmd.Transaction = tx;
@@ -214,32 +229,62 @@ static partial class NormalizedStoreWriter
             WHERE lower(l.account_id) = lower(w.account_id)
               AND l.session_id = w.session_id
               AND l.generation = w.generation
+            RETURNING lower(l.account_id), l.session_id, l.generation
             """;
         cmd.Parameters.AddWithValue("accounts", accounts.AsSpan(0, n).ToArray());
         cmd.Parameters.AddWithValue("session_ids", sessionIds.AsSpan(0, n).ToArray());
         cmd.Parameters.AddWithValue("generations", generations.AsSpan(0, n).ToArray());
-        int leaseRows = cmd.ExecuteNonQuery();
+        using (var reader = cmd.ExecuteReader())
+        {
+            while (reader.Read())
+            {
+                returnedAccounts.Add(reader.GetString(0));
+                returnedSessions.Add(reader.GetGuid(1));
+                returnedGenerations.Add(reader.GetInt64(2));
+            }
+        }
+
+        if (returnedAccounts.Count == 0)
+            return refreshed;
 
         using var character = conn.CreateCommand();
         character.Transaction = tx;
         character.CommandText =
             """
-            WITH wanted AS (
+            WITH refreshed AS (
               SELECT * FROM unnest(@accounts::text[], @session_ids::uuid[], @generations::bigint[])
                 AS t(account_id, session_id, generation)
             )
             UPDATE characters c
             SET session_heartbeat_ms = floor(extract(epoch FROM clock_timestamp()) * 1000)::bigint
-            FROM wanted w
-            WHERE lower(c.account) = lower(w.account_id)
-              AND c.session_id = w.session_id
-              AND c.session_generation = w.generation
+            FROM refreshed r
+            WHERE lower(c.account) = r.account_id
+              AND c.session_id = r.session_id
+              AND c.session_generation = r.generation
             """;
-        character.Parameters.AddWithValue("accounts", accounts.AsSpan(0, n).ToArray());
-        character.Parameters.AddWithValue("session_ids", sessionIds.AsSpan(0, n).ToArray());
-        character.Parameters.AddWithValue("generations", generations.AsSpan(0, n).ToArray());
+        character.Parameters.AddWithValue("accounts", returnedAccounts.ToArray());
+        character.Parameters.AddWithValue("session_ids", returnedSessions.ToArray());
+        character.Parameters.AddWithValue("generations", returnedGenerations.ToArray());
         _ = character.ExecuteNonQuery();
-        return leaseRows;
+
+        for (int i = 0; i < leases.Count; i++)
+        {
+            var fence = leases[i].Fence;
+            if (!fence.IsValid)
+                continue;
+            string loginAccount = AccountLoginNames.Require(leases[i].Account);
+            for (int j = 0; j < returnedAccounts.Count; j++)
+            {
+                if (!string.Equals(returnedAccounts[j], loginAccount, StringComparison.OrdinalIgnoreCase)
+                    || returnedSessions[j] != fence.SessionId
+                    || returnedGenerations[j] != fence.Generation)
+                    continue;
+                refreshed.Add((leases[i].Account, fence));
+                break;
+            }
+        }
+
+        return refreshed;
     }
 
     /// <summary>

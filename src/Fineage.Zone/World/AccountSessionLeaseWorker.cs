@@ -5,23 +5,25 @@ using Fineage.Accounts;
 namespace Fineage.Zone.World;
 
 /// <summary>
-/// Owns durable session lease heartbeats and releases (#1586). The simulation thread only tracks which characters are
-/// online and drains stolen-lease kicks.
+/// Owns durable session lease heartbeats and releases (#1586). Enter confirmation runs on the caller's load thread;
+/// this worker batches online refresh and logout releases.
 /// </summary>
 sealed class AccountSessionLeaseWorker : IDisposable
 {
+    internal static readonly TimeSpan ShutdownReleaseBudget = TimeSpan.FromSeconds(5);
+
     readonly IAccountStore? _store;
     readonly Action<string> _warn;
     readonly Action<string> _error;
     readonly object _gate = new();
     readonly ConcurrentDictionary<int, AccountSessionLeaseOnlineSession> _online = new();
-    readonly ConcurrentQueue<int> _stolenSessions = new();
+    readonly ConcurrentQueue<AccountSessionLeaseOnlineSession> _stolenSessions = new();
     readonly Queue<ReleaseWork> _releases = new();
-    readonly Queue<EnterWork> _enter = new();
     int _running;
     long _lastRefreshCompletedTicks;
     long _stallAlarmTicks;
     Thread? _thread;
+    Thread? _stallWatchdog;
 
     public AccountSessionLeaseWorker(IAccountStore? store, Action<string>? warn = null, Action<string>? error = null)
     {
@@ -46,20 +48,24 @@ sealed class AccountSessionLeaseWorker : IDisposable
                 Name = "fineage-account-session-lease"
             };
             _thread.Start();
+            _stallWatchdog = new Thread(StallWatchdogLoop)
+            {
+                IsBackground = true,
+                Name = "fineage-account-session-lease-watchdog"
+            };
+            _stallWatchdog.Start();
         }
     }
 
     public void Dispose()
     {
+        Volatile.Write(ref _running, 0);
         lock (_gate)
-        {
-            if (_running == 0)
-                return;
-            _running = 0;
             Monitor.PulseAll(_gate);
-        }
 
-        _thread?.Join(TimeSpan.FromSeconds(5));
+        DrainReleasesForShutdown(ShutdownReleaseBudget);
+        _thread?.Join(ShutdownReleaseBudget + TimeSpan.FromSeconds(1));
+        _stallWatchdog?.Join(TimeSpan.FromSeconds(2));
     }
 
     public void TrackOnline(ZoneSession session)
@@ -72,26 +78,25 @@ sealed class AccountSessionLeaseWorker : IDisposable
             session.SessionFence);
     }
 
-    public void UntrackOnline(int objectId) => _online.TryRemove(objectId, out _);
+    public void UntrackOnline(int objectId, AccountSessionFence fence)
+    {
+        if (objectId <= 0 || !fence.IsValid)
+            return;
+        if (!_online.TryGetValue(objectId, out AccountSessionLeaseOnlineSession tracked))
+            return;
+        if (tracked.Fence.SessionId == fence.SessionId && tracked.Fence.Generation == fence.Generation)
+            _online.TryRemove(objectId, out _);
+    }
 
+    /// <summary>Runs on the enter/load thread, not the lease worker (#1586 Batch 44).</summary>
     public Task<AccountSessionLeaseEnterResult> ConfirmEnterAsync(ZoneSession session, CancellationToken ct)
     {
         if (_store == null || session.ObjectId <= 0 || !session.HasValidSessionFence)
             return Task.FromResult(new AccountSessionLeaseEnterResult(AccountSessionLeaseEnterStatus.DatabaseRefused));
 
-        if (Volatile.Read(ref _running) == 0)
-            return Task.FromResult(
-                _store.TryConfirmAccountSessionLeaseAtEnter(session.Account, session.ObjectId, session.SessionFence));
-
-        var tcs = new TaskCompletionSource<AccountSessionLeaseEnterResult>(TaskCreationOptions.RunContinuationsAsynchronously);
-        ct.Register(static state => ((TaskCompletionSource<AccountSessionLeaseEnterResult>)state!).TrySetCanceled(), tcs);
-        lock (_gate)
-        {
-            _enter.Enqueue(new EnterWork(session.Account, session.ObjectId, session.SessionFence, tcs));
-            Monitor.Pulse(_gate);
-        }
-
-        return tcs.Task;
+        ct.ThrowIfCancellationRequested();
+        return Task.FromResult(
+            _store.TryConfirmAccountSessionLeaseAtEnter(session.Account, session.ObjectId, session.SessionFence));
     }
 
     public void ReleaseAndWait(string account, int objectId, AccountSessionFence fence, TimeSpan budget)
@@ -101,7 +106,7 @@ sealed class AccountSessionLeaseWorker : IDisposable
 
         if (Volatile.Read(ref _running) == 0)
         {
-            _ = _store.TryReleaseAccountSessionLease(account, objectId, fence);
+            TryReleaseWithRetry(account, objectId, fence);
             return;
         }
 
@@ -119,10 +124,10 @@ sealed class AccountSessionLeaseWorker : IDisposable
     public int DrainStolenSessions(ZoneWorld world)
     {
         int kicked = 0;
-        while (_stolenSessions.TryDequeue(out int objectId))
+        while (_stolenSessions.TryDequeue(out AccountSessionLeaseOnlineSession stolen))
         {
-            world.EndSessionForStolenLease(objectId);
-            kicked++;
+            if (world.EndSessionForStolenLease(stolen.CharacterId, stolen.Fence))
+                kicked++;
         }
 
         return kicked;
@@ -131,14 +136,15 @@ sealed class AccountSessionLeaseWorker : IDisposable
     void Loop()
     {
         long refreshPeriodTicks = ToStopwatchTicks(CharacterSessionLease.RefreshPeriodMs);
-        long stallAlarmTicks = ToStopwatchTicks(CharacterSessionLease.WorkerStallAlarmAfterMs);
-        long nextRefresh = Stopwatch.GetTimestamp();
-        while (true)
+        long refreshRetryTicks = ToStopwatchTicks(CharacterSessionLease.RefreshRetryAfterMs);
+        long nextRefresh = Stopwatch.GetTimestamp() + refreshPeriodTicks;
+        while (Volatile.Read(ref _running) == 1)
         {
             long waitUntil = nextRefresh;
+            List<ReleaseWork> releaseBatch = [];
             lock (_gate)
             {
-                while (_running == 1 && _enter.Count == 0 && _releases.Count == 0 && Stopwatch.GetTimestamp() < waitUntil)
+                while (_running == 1 && _releases.Count == 0 && Stopwatch.GetTimestamp() < waitUntil)
                 {
                     int remainingMs = MillisecondsUntil(waitUntil);
                     if (remainingMs <= 0)
@@ -146,56 +152,46 @@ sealed class AccountSessionLeaseWorker : IDisposable
                     Monitor.Wait(_gate, remainingMs);
                 }
 
-                if (_running == 0)
-                    return;
-
-                while (_enter.Count > 0)
-                    ProcessEnter(_enter.Dequeue());
-
                 while (_releases.Count > 0)
-                    ProcessRelease(_releases.Dequeue());
+                    releaseBatch.Add(_releases.Dequeue());
             }
+
+            foreach (ReleaseWork work in releaseBatch)
+                RunRelease(work);
+
+            if (Volatile.Read(ref _running) == 0)
+                break;
 
             long now = Stopwatch.GetTimestamp();
             if (now >= nextRefresh)
             {
-                RefreshAllOnline();
-                nextRefresh = now + refreshPeriodTicks;
-                MaybeAlarmWorkerStalled(now, stallAlarmTicks);
+                bool refreshed = TryRefreshAllOnline();
+                nextRefresh = refreshed
+                    ? now + refreshPeriodTicks
+                    : now + refreshRetryTicks;
             }
         }
     }
 
-    void ProcessEnter(EnterWork work)
+    void StallWatchdogLoop()
     {
-        if (_store == null)
+        long stallAlarmTicks = ToStopwatchTicks(CharacterSessionLease.WorkerStallAlarmAfterMs);
+        while (Volatile.Read(ref _running) == 1)
         {
-            work.Completion.TrySetResult(
-                new AccountSessionLeaseEnterResult(AccountSessionLeaseEnterStatus.DatabaseRefused));
-            return;
-        }
-
-        try
-        {
-            var result = _store.TryConfirmAccountSessionLeaseAtEnter(work.Account, work.CharacterId, work.Fence);
-            work.Completion.TrySetResult(result);
-        }
-        catch (Exception ex)
-        {
-            _warn(
-                $"session lease enter confirm failed character={work.CharacterId} account={work.Account}: {ex.GetType().Name}: {ex.Message}");
-            work.Completion.TrySetResult(
-                new AccountSessionLeaseEnterResult(AccountSessionLeaseEnterStatus.DatabaseRefused));
+            Thread.Sleep(1_000);
+            if (_online.IsEmpty)
+                continue;
+            long now = Stopwatch.GetTimestamp();
+            MaybeAlarmWorkerStalled(now, stallAlarmTicks);
         }
     }
 
-    void ProcessRelease(ReleaseWork work)
+    void RunRelease(ReleaseWork work)
     {
         try
         {
-            if (_store != null && !_store.TryReleaseAccountSessionLease(work.Account, work.ObjectId, work.Fence))
-                _warn(
-                    $"session lease release failed character={work.ObjectId} account={work.Account} generation={work.Fence.Generation}");
+            if (_store != null)
+                TryReleaseWithRetry(work.Account, work.ObjectId, work.Fence);
         }
         catch (Exception ex)
         {
@@ -208,29 +204,74 @@ sealed class AccountSessionLeaseWorker : IDisposable
         }
     }
 
-    void RefreshAllOnline()
+    void TryReleaseWithRetry(string account, int objectId, AccountSessionFence fence)
     {
         if (_store == null)
             return;
+        if (_store.TryReleaseAccountSessionLease(account, objectId, fence))
+            return;
+        if (!_store.TryReleaseAccountSessionLease(account, objectId, fence))
+            _warn(
+                $"session lease release failed character={objectId} account={account} generation={fence.Generation}");
+    }
+
+    bool TryRefreshAllOnline()
+    {
+        if (_store == null)
+            return true;
 
         var sessions = _online.Values.ToArray();
         if (sessions.Length == 0)
         {
             Volatile.Write(ref _lastRefreshCompletedTicks, Stopwatch.GetTimestamp());
-            return;
+            return true;
         }
 
         try
         {
-            IReadOnlyList<int> refused = _store.RefreshAccountSessionLeasesOnline(sessions);
-            foreach (int objectId in refused)
-                _stolenSessions.Enqueue(objectId);
+            IReadOnlyList<AccountSessionLeaseOnlineSession> refused =
+                _store.RefreshAccountSessionLeasesOnline(sessions);
+            foreach (AccountSessionLeaseOnlineSession stolen in refused)
+                _stolenSessions.Enqueue(stolen);
             Volatile.Write(ref _lastRefreshCompletedTicks, Stopwatch.GetTimestamp());
             Volatile.Write(ref _stallAlarmTicks, 0);
+            return true;
         }
         catch (Exception ex)
         {
             _warn($"session lease batch refresh failed: {ex.GetType().Name}: {ex.Message}");
+            return false;
+        }
+    }
+
+    void DrainReleasesForShutdown(TimeSpan budget)
+    {
+        long deadline = Stopwatch.GetTimestamp() + (long)(budget.TotalSeconds * Stopwatch.Frequency);
+        while (Stopwatch.GetTimestamp() < deadline)
+        {
+            List<ReleaseWork> batch = [];
+            lock (_gate)
+            {
+                while (_releases.Count > 0)
+                    batch.Add(_releases.Dequeue());
+            }
+
+            if (batch.Count == 0)
+                return;
+
+            foreach (ReleaseWork work in batch)
+                RunRelease(work);
+        }
+
+        lock (_gate)
+        {
+            while (_releases.Count > 0)
+            {
+                ReleaseWork work = _releases.Dequeue();
+                work.Completion.TrySetResult(false);
+                _warn(
+                    $"session lease release abandoned on shutdown character={work.ObjectId} account={work.Account} generation={work.Fence.Generation}");
+            }
         }
     }
 
@@ -260,10 +301,4 @@ sealed class AccountSessionLeaseWorker : IDisposable
     }
 
     sealed record ReleaseWork(string Account, int ObjectId, AccountSessionFence Fence, TaskCompletionSource<bool> Completion);
-
-    sealed record EnterWork(
-        string Account,
-        int CharacterId,
-        AccountSessionFence Fence,
-        TaskCompletionSource<AccountSessionLeaseEnterResult> Completion);
 }

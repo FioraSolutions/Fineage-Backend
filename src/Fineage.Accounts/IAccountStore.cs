@@ -317,10 +317,11 @@ public interface IAccountStore
         AccountSessionFence fence);
 
     /// <summary>
-    /// Batched heartbeat refresh for every supplied online session (#1581 / #1586). Returns character ids whose fence
-    /// no longer holds the lease after the refresh attempt.
+    /// Batched heartbeat refresh for every supplied online session (#1581 / #1586). Returns each tracked session whose
+    /// fence was not refreshed in durable storage (lease lost or stolen).
     /// </summary>
-    IReadOnlyList<int> RefreshAccountSessionLeasesOnline(IReadOnlyList<AccountSessionLeaseOnlineSession> sessions);
+    IReadOnlyList<AccountSessionLeaseOnlineSession> RefreshAccountSessionLeasesOnline(
+        IReadOnlyList<AccountSessionLeaseOnlineSession> sessions);
 
     /// <summary>
     /// Classifies a bag's session fence before <see cref="CommitEconomy"/> without per-bag Postgres refresh.

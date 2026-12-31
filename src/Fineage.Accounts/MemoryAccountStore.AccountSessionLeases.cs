@@ -154,9 +154,7 @@ public sealed partial class MemoryAccountStore
         if (!fence.IsValid)
             return new AccountSessionLeaseEnterResult(AccountSessionLeaseEnterStatus.DatabaseRefused);
 
-        if (TryGetActiveSessionFence(account, characterId, out AccountSessionFence mirror)
-            && mirror.IsValid
-            && (mirror.SessionId != fence.SessionId || mirror.Generation != fence.Generation))
+        if (AccountSessionLeaseMirror.ShouldRefuseEnterFromMirror(this, account, characterId, fence))
             return new AccountSessionLeaseEnterResult(AccountSessionLeaseEnterStatus.MirrorRefused);
 
         string loginAccount = AccountLoginNames.Require(account);
@@ -177,42 +175,56 @@ public sealed partial class MemoryAccountStore
     }
 
     /// <inheritdoc />
-    public IReadOnlyList<int> RefreshAccountSessionLeasesOnline(IReadOnlyList<AccountSessionLeaseOnlineSession> sessions)
+    public IReadOnlyList<AccountSessionLeaseOnlineSession> RefreshAccountSessionLeasesOnline(
+        IReadOnlyList<AccountSessionLeaseOnlineSession> sessions)
     {
         ArgumentNullException.ThrowIfNull(sessions);
         if (sessions.Count == 0)
             return [];
 
-        var touches = new List<(string Account, AccountSessionFence Fence)>(sessions.Count);
-        foreach (var session in sessions)
-        {
-            if (session.Fence.IsValid)
-                touches.Add((session.Account, session.Fence));
-        }
+        var ordered = sessions.OrderBy(static s => s.CharacterId).ToList();
+        var refused = new List<AccountSessionLeaseOnlineSession>();
+        var touches = new List<(string Account, AccountSessionFence Fence)>(ordered.Count);
+        var touchSessions = new List<AccountSessionLeaseOnlineSession>(ordered.Count);
 
         using (EnterStore())
         {
-            _ = RefreshAccountSessionLeasesLocked(touches);
-            var refused = new List<int>();
-            foreach (var session in sessions)
+            foreach (var session in ordered)
             {
                 if (!session.Fence.IsValid)
                 {
-                    refused.Add(session.CharacterId);
+                    refused.Add(session);
                     continue;
                 }
 
-                string loginAccount = AccountLoginNames.Require(session.Account);
-                if (!_accountSessionLeases.TryGetValue(loginAccount, out AccountSessionLeaseRow? row)
-                    || row.CharacterId != session.CharacterId
-                    || row.SessionId != session.Fence.SessionId
-                    || row.Generation != session.Fence.Generation
-                    || !AccountSessionLeaseClock.IsHeartbeatFresh(row.HeartbeatMs))
-                    refused.Add(session.CharacterId);
+                if (!TryBeginCharacterWriteInMemory(session.Account, session.CharacterId, session.Fence))
+                {
+                    refused.Add(session);
+                    continue;
+                }
+
+                touches.Add((session.Account, session.Fence));
+                touchSessions.Add(session);
+            }
+
+            HashSet<(string Account, AccountSessionFence Fence)> refreshed =
+                RefreshAccountSessionLeasesLockedReturning(touches);
+            foreach (var session in touchSessions)
+            {
+                if (!refreshed.Contains((session.Account, session.Fence)))
+                    refused.Add(session);
             }
 
             return refused;
         }
+    }
+
+    bool TryBeginCharacterWriteInMemory(string account, int characterId, AccountSessionFence fence)
+    {
+        var character = FindCharacter(account, characterId);
+        if (character == null)
+            return false;
+        return !fence.IsValid || CharacterFenceMatches(character, fence);
     }
 
     /// <summary>Caller holds <see cref="EnterStore"/>; matches Postgres <c>RefreshAccountSessionLeasesBatch</c> inside economy commit.</summary>
@@ -229,15 +241,16 @@ public sealed partial class MemoryAccountStore
             touches.Add((bag.Account, bag.SessionFence));
         }
 
-        return RefreshAccountSessionLeasesLocked(touches);
+        return RefreshAccountSessionLeasesLockedReturning(touches).Count;
     }
 
-    int RefreshAccountSessionLeasesLocked(IReadOnlyList<(string Account, AccountSessionFence Fence)> leases)
+    HashSet<(string Account, AccountSessionFence Fence)> RefreshAccountSessionLeasesLockedReturning(
+        IReadOnlyList<(string Account, AccountSessionFence Fence)> leases)
     {
+        var refreshed = new HashSet<(string Account, AccountSessionFence Fence)>();
         if (leases.Count == 0)
-            return 0;
+            return refreshed;
         long now = NowUnixMs();
-        int refreshed = 0;
         foreach (var (account, fence) in leases)
         {
             if (!fence.IsValid)
@@ -249,10 +262,10 @@ public sealed partial class MemoryAccountStore
                 continue;
             row.HeartbeatMs = now;
             MirrorCharacterFence(loginAccount, row.CharacterId, row.ZoneId, fence.SessionId, fence.Generation, now);
-            refreshed++;
+            refreshed.Add((account, fence));
         }
 
-        if (refreshed > 0)
+        if (refreshed.Count > 0)
             Save();
         return refreshed;
     }

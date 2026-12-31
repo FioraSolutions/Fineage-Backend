@@ -722,9 +722,7 @@ public sealed partial class PostgresAccountStore
         if (!fence.IsValid)
             return new AccountSessionLeaseEnterResult(AccountSessionLeaseEnterStatus.DatabaseRefused);
 
-        if (_inner.TryGetActiveSessionFence(account, characterId, out AccountSessionFence mirror)
-            && mirror.IsValid
-            && (mirror.SessionId != fence.SessionId || mirror.Generation != fence.Generation))
+        if (AccountSessionLeaseMirror.ShouldRefuseEnterFromMirror(_inner, account, characterId, fence))
             return new AccountSessionLeaseEnterResult(AccountSessionLeaseEnterStatus.MirrorRefused);
 
         using (EnterPersist())
@@ -744,32 +742,53 @@ public sealed partial class PostgresAccountStore
     }
 
     /// <inheritdoc />
-    public IReadOnlyList<int> RefreshAccountSessionLeasesOnline(IReadOnlyList<AccountSessionLeaseOnlineSession> sessions)
+    public IReadOnlyList<AccountSessionLeaseOnlineSession> RefreshAccountSessionLeasesOnline(
+        IReadOnlyList<AccountSessionLeaseOnlineSession> sessions)
     {
         ArgumentNullException.ThrowIfNull(sessions);
         if (sessions.Count == 0)
             return [];
 
-        var touches = new List<(string Account, AccountSessionFence Fence)>(sessions.Count);
-        foreach (var session in sessions)
-        {
-            if (session.Fence.IsValid)
-                touches.Add((session.Account, session.Fence));
-        }
+        var ordered = sessions.OrderBy(static s => s.CharacterId).ToList();
+        var refused = new List<AccountSessionLeaseOnlineSession>();
+        var touches = new List<(string Account, AccountSessionFence Fence)>(ordered.Count);
+        var touchSessions = new List<AccountSessionLeaseOnlineSession>(ordered.Count);
 
         using (EnterPersist())
         {
             using var conn = OpenPgConnection();
             using var tx = conn.BeginTransaction();
-            _ = NormalizedStoreWriter.RefreshAccountSessionLeasesBatch(conn, tx, touches);
+            foreach (var session in ordered)
+            {
+                if (!session.Fence.IsValid)
+                {
+                    refused.Add(session);
+                    continue;
+                }
+
+                if (!NormalizedStoreWriter.TryBeginCharacterWrite(conn, tx, session.CharacterId, session.Fence))
+                {
+                    refused.Add(session);
+                    continue;
+                }
+
+                touches.Add((session.Account, session.Fence));
+                touchSessions.Add(session);
+            }
+
+            var refreshed = NormalizedStoreWriter.RefreshAccountSessionLeasesBatchReturning(conn, tx, touches);
             tx.Commit();
 
-            var refused = new List<int>();
-            foreach (var session in sessions)
+            foreach (var session in touchSessions)
             {
-                if (!session.Fence.IsValid
-                    || !_inner.TryRefreshAccountSessionLease(session.Account, session.Fence))
-                    refused.Add(session.CharacterId);
+                if (!refreshed.Contains((session.Account, session.Fence)))
+                {
+                    refused.Add(session);
+                    continue;
+                }
+
+                if (!_inner.TryRefreshAccountSessionLease(session.Account, session.Fence))
+                    refused.Add(session);
             }
 
             return refused;

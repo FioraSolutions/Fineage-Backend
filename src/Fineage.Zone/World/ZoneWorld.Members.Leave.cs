@@ -323,16 +323,23 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>Lease worker refresh showed another login owns the fence (#1586).</summary>
-    internal void EndSessionForStolenLease(int objectId)
+    internal bool EndSessionForStolenLease(int objectId, AccountSessionFence reportedFence)
     {
-        _sessionLeases.UntrackOnline(objectId);
+        if (!reportedFence.IsValid)
+            return false;
+        _sessionLeases.UntrackOnline(objectId, reportedFence);
         if (!_byId.TryGetValue(objectId, out var live) || live.Session is not { } session)
-            return;
+            return false;
+        if (!session.HasValidSessionFence
+            || session.SessionFence.SessionId != reportedFence.SessionId
+            || session.SessionFence.Generation != reportedFence.Generation)
+            return false;
         ZoneLog.Warn(
             $"session lease stolen; ending live session character={objectId} account={session.Account} generation={session.SessionFence.Generation}");
         if (session.InWorld)
             TryDetachPlayer(session, capturePersist: false, out _, out _);
         session.ClearSessionFenceForEvictFlush();
+        return true;
     }
 
     /// <summary>

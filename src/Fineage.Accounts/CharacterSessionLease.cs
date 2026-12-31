@@ -22,4 +22,7 @@ public static class CharacterSessionLease
     /// age out together (#1586).
     /// </summary>
     public static long WorkerStallAlarmAfterMs => LengthMs - RefreshPeriodMs;
+
+    /// <summary>After a failed online refresh, retry before the next periodic tick (#1586 Batch 44).</summary>
+    public const long RefreshRetryAfterMs = 2_500;
 }
