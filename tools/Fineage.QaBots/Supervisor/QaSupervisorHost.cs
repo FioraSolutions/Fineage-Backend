@@ -6,8 +6,10 @@ public sealed class QaSupervisorHost : IAsyncDisposable
     public const int MaxConcurrentEvaluations = 2;
     const int WorkerCount = MaxConcurrentEvaluations;
 
+    static readonly OfflineHeuristicSupervisor OfflineFallbackEvaluator = new();
+
     readonly IAiSupervisor _supervisor;
-    readonly QaReproReportWriter? _reproWriter;
+    readonly IQaSupervisorReproWriter? _reproWriter;
     readonly QaSupervisorRateLimiter _rateLimiter;
     readonly QaSupervisorMode _mode;
     readonly QaSupervisorWorkQueue _queue = new();
@@ -26,7 +28,7 @@ public sealed class QaSupervisorHost : IAsyncDisposable
     public QaSupervisorHost(
         QaSupervisorMode mode,
         IAiSupervisor supervisor,
-        QaReproReportWriter? reproWriter,
+        IQaSupervisorReproWriter? reproWriter,
         QaSupervisorRateLimiter? rateLimiter = null)
     {
         _mode = mode;
@@ -121,10 +123,10 @@ public sealed class QaSupervisorHost : IAsyncDisposable
             {
                 response = await _supervisor.EvaluateAnomalyAsync(request, ct).ConfigureAwait(false);
             }
-            catch (OperationCanceledException)
+            catch (OperationCanceledException) when (ct.IsCancellationRequested)
             {
                 Interlocked.Increment(ref _canceledInFlight);
-                throw;
+                response = await OfflineFallbackForEndOfRunAsync(request).ConfigureAwait(false);
             }
             catch (Exception ex)
             {
@@ -141,25 +143,7 @@ public sealed class QaSupervisorHost : IAsyncDisposable
                 };
             }
 
-            if (_reproWriter is null)
-                return;
-
-            var document = new QaSupervisorReproDocument
-            {
-                DedupKey = dedupKey,
-                Classification = response.Classification,
-                Summary = response.Summary,
-                Request = request,
-                Response = response,
-                HighSignalEvents = request.HighSignalEvents,
-                ProtocolTrace = request.ProtocolTrace
-            };
-
-            await _reproWriter.TryWriteAsync(document, CancellationToken.None).ConfigureAwait(false);
-        }
-        catch (OperationCanceledException)
-        {
-            Interlocked.Increment(ref _canceledInFlight);
+            await TryWriteReproAsync(request, dedupKey, response).ConfigureAwait(false);
         }
         catch (Exception ex)
         {
@@ -170,6 +154,62 @@ public sealed class QaSupervisorHost : IAsyncDisposable
         {
             Interlocked.Decrement(ref _unfinishedCount);
         }
+    }
+
+    async Task FinalizeAbandonedFindingAsync(QaSupervisorWorkItem work)
+    {
+        try
+        {
+            Interlocked.Increment(ref _canceledInFlight);
+            QaSupervisorResponse response = await OfflineFallbackForEndOfRunAsync(work.Request).ConfigureAwait(false);
+            await TryWriteReproAsync(work.Request, work.DedupKey, response).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            string safe = QaSupervisorHttpSecrets.SanitizeForLog(ex.Message, "", null);
+            Console.Error.WriteLine(
+                $"[qa-supervisor] abandoned finding repro failed for bot {work.Request.BotId}: {safe}");
+        }
+        finally
+        {
+            Interlocked.Decrement(ref _unfinishedCount);
+        }
+    }
+
+    static async Task<QaSupervisorResponse> OfflineFallbackForEndOfRunAsync(QaSupervisorAnomalyRequest request)
+    {
+        QaSupervisorResponse offline = await OfflineFallbackEvaluator
+            .EvaluateAnomalyAsync(request, CancellationToken.None)
+            .ConfigureAwait(false);
+        return new QaSupervisorResponse
+        {
+            Classification = offline.Classification,
+            Summary = offline.Summary,
+            ReproHints = offline.ReproHints,
+            Source = "offline_fallback"
+        };
+    }
+
+    async Task TryWriteReproAsync(
+        QaSupervisorAnomalyRequest request,
+        string dedupKey,
+        QaSupervisorResponse response)
+    {
+        if (_reproWriter is null)
+            return;
+
+        var document = new QaSupervisorReproDocument
+        {
+            DedupKey = dedupKey,
+            Classification = response.Classification,
+            Summary = response.Summary,
+            Request = request,
+            Response = response,
+            HighSignalEvents = request.HighSignalEvents,
+            ProtocolTrace = request.ProtocolTrace
+        };
+
+        await _reproWriter.TryWriteAsync(document, CancellationToken.None).ConfigureAwait(false);
     }
 
     public async Task DrainAsync(TimeSpan budget, CancellationToken ct)
@@ -187,12 +227,9 @@ public sealed class QaSupervisorHost : IAsyncDisposable
             for (int i = 0; i < WorkerCount * 2; i++)
                 _dispatchWake.Release();
 
-            int abandoned = _queue.AbandonPending();
-            if (abandoned > 0)
-            {
-                Interlocked.Add(ref _canceledInFlight, abandoned);
-                Interlocked.Add(ref _unfinishedCount, -abandoned);
-            }
+            List<QaSupervisorWorkItem> abandoned = _queue.AbandonAndTakePending();
+            foreach (QaSupervisorWorkItem work in abandoned)
+                await FinalizeAbandonedFindingAsync(work).ConfigureAwait(false);
 
             try
             {

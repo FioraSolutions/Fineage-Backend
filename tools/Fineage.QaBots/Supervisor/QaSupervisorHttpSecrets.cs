@@ -4,6 +4,8 @@ namespace Fineage.QaBots.Supervisor;
 
 public static class QaSupervisorHttpSecrets
 {
+    public const int MaxLogMessageChars = 200;
+
     public static string SanitizeForLog(string? message, string bearerToken, Uri? endpoint)
     {
         if (string.IsNullOrEmpty(message))
@@ -21,7 +23,20 @@ public static class QaSupervisorHttpSecrets
             s = s.Replace(authority, "[supervisor-host]", StringComparison.OrdinalIgnoreCase);
         }
 
-        return QaSecretRedactor.Redact(s);
+        s = QaSecretRedactor.Redact(s);
+        return CompactForLog(s);
+    }
+
+    public static string CompactForLog(string s)
+    {
+        if (string.IsNullOrEmpty(s))
+            return "";
+
+        s = s.Replace('\r', ' ').Replace('\n', ' ');
+        if (s.Length <= MaxLogMessageChars)
+            return s;
+
+        return s[..MaxLogMessageChars];
     }
 
     public static string DescribeEndpoint(Uri endpoint) =>

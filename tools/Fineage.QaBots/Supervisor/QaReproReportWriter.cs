@@ -5,7 +5,7 @@ using Fineage.QaBots.Reporting;
 
 namespace Fineage.QaBots.Supervisor;
 
-public sealed class QaReproReportWriter
+public sealed class QaReproReportWriter : IQaSupervisorReproWriter
 {
     public const int DefaultMaxFilesPerRun = 256;
     public const long DefaultMaxTotalBytesPerRun = 48L * 1024 * 1024;

@@ -173,6 +173,39 @@ public sealed class QaSupervisorHttpSecurityTests
     }
 
     [Fact]
+    public void SanitizeForLog_strips_line_breaks_and_caps_length()
+    {
+        string padded = new string('x', 400);
+        string raw = string.Concat("line1\nline2\r\n", padded);
+        string safe = QaSupervisorHttpSecrets.SanitizeForLog(raw, "", null);
+        Assert.DoesNotContain('\n', safe);
+        Assert.DoesNotContain('\r', safe);
+        Assert.True(safe.Length <= QaSupervisorHttpSecrets.MaxLogMessageChars);
+    }
+
+    [Fact]
+    public async Task Realistic_finding_payload_is_accepted_by_outbound_guard()
+    {
+        byte[]? postedBody = null;
+        var handler = new StubHttpHandler(async (request, _) =>
+        {
+            postedBody = await request.Content!.ReadAsByteArrayAsync();
+            return await QaSupervisorHttpSecurityTests.OkJson(
+                """{"classification":"inconclusive","summary":"normal play stall"}""");
+        });
+        using var supervisor = new HttpAiSupervisor(
+            ValidSettings(DummyToken()),
+            new HttpClient(handler));
+        var request = QaSupervisorSamples.RealisticDisplacementStall();
+        var response = await supervisor.EvaluateAnomalyAsync(request, CancellationToken.None);
+        Assert.Equal("inconclusive", response.Classification);
+        Assert.NotNull(postedBody);
+        Assert.True(postedBody!.Length > 0);
+        string json = Encoding.UTF8.GetString(postedBody);
+        QaSupervisorArtifactGuard.ThrowIfForbiddenContent(json);
+    }
+
+    [Fact]
     public void Call_limit_rejects_33rd_external_call()
     {
         var rate = new QaSupervisorRateLimiter();
@@ -341,11 +374,75 @@ public sealed class QaSupervisorHostCancellationTests
     }
 
     [Fact]
+    public async Task Drain_writes_offline_repro_when_http_cancelled_at_run_end()
+    {
+        string reproDir = Path.Combine(Path.GetTempPath(), "qa-supervisor-http-cancel-" + Guid.NewGuid().ToString("N"));
+        var repro = new QaReproReportWriter(reproDir);
+        var rate = new QaSupervisorRateLimiter();
+        var handler = new StubHttpHandler(async (_, ct) =>
+        {
+            await Task.Delay(Timeout.Infinite, ct);
+            return new HttpResponseMessage(HttpStatusCode.OK);
+        });
+        using var hybrid = new HybridHttpOfflineSupervisor(
+            QaSupervisorHttpSecurityTests.ValidSettings(
+                string.Concat("aaaa1111", "bbbb2222", "cccc3333", "dddd4444")),
+            rate,
+            new HttpClient(handler));
+        await using var host = new QaSupervisorHost(QaSupervisorMode.Http, hybrid, repro, rate);
+        host.TryEnqueueDistinct(QaSupervisorSamples.Request("displacement_stall"), "http-cancel");
+        await host.DrainAsync(TimeSpan.FromMilliseconds(150), CancellationToken.None);
+        Assert.True(host.CanceledInFlightCount >= 1);
+        Assert.Equal(0, host.UnfinishedEvaluationCount);
+        string[] files = Directory.GetFiles(reproDir, "qa-repro-*.json");
+        Assert.Single(files);
+        string json = await File.ReadAllTextAsync(files[0]);
+        Assert.Contains("offline_fallback", json, StringComparison.Ordinal);
+        Assert.Contains("http-cancel", json, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Drain_writes_offline_repro_for_findings_still_in_queue()
+    {
+        string reproDir = Path.Combine(Path.GetTempPath(), "qa-supervisor-queue-" + Guid.NewGuid().ToString("N"));
+        var repro = new QaReproReportWriter(reproDir);
+        var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var supervisor = new HangingSupervisor(gate.Task);
+        await using var host = new QaSupervisorHost(QaSupervisorMode.Offline, supervisor, repro);
+        for (int i = 0; i < 5; i++)
+            host.TryEnqueueDistinct(QaSupervisorSamples.Request("displacement_stall", botId: i), "queued-" + i);
+        await host.DrainAsync(TimeSpan.FromMilliseconds(100), CancellationToken.None);
+        gate.TrySetResult();
+        await host.DrainAsync(TimeSpan.FromSeconds(2), CancellationToken.None);
+        Assert.Equal(5, host.CanceledInFlightCount);
+        Assert.Equal(0, host.UnfinishedEvaluationCount);
+        Assert.Equal(5, Directory.GetFiles(reproDir, "qa-repro-*.json").Length);
+    }
+
+    [Fact]
+    public async Task One_repro_write_failure_does_not_stop_subsequent_findings()
+    {
+        string reproDir = Path.Combine(Path.GetTempPath(), "qa-supervisor-repro-fail-" + Guid.NewGuid().ToString("N"));
+        var inner = new QaReproReportWriter(reproDir);
+        var repro = new FailOnceReproWriter(inner);
+        await using var host = new QaSupervisorHost(
+            QaSupervisorMode.Offline,
+            new OfflineHeuristicSupervisor(),
+            repro);
+        host.TryEnqueueDistinct(QaSupervisorSamples.Request("displacement_stall", botId: 1), "first-fail");
+        host.TryEnqueueDistinct(QaSupervisorSamples.Request("displacement_stall", botId: 2), "second-ok");
+        await host.DrainAsync(TimeSpan.FromSeconds(2), CancellationToken.None);
+        Assert.Equal(0, host.UnfinishedEvaluationCount);
+        Assert.Single(Directory.GetFiles(reproDir, "qa-repro-*.json"));
+    }
+
+    [Fact]
     public async Task Host_enforces_max_concurrent_evaluations()
     {
         int inFlight = 0;
         int maxObserved = 0;
         var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var twoWorkersInside = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var supervisor = new CountingHangingSupervisor(gate.Task, () =>
         {
             int now = Interlocked.Increment(ref inFlight);
@@ -354,14 +451,17 @@ public sealed class QaSupervisorHostCancellationTests
             {
                 snapshot = maxObserved;
             } while (now > snapshot && Interlocked.CompareExchange(ref maxObserved, now, snapshot) != snapshot);
+            if (now == QaSupervisorHost.MaxConcurrentEvaluations)
+                twoWorkersInside.TrySetResult();
         }, () => Interlocked.Decrement(ref inFlight));
         await using var host = new QaSupervisorHost(QaSupervisorMode.Offline, supervisor, reproWriter: null);
         for (int i = 0; i < 4; i++)
             host.TryEnqueueDistinct(QaSupervisorSamples.Request("displacement_stall"), "k" + i);
-        await host.DrainAsync(TimeSpan.FromMilliseconds(50), CancellationToken.None);
+        await twoWorkersInside.Task.WaitAsync(TimeSpan.FromSeconds(2));
+        Assert.Equal(QaSupervisorHost.MaxConcurrentEvaluations, maxObserved);
         gate.TrySetResult();
         await host.DrainAsync(TimeSpan.FromSeconds(2), CancellationToken.None);
-        Assert.True(maxObserved <= QaSupervisorHost.MaxConcurrentEvaluations);
+        Assert.Equal(QaSupervisorHost.MaxConcurrentEvaluations, maxObserved);
     }
 }
 
@@ -429,6 +529,21 @@ sealed class SlowHttpContent : HttpContent
     {
         length = _totalBytes;
         return true;
+    }
+}
+
+sealed class FailOnceReproWriter : IQaSupervisorReproWriter
+{
+    readonly IQaSupervisorReproWriter _inner;
+    int _attempts;
+
+    public FailOnceReproWriter(IQaSupervisorReproWriter inner) => _inner = inner;
+
+    public Task<string?> TryWriteAsync(QaSupervisorReproDocument document, CancellationToken ct)
+    {
+        if (Interlocked.Increment(ref _attempts) == 1)
+            throw new IOException("simulated repro write failure");
+        return _inner.TryWriteAsync(document, ct);
     }
 }
 

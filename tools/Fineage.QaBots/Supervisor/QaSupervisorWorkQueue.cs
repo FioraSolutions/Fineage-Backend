@@ -28,13 +28,14 @@ internal sealed class QaSupervisorWorkQueue
         }
     }
 
-    public int AbandonPending()
+    public List<QaSupervisorWorkItem> AbandonAndTakePending()
     {
         lock (_gate)
         {
-            int count = _queue.Count;
-            _queue.Clear();
-            return count;
+            var items = new List<QaSupervisorWorkItem>(_queue.Count);
+            while (_queue.TryDequeue(out QaSupervisorWorkItem item, out _))
+                items.Add(item);
+            return items;
         }
     }
 }

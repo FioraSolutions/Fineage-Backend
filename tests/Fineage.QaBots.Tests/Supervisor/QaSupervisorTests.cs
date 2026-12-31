@@ -176,6 +176,52 @@ public static class QaSupervisorSamples
                 ? new QaSupervisorOracleContext("assert_acis_kill_reward", "expected 10", "observed 9")
                 : null
         };
+
+    public static QaSupervisorAnomalyRequest RealisticDisplacementStall()
+    {
+        DateTimeOffset at = DateTimeOffset.UtcNow;
+        return new QaSupervisorAnomalyRequest
+        {
+            RunId = "run-smoke-42",
+            Commit = "cafebabefeedface",
+            Scenario = "elf_forge_scene_02",
+            Seed = 424242,
+            BotId = 7,
+            StepId = "grind_mob_wave",
+            Behavior = "move_to",
+            Trigger = new QaSupervisorTrigger(
+                "displacement_stall",
+                "no position change for 35s while move_to active",
+                at),
+            Snapshot = new QaSupervisorSnapshot(
+                Level: 28,
+                ClassId: 18,
+                X: 86412,
+                Y: -142251,
+                Z: -1344,
+                CurHp: 842,
+                MaxHp: 910,
+                CurMp: 120,
+                MaxMp: 240,
+                Adena: 128_450,
+                InParty: false,
+                ClanId: null,
+                DeathsSession: 0,
+                KillsSession: 12),
+            HighSignalEvents =
+            [
+                new QaHighSignalEntry(at.AddSeconds(-28), "behavior", "move_to", "target npc_id=18328"),
+                new QaHighSignalEntry(at.AddSeconds(-12), "behavior", "attack", "skill_id=3 hits=4"),
+                new QaHighSignalEntry(at.AddSeconds(-5), "progress", "stall", "step grind_mob_wave unchanged")
+            ],
+            ProtocolTrace =
+            [
+                new QaTraceEntry(at.AddSeconds(-20), "out", "Action", "skill=3"),
+                new QaTraceEntry(at.AddSeconds(-19), "in", "StatusUpdate", "hp=842"),
+                new QaTraceEntry(at.AddSeconds(-6), "out", "ValidatePosition", "xyz unchanged")
+            ]
+        };
+    }
 }
 
 public sealed class QaReproReportWriterTests
