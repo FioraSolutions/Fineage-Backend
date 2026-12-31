@@ -86,13 +86,8 @@ public sealed class ZoneWorldAcisSkillReflectPrBV3Tests
         Assert.True(kit.World.TestApplyAbnormalFromSkill(mirror, mirrorLv, bearer, now, bearer));
     }
 
-    static (int CastMpCost, int BurnPower) ManaBurnLevel1(GameData game)
-    {
-        var tpl = game.Skills.Require(ManaBurn);
-        tpl.TryLevelData(1, out var lv);
-        int cost = lv.MpConsume + lv.MpInitialConsume;
-        return (cost, Math.Max(1, lv.Power));
-    }
+    static (int CastMpCost, int BurnPower) ManaBurnReflectCosts(ZoneWorld world, ZoneEntity attacker, GameData game) =>
+        AcisManaDamTestHelpers.ManaBurnCosts(world, attacker, attacker, game, ManaBurn);
 
     static double StatPct(ZoneWorld world, ZoneEntity bearer, CombatStat stat) =>
         world.PlayerStatMods(bearer).Apply(stat, 0d);
@@ -310,7 +305,7 @@ public sealed class ZoneWorldAcisSkillReflectPrBV3Tests
         attacker.CurMp = 500;
         defender.MaxMp = 500;
         defender.CurMp = 500;
-        var (castCost, burnPower) = ManaBurnLevel1(kit.Game);
+        var (castCost, burnPower) = ManaBurnReflectCosts(kit.World, attacker, kit.Game);
         int attackerMp = attacker.CurMp;
 
         Assert.Null(await kit.World.TrySkillUseAsync(attacker.Session!, ManaBurn, defender.ObjectId,
@@ -318,6 +313,7 @@ public sealed class ZoneWorldAcisSkillReflectPrBV3Tests
         await kit.World.CompleteCastNowAsync(attacker.Session!);
 
         Assert.Equal(attackerMp - castCost - burnPower, attacker.CurMp);
+        Assert.NotEqual(Math.Max(1, kit.Game.Skills.Require(ManaBurn).LevelData(1).Power), burnPower);
         Assert.Equal(500, defender.CurMp);
     }
 
@@ -336,7 +332,9 @@ public sealed class ZoneWorldAcisSkillReflectPrBV3Tests
         defender.MaxMp = 500;
         defender.CurMp = 500;
 
-        var (castCost, _) = ManaBurnLevel1(kit.Game);
+        var tpl = kit.Game.Skills.Require(ManaBurn);
+        tpl.TryLevelData(1, out var burnLv);
+        int castCost = burnLv.MpConsume + burnLv.MpInitialConsume;
         int attackerMpBefore = attacker.CurMp;
 
         Assert.Null(await kit.World.TrySkillUseAsync(attacker.Session!, ManaBurn, defender.ObjectId,
@@ -377,7 +375,7 @@ public sealed class ZoneWorldAcisSkillReflectPrBV3Tests
         attacker.Player.CurMp = 500;
         defender.Player.MaxMp = 500;
         defender.Player.CurMp = 500;
-        var (castCost, burnPower) = ManaBurnLevel1(bench.Game);
+        var (castCost, burnPower) = ManaBurnReflectCosts(bench.World, attacker.Player, bench.Game);
         int attackerMp = attacker.Player.CurMp;
 
         Assert.Null(await bench.World.TrySkillUseAsync(attacker.Session, ManaBurn, defender.Player.ObjectId,
