@@ -387,12 +387,12 @@ public sealed partial class ZoneWorld
             }
             if (!slot.Equals("SLEEP", StringComparison.OrdinalIgnoreCase))
                 AbortCast(target, "control", notify: false);
-            StopTimedMove(target);
+            SyncImmobilizeMovementHalt(target);
             return;
         }
 
         if (ImmobilizeSlots.Contains(slot))
-            StopTimedMove(target);
+            SyncImmobilizeMovementHalt(target);
     }
 
     bool CastNpcSupportSkill(
