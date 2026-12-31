@@ -68,6 +68,6 @@ public sealed class InsideZoneSkillCastConditionTests
         bool met = kit.World.SkillCastConditionsMet(session, player, target: null, ArrowTemplate(), DisruptingArrow, out int? refusal);
 
         Assert.False(met);
-        Assert.Null(refusal); // plain unsuitable terms (SysMsg 113), not the servitor refusal
+        Assert.Equal(ZoneWorld.SysMsgUnsuitableTerms, refusal);
     }
 }
