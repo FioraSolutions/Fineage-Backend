@@ -103,12 +103,7 @@ public sealed partial class ZoneWorld
         }
 
         if (intent.PendingCastTargetId == targetId)
-        {
-            intent.PendingCastSkillId = 0;
-            intent.PendingCastTargetId = 0;
-            intent.PendingCastAtUnixMs = 0;
-            intent.PendingCastCtrlPressed = false;
-        }
+            ClearPendingCastIntent(intent);
     }
 
     void FanoutTargetUnselectedIfNeeded(ZoneEntity observer, int lostObjectId, bool clearedSelection)
