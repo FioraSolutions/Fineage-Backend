@@ -6610,26 +6610,13 @@
     },
     {
       "skillId": 1338,
-      "effects": [
-        {
-          "name": "ManaDamOverTime",
-          "power": "24",
-          "ticks": "5",
-          "scope": "GENERAL"
-        }
-      ]
+      "effects": []
     },
     {
       "skillId": 1339,
       "effects": [
         {
           "name": "MagicalAttack",
-          "scope": "GENERAL"
-        },
-        {
-          "name": "ManaDamOverTime",
-          "power": "12",
-          "ticks": "5",
           "scope": "GENERAL"
         }
       ]
@@ -6640,12 +6627,6 @@
         {
           "name": "MagicalAttack",
           "scope": "GENERAL"
-        },
-        {
-          "name": "ManaDamOverTime",
-          "power": "12",
-          "ticks": "5",
-          "scope": "GENERAL"
         }
       ]
     },
@@ -6654,12 +6635,6 @@
       "effects": [
         {
           "name": "MagicalAttack",
-          "scope": "GENERAL"
-        },
-        {
-          "name": "ManaDamOverTime",
-          "power": "12",
-          "ticks": "5",
           "scope": "GENERAL"
         }
       ]
@@ -6670,25 +6645,12 @@
         {
           "name": "MagicalAttack",
           "scope": "GENERAL"
-        },
-        {
-          "name": "ManaDamOverTime",
-          "power": "12",
-          "ticks": "5",
-          "scope": "GENERAL"
         }
       ]
     },
     {
       "skillId": 1343,
-      "effects": [
-        {
-          "name": "ManaDamOverTime",
-          "power": 12,
-          "ticks": 5,
-          "scope": "GENERAL"
-        }
-      ]
+      "effects": []
     },
     {
       "skillId": 1344,

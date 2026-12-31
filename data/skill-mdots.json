@@ -1,0 +1,71 @@
+{
+  "reference": "aCis Interlude C6 ManaDamOverTime from ref/acis-382-stable/data/xml/skills (L2Effect.java startEffectTask: first tick after periodSeconds, then every periodSeconds).",
+  "skills": [
+    {
+      "skillId": 1338,
+      "name": "Arcane Chaos",
+      "periodSeconds": 3,
+      "counts": [
+        10
+      ],
+      "mpPerTick": [
+        72.0
+      ]
+    },
+    {
+      "skillId": 1339,
+      "name": "Fire Vortex",
+      "periodSeconds": 2,
+      "counts": [
+        5
+      ],
+      "mpPerTick": [
+        40.0
+      ]
+    },
+    {
+      "skillId": 1340,
+      "name": "Ice Vortex",
+      "periodSeconds": 2,
+      "counts": [
+        5
+      ],
+      "mpPerTick": [
+        40.0
+      ]
+    },
+    {
+      "skillId": 1341,
+      "name": "Wind Vortex",
+      "periodSeconds": 2,
+      "counts": [
+        5
+      ],
+      "mpPerTick": [
+        40.0
+      ]
+    },
+    {
+      "skillId": 1342,
+      "name": "Light Vortex",
+      "periodSeconds": 2,
+      "counts": [
+        5
+      ],
+      "mpPerTick": [
+        40.0
+      ]
+    },
+    {
+      "skillId": 1343,
+      "name": "Dark Vortex",
+      "periodSeconds": 2,
+      "counts": [
+        5
+      ],
+      "mpPerTick": [
+        40.0
+      ]
+    }
+  ]
+}

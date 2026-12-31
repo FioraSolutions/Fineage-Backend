@@ -146,24 +146,53 @@ public sealed class CombatStatMods
     readonly double[] _mul = Enumerable.Repeat(1d, Enum.GetValues<CombatStat>().Length).ToArray();
     readonly double[] _add = new double[Enum.GetValues<CombatStat>().Length];
     readonly double?[] _set = new double?[Enum.GetValues<CombatStat>().Length];
+    /// <summary>aCis <c>FuncSubDiv</c>: product of <c>(1 − val/100)</c> denominators applied after percent folding.</summary>
+    readonly double[] _elemSubDivDenom = Enumerable.Repeat(1d, Enum.GetValues<CombatStat>().Length).ToArray();
+    readonly bool[] _elemSubDivUsed = new bool[Enum.GetValues<CombatStat>().Length];
 
     public static readonly CombatStatMods None = new();
 
     public bool IsEmpty { get; private set; } = true;
 
+    static bool IsElementalResist(CombatStat stat) =>
+        stat is CombatStat.FireRes or CombatStat.WaterRes or CombatStat.WindRes or CombatStat.EarthRes
+            or CombatStat.HolyRes or CombatStat.DarkRes;
+
     public void Add(SkillStatFunc func, int level)
     {
         int i = (int)func.Stat;
         double v = func.ValueAt(level);
+        if (IsElementalResist(func.Stat) && func.Op == 'v')
+        {
+            // aCis FuncSubDiv.java: env.divValue(1 - (_lambda.calc(env) / 100)) on the folded resist value.
+            _elemSubDivUsed[i] = true;
+            _elemSubDivDenom[i] *= 1d - v / 100d;
+            IsEmpty = false;
+            return;
+        }
         switch (func.Op)
         {
             case 'm': _mul[i] *= v; break;
             case 'a': _add[i] += v; break;
             case 's': _add[i] -= v; break;
             case '=': _set[i] = v; break;
+            case 'v': return;
             default: return;
         }
         IsEmpty = false;
+    }
+
+    /// <summary>
+    /// aCis <c>Creature.getDefenseElementValue</c> / <c>calcStat(Stats.*_RES, 1, …)</c> after folding effect funcs.
+    /// When no aCis-style funcs touched the resist, maps legacy Mobius percent adds via <c>1 − resist%/100</c>.
+    /// </summary>
+    public double AcisElementalDefenseValue(CombatStat resistStat)
+    {
+        int i = (int)resistStat;
+        double defense = 1d - Apply(resistStat, 0d) / 100d;
+        if (_elemSubDivUsed[i])
+            defense /= _elemSubDivDenom[i];
+        return defense;
     }
 
     /// <summary>
