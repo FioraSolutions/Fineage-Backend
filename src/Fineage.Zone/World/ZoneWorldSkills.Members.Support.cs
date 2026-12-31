@@ -92,22 +92,33 @@ public sealed partial class ZoneWorld
             IncorrectTarget(session);
             return null;
         }
+        if (SkillDefinition.IsCasterCenteredCorpseTarget(template.TargetType))
+        {
+            // aCis TARGET_CORPSE_CLAN / TARGET_CORPSE_ALLY: caster-centered radius, not moveToPawn to one corpse.
+            if (template.CastRange > 0 && !InSkillCastRange(player, player, template.CastRange))
+                return SkillProtocol.Range;
+            IncorrectTarget(session);
+            return null;
+        }
+
         if (target.Summon?.Pet != null && target.Dead && VisibleTo(player.ObjectId, targetId))
+        {
+            if (!TryValidatePlayableCorpseForResurrection(session, target, request.PendingTargetWireGeneration, out _))
+                return null;
+            if (!TryEnsureSingleCorpseCastRange(session, player, target, request, template, now, out var petRange))
+                return petRange;
             return TrySkillUseResurrectPet(session, player, target, request.SkillId, template, levelData, level, now,
                 SkillResurrectRestorePercent(player, levelData.Power));
-        if (target.Kind != ZoneEntityKind.Player || !target.Dead || ReferenceEquals(player, target))
+        }
+        else if (target.Kind != ZoneEntityKind.Player || !target.Dead || ReferenceEquals(player, target))
         {
             IncorrectTarget(session);
             return null;
         }
-        if (!VisibleTo(player.ObjectId, targetId))
-        {
-            IncorrectTarget(session);
+        else if (!TryValidatePlayableCorpseForResurrection(session, target, request.PendingTargetWireGeneration, out _))
             return null;
-        }
-        if (template.CastRange > 0 &&
-            !InSkillCastRange(player, target, template.CastRange))
-            return SkillProtocol.Range;
+        else if (!TryEnsureSingleCorpseCastRange(session, player, target, request, template, now, out var rangeError))
+            return rangeError;
         if (target.ReviveRequested)
         {
             ShotNotice(session, SysMsgResurrectionAlreadyProposed, "Resurrection has already been proposed.");
@@ -136,8 +147,12 @@ public sealed partial class ZoneWorld
 
         // Offer lands at hitTime (Mobius BuffInfo onStart for Resurrection).
         string reviverName = player.Name;
+        int revivedId = target.ObjectId;
+        uint revivedWire = RequireWireGeneration(target);
         ScheduleEffect(player, target, template, level, now, hitMs, (t, _) =>
         {
+            if (t.ObjectId != revivedId || RequireWireGeneration(t) != revivedWire)
+                return;
             if (!t.Dead || t.Kind != ZoneEntityKind.Player || t.Session == null)
                 return;
             if (t.ReviveRequested)
