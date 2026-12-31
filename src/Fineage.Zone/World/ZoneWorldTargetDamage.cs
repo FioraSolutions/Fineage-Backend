@@ -23,6 +23,8 @@ public sealed partial class ZoneWorld
     {
         if (damage <= 0 || target.Dead)
             return TargetDamageOutcome.None;
+        if (target.Kind == ZoneEntityKind.Player && BlocksIncomingPlayableHarm(target))
+            return TargetDamageOutcome.None;
 
         int transferPainToServitor = 0;
         if (attacker is not null && attacker.ObjectId != target.ObjectId)

@@ -1,4 +1,5 @@
 using System.Diagnostics.Metrics;
+using System.Reflection;
 using Fineage.Net.Contract;
 using Fineage.Net.Host;
 using Fineage.Protocol.Telemetry;
@@ -126,6 +127,36 @@ public sealed class NetAppearingTests
         var info = Assert.Single(UserInfos(await mover.DrainAsync()));
         Assert.Equal(0, info.CurHp);
         Assert.Equal(mover.Entity.X, info.X);
+    }
+
+    [Fact]
+    public async Task Appearing_after_Relocate_clears_pending_and_stops_toggle()
+    {
+        const int SilentMove = 221;
+        var (rig, mover, _) = await PairAsync();
+        await using var _ = rig;
+        var relocate = typeof(ZoneWorld).GetMethod("Relocate", BindingFlags.Instance | BindingFlags.NonPublic);
+        Assert.NotNull(relocate);
+
+        rig.World.RunOnWorldThread(() =>
+        {
+            mover.Entity.KnownSkills[SilentMove] = 1;
+            Assert.Null(rig.World.TrySkillUseAsync(mover.Entity.Session!, SilentMove, 0, Ct).GetAwaiter().GetResult());
+            Assert.Contains(mover.Entity.Abnormals, a => a.Id == SilentMove);
+            relocate.Invoke(rig.World,
+                [mover.Entity, Tele1X, Tele1Y, Z, (int?)null, true, (int?)null, true]);
+            Assert.True(mover.Entity.ClientTeleportPending);
+            return 0;
+        });
+
+        await SendAppearingAsync(mover.Net);
+        await mover.DrainAsync();
+        rig.World.RunOnWorldThread(() =>
+        {
+            Assert.False(mover.Entity.ClientTeleportPending);
+            Assert.DoesNotContain(mover.Entity.Abnormals, a => a.Id == SilentMove);
+            return 0;
+        });
     }
 
     [Fact]

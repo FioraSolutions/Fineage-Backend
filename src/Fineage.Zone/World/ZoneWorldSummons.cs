@@ -1114,6 +1114,8 @@ public sealed partial class ZoneWorld
 
     string? TrySummonCommand(ZoneSession session, SummonCommandNetMsg msg)
     {
+        if (RefuseClientTeleportPendingForSession(session) is { } teleportPending)
+            return teleportPending;
         if (!_byId.TryGetValue(session.ObjectId, out var owner) || owner.Session == null)
             return "world";
         if (SummonOf(owner) is not { Summon: { } st } s)

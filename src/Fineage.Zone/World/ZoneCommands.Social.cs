@@ -163,6 +163,9 @@ public sealed record DuelCommand(DuelCommandNetMsg Command) : ZoneCommand
 
 public sealed record SayCommand(string? Text, int ChatType, string? Target) : ZoneCommand
 {
+    internal override bool AllowedWhileClientTeleportPending => true;
+    internal override bool ClearsSpawnProtectionOnSuccess => false;
+
     internal override string? Apply(ZoneWorld world, ZoneSession session, TickContext tick) =>
         Completed(world.TrySayAsync(session, Text, ChatType, TickTime(tick), CancellationToken.None, Target));
 }

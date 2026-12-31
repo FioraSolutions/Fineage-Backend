@@ -30,7 +30,7 @@ public sealed partial class ZoneWorld
 
     internal BorderSnapshots<ZonePresence> BorderPresenceSnapshots => _borders;
 
-    static ZonePresence PresenceOf(ZoneEntity entity) => new(
+    ZonePresence PresenceOf(ZoneEntity entity) => new(
         entity.ObjectId,
         entity.InstanceId,
         entity.X,
@@ -38,7 +38,7 @@ public sealed partial class ZoneWorld
         entity.Z,
         entity.Kind,
         AggroTarget: entity.Kind == ZoneEntityKind.Player && entity.Session is { InWorld: true } && !entity.Dead &&
-                     entity.CurHp > 0 && !entity.FakeDeath,
+                     entity.CurHp > 0 && !entity.FakeDeath && !IsPlayerSpawnShielded(entity),
         entity.Karma,
         QuestMachine.AllianceOf(entity.Inventory));
 
