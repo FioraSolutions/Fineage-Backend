@@ -60,10 +60,62 @@ public sealed partial class QaActionChannel
         if (merchantObjectId == 0)
             return new QaActionResult.Timeout($"merchant template {merchantNpcTemplateId} not in range");
 
+        int talkFrame = _bot.ObservationLog.FrameCount;
+        int htmlBeforeTalk = _bot.ObservationLog.NpcHtmlRevision(merchantObjectId);
+        TrackPending("merchant_talk", budget, $"npc={merchantNpcTemplateId} object={merchantObjectId}");
+        Trace.Record("out", nameof(NetOpcode.NpcTalk), $"npc={merchantObjectId}", DateTimeOffset.UtcNow);
+        await _bot.SendZoneAsync(
+            NetOpcode.NpcTalk,
+            NetCodec.EncodeNpcTalk(new NpcTalkNetMsg { NpcObjectId = merchantObjectId }),
+            ct);
+
+        var opened = await WaitForNpcPageAsync(
+            merchantObjectId,
+            talkFrame,
+            htmlBeforeTalk,
+            questId: 0,
+            expectCond: null,
+            expectItemId: null,
+            TimeSpan.FromSeconds(Math.Min(12, (deadline - DateTimeOffset.UtcNow).TotalSeconds)),
+            ct);
+        if (opened is not QaActionResult.Ok)
+            return opened;
+
+        if (!_bot.ObservationLog.TryGetNpcHtml(merchantObjectId, out string? html))
+            return new QaActionResult.Timeout("merchant talk produced no NpcHtml");
+
+        var links = QaNpcHtml.Links(html);
+        if (!QaMerchantDialog.TryPickBuyLink(links, buyListId, out var buyLink, out int wireListId))
+        {
+            return new QaActionResult.Refused(
+                "no_merchant_buy_link",
+                $"merchant {merchantNpcTemplateId} html has no Buy bypass (preferred list {buyListId}, links={links.Count})");
+        }
+
+        int bypassFrame = _bot.ObservationLog.FrameCount;
+        TrackPending("merchant_open_buy", budget, buyLink.BypassCommand);
+        Trace.Record("out", nameof(NetOpcode.BypassRequest), buyLink.BypassCommand, DateTimeOffset.UtcNow);
+        await _bot.BypassAsync(merchantObjectId, buyLink.BypassCommand, ct);
+
+        var shopReady = await WaitUntilAsync(
+            TimeSpan.FromSeconds(Math.Min(12, (deadline - DateTimeOffset.UtcNow).TotalSeconds)),
+            ct,
+            () =>
+            {
+                if (_bot.ObservationLog.ContainsRejectAfter(bypassFrame, out string? code))
+                    return new QaActionResult.Refused(code ?? "reject", "merchant Buy bypass rejected");
+                if (_bot.ObservationLog.ContainsOpcodeAfter(bypassFrame, NetOpcode.BuyList))
+                    return new QaActionResult.Ok("BuyList observed");
+                return null;
+            },
+            "no BuyList after merchant Buy bypass");
+
+        if (shopReady is not QaActionResult.Ok)
+            return shopReady;
+
         int mark = _bot.ObservationLog.FrameCount;
-        TrackPending("buy", budget, $"list={buyListId} item={itemId} count={count}");
-        await _bot.BypassAsync(merchantObjectId, $"Buy {buyListId}", ct);
-        await _bot.BuyItemAsync(merchantObjectId, buyListId, itemId, count, ct);
+        TrackPending("buy", budget, $"list={wireListId} item={itemId} count={count}");
+        await _bot.BuyItemAsync(merchantObjectId, wireListId, itemId, count, ct);
 
         var result = await WaitUntilAsync(
             deadline - DateTimeOffset.UtcNow,
@@ -77,7 +129,7 @@ public sealed partial class QaActionChannel
                 if (bagNow >= bagCountBefore + count && adenaNow < adenaBefore)
                 {
                     ledger.Note(QaInventoryChangeCause.Shop,
-                        $"buy list={buyListId} item={itemId} count={count} adena {adenaBefore}->{adenaNow}");
+                        $"buy list={wireListId} item={itemId} count={count} adena {adenaBefore}->{adenaNow}");
                     return new QaActionResult.Ok(
                         $"bought {count}x{itemId}; adena {adenaBefore}->{adenaNow} (delta {adenaNow - adenaBefore})");
                 }
