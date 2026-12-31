@@ -230,7 +230,7 @@ public sealed partial class ZoneWorld
         var attackTraits = AttackTraitCatalog.FromAbnormals(player.Abnormals.Select(a => (a.Id, a.SkillLevel)));
         // Mobius calcPhysDam crit branch reads CRITICAL_DAMAGE_POS without halving it (only blow/backstab halve).
         var position = ZoneCombat.PositionOf(player.X, player.Y, target.X, target.Y, target.Heading);
-        var positional = SkillStatEffects.CollectPositional(_statEffects, player.Abnormals, position);
+        var positional = PlayerSwingPositionalMods(player, position);
         double critDamageMod = positional.IsEmpty
             ? ps.CritDmg
             : ps.CritDmg * positional.Apply(CombatStat.CritDmgPos, 1d);

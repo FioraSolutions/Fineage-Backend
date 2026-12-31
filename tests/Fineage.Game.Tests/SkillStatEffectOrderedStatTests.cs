@@ -12,7 +12,7 @@ public sealed class SkillStatEffectOrderedStatTests
         var passiveCat = SkillStatEffectCatalog.LoadPassives();
         var activeCat = SkillStatEffectCatalog.LoadDefault();
         var mods = passiveCat.CollectPassives(passives, _ => true);
-        return activeCat.Collect(abnormals, mods: ReferenceEquals(mods, CombatStatMods.None) ? null : mods, wearing: _ => true);
+        return activeCat.Collect(abnormals, wearing: _ => true, mods: mods) ?? mods ?? CombatStatMods.None;
     }
 
     [Fact]
@@ -65,7 +65,7 @@ public sealed class SkillStatEffectOrderedStatTests
             source: "inline",
             strictPassives: false);
         var sources = new[] { new SkillStatSource(99_001, 1, 1) };
-        Assert.Equal(100d, mini.Collect(sources, position: SkillPosition.Front).Apply(CombatStat.CritRate, 100));
-        Assert.Equal(150d, mini.Collect(sources, position: SkillPosition.Behind).Apply(CombatStat.CritRate, 100));
+        Assert.Equal(100d, mini.Collect(sources, position: SkillPosition.Front)!.Apply(CombatStat.CritRate, 100));
+        Assert.Equal(150d, mini.Collect(sources, position: SkillPosition.Behind)!.Apply(CombatStat.CritRate, 100));
     }
 }

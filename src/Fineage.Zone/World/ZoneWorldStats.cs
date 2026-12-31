@@ -75,7 +75,7 @@ public sealed partial class ZoneWorld
             ShieldRate: mods.Apply(CombatStat.RShld, formula.ShieldRate),
             Soulshots: gear.Soulshots,
             WeaponGrade: gear.WeaponGrade,
-            MCritRate: Math.Min((int)mods.Apply(CombatStat.MCritRate, formula.MagicCritBase) * 10, ZoneCombat.MaxMCritRate),
+            MCritRate: ZoneCombat.PlayerMCritRate(gear.Armed, attrs.WitBonus, mods),
             MagicCritDmg: mods.Apply(CombatStat.MagicCritDmg, 1d),
             CritDmg: mods.Apply(CombatStat.CritDmg, 1d),
             BlowRate: mods.Apply(CombatStat.BlowRate, 1d),
@@ -167,7 +167,29 @@ public sealed partial class ZoneWorld
         mods = FoldTestCombatFuncs(player, mods);
         mods = FoldWeightPenalty(player, mods);
         mods = FoldGradePenalty(player, mods);
-        return FoldDeathPenalty(player, mods);
+        mods = FoldDeathPenalty(player, mods);
+        return mods ?? CombatStatMods.None;
+    }
+
+    /// <summary>Per-swing positional funcs from passives (weapon SA) and active abnormals (Focus Chance, …).</summary>
+    internal CombatStatMods PlayerSwingPositionalMods(ZoneEntity player, SkillPosition position)
+    {
+        bool isNight = IsNight;
+        CombatStatMods? mods = _passives.CollectPositionalPassives(
+            ActivePassiveLevels(player),
+            position,
+            kinds => ConditionUsingItemType.Matches(player.Inventory, kinds),
+            running: player.MoveActive && player.Running,
+            isNight: isNight,
+            wearingSlot: slots => ConditionUsingItemType.MatchesSlot(player.Inventory, slots));
+        mods = SkillStatEffects.CollectPositional(
+            _statEffects,
+            player.Abnormals,
+            position,
+            kinds => ConditionUsingItemType.Matches(player.Inventory, kinds),
+            slots => ConditionUsingItemType.MatchesSlot(player.Inventory, slots),
+            mods);
+        return mods ?? CombatStatMods.None;
     }
 
     static CombatStatMods? FoldTestCombatFuncs(ZoneEntity entity, CombatStatMods? mods)
@@ -189,7 +211,7 @@ public sealed partial class ZoneWorld
             wearing: kinds => ConditionUsingItemType.Matches(player.Inventory, kinds),
             wearingSlot: slots => ConditionUsingItemType.MatchesSlot(player.Inventory, slots),
             mods: mods);
-        return ReferenceEquals(folded, CombatStatMods.None) ? mods : folded;
+        return folded ?? mods;
     }
 
     CombatStatMods? FoldLearnedClanAndGearPassives(ZoneEntity player, CombatStatMods? mods, bool isNight)

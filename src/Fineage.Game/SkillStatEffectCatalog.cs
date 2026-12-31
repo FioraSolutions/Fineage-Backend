@@ -135,7 +135,7 @@ public sealed class SkillStatEffectCatalog
     /// <paramref name="position"/> is the owner's current attack side for Mobius positional funcs
     /// (<c>&lt;player front|behind&gt;</c>, Focus Chance / Focus Power); <see cref="SkillPosition.None"/> keeps them out.
     /// </summary>
-    public CombatStatMods Collect(
+    public CombatStatMods? Collect(
         IEnumerable<SkillStatSource> sources,
         Action<int>? onMissing = null,
         SkillPosition position = SkillPosition.None,
@@ -155,7 +155,7 @@ public sealed class SkillStatEffectCatalog
             int level = a.SkillLevel > 0
                 ? a.SkillLevel
                 : (effect.Levels <= 1 ? 1 : Math.Clamp(a.AbnormalValue, 1, effect.Levels));
-            mods ??= new CombatStatMods();
+            mods = EnsureMutable(mods);
             foreach (var f in effect.Funcs)
             {
                 if (f.Position != SkillPosition.None && f.Position != position)
@@ -168,8 +168,11 @@ public sealed class SkillStatEffectCatalog
                 mods.Add(f, level);
             }
         }
-        return mods ?? CombatStatMods.None;
+        return mods;
     }
+
+    static CombatStatMods EnsureMutable(CombatStatMods? mods) =>
+        mods is null || ReferenceEquals(mods, CombatStatMods.None) ? new CombatStatMods() : mods;
 
 
     static bool UsingGateFails(SkillStatFunc f, Func<string[], bool>? wearing, Func<string[], bool>? wearingSlot = null)
@@ -194,7 +197,7 @@ public sealed class SkillStatEffectCatalog
     /// <c>hpBelow</c> funcs (Final Frenzy / Final Fortress) apply only when current HP is at or below that percent.
     /// <c>moving</c> / <c>standing</c> funcs (Clear Mind) apply while the owner is moving, or standing still (not seated).
     /// </summary>
-    public CombatStatMods CollectPassives(
+    public CombatStatMods? CollectPassives(
         IReadOnlyDictionary<int, int> known,
         Func<string[], bool> wearing,
         CombatStatMods? mods = null,
@@ -231,11 +234,11 @@ public sealed class SkillStatEffectCatalog
                     continue;
                 if (PassiveGateFails(f, running, isNight))
                     continue;
-                mods ??= new CombatStatMods();
+                mods = EnsureMutable(mods);
                 mods.Add(f, level);
             }
         }
-        return mods ?? CombatStatMods.None;
+        return mods;
     }
 
     /// <summary>
@@ -256,15 +259,15 @@ public sealed class SkillStatEffectCatalog
     /// <c>calcStat(stat, …, target, skill)</c>, so they must not sit on the cached player stat line — they are folded per
     /// swing. Returns <see cref="CombatStatMods.None"/> when no active abnormal has positional funcs.
     /// </summary>
-    public CombatStatMods CollectPositional(
+    public CombatStatMods? CollectPositional(
         IEnumerable<SkillStatSource> sources,
         SkillPosition position,
         Func<string[], bool>? wearing = null,
-        Func<string[], bool>? wearingSlot = null)
+        Func<string[], bool>? wearingSlot = null,
+        CombatStatMods? mods = null)
     {
         if (position == SkillPosition.None)
-            return CombatStatMods.None;
-        CombatStatMods? mods = null;
+            return mods;
         foreach (var a in sources)
         {
             if (!_byId.TryGetValue(a.SkillId, out var effect))
@@ -278,11 +281,42 @@ public sealed class SkillStatEffectCatalog
                     continue;
                 if (UsingGateFails(f, wearing, wearingSlot))
                     continue;
-                mods ??= new CombatStatMods();
+                mods = EnsureMutable(mods);
                 mods.Add(f, level);
             }
         }
-        return mods ?? CombatStatMods.None;
+        return mods;
+    }
+
+    /// <summary>Passive weapon SA / set rows with <c>&lt;player front|behind&gt;</c> (not folded on the cached stat line).</summary>
+    public CombatStatMods? CollectPositionalPassives(
+        IReadOnlyDictionary<int, int> known,
+        SkillPosition position,
+        Func<string[], bool> wearing,
+        CombatStatMods? mods = null,
+        bool running = false,
+        bool isNight = false,
+        Func<string[], bool>? wearingSlot = null)
+    {
+        if (position == SkillPosition.None)
+            return mods;
+        foreach (var (skillId, level) in known.OrderBy(static p => p.Key))
+        {
+            if (!_byId.TryGetValue(skillId, out var effect))
+                continue;
+            foreach (var f in effect.Funcs)
+            {
+                if (f.Position == SkillPosition.None || f.Position != position)
+                    continue;
+                if (UsingGateFails(f, wearing, wearingSlot))
+                    continue;
+                if (PassiveGateFails(f, running, isNight))
+                    continue;
+                mods = EnsureMutable(mods);
+                mods.Add(f, level);
+            }
+        }
+        return mods;
     }
 
     public static SkillStatEffectCatalog LoadPassives() => LoadFile(PassivesFileName, strictPassives: true);

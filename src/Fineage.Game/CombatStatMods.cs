@@ -175,6 +175,11 @@ public sealed class CombatStatMods
 
     public void Add(SkillStatFunc func, int level)
     {
+        if (ReferenceEquals(this, None))
+            throw new InvalidOperationException("CombatStatMods.None is immutable; allocate a new CombatStatMods before Add.");
+        int order = func.Order;
+        if (order == 0)
+            order = SkillStatOrderCatalog.DefaultOrderForOp(func.Op);
         int i = (int)func.Stat;
         double v = func.ValueAt(level);
         if (IsElementalResist(func.Stat) && func.Op == 'v')
@@ -189,7 +194,7 @@ public sealed class CombatStatMods
         {
             _ordered ??= new List<OrderedEntry>?[Enum.GetValues<CombatStat>().Length];
             _ordered[i] ??= new List<OrderedEntry>();
-            _ordered[i]!.Add(new OrderedEntry(func.Order, _tie++, func.Op, v));
+            _ordered[i]!.Add(new OrderedEntry(order, _tie++, func.Op, v));
             IsEmpty = false;
             return;
         }

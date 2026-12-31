@@ -12,7 +12,7 @@ public static class SkillStatEffects
     /// current target, which is what Mobius <c>calcStat(stat, …, target, skill)</c> resolves
     /// <c>&lt;player front|behind&gt;</c> against (Focus Chance 356 / Focus Power 357).
     /// </summary>
-    public static CombatStatMods Collect(
+    public static CombatStatMods? Collect(
         SkillStatEffectCatalog catalog,
         IEnumerable<ZoneAbnormalEntry> abnormals,
         SkillPosition position = SkillPosition.None,
@@ -28,17 +28,17 @@ public static class SkillStatEffects
             mods: mods);
 
     /// <summary>Only the <c>&lt;player front|behind&gt;</c> funcs, for the side a swing is rolled from.</summary>
-    public static CombatStatMods CollectPositional(
+    public static CombatStatMods? CollectPositional(
         SkillStatEffectCatalog catalog,
         IEnumerable<ZoneAbnormalEntry> abnormals,
         SkillPosition position,
         Func<string[], bool>? wearing = null,
-        Func<string[], bool>? wearingSlot = null) =>
-        position == SkillPosition.None
-            ? CombatStatMods.None
-            : catalog.CollectPositional(
-                abnormals.Select(a => new SkillStatSource(a.Id, a.SkillLevel, a.Value)),
-                position,
-                wearing,
-                wearingSlot);
+        Func<string[], bool>? wearingSlot = null,
+        CombatStatMods? mods = null) =>
+        catalog.CollectPositional(
+            abnormals.Select(a => new SkillStatSource(a.Id, a.SkillLevel, a.Value)),
+            position,
+            wearing,
+            wearingSlot,
+            mods);
 }

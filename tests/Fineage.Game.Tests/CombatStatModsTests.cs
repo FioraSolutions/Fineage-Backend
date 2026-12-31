@@ -42,8 +42,26 @@ public sealed class CombatStatModsTests
         var cat = SkillStatEffectCatalog.LoadDefault();
         Assert.True(cat.TryGet(1085, out _)); // Acumen
         var mods = cat.Collect([new SkillStatSource(1085, SkillLevel: 3, AbnormalValue: 3)]);
+        Assert.NotNull(mods);
         Assert.False(ReferenceEquals(mods, CombatStatMods.None));
-        Assert.True(mods.Apply(CombatStat.MAtkSpd, 100) > 100);
+        Assert.True(mods!.Apply(CombatStat.MAtkSpd, 100) > 100);
+    }
+
+    [Fact]
+    public void None_throws_on_add()
+    {
+        var func = new SkillStatFunc(CombatStat.PAtk, 'a', [1]);
+        Assert.Throws<InvalidOperationException>(() => CombatStatMods.None.Add(func, 1));
+        Assert.True(CombatStatMods.None.IsEmpty);
+    }
+
+    [Fact]
+    public void Zero_order_uses_default_for_ordered_stat_on_add()
+    {
+        var mods = new CombatStatMods();
+        mods.Add(new SkillStatFunc(CombatStat.PAtk, 'm', [2], Order: 0), 1);
+        mods.Add(new SkillStatFunc(CombatStat.PAtk, 'a', [5], Order: 0), 1);
+        Assert.Equal(15, mods.Apply(CombatStat.PAtk, 5));
     }
 
     [Fact]
@@ -52,9 +70,9 @@ public sealed class CombatStatModsTests
         var cat = SkillStatEffectCatalog.LoadPassives();
         var known = new Dictionary<int, int> { [163] = 1 };
         // Mobius: <not><using kind="MAGIC"/></not> — penalty applies off robes, not on them.
-        var robes = cat.CollectPassives(known, wearing: _ => true);
+        var robes = cat.CollectPassives(known, wearing: kinds => kinds.Contains("MAGIC")) ?? CombatStatMods.None;
         Assert.Equal(400, robes.Apply(CombatStat.MAtkSpd, 400));
-        var other = cat.CollectPassives(known, wearing: _ => false);
+        var other = cat.CollectPassives(known, wearing: _ => false) ?? CombatStatMods.None;
         Assert.Equal(200, other.Apply(CombatStat.MAtkSpd, 400));
     }
 
@@ -73,9 +91,9 @@ public sealed class CombatStatModsTests
     {
         var cat = SkillStatEffectCatalog.LoadPassives();
         var known = new Dictionary<int, int> { [118] = 1 };
-        var robes = cat.CollectPassives(known, wearing: _ => true);
+        var robes = cat.CollectPassives(known, wearing: kinds => kinds.Contains("MAGIC")) ?? CombatStatMods.None;
         Assert.Equal(300, robes.Apply(CombatStat.PAtkSpd, 300));
-        var other = cat.CollectPassives(known, wearing: _ => false);
+        var other = cat.CollectPassives(known, wearing: _ => false) ?? CombatStatMods.None;
         Assert.Equal(240, other.Apply(CombatStat.PAtkSpd, 300));
     }
 }
