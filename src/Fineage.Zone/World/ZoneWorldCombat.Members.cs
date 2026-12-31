@@ -42,13 +42,17 @@ public sealed partial class ZoneWorld
         bool ownedSummon = npc.Summon != null;
         bool ss = ownedSummon ? npc.SoulshotCharged : npc.NpcSoulshotCharged;
         var position = ZoneCombat.PositionOf(npc.X, npc.Y, player.X, player.Y, player.Heading);
+        bool pvp = PlayableVsPlayableFor(npc, player);
+        double pvpMul = ZoneCombat.PvpAttackerDamageMultiplier(
+            PvpAttackerMods(npc), ZoneCombat.PvpDamageChannel.PhysicalAuto, pvp);
         var roll = ZoneCombat.RollMelee(Rng(_combatRandom, npc), StatMods(npc).Apply(CombatStat.PAtk, npc.PAtk), pDef, NpcAccuracy(npc), evasion,
             NpcCritPermille(npc), npc.RandomDamage, ss, 0, shieldRate, shieldDef, false,
             ZoneCombat.HitConditionBonus(npc.X, npc.Y, npc.Z, player.X, player.Y, player.Z, player.Heading, IsNight),
             StatMods(npc).Apply(CombatStat.CritDmg, 1d),
             weaponTraitBonus: 1d,
             critDamageAdd: 0,
-            proximity: ZoneCombat.ProximityBonus(position));
+            proximity: ZoneCombat.ProximityBonus(position),
+            pvpAttackerMultiplier: pvpMul);
         // Mobius Creature.doAttack: "If we didn't miss the hit, discharge the soulshots" — a miss keeps the charge.
         if (ss && ZoneCombat.HitLanded(roll.Flags))
         {

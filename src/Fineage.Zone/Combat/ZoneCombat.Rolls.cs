@@ -240,7 +240,7 @@ public static partial class ZoneCombat
     public static (int Damage, byte Flags) RollMelee(Random rnd, double pAtk, double pDef, double accuracy, double evasion,
         int critPermille, int randomPercent, bool soulshot, int shotGrade, double shieldRate, int shieldDef, bool attackerBow,
         double hitConditionBonus, double critDamageMod, double weaponTraitBonus, double critDamageAdd = 0,
-        double proximity = 1d)
+        double proximity = 1d, double pvpAttackerMultiplier = 1d)
     {
         byte ssFlags = soulshot ? (byte)(HitFlagSoulshot | (shotGrade & 0x0F)) : (byte)0;
         if (rnd.Next(1000) >= HitChancePermille(accuracy, evasion, hitConditionBonus))
@@ -265,6 +265,7 @@ public static partial class ZoneCombat
         if (randomPercent > 0)
             damage *= 1 + rnd.Next(-randomPercent, randomPercent + 1) / 100d;
         damage *= Math.Max(0, weaponTraitBonus);
+        damage = ApplyPvpAttackerDamage(damage, pvpAttackerMultiplier);
         if (damage <= 0)
             return (0, (byte)(flags | (crit ? HitFlagCrit : 0)));
         return (Math.Max(1, (int)damage), (byte)(flags | (crit ? HitFlagCrit : 0)));
