@@ -83,6 +83,9 @@ public sealed partial class ZoneWorld
     {
         if (!IsLive(requestor))
             return "world";
+        if (_byId.TryGetValue(requestor.ObjectId, out var requestorEntity) &&
+            RefuseIfClientTeleportPending(requestorEntity) is { } teleportPending)
+            return teleportPending;
         long now = NowUnixMs();
         if (_tradeByPlayer.ContainsKey(requestor.ObjectId) || IsProcessingRequest(requestor.ObjectId, now))
             return TradeProtocol.Busy;
@@ -125,6 +128,9 @@ public sealed partial class ZoneWorld
     {
         if (!IsLive(partner))
             return "world";
+        if (_byId.TryGetValue(partner.ObjectId, out var answering) &&
+            RefuseIfClientTeleportPending(answering) is { } teleportPending)
+            return teleportPending;
         if (!TryTakeRequestFrom(partner.ObjectId, answer.RequestorObjectId, out PendingTrade? pending))
             return TradeProtocol.Invite;
 

@@ -70,13 +70,13 @@ cover them.
 | `KillPlayerByNpcOnStep` | `src/Fineage.Zone/World/ZoneWorld.More.cs:80` | Test hook: kill <paramref name="player"/> as if <paramref name="killer"/> had landed the final blow, so the |
 | `SummonDiedOnStep` | `src/Fineage.Zone/World/ZoneWorld.More.cs:87` | <summary>Test hook: run <see cref="SummonDied"/> on the simulation thread.</summary> |
 | `DecreaseSkillsOnDelevelOnStep` | `src/Fineage.Zone/World/ZoneWorld.More.cs:94` | <summary>Test hook: run Mobius <c>checkPlayerSkills</c> without going through a death.</summary> |
-| `AdvanceDotDamage` | `src/Fineage.Zone/World/ZoneWorldAbnormals.Tick.cs:128` | <summary>Test hook: run one DOT tick pass for a target without the region scheduler.</summary> |
-| `RunAbnormalTickAsync` | `src/Fineage.Zone/World/ZoneWorldAbnormals.Tick.cs:135` | <summary>Test hook: run one abnormal expiry pass and fan-out clears.</summary> |
-| `AbnormalSnapshot` | `src/Fineage.Zone/World/ZoneWorldAbnormals.Tick.cs:158` | <summary>Test hook: PartySpelled / TargetStatus wire snapshot.</summary> |
+| `AdvanceDotDamage` | `src/Fineage.Zone/World/ZoneWorldAbnormals.Tick.cs:130` | <summary>Test hook: run one DOT tick pass for a target without the region scheduler.</summary> |
+| `RunAbnormalTickAsync` | `src/Fineage.Zone/World/ZoneWorldAbnormals.Tick.cs:137` | <summary>Test hook: run one abnormal expiry pass and fan-out clears.</summary> |
+| `AbnormalSnapshot` | `src/Fineage.Zone/World/ZoneWorldAbnormals.Tick.cs:160` | <summary>Test hook: PartySpelled / TargetStatus wire snapshot.</summary> |
 | `RunCombatTimersUntil` | `src/Fineage.Zone/World/ZoneWorldAttack.cs:215` | <summary>Test hook: drain the timers due by <paramref name="untilUnixMs"/> (each at its due ms) without a tick.</summary> |
 | `RunDamageTriggersOnStep` | `src/Fineage.Zone/World/ZoneWorldCastInterrupt.cs:72` | <summary>Test hook: hand damage to a player from an attacker (Mobius onCreatureDamageReceived path).</summary> |
 | `ReloadClansFromStore` | `src/Fineage.Zone/World/ZoneWorldClan.cs:135` | <summary>Test hook: reread clan rows the store gained after boot (siege registration reads this cache).</summary> |
-| `ProtectionBlessingRefusesAttack` | `src/Fineage.Zone/World/ZoneWorldCombat.cs:350` | <summary>Test hook: the PlayableAI blessing gate using the live effect, not a skill id.</summary> |
+| `ProtectionBlessingRefusesAttack` | `src/Fineage.Zone/World/ZoneWorldCombat.cs:352` | <summary>Test hook: the PlayableAI blessing gate using the live effect, not a skill id.</summary> |
 | `CubicActionUsesMagicAtk` | `src/Fineage.Zone/World/ZoneWorldCubics.cs:529` | <summary>Test hook: offensive cubic actions participate in M.Atk debuff land rolls.</summary> |
 | `AdvanceCubics` | `src/Fineage.Zone/World/ZoneWorldCubics.cs:605` | test hooks |
 | `ApplyPlayerDeathOnStep` | `src/Fineage.Zone/World/ZoneWorldDeath.cs:41` | <summary>Test hook: full player death pipeline with a killer object id.</summary> |
@@ -110,9 +110,9 @@ cover them.
 | `SpawnQuestNpcNear` | `src/Fineage.Zone/World/ZoneWorldQuests.More.cs:83` | <summary>Test hook: place a talk NPC and run <c>spawn_npc</c> outcomes near it.</summary> |
 | `CountNpcByTemplate` | `src/Fineage.Zone/World/ZoneWorldQuests.More.cs:97` | <summary>Test hook: count live NPCs with the given template id.</summary> |
 | `FindNpcByTemplate` | `src/Fineage.Zone/World/ZoneWorldQuests.More.cs:104` | <summary>Test hook: first live NPC with the given template id.</summary> |
-| `ApplyQuestExp` | `src/Fineage.Zone/World/ZoneWorldQuests.cs:244` | <summary>Test hook: run the exp/sp → level-up pipeline the way a kill reward does.</summary> |
-| `ApplyQuestKillReward` | `src/Fineage.Zone/World/ZoneWorldQuests.cs:257` | <summary>Test hook: run the kill-reward split exactly like a dying mob does (reads <see cref="ZoneEntity.DamageBy"/>).</summary> |
-| `ApplyQuestAttackHit` | `src/Fineage.Zone/World/ZoneWorldQuests.cs:283` | <summary>Test hook: one landed hit by <paramref name="attacker"/> on <paramref name="npc"/>.</summary> |
+| `ApplyQuestExp` | `src/Fineage.Zone/World/ZoneWorldQuests.cs:246` | <summary>Test hook: run the exp/sp → level-up pipeline the way a kill reward does.</summary> |
+| `ApplyQuestKillReward` | `src/Fineage.Zone/World/ZoneWorldQuests.cs:259` | <summary>Test hook: run the kill-reward split exactly like a dying mob does (reads <see cref="ZoneEntity.DamageBy"/>).</summary> |
+| `ApplyQuestAttackHit` | `src/Fineage.Zone/World/ZoneWorldQuests.cs:285` | <summary>Test hook: one landed hit by <paramref name="attacker"/> on <paramref name="npc"/>.</summary> |
 | `PendingRequests` | `src/Fineage.Zone/World/ZoneWorldRequests.cs:109` | <summary>Test hook: the pending asks on the board, ascending target order.</summary> |
 | `AdvanceSevenSignsAsync` | `src/Fineage.Zone/World/ZoneWorldSevenSigns.cs:32` | <summary>Admin and test hook: runs the Seven Signs actor now; true when the period moved on.</summary> |
 | `DischargeSoulshot` | `src/Fineage.Zone/World/ZoneWorldShots.cs:263` | <summary>Test seam: fire the soulshot charge as a swing would, then run the auto recharge.</summary> |
@@ -130,7 +130,7 @@ cover them.
 | `DespawnNpcNow` | `src/Fineage.Zone/World/ZoneWorldSpawns.cs:174` | <summary>Test hook: despawn an NPC (corpse decay path) so its respawn timer starts.</summary> |
 | `AdvanceSpawnSystem` | `src/Fineage.Zone/World/ZoneWorldSpawns.cs:181` | <summary>Test hook: advance respawn timers without waiting on the simulation loop.</summary> |
 | `LivingAttackableNpcs` | `src/Fineage.Zone/World/ZoneWorldSpoil.Members.cs:200` | <summary>Test hook: up to <paramref name="take"/> living attackable NPCs.</summary> |
-| `SummonOfOnStep` | `src/Fineage.Zone/World/ZoneWorldSummons.cs:1259` | test hooks |
+| `SummonOfOnStep` | `src/Fineage.Zone/World/ZoneWorldSummons.cs:1261` | test hooks |
 
 ### Settable state members that only tests assign
 

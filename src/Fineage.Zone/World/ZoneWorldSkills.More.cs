@@ -167,7 +167,10 @@ public sealed partial class ZoneWorld
     {
         if (!_byId.TryGetValue(session.ObjectId, out var player) || player.Session == null)
             return "world";
+        if (RefuseIfClientTeleportPending(player) is { } teleportPending)
+            return teleportPending;
 
+        ClearSpawnProtectionOnPlayerAction(player);
         player.SkillCastChargeLaunchMp = false;
 
         bool skillKnown = player.KnownSkills.TryGetValue(request.SkillId, out int level);

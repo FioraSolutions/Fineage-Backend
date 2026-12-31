@@ -85,6 +85,8 @@ public sealed partial class ZoneWorld
     {
         if (entity.CurHp <= 0 || entity.Dead || entity.MaxHp <= 0)
             return;
+        if (IsPlayerSpawnShielded(entity))
+            return;
         bool hurt = false;
         int totalDmg = 0;
         for (int i = 0; i < entity.Abnormals.Count; i++)

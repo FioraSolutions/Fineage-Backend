@@ -91,6 +91,8 @@ public sealed partial class ZoneWorld
             return SkillProtocol.Target;
         if (!TryEnsureHostileSkillRange(session, player, target, request, template, now, out var rangeError))
             return rangeError;
+        if (target.Kind == ZoneEntityKind.Player && IsPlayerSpawnShielded(target))
+            return null;
         // Mobius callSkill: a negative skill on a playable flags the caster (landing or resisted).
         UpdatePvPStatus(player, target, now);
 
@@ -119,6 +121,8 @@ public sealed partial class ZoneWorld
         int skillId = request.SkillId;
         ScheduleEffect(player, target, template, level, now, hitMs, (t, _) =>
         {
+            if (t.Kind == ZoneEntityKind.Player && IsPlayerSpawnShielded(t))
+                return;
             int removed = ApplyDispelByCategoryForSkill(player, t, skillId, cancelMl);
             if (removed > 0)
             {
@@ -204,6 +208,8 @@ public sealed partial class ZoneWorld
                 var drainTarget = ResolveContinuousReflectVictim(
                     player, t, template, Rng(_combatRandom, player), out ZoneCombat.AcisSkillReflect _);
                 if (drainTarget.Dead || drainTarget.CurMp <= 0)
+                    continue;
+                if (BlocksIncomingPlayableHarm(drainTarget))
                     continue;
                 int burned = Math.Min(drainTarget.CurMp, power);
                 if (burned <= 0)
