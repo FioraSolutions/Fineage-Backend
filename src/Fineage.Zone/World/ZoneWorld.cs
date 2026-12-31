@@ -421,7 +421,10 @@ public sealed partial class ZoneWorld
         if (int.TryParse(Environment.GetEnvironmentVariable("FINEAGE_ECONOMY_PERSIST_QUEUE_CAPACITY"), out int queueCap)
             && queueCap > 0)
             economyQueueCapacity = queueCap;
-        _economyPersist = new EconomyPersistService(_accounts, journal, _affinity, economyQueueCapacity);
+        _economyPersist = new EconomyPersistService(_accounts, journal, _affinity, economyQueueCapacity)
+        {
+            LogoutSavePendingForCharacter = IsLogoutSavePending,
+        };
         _ledger = new EconomyLedger(
             journal, LedgerIdempotencyMilliseconds / _simulationClock.StepMilliseconds, WorldStateAudit.TalliedKinds);
         foreach (var entry in journal.ReadAll())

@@ -85,6 +85,64 @@ public sealed partial class ZoneWorld
         _persist.SavePresence(session, x, y, z, access);
     }
 
+    void ResyncInventoryAfterDurableEconomy(ZoneSession session, ZoneEntity entity)
+    {
+        if (_economyPersist == null || entity.Inventory == null)
+            return;
+        if (!WaitCharacterEconomyDurable(session.ObjectId, TimeSpan.FromSeconds(30)))
+        {
+            ZoneLog.Warn(
+                $"logout resync skipped character={session.ObjectId}: economy for this bag did not go durable in time");
+            return;
+        }
+
+        ReplaceInventoryFromDurableStore(session, entity.Inventory);
+    }
+
+    /// <summary>
+    /// Off the simulation thread: every batch for <paramref name="objectId"/> has finished and completions are drained,
+    /// matching what <see cref="AwaitPreviousSaveAsync"/> waits for before an enter reads the store (#1116).
+    /// </summary>
+    bool WaitCharacterEconomyDurable(int objectId, TimeSpan budget)
+    {
+        if (_economyPersist == null)
+            return true;
+        long deadline = Stopwatch.GetTimestamp() + (long)(budget.TotalSeconds * Stopwatch.Frequency);
+        while (EconomyPendingFor(objectId))
+        {
+            TimeSpan remaining = TimeSpan.FromSeconds(
+                (deadline - Stopwatch.GetTimestamp()) / (double)Stopwatch.Frequency);
+            if (remaining <= TimeSpan.Zero)
+                return false;
+            if (!_economyPersist.WaitForReservations([objectId], remaining, this))
+                return false;
+            using (_affinity.Step())
+                _economyPersist.DrainCompletions(this);
+        }
+
+        return true;
+    }
+
+    void ReplaceInventoryFromDurableStore(ZoneSession session, PlayerInventory inventory)
+    {
+        if (_accounts == null)
+            return;
+        CharacterRecord? stored = _accounts.FindById(session.Account, session.ObjectId);
+        if (stored?.Items == null)
+            return;
+        inventory.ReplaceFromStored(stored.Items.Select(row =>
+            new PlayerInventory.StoredRow(
+                row.ObjectId,
+                row.ItemId,
+                row.Count,
+                row.EnchantLevel,
+                row.EquippedSlot,
+                row.CustomType1,
+                row.CustomType2,
+                row.Option1,
+                row.Option2)).ToList());
+    }
+
     PlayerInventory LoadInventory(ZoneSession session, CharacterRecord? stored = null)
     {
         if (stored == null || stored.Items == null)
@@ -245,6 +303,16 @@ public sealed partial class ZoneWorld
                 // The conflict restored the batch into the dirty maps. Steal again rather than re-sending the old batch:
                 // re-sending left those restored rows dirty as well, so a relog saw this character's economy as
                 // still pending until some later step wrote the same rows a second time (#1116).
+                if (discardWithoutPublish is int leavingId)
+                {
+                    _ = WaitCharacterEconomyDurable(leavingId, TimeSpan.FromSeconds(10));
+                    using (_economyLock.Enter())
+                    {
+                        if (_dirtyInventories.TryGetValue(leavingId, out var pair))
+                            ReplaceInventoryFromDurableStore(pair.Session, pair.Inventory);
+                    }
+                }
+
                 using (_economyLock.Enter())
                 {
                     if (!HasDirtyEconomy())

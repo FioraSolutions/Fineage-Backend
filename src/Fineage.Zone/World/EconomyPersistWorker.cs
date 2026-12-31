@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.Reflection;
 using System.Threading.Channels;
 using Fineage.Accounts;
 using Fineage.Game;
@@ -92,6 +93,12 @@ internal sealed class EconomyPersistService
     }
 
     public EconomyReservation Reservations => _reservations;
+
+    /// <summary>
+    /// When set, step batches use offline commit under a new handoff lease while this character's logout save is still
+    /// registered (#1116 fast relog).
+    /// </summary>
+    internal Func<int, bool>? LogoutSavePendingForCharacter { get; set; }
 
     public Task WaitForCompletionSignalAsync(CancellationToken ct) =>
         _completed.Reader.ReadAsync(ct).AsTask();
@@ -462,7 +469,10 @@ internal sealed class EconomyPersistService
     /// Logout commits may run after handoff bumps the lease (offline fence). Other batches keep fail-closed fencing:
     /// only the captured fence counts; a stale capture never adopts the active lease (#1581).
     /// </summary>
-    List<EconomyBagWrite> ResolveBagsForApply(ulong batchId, IReadOnlyList<EconomyBagWrite> bags)
+    List<EconomyBagWrite> ResolveBagsForApply(
+        ulong batchId,
+        IReadOnlyList<EconomyBagWrite> bags,
+        bool forceOfflineHandoff = false)
     {
         if (_store == null || bags.Count == 0)
             return bags.ToList();
@@ -474,12 +484,16 @@ internal sealed class EconomyPersistService
         var superseded = new List<int>();
         foreach (EconomyBagWrite bag in bags)
         {
+            bool logoutOfflineWhenStale = logoutCharacterId == bag.CharacterId;
+            if (!logoutOfflineWhenStale && logoutCharacterId == null
+                && (forceOfflineHandoff || LogoutSavePendingForCharacter?.Invoke(bag.CharacterId) == true))
+                logoutOfflineWhenStale = true;
             var outcome = AccountSessionFenceForPersist.ResolveEconomyOwnerBag(
                 _store,
                 bag.Account,
                 bag.CharacterId,
                 bag.SessionFence,
-                logoutOfflineWhenStale: logoutCharacterId == bag.CharacterId);
+                logoutOfflineWhenStale);
             switch (outcome.Status)
             {
                 case AccountSessionFencePersistStatus.Ready:
@@ -562,10 +576,25 @@ internal sealed class EconomyPersistService
                 work.Batch.LedgerThrough,
                 entries =>
                 {
-                    // Re-resolve immediately before the store write: a batch may have passed the first
-                    // check then blocked (SQL, test gate, slow disk) while another session bumped the lease.
-                    IReadOnlyList<EconomyBagWrite> commitBags = ResolveBagsForApply(work.BatchId, work.Batch.Bags);
-                    _store.CommitEconomy(entries, commitBags, work.Batch.WorldState);
+                    // Re-resolve immediately before the store write: a batch may have passed the first check then
+                    // blocked (SQL, test gate, slow disk) while another session bumped the lease. One retry handles a
+                    // store rejection after the unblock (#1116 relog handoff while a step batch was gated).
+                    bool logoutHandoffRetry = LogoutSavePendingOnBatch(work.BatchId);
+                    for (int attempt = 0; attempt < (logoutHandoffRetry ? 2 : 1); attempt++)
+                    {
+                        try
+                        {
+                            IReadOnlyList<EconomyBagWrite> commitBags = ResolveBagsForApply(
+                                work.BatchId,
+                                work.Batch.Bags,
+                                forceOfflineHandoff: attempt > 0 && logoutHandoffRetry);
+                            _store!.CommitEconomy(entries, commitBags, work.Batch.WorldState);
+                            return;
+                        }
+                        catch (Exception ex) when (attempt == 0 && logoutHandoffRetry && IsEconomyFenceSuperseded(ex))
+                        {
+                        }
+                    }
                 });
             ZoneWorld.RecordEconomyFlushSubphase(ZoneWorld.PhaseFlushEconomyCommit, commitStart);
             FineageTelemetry.EconomyPersistBatches.Add(1, new KeyValuePair<string, object?>("result", "written"));
@@ -595,6 +624,14 @@ internal sealed class EconomyPersistService
             return new ApplyOutcome(EconomyPersistCompletionKind.Failed, null);
         }
     }
+
+    bool LogoutSavePendingOnBatch(ulong batchId) =>
+        _pending.TryGetValue(batchId, out PendingBatch? pending)
+        && pending.CharacterIds.Exists(id => LogoutSavePendingForCharacter?.Invoke(id) == true);
+
+    static bool IsEconomyFenceSuperseded(Exception ex) =>
+        ex is EconomyFenceSupersededException
+        || ex is TargetInvocationException { InnerException: EconomyFenceSupersededException };
 
     static int? BlameCharacterFromException(Exception ex, IReadOnlyList<EconomyBagWrite> bags)
     {

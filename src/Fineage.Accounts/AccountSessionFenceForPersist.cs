@@ -29,7 +29,14 @@ public static class AccountSessionFenceForPersist
         int characterId,
         AccountSessionFence captured,
         bool logoutOfflineWhenStale) =>
-        Resolve(store, account, characterId, captured, propagateInvalidCaptured: false, logoutOfflineWhenStale);
+        Resolve(
+            store,
+            account,
+            characterId,
+            captured,
+            propagateInvalidCaptured: false,
+            logoutOfflineWhenStale,
+            offlineDespiteActiveLease: logoutOfflineWhenStale);
 
     public static AccountSessionFencePersistResult ResolveCharacterSnapshot(
         IAccountStore store,
@@ -37,7 +44,14 @@ public static class AccountSessionFenceForPersist
         int ownerId,
         AccountSessionFence captured,
         bool allowOfflineWhenStale) =>
-        Resolve(store, account, ownerId, captured, propagateInvalidCaptured: true, allowOfflineWhenStale);
+        Resolve(
+            store,
+            account,
+            ownerId,
+            captured,
+            propagateInvalidCaptured: true,
+            allowOfflineWhenStale,
+            offlineDespiteActiveLease: false);
 
     static AccountSessionFencePersistResult Resolve(
         IAccountStore store,
@@ -45,7 +59,8 @@ public static class AccountSessionFenceForPersist
         int ownerId,
         AccountSessionFence captured,
         bool propagateInvalidCaptured,
-        bool offlineWhenStale)
+        bool offlineWhenStale,
+        bool offlineDespiteActiveLease)
     {
         if (store == null)
             throw new ArgumentNullException(nameof(store));
@@ -53,7 +68,7 @@ public static class AccountSessionFenceForPersist
         {
             if (propagateInvalidCaptured)
                 return new AccountSessionFencePersistResult(captured, AccountSessionFencePersistStatus.Ready);
-            return ClassifyInvalidCaptured(store, account, ownerId, offlineWhenStale, captured);
+            return ClassifyInvalidCaptured(store, account, ownerId, offlineWhenStale, offlineDespiteActiveLease, captured);
         }
 
         if (store.TryRefreshAccountSessionLease(account, captured))
@@ -68,7 +83,7 @@ public static class AccountSessionFenceForPersist
             return new AccountSessionFencePersistResult(captured, AccountSessionFencePersistStatus.Ready);
         }
 
-        return ClassifyStaleCapture(store, account, ownerId, offlineWhenStale);
+        return ClassifyStaleCapture(store, account, ownerId, offlineWhenStale, offlineDespiteActiveLease);
     }
 
     static AccountSessionFencePersistResult ClassifyInvalidCaptured(
@@ -76,10 +91,16 @@ public static class AccountSessionFenceForPersist
         string account,
         int ownerId,
         bool offlineWhenStale,
+        bool offlineDespiteActiveLease,
         AccountSessionFence captured)
     {
         if (HasActiveLease(store, account, ownerId))
+        {
+            if (offlineWhenStale && offlineDespiteActiveLease)
+                return Offline();
             return Superseded();
+        }
+
         if (offlineWhenStale)
             return Offline();
         return new AccountSessionFencePersistResult(captured, AccountSessionFencePersistStatus.Ready);
@@ -89,10 +110,15 @@ public static class AccountSessionFenceForPersist
         IAccountStore store,
         string account,
         int ownerId,
-        bool offlineWhenStale)
+        bool offlineWhenStale,
+        bool offlineDespiteActiveLease)
     {
         if (HasActiveLease(store, account, ownerId))
+        {
+            if (offlineDespiteActiveLease && offlineWhenStale)
+                return Offline();
             return Superseded();
+        }
         if (offlineWhenStale)
             return Offline();
         return Offline();
