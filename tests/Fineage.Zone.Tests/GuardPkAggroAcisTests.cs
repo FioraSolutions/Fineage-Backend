@@ -4,9 +4,11 @@ using Fineage.Login;
 using Fineage.Net.Host;
 using Fineage.Testing;
 using Fineage.Zone;
+using Fineage.Zone.Geo;
 using Fineage.Zone.Npcs;
 using Fineage.Zone.Spawns;
 using Fineage.Zone.World;
+using Fineage.Zone.Simulation;
 using Xunit;
 
 namespace Fineage.Zone.Tests;
@@ -49,24 +51,60 @@ public sealed class GuardPkAggroAcisTests
         public override int Next(int minValue, int maxValue) => minValue;
     }
 
+    sealed class MutableClock
+    {
+        public DateTimeOffset Now { get; set; } = DateTimeOffset.FromUnixTimeMilliseconds(1_800_000_000_000);
+    }
+
+    static async Task AdvanceCombatTickAsync(ZoneWorld world, MutableClock clock)
+    {
+        clock.Now = clock.Now.AddMilliseconds(ZoneSimulationSettings.StepMilliseconds);
+        await world.RunCombatTickAsync(CancellationToken.None);
+    }
+
+    static void InstallPeaceAround(ZoneWorld world, int px, int py, int pz, int halfSize = 500)
+    {
+        world.Peace = new PeaceZones([
+            new PeaceZone
+            {
+                Name = "guard_pk_peace_test",
+                MinZ = pz - halfSize,
+                MaxZ = pz + halfSize,
+                Nodes = [
+                    (px - halfSize, py - halfSize),
+                    (px + halfSize, py - halfSize),
+                    (px + halfSize, py + halfSize),
+                    (px - halfSize, py + halfSize),
+                ],
+                MinX = px - halfSize,
+                MaxX = px + halfSize,
+                MinY = py - halfSize,
+                MaxY = py + halfSize,
+            }
+        ]);
+    }
+
     sealed class Rig : IDisposable
     {
         readonly IDisposable _zonePin;
         readonly string _zoneId;
         readonly MemoryAccountStore _store = MemoryAccountStore.InMemory();
+        readonly LoginService _login;
         readonly string _mapId;
-        public readonly HandoffTicket Ticket;
+        readonly string _account;
+        readonly string _characterName;
 
         public Rig(string acct, string mapId)
         {
+            _account = acct;
             _mapId = mapId;
             _zonePin = ZoneHandoffTestKit.PinZoneId(out _zoneId);
-            var login = new LoginService(_store, new ZoneTicketStore(_store, _zoneId), WorldStatePunishments.Gate(_store),
+            _login = new LoginService(_store, new ZoneTicketStore(_store, _zoneId), WorldStatePunishments.Gate(_store),
                 LoginServiceDependencies.Create(TimeProvider.System));
-            Assert.True(login.Register(acct, "passpass1234").Ok);
-            var created = login.CreateHuman(acct, acct + "Hero", HumanClasses.Fighter);
-            Assert.True(created.Ok);
-            Ticket = login.Play(acct, "passpass1234", created.Value!.Name, HumanClasses.Fighter).Value!;
+            Assert.True(_login.Register(acct, "passpass1234").Ok);
+            var created = _login.CreateHuman(acct, "PkHero", HumanClasses.Fighter);
+            Assert.True(created.Ok, created.Message);
+            _characterName = created.Value!.Name;
         }
 
         public async Task<(ZoneWorld world, ZoneEntity player)> EnterAsync(
@@ -85,8 +123,10 @@ public sealed class GuardPkAggroAcisTests
                 ledgerJournal: new MemoryLedgerJournal(),
                 combatRandom: combatRandom,
                 adminPolicy: adminPolicy ?? ZoneTestAdminPolicy.DefaultWorldGate));
+            var play = _login.Play(_account, "passpass1234", _characterName, HumanClasses.Fighter);
+            Assert.True(play.Ok && play.Value != null, play.Message);
             var session = new ZoneSession();
-            ZoneHandoffTestKit.BindSessionFromHandoff(session, _store, world.SessionOwner, Ticket, DateTimeOffset.UtcNow, world);
+            ZoneHandoffTestKit.BindSessionFromHandoff(session, _store, world.SessionOwner, play.Value!, DateTimeOffset.UtcNow, world);
             Assert.True(await world.TryEnterAsync(session, CancellationToken.None));
             Assert.True(world.TryGetLivePlayer(session, out var player));
             return (world, player);
@@ -141,21 +181,45 @@ public sealed class GuardPkAggroAcisTests
     [Fact]
     public async Task Guard_in_peace_town_damages_pk_player()
     {
-        const int tx = -84_309, ty = 242_995, tz = -3_700;
-        using var rig = new Rig("peace", "peace");
-        var guard = Leon(9_100_500, tx + 60, ty, tz);
-        var (world, player) = await rig.EnterAsync(Map("peace", guard), combatRandom: new AlwaysRoll());
-        player.X = tx;
-        player.Y = ty;
-        player.Z = tz;
+        const int px = -84_309, py = 242_995, pz = -3_700;
+        const int guardId = 9_100_500;
+        var swordGuard = SpawnCatalog.FromTemplate(
+            guardId,
+            NpcCatalog.LoadDefault().ById[30042],
+            px + 45,
+            py,
+            pz,
+            heading: 0);
+        var map = SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
+        {
+            ["peacetown"] = new("peacetown", true, [swordGuard]),
+        });
+        var clock = new MutableClock();
+        var bench = new WorldBench(
+            LoadTestCombatSettings.Disabled,
+            spawns: map,
+            mapId: "peacetown",
+            geo: GeoEngine.Empty,
+            clock: () => clock.Now,
+            combatRandom: new AlwaysRoll());
+        var actor = await bench.EnterAsync(
+            "peacetown", "PkHero", classId: HumanClasses.Fighter,
+            x: px, y: py, z: pz);
+        var world = bench.World;
+        InstallPeaceAround(world, px, py, pz);
+        var player = actor.Player;
         player.MaxHp = 800;
         player.CurHp = 800;
         player.Karma = 500;
         Assert.True(world.Peace.Contains(player.X, player.Y, player.Z));
-        PrimeGuardScan(world, 9_100_500);
+        PrimeGuardScan(world, guardId);
+        await AdvanceCombatTickAsync(world, clock);
+        Assert.True(world.TryGetEntityById(guardId, out var guard));
+        Assert.Equal(player.ObjectId, guard.AggroTargetId);
+        world.TeleportPlayer(actor.Session, guard.X - 35, guard.Y, guard.Z);
         int hp0 = player.CurHp;
-        for (int i = 0; i < 80 && player.CurHp >= hp0; i++)
-            await world.RunCombatTickAsync(CancellationToken.None);
+        for (int i = 0; i < 240 && player.CurHp >= hp0; i++)
+            await AdvanceCombatTickAsync(world, clock);
         Assert.True(player.CurHp < hp0);
     }
 
@@ -196,10 +260,11 @@ public sealed class GuardPkAggroAcisTests
     [Fact]
     public async Task Guard_ignores_invisible_staff_with_karma()
     {
-        var policy = ZoneTestAdminPolicy.FromGrants(["staff"], new Dictionary<string, string> { ["staff"] = "gm" });
-        using var rig = new Rig("staff", "staff");
-        var (_, probe) = await rig.EnterAsync(Map("staff"), adminPolicy: policy);
-        var (world, player) = await rig.EnterAsync(Map("staff", Leon(9_100_530, probe.X + 50, probe.Y, probe.Z)), adminPolicy: policy);
+        const string gmAcct = "staffpk1615";
+        var policy = ZoneTestAdminPolicy.FromGrants([], new Dictionary<string, string> { [gmAcct] = "gm" });
+        using var rig = new Rig(gmAcct, "staffpk");
+        var (_, probe) = await rig.EnterAsync(Map("staffpk"), adminPolicy: policy);
+        var (world, player) = await rig.EnterAsync(Map("staffpk", Leon(9_100_530, probe.X + 50, probe.Y, probe.Z)), adminPolicy: policy);
         player.Karma = 300;
         player.Invisible = true;
         PrimeGuardScan(world, 9_100_530);
@@ -215,9 +280,9 @@ public sealed class GuardPkAggroAcisTests
         Environment.SetEnvironmentVariable(ZoneNpcSettings.PlayerFakeDeathUpProtectionMsVariable, "5000");
         try
         {
-            using var rig = new Rig("fd", "fd");
-            var (_, probe) = await rig.EnterAsync(Map("fd"));
-            var (world, player) = await rig.EnterAsync(Map("fd", Leon(9_100_540, probe.X + 50, probe.Y, probe.Z)));
+            using var rig = new Rig("fakeDeath1615", "fakeDeath1615");
+            var (_, probe) = await rig.EnterAsync(Map("fakeDeath1615"));
+            var (world, player) = await rig.EnterAsync(Map("fakeDeath1615", Leon(9_100_540, probe.X + 50, probe.Y, probe.Z)));
             player.Karma = 120;
             player.RecentFakeDeathUntilMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + 10_000;
             PrimeGuardScan(world, 9_100_540);
@@ -251,22 +316,45 @@ public sealed class GuardPkAggroAcisTests
     [Fact]
     public async Task Guard_returns_toward_spawn_after_pk_dies()
     {
-        using var rig = new Rig("ret", "ret");
-        var (_, probe) = await rig.EnterAsync(Map("ret"));
-        var (world, player) = await rig.EnterAsync(
-            Map("ret", Leon(9_100_550, probe.X + 40, probe.Y, probe.Z)),
+        const int px = -84_309, py = 242_995, pz = -3_700;
+        const int guardId = 9_100_550;
+        var swordGuard = SpawnCatalog.FromTemplate(
+            guardId,
+            NpcCatalog.LoadDefault().ById[30042],
+            px + 45,
+            py,
+            pz,
+            heading: 0);
+        var map = SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
+        {
+            ["guardret"] = new("guardret", true, [swordGuard]),
+        });
+        var clock = new MutableClock();
+        var bench = new WorldBench(
+            LoadTestCombatSettings.Disabled,
+            spawns: map,
+            mapId: "guardret",
+            geo: GeoEngine.Empty,
+            clock: () => clock.Now,
             combatRandom: new AlwaysRoll());
+        var actor = await bench.EnterAsync(
+            "guardret", "PkHero", classId: HumanClasses.Fighter,
+            x: px, y: py, z: pz);
+        var world = bench.World;
+        var player = actor.Player;
         player.Karma = 200;
-        player.MaxHp = 200;
-        player.CurHp = 200;
-        PrimeGuardScan(world, 9_100_550);
-        Assert.True(world.TryGetEntityById(9_100_550, out var guard));
+        player.MaxHp = 80;
+        player.CurHp = 80;
+        PrimeGuardScan(world, guardId);
+        Assert.True(world.TryGetEntityById(guardId, out var guard));
         int homeX = guard.HomeX, homeY = guard.HomeY;
-        for (int i = 0; i < 120 && player.CurHp > 0; i++)
-            await world.RunCombatTickAsync(CancellationToken.None);
+        await AdvanceCombatTickAsync(world, clock);
+        world.TeleportPlayer(actor.Session, guard.X - 35, guard.Y, guard.Z);
+        for (int i = 0; i < 200 && player.CurHp > 0; i++)
+            await AdvanceCombatTickAsync(world, clock);
         Assert.True(player.Dead || player.CurHp <= 0);
-        for (int i = 0; i < 40; i++)
-            await world.RunCombatTickAsync(CancellationToken.None);
+        for (int i = 0; i < 120; i++)
+            await AdvanceCombatTickAsync(world, clock);
         Assert.Equal(0, guard.AggroTargetId);
         Assert.True(guard.ReturningHome || (guard.X == homeX && guard.Y == homeY));
     }

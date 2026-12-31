@@ -35,8 +35,20 @@ public sealed partial class ZoneWorld
     bool IsRecentFakeDeath(ZoneEntity player, long now) =>
         player.Kind == ZoneEntityKind.Player && player.RecentFakeDeathUntilMs > now;
 
-    /// <summary>aCis playable silent-move gate (toggle abnormal <c>SilentMove</c>).</summary>
-    static bool IsSilentMoving(ZoneEntity entity) => HasAbnormalSlot(entity, "SilentMove");
+    /// <summary>
+    /// aCis <c>L2Playable.isSilentMoving()</c>: skill 221 toggle (datapack often has empty <c>abnormalType</c>, so the
+    /// <c>SilentMove</c> effect name is the live signal — see pinned excerpt in
+    /// <c>ref/acis-382-stable/java/attackable-ai/</c>).
+    /// </summary>
+    bool IsSilentMoving(ZoneEntity entity)
+    {
+        if (HasAbnormalSlot(entity, "SilentMove"))
+            return true;
+        if (ActiveToggleIndex(entity, ToggleSilentMove) < 0)
+            return false;
+        return EffectsOf(ToggleSilentMove).Any(e =>
+            e.Name.Equals("SilentMove", StringComparison.OrdinalIgnoreCase));
+    }
 
     /// <summary>
     /// aCis GM aggro skip: invisible GM or GM access level that cannot take aggro. Fineage maps the latter to
@@ -92,7 +104,8 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>
-    /// While a town guard hates a player, karma must stay positive unless the player damaged the guard (retaliation path).
+    /// aCis proactive karma hate drops when karma returns to 0. Direct hits and Mobius <c>Guard.addDamage</c> ally help
+    /// (this codebase posts <see cref="HateMessage"/> with hate 10 in <c>CallGuardHelp</c>) stay valid with karma 0.
     /// </summary>
     bool GuardHateStillValid(ZoneEntity guard, ZoneEntity target)
     {
@@ -100,7 +113,10 @@ public sealed partial class ZoneWorld
             return true;
         if (target.Karma > 0)
             return true;
-        return guard.DamageBy.ContainsKey(target.ObjectId);
+        if (guard.DamageBy.ContainsKey(target.ObjectId))
+            return true;
+        // Proactive scan seeds hate 1; guard-help and player swings add more (see CallGuardHelp / DamageHate).
+        return guard.HateList.TryGetValue(target.ObjectId, out long hate) && hate > 1;
     }
 
     void TryProactiveGuardPlayableScan(
