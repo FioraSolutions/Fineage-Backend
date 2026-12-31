@@ -33,7 +33,8 @@ public sealed class FightNpcBehavior : IQaBehavior
                 var self = await ctx.Channel.ObserveAsync(ct);
                 if (Distance(self.X, self.Y, tx, ty) > EngageMoveRange)
                 {
-                    var move = await ctx.Channel.MoveToAsync(tx, ty, tz, ctx.CommandBudget, ct);
+                    var move = await ctx.Channel.MoveToAsync(
+                        tx, ty, tz, ctx.CommandBudget, ct, arrivalRadius: EngageMoveRange);
                     if (move is QaActionResult.Refused)
                         return move;
                 }

@@ -106,7 +106,8 @@ static class PartyMobEngage
         var self = await ctx.Channel.ObserveAsync(ct);
         if (QaPeerApproachDistance(self.X, self.Y, tx, ty) <= FightNpcBehavior.EngageMoveRange)
             return null;
-        return await ctx.Channel.MoveToAsync(tx, ty, tz, budget, ct);
+        return await ctx.Channel.MoveToAsync(
+            tx, ty, tz, budget, ct, arrivalRadius: FightNpcBehavior.EngageMoveRange);
     }
 
     public static async Task<QaActionResult> KillTemplateNpcAsync(

@@ -25,9 +25,9 @@ public sealed partial class QaActionChannel : IQaActionChannel
         return Task.FromResult(QaWorldProjector.Project(_bot));
     }
 
-    public async Task<QaActionResult> MoveToAsync(int x, int y, int z, TimeSpan budget, CancellationToken ct)
+    public async Task<QaActionResult> MoveToAsync(
+        int x, int y, int z, TimeSpan budget, CancellationToken ct, int arrivalRadius = 200)
     {
-        const int arrivalRadius = 200;
         const int minProgress = 35;
         const int maxHop = 180;
 
