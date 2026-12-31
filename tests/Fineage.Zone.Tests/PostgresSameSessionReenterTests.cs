@@ -45,7 +45,6 @@ public sealed class PostgresSameSessionReenterTests
     {
         var journal = new FlakyLedgerJournal(0);
         await using var env = await PostgresReenterEnv.CreateAsync(journal: journal);
-        await using var pump = env.StartCommandPump(TimeSpan.FromSeconds(30));
         Assert.Null(await env.World.TryGiveItemAsync(env.Session, Adena, 1, CancellationToken.None));
         Assert.True(env.World.DrainEconomyPersist());
         env.World.RunOnWorldThread(() =>
@@ -55,13 +54,14 @@ public sealed class PostgresSameSessionReenterTests
             env.World.StageDeferredInventory(env.Session, live.Inventory);
         });
         journal.ArmFailures(1);
+        // Undriven re-enter: a command pump can drain the economy barrier concurrently and mask the flush failure.
         Assert.False(await env.World.TryEnterAsync(env.Session, CancellationToken.None));
         using (var store = env.Db.OpenStore())
             Assert.Equal(11, store.FindById(env.Account, env.CharacterId)!.Items!.Single(i => i.ItemId == Adena).Count);
         Assert.False(env.Session.InWorld);
         Assert.True(env.World.HasDeferredInventory(env.CharacterId));
 
-        Assert.True(await env.World.TryEnterAsync(env.Session, CancellationToken.None), env.Session.EnterRefusal);
+        Assert.True(await env.ReenterWithPumpAsync(shouldSucceed: true));
         env.World.RunOnWorldThread(() =>
         {
             Assert.True(env.World.TryGetLivePlayer(env.Session, out var live));
@@ -95,7 +95,15 @@ public sealed class PostgresSameSessionReenterTests
                 long t0 = Stopwatch.GetTimestamp();
                 env.World.RunOnWorldThread(() => { });
                 worstStepMs = Math.Max(worstStepMs, (long)Stopwatch.GetElapsedTime(t0).TotalMilliseconds);
-                await env.World.TryMoveAsync(fast.Session, fast.Session.X + 10, fast.Session.Y, fast.Session.Z, CancellationToken.None);
+                int destX = env.World.RunOnWorldThread(() =>
+                {
+                    Assert.True(env.World.TryGetLivePlayer(fast.Session, out var live));
+                    return live.X + 10;
+                });
+                await env.World.ExecuteAsync(
+                    fast.Session,
+                    new MoveCommand(destX, fast.Session.Y, fast.Session.Z),
+                    shutdown.Token);
             }
 
             Assert.True(await reenter.WaitAsync(TimeSpan.FromSeconds(15)));
