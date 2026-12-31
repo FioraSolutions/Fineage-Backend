@@ -759,6 +759,8 @@ public sealed partial class ZoneWorld
             : [new SwingHit(damage, flags, firstHitMs, RechargeShots: true, AttackerLine: true)];
         StartSwing(player, target, attack, atk, now, "player", hits,
             ("weapon", ps.Weapon.ToString()), ("pAtkSpd", ps.PAtkSpd),
+            ("atkCountMax", PlayerAtkCountMax(player)),
+            ("splashExtra", Math.Max(0, PlayerAtkCountMax(player) - 1)),
             ("dmg2", dual ? damage2 : -1), ("flags2", flags2), ("hitDue2", dual ? now + timeAtk / 2 : -1),
             // [agent 1] The distance the swing was accepted at against the reach that allowed it (weapon attackRange +
             // both collision radii), in uu (52.5 uu = 1 m). A weapon whose data range is not what the player expects

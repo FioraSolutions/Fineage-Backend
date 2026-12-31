@@ -3920,14 +3920,7 @@
     },
     {
       "skillId": 1001,
-      "effects": [
-        {
-          "name": "ManaDamOverTime",
-          "power": "#mdot",
-          "ticks": "5",
-          "scope": "GENERAL"
-        }
-      ]
+      "effects": []
     },
     {
       "skillId": 1002,
@@ -6054,14 +6047,7 @@
     },
     {
       "skillId": 1283,
-      "effects": [
-        {
-          "name": "ManaDamOverTime",
-          "power": "#mdot",
-          "ticks": "5",
-          "scope": "GENERAL"
-        }
-      ]
+      "effects": []
     },
     {
       "skillId": 1284,
@@ -15306,14 +15292,7 @@
     },
     {
       "skillId": 4140,
-      "effects": [
-        {
-          "name": "ManaDamOverTime",
-          "power": "#damage",
-          "ticks": "5",
-          "scope": "GENERAL"
-        }
-      ]
+      "effects": []
     },
     {
       "skillId": 4141,

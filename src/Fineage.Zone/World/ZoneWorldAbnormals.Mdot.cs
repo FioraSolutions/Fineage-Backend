@@ -11,7 +11,8 @@ public sealed partial class ZoneWorld
         if (!_skillMdots.TryGet(skillId, out var mdot))
             return;
         int level = skillLevel > 0 ? skillLevel : 1;
-        entry.MdotTicksRemaining = mdot.TickCountAt(level);
+        entry.MdotInfinite = mdot.Infinite;
+        entry.MdotTicksRemaining = mdot.Infinite ? 0 : mdot.TickCountAt(level);
         // aCis L2Effect.startEffectTask: initialDelay = (_period - _periodFirstTime) * 1000 (first tick after period).
         entry.NextDotAtUnixMs = nowUnixMs + mdot.PeriodMs;
     }
@@ -39,19 +40,40 @@ public sealed partial class ZoneWorld
         for (int i = 0; i < entity.Abnormals.Count; i++)
         {
             var ab = entity.Abnormals[i];
-            if (ab.MdotTicksRemaining <= 0 || !_skillMdots.TryGet(ab.Id, out var mdot))
+            if (!_skillMdots.TryGet(ab.Id, out var mdot))
+                continue;
+            if (!ab.MdotInfinite && ab.MdotTicksRemaining <= 0)
                 continue;
             if (ab.NextDotAtUnixMs > now)
                 continue;
             int level = ab.SkillLevel > 0 ? ab.SkillLevel : Math.Max(1, ab.Value);
             double mpDam = mdot.MpAt(level);
-            if (mpDam > 0)
+            if (mpDam > 0 && entity.Kind == ZoneEntityKind.Player && IsToggleSkillId(ab.Id) &&
+                mpDam > entity.CurMp)
             {
-                entity.CurMp = Math.Max(0, entity.CurMp - (int)Math.Round(mpDam));
+                // aCis EffectManaDamOverTime / toggle MP drain: system message 140, not S1_HAS_BEEN_ABORTED.
+                if (entity.Session != null)
+                    ShotNotice(entity.Session, SysMsgSkillDeactivatedNoMp,
+                        "Your skill was deactivated due to lack of MP.");
+                DeactivateToggle(entity.Session, entity, ab.Id, _game.Skills.Find(ab.Id), "tick", sendAbort: false);
+                changed = true;
+                continue;
+            }
+
+            int loss = SkillMdotCatalog.MpLossFromTick(mpDam);
+            if (loss > 0)
+            {
+                entity.CurMp = Math.Max(0, entity.CurMp - loss);
                 changed = true;
             }
-            ab.MdotTicksRemaining--;
-            if (ab.MdotTicksRemaining > 0)
+
+            if (!ab.MdotInfinite)
+            {
+                ab.MdotTicksRemaining--;
+                if (ab.MdotTicksRemaining > 0)
+                    ab.NextDotAtUnixMs = now + mdot.PeriodMs;
+            }
+            else
                 ab.NextDotAtUnixMs = now + mdot.PeriodMs;
         }
 
