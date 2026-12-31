@@ -126,6 +126,7 @@ public sealed class BugDetectionProofTests
             string teleportList,
             int destinationId,
             Fineage.LoadTest.Travel.TeleportDestination expected,
+            int expectedAdenaFee,
             TimeSpan budget,
             CancellationToken ct) =>
             throw new NotSupportedException();

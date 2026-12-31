@@ -1,17 +1,17 @@
 name: smoke-2c-mini
 seed: 1565
 botCount: 1
-durationSeconds: 540
+durationSeconds: 360
 rampUpSeconds: 5
 classId: 0
 race: 0
-spawnX: -71338
-spawnY: 258271
-spawnZ: -3104
+# TI village grocer Katerina (30004); walk to gremlins in hops under the 9,900u move limit.
+spawnX: -84204
+spawnY: 240403
+spawnZ: -3720
 accountPrefix: qabot2c
 appendRunIdToAccountPrefix: true
-# L6 vs L1 gremlin (npc 18342): aCis level-diff = 5 → full base XP/SP (no (5/6) penalty).
-# CI sets FINEAGE_STARTING_LEVEL=6 for this leg only (see ci-qa-smoke.sh).
+# L6 vs L1 gremlin (npc 18342): aCis level-diff = 5 → full base XP/SP. Refs #1609 until KillRewardFormula aCis gap ships.
 expectedStartingLevel: 6
 progressStallSeconds: 60
 commandTimeoutSeconds: 120
@@ -20,17 +20,8 @@ fightNpcTemplateId: 18342
 huntingLaneSpacingX: 0
 huntingLaneSpacingY: 0
 waypoints:
-  - { x: -71338, y: 258271, z: -3104 }
+  - { x: -84204, y: 240403, z: -3720 }
 steps:
-  - id: assert_kill_reward
-    behavior: assert_acis_kill_reward
-    fightNpcTemplateId: 18342
-  - id: walk_merchant
-    behavior: waypoints
-    waypoints:
-      - { x: -76000, y: 252000, z: -3200 }
-      - { x: -82000, y: 243000, z: -3700 }
-      - { x: -84204, y: 240403, z: -3720 }
   - id: buy_soulshot
     behavior: buy_merchant_supply
     merchantNpcTemplateId: 30004
@@ -40,7 +31,12 @@ steps:
   - id: walk_hunt_lane
     behavior: waypoints
     waypoints:
+      - { x: -79917, y: 246361, z: -3400 }
+      - { x: -75630, y: 252318, z: -3200 }
       - { x: -71338, y: 258271, z: -3104 }
+  - id: assert_kill_reward
+    behavior: assert_acis_kill_reward
+    fightNpcTemplateId: 18342
   - id: verify_soulshot
     behavior: verify_soulshot
     shotItemId: 1835

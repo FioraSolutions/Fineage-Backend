@@ -11,14 +11,14 @@
 | `grind_hunting_ground` | Fight catalog mobs until `targetLevel` or scenario duration |
 | `buy_merchant_supply` | `BuyFromMerchantAsync` + aCis `buyLists.xml` adena check |
 | `verify_soulshot` | Auto-shot enable + stack decrease on kill |
-| `gatekeeper_travel` | `GatekeeperTravelAsync` + aCis fee match when teleport coords align |
+| `gatekeeper_travel` | `GatekeeperTravelAsync` + aCis coords/fee oracle; refuses when coords unverified; adena delta checked |
 | `BotObservationLog` self `Exp`/`Sp` | Tracks owner vitals for reward asserts (UserInfo + StatusUpdate) |
 
 ## Scenarios
 
 | YAML | Use |
 |------|-----|
-| `smoke-2c-mini.yaml` | CI after **smoke-2a-mini** (1 bot L10): kill reward, village buy, soulshot verify |
+| `smoke-2c-mini.yaml` | CI after **smoke-2a-mini** (1 bot **L6**, Refs **#1609**): buy at TI grocer, short walk to gremlins, kill reward, soulshot |
 | `grind-2c-ti.yaml` | Local/nightly L1→6 on `ti_gremlins` |
 
 Gatekeeper travel is **not** in CI smoke: Mobius-transcribed `teleports.json` can diverge from aCis coords (see `GatekeeperRoutesTests`). Use `gatekeeper_travel` in local scenarios once datapack rows align.
@@ -37,4 +37,4 @@ All expected rewards/fees/prices come from `ref/acis-382-stable` via the **2c-2a
 
 Fineage zone kill payouts use `src/Fineage.Zone/Rewards/KillRewardFormula.cs` (`CalculateExpAndSp`), ported from **Mobius** `Attackable.calculateExpAndSp` — it applies damage share and the level-85+ grey-mob table only, **not** the aCis killer-above-mob penalty. Example: L10 vs L1 gremlin (18342) yields **29/2** on the server vs **13/0** in the aCis oracle (diff 9).
 
-**CI** runs `smoke-2c-mini` at **starting level 6** (restart before that leg) so diff is 5 and both stacks agree. Fix belongs in `KillRewardFormula` + `DistributeKillReward` wiring, tracked separately from QA bots.
+**CI** runs `smoke-2c-mini` at **starting level 6** (restart before that leg, **Refs #1609**) so diff is 5 and both stacks agree until backend parity lands. Fix belongs in `KillRewardFormula` + `DistributeKillReward` wiring (**#1609**).

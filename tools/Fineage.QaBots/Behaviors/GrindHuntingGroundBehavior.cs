@@ -9,6 +9,8 @@ namespace Fineage.QaBots.Behaviors;
 /// </summary>
 public sealed class GrindHuntingGroundBehavior : IQaBehavior
 {
+    public const int MaxRefusedAttackRetries = 3;
+
     public string Name => "grind_hunting_ground";
 
     public async Task<QaActionResult> ExecuteAsync(QaBehaviorContext ctx, CancellationToken ct)
@@ -37,9 +39,21 @@ public sealed class GrindHuntingGroundBehavior : IQaBehavior
             ctx.CurrentStep = new QaScenarioStep { FightNpcTemplateId = mobId };
             try
             {
-                var result = await fight.ExecuteAsync(ctx, ct);
-                if (result is QaActionResult.Refused)
-                    return result;
+                int refusedStreak = 0;
+                while (refusedStreak < MaxRefusedAttackRetries)
+                {
+                    var result = await fight.ExecuteAsync(ctx, ct);
+                    if (result is QaActionResult.Refused)
+                    {
+                        refusedStreak++;
+                        if (refusedStreak >= MaxRefusedAttackRetries)
+                            return result;
+                        await Task.Delay(400, ct);
+                        continue;
+                    }
+
+                    break;
+                }
             }
             finally
             {

@@ -30,6 +30,7 @@ public interface IQaActionChannel
         string teleportList,
         int destinationId,
         TeleportDestination expected,
+        int expectedAdenaFee,
         TimeSpan budget,
         CancellationToken ct);
     Task<QaActionResult> BuyFromMerchantAsync(

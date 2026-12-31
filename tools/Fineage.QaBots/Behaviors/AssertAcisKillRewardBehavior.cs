@@ -20,6 +20,10 @@ public sealed class AssertAcisKillRewardBehavior : IQaBehavior
             ?? throw new InvalidOperationException("assert_acis_kill_reward requires fightNpcTemplateId");
 
         var log = ctx.Bot.ObservationLog;
+        var vitalsReady = await QaObservationWaits.WaitForSelfVitalsAsync(ctx.Bot, ctx.CommandBudget, ct);
+        if (vitalsReady is not QaActionResult.Ok)
+            return vitalsReady;
+
         int levelBefore = log.Tracker.SelfLevel;
         long expBefore = log.Tracker.SelfExp;
         int spBefore = log.Tracker.SelfSp;
@@ -43,10 +47,17 @@ public sealed class AssertAcisKillRewardBehavior : IQaBehavior
         if (fightResult is QaActionResult.Refused)
             return fightResult;
 
-        var after = log.Tracker;
-        if (after.KillsBySelf <= killsBefore)
-            return new QaActionResult.Timeout("no kill observed for aCis reward assert");
+        var rewardPackets = await QaObservationWaits.WaitForKillExpDeltaAsync(
+            ctx.Bot,
+            expBefore,
+            spBefore,
+            killsBefore,
+            ctx.CommandBudget,
+            ct);
+        if (rewardPackets is not QaActionResult.Ok)
+            return rewardPackets;
 
+        var after = log.Tracker;
         long observedExp = after.SelfExp - expBefore;
         int observedSp = after.SelfSp - spBefore;
         if (observedExp < 0)

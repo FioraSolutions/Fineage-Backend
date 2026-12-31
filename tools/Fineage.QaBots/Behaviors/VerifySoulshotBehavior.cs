@@ -18,13 +18,14 @@ public sealed class VerifySoulshotBehavior : IQaBehavior
             return enable;
 
         int? fightTemplate = ctx.CurrentStep?.FightNpcTemplateId ?? ctx.Scenario.FightNpcTemplateId;
-        if (!ctx.Bot.ObservationLog.TryPickAttackTarget(
-                fightTemplate,
-                FightNpcBehavior.MeleePickRange,
-                out int target))
-        {
-            return new QaActionResult.Timeout("no attack target in range for soulshot verification");
-        }
+        var (targetWait, target) = await QaObservationWaits.WaitForAttackTargetAsync(
+            ctx.Bot,
+            fightTemplate,
+            FightNpcBehavior.MeleePickRange,
+            ctx.CommandBudget,
+            ct);
+        if (targetWait is not QaActionResult.Ok)
+            return targetWait;
 
         var verify = await channel.VerifyShotConsumptionAsync(shotItemId, target, ctx.CommandBudget, ct);
         if (verify is QaActionResult.Ok)

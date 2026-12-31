@@ -78,6 +78,8 @@ public sealed class ScenarioValidationTests
         Assert.Contains(scenario.Steps, s => s.Behavior == "assert_acis_kill_reward");
         Assert.Contains(scenario.Steps, s => s.Behavior == "buy_merchant_supply");
         Assert.Contains(scenario.Steps, s => s.Behavior == "verify_soulshot");
+        var walk = scenario.Steps.Single(s => s.Id == "walk_hunt_lane");
+        AssertWaypointsUnderAcisMoveLimit(walk.Waypoints!);
     }
 
     [Fact]
@@ -87,6 +89,22 @@ public sealed class ScenarioValidationTests
         var scenario = QaScenarioLoader.Load(path);
         Assert.Equal("ti_gremlins", scenario.HuntingGroundId);
         Assert.Contains(scenario.Steps, s => s.Behavior == "grind_hunting_ground");
+    }
+
+    const int AcisMoveHopLimit = 9900;
+
+    static void AssertWaypointsUnderAcisMoveLimit(IReadOnlyList<QaWaypoint> path)
+    {
+        Assert.True(path.Count >= 1);
+        for (int i = 0; i < path.Count; i++)
+        {
+            int fromX = i == 0 ? -84204 : path[i - 1].X;
+            int fromY = i == 0 ? 240403 : path[i - 1].Y;
+            double dist = Math.Sqrt(Math.Pow(path[i].X - fromX, 2) + Math.Pow(path[i].Y - fromY, 2));
+            Assert.True(
+                dist < AcisMoveHopLimit,
+                $"waypoint {i} hop {dist:F0}u exceeds aCis move limit {AcisMoveHopLimit}");
+        }
     }
 
     internal static string RepoScenario(string file)
