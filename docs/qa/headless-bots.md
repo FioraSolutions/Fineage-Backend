@@ -18,6 +18,8 @@ PR **2c-2a** adds grind/economy/travel **aCis oracles** (npc kill XP/SP + level-
 
 PR **2c-1** adds **soak-50-2c** (50 bots, wall-clock soak loop, schema v3 `qa-report.json` with `perf` / `zoneBaseline` / `runnerHealth`). CI: `qa-soak-50` job on `dev` PRs labeled **`perf`** (300 s) and on **`main`** schedule/push (3600 s). See `docs/qa/phase-2c-evidence.md`. Scheduled GitHub workflows only run from the default branch (`main`).
 
+PR **3a** adds an offline AI **supervisor** hook (no HTTP/LLM in CI): background `EvaluateAnomalyAsync`, dual traces (60s outbound protocol + 20-event high-signal ring), displacement stall detection with per-behavior `ActivityExpectation`, and always-on `supervisor-repro/` JSON artifacts. Set `FINEAGE_QA_SUPERVISOR` to `disabled` | `noop` | `offline` (default) | `record` (unknown values fail fast at runner start).
+
 ## Command success criteria (`QaActionChannel`)
 
 `Ok` means an **observed effect**, not merely that a packet was sent.
