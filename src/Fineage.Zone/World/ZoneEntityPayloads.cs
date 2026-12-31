@@ -203,6 +203,8 @@ sealed class ZoneEntityVitalsPayload
     public bool SitTransitionStanding { get; set; }
     /// <summary>Mobius <c>_isFakeDeath</c>: the pawn plays dead without being flagged dead.</summary>
     public bool FakeDeath { get; set; }
+    /// <summary>aCis <c>Player.isRecentFakeDeath()</c> until ms (Config PlayerFakeDeathUpProtection).</summary>
+    public long RecentFakeDeathUntilMs { get; set; }
     public bool Dead { get; set; }
     /// <summary>Mobius <c>_reviveRequested</c>: a skill resurrection ConfirmDlg is outstanding.</summary>
     public bool ReviveRequested { get; set; }

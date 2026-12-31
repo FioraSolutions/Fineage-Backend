@@ -279,6 +279,9 @@ public sealed partial class ZoneWorld
     void StopFakeDeath(ZoneEntity player, bool wakeNotice)
     {
         player.FakeDeath = false;
+        int protectionMs = ZoneNpcSettings.PlayerFakeDeathUpProtectionMs;
+        if (protectionMs > 0)
+            player.RecentFakeDeathUntilMs = NowUnixMs() + protectionMs;
         FanoutWaitType(player, ActionProtocol.WaitStopFakeDeath);
         FanoutRevive(player);
         if (wakeNotice && player.Session != null)

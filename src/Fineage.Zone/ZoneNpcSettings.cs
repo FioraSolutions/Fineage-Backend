@@ -25,6 +25,7 @@ public static class ZoneNpcSettings
     public const string AggroDistanceCheckRaidRangeVariable = "FINEAGE_AGGRO_DISTANCE_CHECK_RAID_RANGE";
     public const string MaxDriftRangeVariable = "FINEAGE_MAX_DRIFT_RANGE";
     public const string GuardAttackAggroMobVariable = "FINEAGE_GUARD_ATTACK_AGGRO_MOB";
+    public const string PlayerFakeDeathUpProtectionMsVariable = "FINEAGE_PLAYER_FAKEDEATH_UP_PROTECTION_MS";
 
     /// <summary>Mobius <c>NPC.ini AggroDistanceCheckEnabled = False</c>.</summary>
     public const bool DefaultAggroDistanceCheckEnabled = false;
@@ -40,6 +41,8 @@ public static class ZoneNpcSettings
     public const int DefaultMaxDriftRange = 300;
     /// <summary>Mobius <c>NPC.ini GuardAttackAggroMob = False</c> (CT0 Interlude).</summary>
     public const bool DefaultGuardAttackAggroMob = false;
+    /// <summary>aCis <c>players.ini PlayerFakeDeathUpProtection</c> (seconds in ini; stored here as ms). Default 0.</summary>
+    public const int DefaultPlayerFakeDeathUpProtectionMs = 0;
 
     public static bool AggroDistanceCheckEnabled =>
         ParseBool(Environment.GetEnvironmentVariable(AggroDistanceCheckEnabledVariable), DefaultAggroDistanceCheckEnabled);
@@ -61,6 +64,10 @@ public static class ZoneNpcSettings
 
     public static bool GuardAttackAggroMob =>
         ParseBool(Environment.GetEnvironmentVariable(GuardAttackAggroMobVariable), DefaultGuardAttackAggroMob);
+
+    public static int PlayerFakeDeathUpProtectionMs =>
+        ParseNonNegativeInt(Environment.GetEnvironmentVariable(PlayerFakeDeathUpProtectionMsVariable),
+            DefaultPlayerFakeDeathUpProtectionMs);
 
     /// <summary>
     /// Mobius starts HP/MP regeneration for a monster as soon as it is wounded (<c>CreatureStatus.setCurrentHp</c>)
