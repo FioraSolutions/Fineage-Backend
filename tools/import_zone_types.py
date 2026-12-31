@@ -20,7 +20,11 @@ _TOOLS = Path(__file__).resolve().parent
 if str(_TOOLS) not in sys.path:
     sys.path.insert(0, str(_TOOLS))
 
+import re
+
 from zone_interlude_c6_exclusions import is_excluded
+
+_GODAD_SWAMP_PC = re.compile(r"^godad_swamp_pc\d+$")
 
 # Types already applied by a dedicated catalog. Emitting them again would double-apply.
 CATALOG_BACKED = {
@@ -65,7 +69,7 @@ def one(z, file_name: str) -> dict | None:
     a = z.attrib
     type_name = a.get("type", "")
     if type_name == "BossZone":
-        print(f"skip {file_name} BossZone — use tools/import_boss_zones_acis.py (pinned aCis only)", file=sys.stderr)
+        print(f"skip {file_name} BossZone — use tools/import_acis_zones.py (pinned aCis only)", file=sys.stderr)
         return None
     name = a.get("name", "")
     shape = a.get("shape", "")
@@ -128,11 +132,28 @@ def one(z, file_name: str) -> dict | None:
     return row
 
 
+def _preserve_acis_only_rows(existing_path: Path) -> list[dict]:
+    """BossZone + godad_swamp_pc* EffectZone rows managed by tools/import_acis_zones.py."""
+    if not existing_path.is_file():
+        return []
+    prior = json.loads(existing_path.read_text(encoding="utf-8"))
+    kept: list[dict] = []
+    for z in prior.get("zones", []):
+        ztype = z.get("type", "")
+        name = z.get("name", "")
+        if ztype == "BossZone":
+            kept.append(z)
+        elif ztype == "EffectZone" and _GODAD_SWAMP_PC.match(name):
+            kept.append(z)
+    return kept
+
+
 def main() -> None:
     data = Path(sys.argv[1])
     out = Path(sys.argv[2]) if len(sys.argv) > 2 else Path("data/zone-types.json")
     rows = zones(data)
-    payload = {"zones": rows}
+    preserved = _preserve_acis_only_rows(out)
+    payload = {"zones": rows + preserved}
     text = json.dumps(payload, separators=(",", ":"), ensure_ascii=False)
     out.write_text(text + "\n")
     counts: dict[str, int] = {}

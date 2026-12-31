@@ -1,6 +1,6 @@
 name: zone-types-check
 
-# BossZone rows in data/zone-types.json must match pinned aCis BossZone.xml only (not Mobius import).
+# BossZone + godad_swamp_pc EffectZone rows must match pinned aCis XML (not Mobius import).
 on:
   pull_request:
     branches: [main, dev]
@@ -8,6 +8,8 @@ on:
     paths:
       - 'data/zone-types.json'
       - 'ref/acis-382-stable/data/xml/zones/BossZone.xml'
+      - 'ref/acis-382-stable/data/xml/zones/EffectZone.xml'
+      - 'tools/import_acis_zones.py'
       - 'tools/import_boss_zones_acis.py'
       - 'tools/import_zone_types.py'
       - 'tests/Fineage.Zone.Tests/ZoneInterludeC6ZoneDataTests.cs'
@@ -17,6 +19,8 @@ on:
     paths:
       - 'data/zone-types.json'
       - 'ref/acis-382-stable/data/xml/zones/BossZone.xml'
+      - 'ref/acis-382-stable/data/xml/zones/EffectZone.xml'
+      - 'tools/import_acis_zones.py'
       - 'tools/import_boss_zones_acis.py'
   workflow_dispatch:
 
@@ -30,5 +34,5 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - name: BossZone.json matches pinned aCis BossZone.xml
-        run: python3 tools/import_boss_zones_acis.py --check
+      - name: zone-types.json matches pinned aCis BossZone + godad_swamp_pc XML
+        run: python3 tools/import_acis_zones.py --check
