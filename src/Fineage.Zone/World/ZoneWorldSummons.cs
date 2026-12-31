@@ -82,16 +82,29 @@ public sealed partial class ZoneWorld
             return SkillProtocol.UnsuitableTerms;
         }
 
-        ZoneEntity? corpse = null;
+        int corpseTargetId = 0;
+        uint corpseWire = 0;
         if (skill.Corpse)
         {
-            int targetId = request.TargetObjectId > 0 ? request.TargetObjectId : session.SelectedTargetId;
-            if (!_byId.TryGetValue(targetId, out corpse) || !IsSummonCorpse(corpse) ||
-                !ZoneCombat.InCastRange(player.X, player.Y, corpse.X, corpse.Y, Math.Max(template.CastRange, 400) + ZoneCombat.HitRangeTolerance))
+            corpseTargetId = request.TargetObjectId > 0 ? request.TargetObjectId : session.SelectedTargetId;
+            if (corpseTargetId <= 0 || !_byId.TryGetValue(corpseTargetId, out var corpse) || !IsSummonCorpse(corpse))
             {
                 IncorrectTarget(session);
                 return SkillProtocol.UnsuitableTerms;
             }
+            if (!VisibleTo(player.ObjectId, corpseTargetId))
+            {
+                IncorrectTarget(session);
+                return SkillProtocol.UnsuitableTerms;
+            }
+            if (!CorpseIdentityStillValid(corpse, request.PendingTargetWireGeneration))
+            {
+                IncorrectTarget(session);
+                return SkillProtocol.UnsuitableTerms;
+            }
+            if (!TryEnsureSingleCorpseCastRange(session, player, corpse, request, template, now, out var rangeError))
+                return rangeError;
+            corpseWire = RequireWireGeneration(corpse);
         }
 
         if (row.ItemId > 0 && row.ItemCount > 0 && (player.Inventory?.CountOf(row.ItemId) ?? 0) < row.ItemCount)
@@ -101,18 +114,24 @@ public sealed partial class ZoneWorld
         }
 
         // Cast on self; a corpse target is re-checked when the cast lands (the deferred path wants a living target).
+        int capturedCorpseId = corpseTargetId;
+        uint capturedCorpseWire = corpseWire;
         StartStaticCast(session, player, player, request.SkillId, template, levelData, level, now, (_, at) =>
         {
             if (player.Dead || SummonOf(player) != null)
                 return;
-            if (corpse != null && (!_byId.ContainsKey(corpse.ObjectId) || !IsSummonCorpse(corpse)))
+            if (capturedCorpseId > 0)
             {
-                IncorrectTarget(session);
-                return;
+                if (!_byId.TryGetValue(capturedCorpseId, out var corpseAtHit)
+                    || !IsSummonCorpse(corpseAtHit)
+                    || RequireWireGeneration(corpseAtHit) != capturedCorpseWire)
+                {
+                    IncorrectTarget(session);
+                    return;
+                }
+                // aCis Summon on TARGET_CORPSE_MOB: ConsumeBody on the corpse (e.g. skill 1129).
+                DespawnNpc(corpseAtHit);
             }
-            // Mobius Summon on a CORPSE_MOB target: the body is used up.
-            if (corpse != null)
-                DespawnNpc(corpse);
             SpawnServitor(player, skill, row, level, at);
         });
         return null;

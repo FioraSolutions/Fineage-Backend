@@ -92,18 +92,23 @@ public sealed partial class ZoneWorld
         int targetId = request.TargetObjectId > 0 ? request.TargetObjectId : session.SelectedTargetId;
         if (targetId <= 0 || !_byId.TryGetValue(targetId, out var target) || !VisibleTo(player.ObjectId, targetId))
             return SkillProtocol.Target;
-        if (target.Kind != ZoneEntityKind.Npc || !target.Attackable)
+        bool areaSpoil = !sweep && template.TargetType.Equals("AREA", StringComparison.OrdinalIgnoreCase);
+
+        if (sweep)
+        {
+            if (!TryValidateMobCorpseForSkill(session, player, target, template, request.SkillId, sweep: true,
+                    requireDrainWindow: false, request.PendingTargetWireGeneration, out var sweepError))
+                return sweepError;
+            if (!TryEnsureSingleCorpseCastRange(session, player, target, request, template, now, out var rangeError))
+                return rangeError;
+        }
+        else if (target.Kind != ZoneEntityKind.Npc || !target.Attackable)
         {
             Notice(session, _spoilRules.Messages.InvalidTarget, "Invalid target.");
             return null;
         }
-
-        bool areaSpoil = !sweep && template.TargetType.Equals("AREA", StringComparison.OrdinalIgnoreCase);
-
-        if (!InSkillCastRange(player, target, template.CastRange))
+        else if (!InSkillCastRange(player, target, template.CastRange))
         {
-            if (sweep)
-                return SkillProtocol.Range;
             long travelMs = ApproachTarget(player, target, SkillCastReach(template.CastRange, player, target));
             if (travelMs < 0)
                 return SkillProtocol.Range;
@@ -141,8 +146,6 @@ public sealed partial class ZoneWorld
                 }
             }
         }
-        else if (!ApplySweep(session, player, target))
-            return null; // Sweeper conditions (343/683/1247) cost nothing
 
         var casterStatus = PaySkillCost(player, template, levelData);
         var (hitMs, reuseMs, castMs) = ScaledSkillTimes(player, template, level);
@@ -155,7 +158,17 @@ public sealed partial class ZoneWorld
             RefreshSharedOwnerCombatStance(player, now);
         player.CastingUntilMs = now + Math.Max(0, castMs);
         if (sweep)
+        {
             session.SelectedTargetId = 0;
+            int corpseId = target.ObjectId;
+            uint corpseWire = RequireWireGeneration(target);
+            ScheduleEffect(player, target, template, level, now, hitMs, (t, at) =>
+            {
+                if (t.ObjectId != corpseId || RequireWireGeneration(t) != corpseWire || !IsNpcCorpse(t, at))
+                    return;
+                ApplySweep(session, player, t);
+            }, allowDeadTarget: true);
+        }
         else
             SetPlayerCombatTarget(session, player, target);
         if (!sweep)

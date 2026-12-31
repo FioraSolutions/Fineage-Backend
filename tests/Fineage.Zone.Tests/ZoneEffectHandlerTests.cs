@@ -162,6 +162,7 @@ public sealed class ZoneEffectHandlerTests
         int max = player.MaxHp;
         mob.CurHp = 0;
         mob.Dead = true;
+        kit.World.SetDecayAtMs(mob, kit.Now.ToUnixTimeMilliseconds() + 60_000);
 
         Assert.Null(await kit.World.TrySkillUseAsync(session, LifeScavenge, MobId, CancellationToken.None));
         kit.World.ResolvePendingHitNow(player);

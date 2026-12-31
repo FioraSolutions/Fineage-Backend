@@ -378,15 +378,22 @@ public sealed partial class ZoneWorld
         // Only when a stolen batch is still in flight: wait for it, then load the durable bag so this logout commit
         // does not restage inventory the batch already wrote (#1581). Skip when nothing is in flight — the snapshot
         // inventory is authoritative and must not be replaced from a stale store row (weight, shortcuts, leave tests).
-        if (!InSimulationStep && IsEconomyInFlight(session.ObjectId))
+        bool priorInFlight = !InSimulationStep && IsEconomyInFlight(session.ObjectId);
+        if (priorInFlight)
             ResyncInventoryAfterDurableEconomy(session, entity);
+
+        // When a step batch for this character is already durable, restaging inventory queues a redundant logout
+        // batch. Reconnect storms doubled economy-worker load and kept saves in flight past EnterChainBudget (#1581).
+        bool inventoryAlreadyDurable = priorInFlight && !EconomyPendingFor(session.ObjectId);
 
         // Stage and commit the character's dirty economy on the logout lane. InSimulationStep is false here,
         // so TryCommitDirtyEconomy will wait for the durable commit (WaitForBatch).
         using (_economyLock.Enter())
         {
-            if (entity.Inventory != null)
+            if (!inventoryAlreadyDurable && entity.Inventory != null)
                 _dirtyInventories[session.ObjectId] = (session, entity.Inventory);
+            else
+                entity.Inventory?.DiscardChanges();
             if (entity.Warehouse != null)
                 _dirtyWarehouses[session.ObjectId] = entity;
             if (entity.Freight != null)
