@@ -12,7 +12,7 @@ public sealed partial class PostgresAccountStore
         long expiresUnix;
         using (EnterPersist())
         {
-            using var conn = _dataSource.OpenConnection();
+            using var conn = OpenPgConnection();
             using var tx = conn.BeginTransaction();
             expiresUnix = NormalizedStoreWriter.IssueZoneTicket(
                 conn,
@@ -48,7 +48,7 @@ public sealed partial class PostgresAccountStore
 
         using (EnterPersist())
         {
-            using var conn = _dataSource.OpenConnection();
+            using var conn = OpenPgConnection();
             var status = NormalizedStoreWriter.TryConsumeZoneTicket(conn, hash, account, zoneId, out consumed);
             if (status == ZoneTicketConsumeStatus.Ok && consumed != null && consumed.SessionFence.IsValid)
             {

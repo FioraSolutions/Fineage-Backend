@@ -129,6 +129,7 @@ public sealed class MetricsCollector : IDisposable
         ["fineage.economy.reconcile.runs"] = ["phase", "result"],
         ["fineage.economy.reconcile.violations"] = ["phase", "code"],
         ["fineage.zone.command.rejections"] = ["source", "reason"],
+        ["fineage.accounts.sim_thread_postgres_access"] = ["operation"],
     };
 
     readonly Dictionary<string, Dictionary<string, long>> _operationalCounters = new(StringComparer.Ordinal);

@@ -19,7 +19,7 @@ public sealed partial class PostgresAccountStore
     {
         using (EnterPersist())
         {
-            using var conn = _dataSource.OpenConnection();
+            using var conn = OpenPgConnection();
             try
             {
                 var rows = NormalizedStoreWriter.LoadCursedWeapons(conn);

@@ -10,7 +10,7 @@ public sealed partial class PostgresAccountStore
     /// </summary>
     void ReconcileInnerAgainstSqlOnOpen()
     {
-        using var conn = _dataSource.OpenConnection();
+        using var conn = OpenPgConnection();
         var liveAccounts = new HashSet<string>(
             NormalizedStoreReader.ListAllAccountNames(conn),
             StringComparer.OrdinalIgnoreCase);
@@ -44,7 +44,7 @@ public sealed partial class PostgresAccountStore
     bool PurgeExpiredCharactersFromSql(string account, DateTimeOffset now)
     {
         IReadOnlyList<int> expired;
-        using (var conn = _dataSource.OpenConnection())
+        using (var conn = OpenPgConnection())
             expired = NormalizedStoreReader.ListExpiredHardDeletionIds(conn, account, now);
 
         bool purged = false;
@@ -66,7 +66,7 @@ public sealed partial class PostgresAccountStore
 
     void ReconcileAccountInnerAgainstSql(string account)
     {
-        using var conn = _dataSource.OpenConnection();
+        using var conn = OpenPgConnection();
         var rows = NormalizedStoreReader.ListByAccount(conn, account);
         ReconcileAccountInnerAgainstSql(account, rows);
     }
@@ -80,7 +80,7 @@ public sealed partial class PostgresAccountStore
     bool ReconcileAccountInnerAgainstSql(string account, IReadOnlyList<CharacterRecord> sqlRows)
     {
         NormalizedStoreReader.AccountMetadataRow? meta;
-        using (var conn = _dataSource.OpenConnection())
+        using (var conn = OpenPgConnection())
         {
             meta = NormalizedStoreReader.TryLoadAccountMetadata(conn, account);
             foreach (var row in sqlRows)
@@ -97,7 +97,7 @@ public sealed partial class PostgresAccountStore
         bool changed = false;
         using (EnterPersist())
         {
-            using var verifyConn = _dataSource.OpenConnection();
+            using var verifyConn = OpenPgConnection();
             foreach (int characterId in ghostCandidates)
             {
                 if (NormalizedStoreReader.TryLoadById(verifyConn, account, characterId) is { } live)

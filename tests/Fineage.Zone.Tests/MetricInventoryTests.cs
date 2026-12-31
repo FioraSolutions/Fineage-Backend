@@ -38,6 +38,7 @@ public sealed partial class MetricInventoryTests
         new("command", "inventory-probe"),
         new("source", "player"),
         new("opcode", "inventory-probe"),
+        new("operation", "inventory-probe"),
         new("pending", 1),
     ];
 

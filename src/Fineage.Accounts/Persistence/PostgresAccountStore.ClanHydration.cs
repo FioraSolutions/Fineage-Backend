@@ -8,7 +8,7 @@ public sealed partial class PostgresAccountStore
     {
         using (EnterPersist())
         {
-            using var conn = _dataSource.OpenConnection();
+            using var conn = OpenPgConnection();
             var graph = NormalizedStoreReader.LoadClanWorld(conn);
             if (graph.Clans.Count == 0
                 && graph.Crests.Count == 0

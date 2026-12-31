@@ -1,5 +1,7 @@
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using System.Text.Json;
+using Fineage.Accounts.Persistence;
 using Fineage.Game.Quests;
 using Fineage.Protocol.Telemetry;
 using Npgsql;
@@ -144,7 +146,7 @@ public sealed partial class PostgresAccountStore : IAccountStore, IDisposable
     {
         using (EnterPersist())
         {
-            using var conn = _dataSource.OpenConnection();
+            using var conn = OpenPgConnection();
             string? snapshotJson = LoadSnapshot(_dataSource);
             NormalizedStoreWriter.RunClanWorldUpgradeImport(conn, snapshotJson);
         }
@@ -154,7 +156,7 @@ public sealed partial class PostgresAccountStore : IAccountStore, IDisposable
     {
         using (EnterPersist())
         {
-            using var conn = _dataSource.OpenConnection();
+            using var conn = OpenPgConnection();
             if (NormalizedStoreMeta.HasImportedSnapshot(conn) && !forceReimport)
             {
                 throw new InvalidOperationException(
@@ -174,7 +176,7 @@ public sealed partial class PostgresAccountStore : IAccountStore, IDisposable
         using var _ = JsonDocument.Parse(snapshotJson);
         using (EnterPersist())
         {
-            using var conn = _dataSource.OpenConnection();
+            using var conn = OpenPgConnection();
             using var tx = conn.BeginTransaction();
             UpsertSnapshotRow(conn, tx, snapshotJson);
             NormalizedStoreWriter.UpsertFromSnapshot(conn, tx, snapshotJson);
@@ -223,12 +225,19 @@ public sealed partial class PostgresAccountStore : IAccountStore, IDisposable
     /// nothing but a place in the queue. On enter-world that queue was behind every logout write in the process:
     /// 23 handler threads sat in <c>GetLanguage</c> waiting for the gate during a reconnect storm.
     /// </summary>
-    NpgsqlConnection OpenReadConnection()
+    /// <summary>Opens a pooled connection and records a sim-thread observability event when the zone step marker is active.</summary>
+    NpgsqlConnection OpenPgConnection([CallerMemberName] string operation = "")
+    {
+        AccountsSimulationThreadGuard.ReportPostgresAccess(operation);
+        return _dataSource.OpenConnection();
+    }
+
+    NpgsqlConnection OpenReadConnection([CallerMemberName] string operation = "")
     {
         if (Monitor.IsEntered(_inner.SyncRoot))
             throw new InvalidOperationException(
                 "durable store read opened while holding the memory store lock; lock order is persist -> memory");
-        return _dataSource.OpenConnection();
+        return OpenPgConnection(operation);
     }
 
     PersistGuard EnterPersist()
@@ -272,7 +281,7 @@ public sealed partial class PostgresAccountStore : IAccountStore, IDisposable
         using var _ = JsonDocument.Parse(scrubbed);
         using (EnterPersist())
         {
-            using var conn = _dataSource.OpenConnection();
+            using var conn = OpenPgConnection();
             using var tx = conn.BeginTransaction();
             UpsertSnapshotRow(conn, tx, scrubbed);
             tx.Commit();
@@ -281,7 +290,7 @@ public sealed partial class PostgresAccountStore : IAccountStore, IDisposable
 
     string BuildSnapshotBackupJson(string innerSnapshotJson)
     {
-        using var conn = _dataSource.OpenConnection();
+        using var conn = OpenPgConnection();
         var graph = NormalizedStoreReader.LoadClanWorld(conn);
         return StoreSnapshotClanWorldMerge.MergeClanWorldFromSql(innerSnapshotJson, graph);
     }
@@ -296,7 +305,7 @@ public sealed partial class PostgresAccountStore : IAccountStore, IDisposable
         if (string.IsNullOrWhiteSpace(existing))
             return;
         NormalizedStoreReader.ClanWorldGraph graph;
-        using (var conn = _dataSource.OpenConnection())
+        using (var conn = OpenPgConnection())
         using (var tx = conn.BeginTransaction(System.Data.IsolationLevel.RepeatableRead))
         {
             graph = NormalizedStoreReader.LoadClanWorld(conn);
@@ -308,7 +317,7 @@ public sealed partial class PostgresAccountStore : IAccountStore, IDisposable
         using var _ = JsonDocument.Parse(scrubbed);
         using (EnterPersist())
         {
-            using var writeConn = _dataSource.OpenConnection();
+            using var writeConn = OpenPgConnection();
             using var tx = writeConn.BeginTransaction();
             UpsertSnapshotRow(writeConn, tx, scrubbed);
             tx.Commit();
@@ -340,7 +349,7 @@ public sealed partial class PostgresAccountStore : IAccountStore, IDisposable
         upsert.ExecuteNonQuery();
     }
 
-    bool RunSilent(Func<bool> mutation, Func<NpgsqlConnection, bool> sql)
+    bool RunSilent(Func<bool> mutation, Func<NpgsqlConnection, bool> sql, [CallerMemberName] string operation = "")
     {
         // Hot paths write normalized SQL first so Postgres is the sole authority for session
         // fences and cross-process character state (e.g. characters created in Login after Zone
@@ -348,7 +357,7 @@ public sealed partial class PostgresAccountStore : IAccountStore, IDisposable
         // would clobber the other process's backup JSON (Claude B9).
         using (EnterPersist())
         {
-            using var conn = _dataSource.OpenConnection();
+            using var conn = OpenPgConnection(operation);
             if (!sql(conn))
                 return false;
         }
@@ -370,7 +379,7 @@ public sealed partial class PostgresAccountStore : IAccountStore, IDisposable
 
     void SyncAllocationCountersFromDatabase()
     {
-        using var conn = _dataSource.OpenConnection();
+        using var conn = OpenPgConnection();
         var counters = NormalizedStoreMeta.ReadAllocationCounters(conn);
         _inner.SyncAllocationCounters(
             counters.NextCharacterId,

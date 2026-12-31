@@ -7,7 +7,7 @@ public sealed partial class PostgresAccountStore
 {
     public IReadOnlyList<WorldStateDocument> LoadWorldState()
     {
-        using var conn = _dataSource.OpenConnection();
+        using var conn = OpenPgConnection();
         using var cmd = new NpgsqlCommand(
             "SELECT system, schema_version, revision, payload::text FROM world_state ORDER BY system", conn);
         return ReadDocuments(cmd);
@@ -16,7 +16,7 @@ public sealed partial class PostgresAccountStore
     public WorldStateDocument? LoadWorldState(string system)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(system);
-        using var conn = _dataSource.OpenConnection();
+        using var conn = OpenPgConnection();
         using var cmd = new NpgsqlCommand(
             "SELECT system, schema_version, revision, payload::text FROM world_state WHERE system = @system", conn);
         cmd.Parameters.AddWithValue("system", system);
@@ -30,7 +30,7 @@ public sealed partial class PostgresAccountStore
         document.Validate();
         if (import.System != document.System)
             throw new ArgumentException($"import record names '{import.System}' but the document is '{document.System}'", nameof(import));
-        using var conn = _dataSource.OpenConnection();
+        using var conn = OpenPgConnection();
         using var tx = conn.BeginTransaction();
         using (var insert = new NpgsqlCommand(
                    """
@@ -67,7 +67,7 @@ public sealed partial class PostgresAccountStore
 
     public IReadOnlyList<WorldStateImport> ListWorldStateImports()
     {
-        using var conn = _dataSource.OpenConnection();
+        using var conn = OpenPgConnection();
         using var cmd = new NpgsqlCommand(
             "SELECT system, source_path, source_sha256, archived_path, imported_at FROM world_state_imports ORDER BY system", conn);
         using var reader = cmd.ExecuteReader();
@@ -113,7 +113,7 @@ public sealed partial class PostgresAccountStore
 
     public void SeedEmptyPunishmentIfMissing()
     {
-        using var conn = _dataSource.OpenConnection();
+        using var conn = OpenPgConnection();
         NormalizedStoreWriter.SeedPunishmentRowIfMissing(conn);
     }
 

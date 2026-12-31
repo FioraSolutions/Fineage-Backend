@@ -15,7 +15,7 @@ public sealed partial class PostgresAccountStore
     {
         using (EnterPersist())
         {
-            using var conn = _dataSource.OpenConnection();
+            using var conn = OpenPgConnection();
             using var tx = conn.BeginTransaction();
             NormalizedStoreWriter.UpsertDeviceToken(
                 conn, tx, account, deviceId, deviceName, tokenHash, issuedAt, expiresAt, scope);
@@ -35,7 +35,7 @@ public sealed partial class PostgresAccountStore
     {
         using (EnterPersist())
         {
-            using var conn = _dataSource.OpenConnection();
+            using var conn = OpenPgConnection();
             using var tx = conn.BeginTransaction();
             var status = NormalizedStoreWriter.TryRotateDeviceToken(
                 conn,
@@ -56,7 +56,7 @@ public sealed partial class PostgresAccountStore
     {
         using (EnterPersist())
         {
-            using var conn = _dataSource.OpenConnection();
+            using var conn = OpenPgConnection();
             using var tx = conn.BeginTransaction();
             bool ok = NormalizedStoreWriter.RevokeDeviceToken(conn, tx, account, deviceId, now);
             tx.Commit();
@@ -68,7 +68,7 @@ public sealed partial class PostgresAccountStore
     {
         using (EnterPersist())
         {
-            using var conn = _dataSource.OpenConnection();
+            using var conn = OpenPgConnection();
             using var tx = conn.BeginTransaction();
             int count = NormalizedStoreWriter.RevokeAllDeviceTokens(conn, tx, account, now);
             tx.Commit();
