@@ -1,0 +1,77 @@
+name: smoke-2b-party-mini
+seed: 1565
+botCount: 2
+durationSeconds: 420
+rampUpSeconds: 6
+classId: 0
+race: 0
+spawnX: -71338
+spawnY: 258271
+spawnZ: -3104
+accountPrefix: qabot2bp
+appendRunIdToAccountPrefix: true
+expectedStartingLevel: 10
+progressStallSeconds: 45
+commandTimeoutSeconds: 90
+forbidLoadtestCombat: true
+requireLoadtestSpawnRelocate: true
+huntingLaneSpacingX: 0
+huntingLaneSpacingY: 0
+fightNpcTemplateId: 18342
+waypoints:
+  - { x: -71338, y: 258271, z: -3104 }
+steps:
+  - id: invite_decline
+    behavior: party_invite
+    botId: 0
+    targetBotId: 1
+  - id: answer_decline
+    behavior: party_answer
+    botId: 1
+    inviterBotId: 0
+    partyResponse: decline
+  - id: invite_expire
+    behavior: party_invite
+    botId: 0
+    targetBotId: 1
+  - id: wait_expire
+    behavior: party_answer
+    botId: 1
+    inviterBotId: 0
+    partyResponse: expire
+  - id: invite_accept
+    behavior: party_invite
+    botId: 0
+    targetBotId: 1
+  - id: answer_accept
+    behavior: party_answer
+    botId: 1
+    inviterBotId: 0
+    partyResponse: accept
+  - id: party_xp_equal
+    behavior: party_shared_kill
+    botId: 0
+  - id: move_far
+    behavior: party_move_far
+    botId: 1
+  - id: killer_solo
+    behavior: party_solo_kill_no_share
+    botId: 0
+    partyResponse: expect_gain
+  - id: far_no_xp
+    behavior: party_solo_kill_no_share
+    botId: 0
+    partyResponse: verify_peer_no_xp
+    targetBotId: 1
+  - id: member_leave
+    behavior: party_leave
+    botId: 1
+  - id: after_leave_kill
+    behavior: party_solo_kill_no_share
+    botId: 0
+    partyResponse: expect_gain
+  - id: leaver_no_share
+    behavior: party_solo_kill_no_share
+    botId: 0
+    partyResponse: verify_peer_no_xp
+    targetBotId: 1

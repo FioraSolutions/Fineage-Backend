@@ -45,6 +45,10 @@ public sealed class SoakActivityTrackerFaultInjectionTests
             50,
             level,
             0,
+            0L,
+            0,
+            false,
+            null,
             new QaEquippedSnapshot([], [], 0, level),
             [],
             DateTimeOffset.UtcNow);

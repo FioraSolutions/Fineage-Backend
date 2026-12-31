@@ -15,6 +15,10 @@ public sealed record QaWorldSnapshot(
     int MaxMp,
     int Level,
     int ClassId,
+    long Exp,
+    int Sp,
+    bool InParty,
+    int? ClanId,
     QaEquippedSnapshot Inventory,
     IReadOnlyList<QaQuestEntry> ActiveQuests,
     DateTimeOffset CapturedAt)
