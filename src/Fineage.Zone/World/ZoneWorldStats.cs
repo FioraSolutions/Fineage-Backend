@@ -169,6 +169,8 @@ public sealed partial class ZoneWorld
             resting: player.Sitting,
             hpPercent: hpPercent,
             moving: player.MoveActive,
+            running: player.MoveActive && player.Running,
+            isNight: IsNight,
             wearingSlot: slots => ConditionUsingItemType.MatchesSlot(player.Inventory, slots),
             extraFuncs: player.TestCombatFuncs);
     }
@@ -217,6 +219,8 @@ public sealed partial class ZoneWorld
                 resting: player.Sitting,
                 hpPercent: player.MaxHp <= 0 ? 100d : 100d * player.CurHp / player.MaxHp,
                 moving: player.MoveActive,
+                running: player.MoveActive && player.Running,
+                isNight: IsNight,
                 wearingSlot: slots => ConditionUsingItemType.MatchesSlot(player.Inventory, slots),
                 onMissing: id => ZoneLog.Warn($"skill-passives missing skillId={id} — passive has no combat mods"));
     }

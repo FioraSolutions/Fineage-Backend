@@ -112,6 +112,13 @@ public enum SkillPosition
 /// Mobius <c>&lt;player hp="30"/&gt;</c> (Final Frenzy / Final Fortress): the func applies only when current HP
 /// is at or below this percent. Null = unconditional.
 /// </param>
+/// <param name="Running">
+/// aCis <c>ConditionPlayerState.RUNNING</c> (Esprit 171): moving and run gait, not walk-only or standing.
+/// </param>
+/// <param name="Night">
+/// aCis <c>ConditionGameTime</c> (Shadow Sense 294): applies only at in-game night when true, or day when false.
+/// </param>
+/// <param name="Order">aCis XML <c>order</c> hex (0x10…0x40); preserved for ordered folds (#1620 AtkCountMax).</param>
 public sealed record SkillStatFunc(
     CombatStat Stat,
     char Op,
@@ -123,7 +130,10 @@ public sealed record SkillStatFunc(
     bool Moving = false,
     bool Standing = false,
     string[]? NotUsing = null,
-    string[]? UsingSlot = null)
+    string[]? UsingSlot = null,
+    bool Running = false,
+    bool? Night = null,
+    int Order = 0)
 {
     public double ValueAt(int level) => Values.Length == 0 ? 0 : Values[Math.Clamp(level, 1, Values.Length) - 1];
 }
@@ -146,6 +156,8 @@ public sealed class CombatStatMods
     readonly double[] _mul = Enumerable.Repeat(1d, Enum.GetValues<CombatStat>().Length).ToArray();
     readonly double[] _add = new double[Enum.GetValues<CombatStat>().Length];
     readonly double?[] _set = new double?[Enum.GetValues<CombatStat>().Length];
+    /// <summary>aCis <c>FuncBaseMul</c>: sum of lambda factors applied as <c>base * factor</c> at fold time.</summary>
+    readonly double[] _baseMul = new double[Enum.GetValues<CombatStat>().Length];
     /// <summary>aCis <c>FuncSubDiv</c>: product of <c>(1 − val/100)</c> denominators applied after percent folding.</summary>
     readonly double[] _elemSubDivDenom = Enumerable.Repeat(1d, Enum.GetValues<CombatStat>().Length).ToArray();
     readonly bool[] _elemSubDivUsed = new bool[Enum.GetValues<CombatStat>().Length];
@@ -176,6 +188,9 @@ public sealed class CombatStatMods
             case 'a': _add[i] += v; break;
             case 's': _add[i] -= v; break;
             case '=': _set[i] = v; break;
+            case 'b': _baseMul[i] += v; break;
+            // aCis FuncAddMul.java: env.mulValue(1 - lambda/100)
+            case 'p': _mul[i] *= 1d - v / 100d; break;
             case 'v': return;
             default: return;
         }
@@ -202,7 +217,8 @@ public sealed class CombatStatMods
     public double Apply(CombatStat stat, double value)
     {
         int i = (int)stat;
-        return (_set[i] ?? value) * _mul[i] + _add[i];
+        double baseMulTerm = _baseMul[i] != 0d ? value * _baseMul[i] : 0d;
+        return (_set[i] ?? value) * _mul[i] + _add[i] + baseMulTerm;
     }
 
     public int Apply(CombatStat stat, int value) => (int)Apply(stat, (double)value);

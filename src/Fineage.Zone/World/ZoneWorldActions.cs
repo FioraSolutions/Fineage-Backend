@@ -207,6 +207,8 @@ public sealed partial class ZoneWorld
         ReconcileKnownlistAfterCommandAdvance(player);
         player.Running = !player.Running;
         ZoneLog.Info($"[move] obj={player.ObjectId} {(player.Running ? "run" : "walk")} speed={MoveSpeedOf(player)}");
+        MarkStatsDirty(player);
+        SelfUserInfo(player);
         FanoutMoveType(player);
         if (player.MoveActive && NetBridge != null)
         {

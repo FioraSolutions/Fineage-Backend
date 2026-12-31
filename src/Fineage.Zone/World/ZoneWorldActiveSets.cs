@@ -49,8 +49,14 @@ public sealed partial class ZoneWorld
 
     internal void SetMoveActive(ZoneEntity entity, bool active)
     {
+        bool was = entity.MoveActive;
         entity.MoveActive = active;
         Track(entity, ActiveSets.Moving, active);
+        if (was != active && entity.Kind == ZoneEntityKind.Player && entity.Session is { InWorld: true })
+        {
+            MarkStatsDirty(entity);
+            SelfUserInfo(entity);
+        }
     }
 
     internal void SetReturningHome(ZoneEntity npc, bool returning)

@@ -6,6 +6,27 @@ namespace Fineage.Game.Tests;
 public sealed class CombatStatModsTests
 {
     [Fact]
+    public void BaseMul_adds_base_times_factor_to_the_folded_stat()
+    {
+        var mods = new CombatStatMods();
+        mods.Add(new SkillStatFunc(CombatStat.PAtk, 'b', [0.2]), 1);
+        Assert.Equal(480, mods.Apply(CombatStat.PAtk, 400)); // 400 + 400×0.2
+        mods.Add(new SkillStatFunc(CombatStat.PAtk, 'b', [0.1]), 1);
+        Assert.Equal(560, mods.Apply(CombatStat.PAtk, 400)); // +40 more from summed factors
+    }
+
+    [Fact]
+    public void BaseMul_scales_with_weapon_base_when_fold_uses_gear_pAtk()
+    {
+        var mods = new CombatStatMods();
+        mods.Add(new SkillStatFunc(CombatStat.PAtk, 'b', [0.25]), 1);
+        double daggerBase = 120;
+        double swordBase = 240;
+        Assert.Equal(daggerBase * 1.25, mods.Apply(CombatStat.PAtk, daggerBase));
+        Assert.Equal(swordBase * 1.25, mods.Apply(CombatStat.PAtk, swordBase));
+    }
+
+    [Fact]
     public void Apply_is_set_then_mul_then_add()
     {
         var mods = new CombatStatMods();
