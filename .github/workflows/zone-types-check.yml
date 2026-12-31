@@ -1,0 +1,34 @@
+name: zone-types-check
+
+# BossZone rows in data/zone-types.json must match pinned aCis BossZone.xml only (not Mobius import).
+on:
+  pull_request:
+    branches: [main, dev]
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - 'data/zone-types.json'
+      - 'ref/acis-382-stable/data/xml/zones/BossZone.xml'
+      - 'tools/import_boss_zones_acis.py'
+      - 'tools/import_zone_types.py'
+      - 'tests/Fineage.Zone.Tests/ZoneInterludeC6ZoneDataTests.cs'
+      - '.github/workflows/zone-types-check.yml'
+  push:
+    branches: [main, dev]
+    paths:
+      - 'data/zone-types.json'
+      - 'ref/acis-382-stable/data/xml/zones/BossZone.xml'
+      - 'tools/import_boss_zones_acis.py'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  boss-zone-acis-pin:
+    name: boss-zone-acis-pin
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: BossZone.json matches pinned aCis BossZone.xml
+        run: python3 tools/import_boss_zones_acis.py --check

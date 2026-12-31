@@ -64,6 +64,9 @@ def zones(data: Path) -> list[dict]:
 def one(z, file_name: str) -> dict | None:
     a = z.attrib
     type_name = a.get("type", "")
+    if type_name == "BossZone":
+        print(f"skip {file_name} BossZone — use tools/import_boss_zones_acis.py (pinned aCis only)", file=sys.stderr)
+        return None
     name = a.get("name", "")
     shape = a.get("shape", "")
     if is_excluded(name):
