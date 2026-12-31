@@ -338,6 +338,7 @@ public sealed partial class ZoneWorld
         PartyPlayerLeftWorld(session.ObjectId, session.Name);
         ClearPartyMatchOnLeave(session.ObjectId);
         TradePlayerLeftWorld(session.ObjectId);
+        BossZoneOnPlayerLogout(entity);
         ForgetRuleZoneState(session.ObjectId);
         PrivateStorePlayerLeftWorld(session.ObjectId);
         FriendPlayerLeftWorld(session.ObjectId);

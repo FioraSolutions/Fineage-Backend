@@ -36,6 +36,7 @@ public sealed partial class ZoneWorld
         _scriptZoneByPlayer.Remove(objectId);
         _hallOustSince.Remove(objectId);
         _dangerPlayers.Remove(objectId);
+        ForgetBossZoneTracking(objectId);
     }
 
     void UpdateRuleZoneState(ZoneEntity entity)

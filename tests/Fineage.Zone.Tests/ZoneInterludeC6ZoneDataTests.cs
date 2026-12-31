@@ -193,7 +193,8 @@ public sealed class ZoneInterludeC6ZoneDataTests
                     $"id={id} partial oust stats");
             }
 
-            if (id is 110_010 or 110_012)
+            bool enabled = id is 110_002 or 110_006 or 110_007 or 110_008 or 110_009 or 110_010 or 110_012 or 110_017;
+            if (enabled)
                 Assert.False(jsonStats.ContainsKey("default_enabled"));
             else
                 Assert.Equal("false", jsonStats.GetValueOrDefault("default_enabled"));

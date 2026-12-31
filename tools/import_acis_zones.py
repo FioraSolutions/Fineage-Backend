@@ -25,8 +25,18 @@ ZONE_TYPES = REPO / "data" / "zone-types.json"
 
 GODAD_SWAMP_PC_PREFIX = "godad_swamp_pc"
 
-# PR A BossZone enablement — only these aCis ids stay active (no default_enabled=false).
-ENABLED_BOSS_IDS = {110010, 110012}  # Valakas Boss, Frintezza
+# PR B (#1607): enable zones with Fineage entrances or open lairs (no InvadeTime). Fire 1/2 off until route parity.
+ENABLED_BOSS_IDS = {
+    110002,  # Baium Boss
+    # 110004 Fire 1, 110005 Fire 2: pinned InvadeTime=1800000, no allowPlayerEntry in pin
+    110006,  # Royal Rush 1
+    110007,  # Royal Rush 2
+    110008,  # Royal Rush 3
+    110009,  # Royal Rush 4
+    110010,  # Valakas Boss
+    110012,  # Frintezza
+    110017,  # Queen Ant Boss (no InvadeTime — open)
+}
 
 
 def boss_zone_name(raw: str, zone_id: int) -> str:
