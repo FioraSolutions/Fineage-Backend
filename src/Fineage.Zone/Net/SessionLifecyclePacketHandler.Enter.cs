@@ -50,6 +50,8 @@ sealed partial class SessionLifecyclePacketHandler
             return;
         }
 
+        zoneSession.AwaitClientAppearingAfterTeleport = true;
+
         if (!conn.SessionState.TryTransition(ProtocolSessionState.EnteringWorld, ProtocolSessionState.InWorld))
         {
             await ProtocolSessionViolation.RejectAndDisconnectAsync(

@@ -86,7 +86,7 @@ Retail Interlude / aCis C2S `Appearing` after the client finishes a **local** te
 
 Handled on the zone read loop with a per-session burst cap of **5 requests / 10 s**; excess frames are dropped silently (no `Reject`, no disconnect) and counted on `fineage.appearing.rate_limited`. Non-empty payloads are refused with `handler_error`.
 
-Parity source: aCis `aCis_gameserver/java/net/sf/l2j/gameserver/network/clientpackets/Appearing.java` (`readImpl` empty; `runImpl` sends `UserInfo`). aCis `Player.onTeleported` (spawn protection, toggle stop, pet summon reposition) is **not** invoked from this packet — Fineage does not implement that path in this change.
+Parity source: aCis `Appearing.java` (`if (isTeleporting()) onTeleported()` then `UserInfo`). Fineage `TryAppearing` calls the shared `CompletePlayerTeleportIfPending` hook (spawn protection, non-GM toggle stop, summon at owner XYZ). `Relocate` sets `ClientTeleportPending` when `TeleportToLocation` is sent; a **15 s** simulation fallback completes `onTeleported` if `Appearing` never arrives. While pending or spawn-protected, incoming harm/debuffs/DoTs/mana drain and proactive aggro are blocked; player attack/cast/move/trade/pickup are refused. Pinned `ref/acis-382-stable` has no `Config` snapshot; aCis default `PlayerSpawnProtection` is **0** (`FINEAGE_PLAYER_SPAWN_PROTECTION_SECONDS`).
 
 **Unknown opcodes:** any frame whose opcode is not in `NetOpcode` / the zone dispatcher is rejected with `unknown_opcode` and the TCP session is closed after the `Reject` is flushed. Clients must not send retail `0x30` until a zone that advertises this handler is deployed.
 

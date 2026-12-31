@@ -164,7 +164,8 @@ internal sealed class NetTestKit : IDisposable
         /// cases are not affected by another test's <c>FINEAGE_ZONE_REGION_WORKERS</c>. Opt in only when exercising
         /// that env wiring.
         /// </summary>
-        bool honorRegionWorkersEnvironment = false)
+        bool honorRegionWorkersEnvironment = false,
+        int playerSpawnProtectionSeconds = 0)
     {
         Game = game ?? TestCatalogs.Game;
         Store = store ?? MemoryAccountStore.InMemory();
@@ -203,7 +204,8 @@ internal sealed class NetTestKit : IDisposable
             gameTime: gameTime,
             skillEffects: skillEffects,
             adminPolicy: adminPolicy ?? ZoneTestAdminPolicy.DefaultWorldGate,
-            chatSettings: chatSettings
+            chatSettings: chatSettings,
+            playerSpawnProtectionSeconds: playerSpawnProtectionSeconds
 );
         World.StartEconomyPersist();
         DisposeTestOwnersAttribute.Own(this);

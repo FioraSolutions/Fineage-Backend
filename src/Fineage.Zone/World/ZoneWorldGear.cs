@@ -41,6 +41,8 @@ public sealed partial class ZoneWorld
 
     string? TryUseItem(ZoneSession session, int objectId)
     {
+        if (RefuseClientTeleportPendingForSession(session) is { } teleportPending)
+            return teleportPending;
         if (!TryLivePlayer(session, out var player, out var error))
             return error;
 
@@ -129,6 +131,8 @@ public sealed partial class ZoneWorld
 
     string? TryUnequipItem(ZoneSession session, int paperdollSlot)
     {
+        if (RefuseClientTeleportPendingForSession(session) is { } teleportPending)
+            return teleportPending;
         if (!TryLivePlayer(session, out var player, out var error))
             return error;
         if (GearRules.UnequipSlotError(paperdollSlot, (int)PaperdollSlot.Hair2) is { } slotError)

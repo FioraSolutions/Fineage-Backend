@@ -65,6 +65,8 @@ public sealed partial class ZoneWorld
     /// </summary>
     string? TryDestroyItem(ZoneSession session, int objectId, int count)
     {
+        if (RefuseClientTeleportPendingForSession(session) is { } teleportPending)
+            return teleportPending;
         CommandValidationResult check = ValidateInventoryItemMutation(session, objectId, count, allowWhileFishing: true);
         if (!check.IsOk)
         {
@@ -92,6 +94,8 @@ public sealed partial class ZoneWorld
 
     string? TryDropItem(ZoneSession session, int objectId, int count, int x, int y, int z)
     {
+        if (RefuseClientTeleportPendingForSession(session) is { } teleportPending)
+            return teleportPending;
         CommandValidationResult check = ValidateInventoryItemMutation(session, objectId, count, allowWhileFishing: false);
         if (!check.IsOk)
         {

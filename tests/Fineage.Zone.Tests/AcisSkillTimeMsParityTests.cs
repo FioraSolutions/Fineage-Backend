@@ -188,17 +188,38 @@ public sealed class AcisSkillTimeMsParityTests
     }
 
     [Fact]
-    public void Npc_physical_skill_cast_uses_333_on_hit_and_on_hit_plus_cool_sum()
+    public void Npc_physical_skill_scales_hit_and_cool_separately_like_begin_cast()
     {
         const int hitBase = 1409;
         const int coolBase = 391;
         const int pAtkSpd = 278;
         int expectedHit = AcisCalcAtkSpdMs(hitBase, pAtkSpd);
-        int expectedCast = AcisCalcAtkSpdMs(hitBase + coolBase, pAtkSpd);
+        int expectedCool = AcisCalcAtkSpdMs(coolBase, pAtkSpd);
         Assert.Equal(1687, expectedHit);
-        Assert.Equal(2156, expectedCast);
+        Assert.Equal(468, expectedCool);
         var times = ZoneCombat.NpcSkillCastTimes(0, hitBase, coolBase, mAtkSpd: 333, pAtkSpd);
         Assert.Equal(expectedHit, times.HitMs);
-        Assert.Equal(expectedCast, times.CastMs);
+        Assert.Equal(expectedHit + expectedCool, times.CastMs);
+    }
+
+    [Fact]
+    public void Npc_magic_skill_applies_500ms_hit_floor_when_base_hit_at_least_500()
+    {
+        const int fastMAtkSpd = 1000;
+        var times = ZoneCombat.NpcSkillCastTimes(1, 500, 0, fastMAtkSpd, pAtkSpd: 278);
+        Assert.Equal(500, times.HitMs);
+    }
+
+    [Fact]
+    public void Npc_charged_spirit_shortens_magic_cast_timing()
+    {
+        const int hitBase = 4000;
+        const int mAtkSpd = 500;
+        var plain = ZoneCombat.NpcSkillCastTimes(1, hitBase, 0, mAtkSpd, pAtkSpd: 278);
+        var charged = ZoneCombat.NpcSkillCastTimes(
+            1, hitBase, 0, mAtkSpd, pAtkSpd: 278, spiritshotChargedAtCastStart: true);
+        Assert.Equal(AcisCalcAtkSpdMs(hitBase, mAtkSpd), plain.HitMs);
+        Assert.Equal((int)(plain.HitMs * 0.70), charged.HitMs);
+        Assert.True(charged.HitMs < plain.HitMs);
     }
 }

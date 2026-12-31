@@ -28,6 +28,14 @@ public abstract record ZoneCommand : ISimulationCommand
 
     internal virtual int ApplyCost => 2;
 
+    /// <summary>
+    /// aCis <c>isTeleporting</c>: only <c>Appearing</c> and chat may run; logout is transport teardown (not a command here).
+    /// </summary>
+    internal virtual bool AllowedWhileClientTeleportPending => false;
+
+    /// <summary>aCis <c>onActionRequest</c>: gameplay ends spawn protection; passive packets do not.</summary>
+    internal virtual bool ClearsSpawnProtectionOnSuccess => true;
+
     /// <summary>Applies the command for <paramref name="session"/>; returns the rejection reason, or null.</summary>
     internal abstract string? Apply(ZoneWorld world, ZoneSession session, TickContext tick);
 
@@ -62,6 +70,7 @@ public abstract record ZoneCommand : ISimulationCommand
 
 public sealed record MoveCommand(int DestX, int DestY, int DestZ) : ZoneCommand
 {
+    internal override bool ClearsSpawnProtectionOnSuccess => true;
     internal override ZoneCommandClass IngressClass => ZoneCommandClass.Interactive;
     internal override bool IsCoalesceableMovement => true;
     internal override int ApplyCost => 1;
@@ -83,6 +92,8 @@ public sealed record MoveCommand(int DestX, int DestY, int DestZ) : ZoneCommand
 
 public sealed record StopMoveCommand : ZoneCommand
 {
+    internal override bool AllowedWhileClientTeleportPending => true;
+    internal override bool ClearsSpawnProtectionOnSuccess => false;
     internal override ZoneCommandClass IngressClass => ZoneCommandClass.Interactive;
     internal override int ApplyCost => 1;
 
@@ -96,6 +107,8 @@ public sealed record StopMoveCommand : ZoneCommand
 /// <summary>The client's reported position; refused (with the drift) when it is too far from the server's.</summary>
 public sealed record ValidatePositionCommand(int ClientX, int ClientY, int ClientZ) : ZoneCommand
 {
+    internal override bool AllowedWhileClientTeleportPending => true;
+    internal override bool ClearsSpawnProtectionOnSuccess => false;
     internal override ZoneCommandClass IngressClass => ZoneCommandClass.Interactive;
     internal override int ApplyCost => 1;
 
@@ -110,6 +123,8 @@ public sealed record ValidatePositionCommand(int ClientX, int ClientY, int Clien
 /// </summary>
 public sealed record AppearingCommand : ZoneCommand
 {
+    internal override bool AllowedWhileClientTeleportPending => true;
+    internal override bool ClearsSpawnProtectionOnSuccess => false;
     internal override ZoneCommandClass IngressClass => ZoneCommandClass.Interactive;
 
     internal override string? Apply(ZoneWorld world, ZoneSession session, TickContext tick) =>

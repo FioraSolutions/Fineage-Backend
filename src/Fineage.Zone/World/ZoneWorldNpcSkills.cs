@@ -40,21 +40,22 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>
-    /// The ONE NPC cast-time function: hit and cool of <paramref name="level"/> from the skills.json template (throws naming skill and
-    /// level when absent), through <see cref="ZoneCombat.NpcSkillCastTimes"/> (Cspd for magic, Pspd for physical,
-    /// catalog times with no speed scaling when <c>magicType</c> is 2 / Mobius <c>isMagic</c> static).
+    /// The ONE NPC cast-time function: aCis <c>beginCast</c> from the skills.json template (hit/cool per rank),
+    /// Cspd/Pspd scaling, spiritshot cast-speed on magic, static hit time, signet unscaled rows, and the 500 ms hit floor.
     /// </summary>
     ZoneCombat.SkillCastTimes NpcCastTimes(ZoneEntity npc, int skillId, int level)
     {
         if (npc.Summon != null)
             return SummonSkillCastTimes(npc, skillId, level);
         var template = _game.Skills.Require(skillId);
-        return ZoneCombat.NpcSkillCastTimes(
-            template.MagicType,
-            template.HitTimeMsAt(level),
-            template.CoolTimeMsAt(level),
+        bool spiritAtStart = template.MagicType == 1 && npc.NpcSpiritshotCharged;
+        return ZoneCombat.AcisSkillCastTimesFromTemplate(
+            template,
+            level,
             NpcMAtkSpd(npc),
-            NpcPAtkSpd(npc));
+            NpcPAtkSpd(npc),
+            spiritAtStart,
+            ZoneCombat.ShotCastRules.EffectWhileCasting(template, SignetSkillIds));
     }
 
     bool CastNpcSuicideSkill(ZoneEntity npc, ZoneEntity hateTarget, NpcAiSupportSkill skill, long now)

@@ -23,6 +23,23 @@
       "localCopy": "ref/acis-382-stable/data/xml/npcs/",
       "manifest": "ref/acis-382-stable/data/xml/npcs/SHA256SUMS.txt",
       "svnRevision": 1
+    },
+    "zonesXml": {
+      "path": "aCis_datapack/data/xml/zones/",
+      "localCopy": "ref/acis-382-stable/data/xml/zones/",
+      "manifest": "ref/acis-382-stable/data/xml/zones/SHA256SUMS.txt",
+      "gapReport": "ref/acis-382-stable/data/xml/zones/GAP-REPORT.md"
+    },
+    "zoneTypesJava": {
+      "path": "aCis_gameserver/java/net/sf/l2j/gameserver/model/zone/type/",
+      "localCopy": "ref/acis-382-stable/java/zone/type/",
+      "manifest": "ref/acis-382-stable/java/zone/type/SHA256SUMS.txt",
+      "files": [
+        "EffectZone.java",
+        "BossZone.java",
+        "NoRestartZone.java",
+        "TownZone.java"
+      ]
     }
   },
   "landRateOracle": {
