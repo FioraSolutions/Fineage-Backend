@@ -15,6 +15,9 @@ public static class SkillCastConditionCharges
 
     static int Walk(SkillCastCondition node, int skillLevel)
     {
+        if (string.Equals(node.Op, "not", StringComparison.OrdinalIgnoreCase))
+            return 0;
+
         if (string.Equals(node.Op, "player", StringComparison.OrdinalIgnoreCase)
             && node.Player != null)
         {

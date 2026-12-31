@@ -173,7 +173,10 @@
     "kinds": [
      "DUAL"
     ]
-   }
+   },
+   "usingKinds": [
+    "DUAL"
+   ]
   },
   {
    "skillId": 3,
@@ -236,7 +239,13 @@
      "SWORD",
      "BLUNT"
     ]
-   }
+   },
+   "usingKinds": [
+    "SWORD",
+    "BLUNT",
+    "BIGBLUNT",
+    "BIGSWORD"
+   ]
   },
   {
    "skillId": 5,
@@ -395,7 +404,10 @@
       "charges": 3
      }
     ]
-   }
+   },
+   "usingKinds": [
+    "DUAL"
+   ]
   },
   {
    "skillId": 6,
@@ -580,7 +592,14 @@
       "charges": 2
      }
     ]
-   }
+   },
+   "usingKinds": [
+    "SWORD",
+    "BLUNT",
+    "DUAL",
+    "BIGBLUNT",
+    "BIGSWORD"
+   ]
   },
   {
    "skillId": 7,
@@ -729,7 +748,14 @@
       "charges": 2
      }
     ]
-   }
+   },
+   "usingKinds": [
+    "SWORD",
+    "BLUNT",
+    "DUAL",
+    "BIGBLUNT",
+    "BIGSWORD"
+   ]
   },
   {
    "skillId": 9,
@@ -902,7 +928,14 @@
       "charges": 2
      }
     ]
-   }
+   },
+   "usingKinds": [
+    "SWORD",
+    "BLUNT",
+    "DUAL",
+    "BIGBLUNT",
+    "BIGSWORD"
+   ]
   },
   {
    "skillId": 16,
@@ -1028,7 +1061,10 @@
     "kinds": [
      "DAGGER"
     ]
-   }
+   },
+   "usingKinds": [
+    "DAGGER"
+   ]
   },
   {
    "skillId": 17,
@@ -1199,7 +1235,10 @@
       "charges": 1
      }
     ]
-   }
+   },
+   "usingKinds": [
+    "DUALFIST"
+   ]
   },
   {
    "skillId": 19,
@@ -1373,7 +1412,10 @@
     "kinds": [
      "BOW"
     ]
-   }
+   },
+   "usingKinds": [
+    "BOW"
+   ]
   },
   {
    "skillId": 24,
@@ -1523,7 +1565,10 @@
     "kinds": [
      "BOW"
     ]
-   }
+   },
+   "usingKinds": [
+    "BOW"
+   ]
   },
   {
    "skillId": 29,
@@ -1645,7 +1690,10 @@
     "kinds": [
      "DUALFIST"
     ]
-   }
+   },
+   "usingKinds": [
+    "DUALFIST"
+   ]
   },
   {
    "skillId": 30,
@@ -1823,7 +1871,10 @@
     "kinds": [
      "DAGGER"
     ]
-   }
+   },
+   "usingKinds": [
+    "DAGGER"
+   ]
   },
   {
    "skillId": 35,
@@ -1970,7 +2021,10 @@
       "charges": 1
      }
     ]
-   }
+   },
+   "usingKinds": [
+    "DUALFIST"
+   ]
   },
   {
    "skillId": 36,
@@ -2143,7 +2197,10 @@
     "kinds": [
      "POLE"
     ]
-   }
+   },
+   "usingKinds": [
+    "POLE"
+   ]
   },
   {
    "skillId": 48,
@@ -2316,7 +2373,10 @@
     "kinds": [
      "POLE"
     ]
-   }
+   },
+   "usingKinds": [
+    "POLE"
+   ]
   },
   {
    "skillId": 49,
@@ -2666,7 +2726,10 @@
     "kinds": [
      "DUALFIST"
     ]
-   }
+   },
+   "usingKinds": [
+    "DUALFIST"
+   ]
   },
   {
    "skillId": 56,
@@ -2788,7 +2851,10 @@
     "kinds": [
      "BOW"
     ]
-   }
+   },
+   "usingKinds": [
+    "BOW"
+   ]
   },
   {
    "skillId": 70,
@@ -3058,7 +3124,11 @@
     "kinds": [
      "DUALFIST"
     ]
-   }
+   },
+   "usingKinds": [
+    "FIST",
+    "DUALFIST"
+   ]
   },
   {
    "skillId": 84,
@@ -3095,7 +3165,10 @@
     "kinds": [
      "DUAL"
     ]
-   }
+   },
+   "usingKinds": [
+    "DUAL"
+   ]
   },
   {
    "skillId": 98,
@@ -3221,7 +3294,11 @@
     "kinds": [
      "BLUNT"
     ]
-   }
+   },
+   "usingKinds": [
+    "BLUNT",
+    "BIGBLUNT"
+   ]
   },
   {
    "skillId": 101,
@@ -3407,7 +3484,10 @@
     "kinds": [
      "BOW"
     ]
-   }
+   },
+   "usingKinds": [
+    "BOW"
+   ]
   },
   {
    "skillId": 105,
@@ -3609,7 +3689,10 @@
     "kinds": [
      "DUALFIST"
     ]
-   }
+   },
+   "usingKinds": [
+    "DUALFIST"
+   ]
   },
   {
    "skillId": 190,
@@ -3784,7 +3867,13 @@
      "SWORD",
      "BLUNT"
     ]
-   }
+   },
+   "usingKinds": [
+    "SWORD",
+    "BLUNT",
+    "BIGBLUNT",
+    "BIGSWORD"
+   ]
   },
   {
    "skillId": 223,
@@ -4008,7 +4097,13 @@
      "DAGGER",
      "DUAL"
     ]
-   }
+   },
+   "usingKinds": [
+    "SWORD",
+    "DAGGER",
+    "DUAL",
+    "BIGSWORD"
+   ]
   },
   {
    "skillId": 245,
@@ -4094,7 +4189,10 @@
     "kinds": [
      "POLE"
     ]
-   }
+   },
+   "usingKinds": [
+    "POLE"
+   ]
   },
   {
    "skillId": 255,
@@ -4181,7 +4279,13 @@
      "SWORD",
      "BLUNT"
     ]
-   }
+   },
+   "usingKinds": [
+    "SWORD",
+    "BLUNT",
+    "BIGBLUNT",
+    "BIGSWORD"
+   ]
   },
   {
    "skillId": 260,
@@ -4355,7 +4459,11 @@
     "kinds": [
      "BLUNT"
     ]
-   }
+   },
+   "usingKinds": [
+    "BLUNT",
+    "BIGBLUNT"
+   ]
   },
   {
    "skillId": 261,
@@ -4478,7 +4586,10 @@
       "charges": 4
      }
     ]
-   }
+   },
+   "usingKinds": [
+    "DUAL"
+   ]
   },
   {
    "skillId": 263,
@@ -4656,7 +4767,10 @@
     "kinds": [
      "DAGGER"
     ]
-   }
+   },
+   "usingKinds": [
+    "DAGGER"
+   ]
   },
   {
    "skillId": 279,
@@ -4870,7 +4984,10 @@
     "kinds": [
      "DUALFIST"
     ]
-   }
+   },
+   "usingKinds": [
+    "DUALFIST"
+   ]
   },
   {
    "skillId": 281,
@@ -5044,7 +5161,10 @@
     "kinds": [
      "DUALFIST"
     ]
-   }
+   },
+   "usingKinds": [
+    "DUALFIST"
+   ]
   },
   {
    "skillId": 284,
@@ -5239,7 +5359,10 @@
       "charges": 2
      }
     ]
-   }
+   },
+   "usingKinds": [
+    "DUALFIST"
+   ]
   },
   {
    "skillId": 289,
@@ -5409,7 +5532,10 @@
     "kinds": [
      "BOW"
     ]
-   }
+   },
+   "usingKinds": [
+    "BOW"
+   ]
   },
   {
    "skillId": 315,
@@ -5511,7 +5637,11 @@
       ]
      }
     ]
-   }
+   },
+   "usingKinds": [
+    "BIGBLUNT",
+    "BIGSWORD"
+   ]
   },
   {
    "skillId": 321,
@@ -5581,7 +5711,10 @@
     "kinds": [
      "DAGGER"
     ]
-   }
+   },
+   "usingKinds": [
+    "DAGGER"
+   ]
   },
   {
    "skillId": 325,
@@ -5650,7 +5783,10 @@
     ]
    },
    "fullLethal": 6,
-   "halfLethal": 2
+   "halfLethal": 2,
+   "usingKinds": [
+    "BOW"
+   ]
   },
   {
    "skillId": 344,
@@ -5684,7 +5820,10 @@
     "kinds": [
      "DAGGER"
     ]
-   }
+   },
+   "usingKinds": [
+    "DAGGER"
+   ]
   },
   {
    "skillId": 345,
@@ -5714,7 +5853,10 @@
     "kinds": [
      "DUAL"
     ]
-   }
+   },
+   "usingKinds": [
+    "DUAL"
+   ]
   },
   {
    "skillId": 346,
@@ -5744,7 +5886,10 @@
     "kinds": [
      "DUALFIST"
     ]
-   }
+   },
+   "usingKinds": [
+    "DUALFIST"
+   ]
   },
   {
    "skillId": 347,
@@ -5773,7 +5918,10 @@
     "kinds": [
      "POLE"
     ]
-   }
+   },
+   "usingKinds": [
+    "POLE"
+   ]
   },
   {
    "skillId": 348,
@@ -5803,7 +5951,11 @@
     "kinds": [
      "BLUNT"
     ]
-   }
+   },
+   "usingKinds": [
+    "BLUNT",
+    "BIGBLUNT"
+   ]
   },
   {
    "skillId": 354,
@@ -5833,7 +5985,10 @@
     "kinds": [
      "BOW"
     ]
-   }
+   },
+   "usingKinds": [
+    "BOW"
+   ]
   },
   {
    "skillId": 361,
@@ -5863,7 +6018,10 @@
     "kinds": [
      "POLE"
     ]
-   }
+   },
+   "usingKinds": [
+    "POLE"
+   ]
   },
   {
    "skillId": 362,
@@ -5894,7 +6052,13 @@
      "BLUNT",
      "SWORD"
     ]
-   }
+   },
+   "usingKinds": [
+    "SWORD",
+    "BLUNT",
+    "BIGBLUNT",
+    "BIGSWORD"
+   ]
   },
   {
    "skillId": 369,
@@ -5924,7 +6088,10 @@
     "kinds": [
      "BOW"
     ]
-   }
+   },
+   "usingKinds": [
+    "BOW"
+   ]
   },
   {
    "skillId": 400,
@@ -5991,7 +6158,13 @@
      "SWORD",
      "BLUNT"
     ]
-   }
+   },
+   "usingKinds": [
+    "SWORD",
+    "BLUNT",
+    "BIGBLUNT",
+    "BIGSWORD"
+   ]
   },
   {
    "skillId": 401,
@@ -6058,7 +6231,13 @@
      "SWORD",
      "BLUNT"
     ]
-   }
+   },
+   "usingKinds": [
+    "SWORD",
+    "BLUNT",
+    "BIGBLUNT",
+    "BIGSWORD"
+   ]
   },
   {
    "skillId": 407,
@@ -6182,7 +6361,10 @@
     "kinds": [
      "DUAL"
     ]
-   }
+   },
+   "usingKinds": [
+    "DUAL"
+   ]
   },
   {
    "skillId": 409,
@@ -6252,7 +6434,10 @@
     "kinds": [
      "DAGGER"
     ]
-   }
+   },
+   "usingKinds": [
+    "DAGGER"
+   ]
   },
   {
    "skillId": 1028,
@@ -19928,7 +20113,10 @@
     99
    ],
    "blowChance": 115,
-   "blowEffect": "fatalBlow"
+   "blowEffect": "fatalBlow",
+   "usingKinds": [
+    "DAGGER"
+   ]
   },
   {
    "skillId": 4730,
@@ -19998,7 +20186,10 @@
     99
    ],
    "blowChance": 115,
-   "blowEffect": "fatalBlow"
+   "blowEffect": "fatalBlow",
+   "usingKinds": [
+    "DAGGER"
+   ]
   },
   {
    "skillId": 4731,
@@ -20068,7 +20259,10 @@
     99
    ],
    "blowChance": 115,
-   "blowEffect": "fatalBlow"
+   "blowEffect": "fatalBlow",
+   "usingKinds": [
+    "DAGGER"
+   ]
   },
   {
    "skillId": 4732,
@@ -20138,7 +20332,10 @@
     99
    ],
    "blowChance": 115,
-   "blowEffect": "fatalBlow"
+   "blowEffect": "fatalBlow",
+   "usingKinds": [
+    "DAGGER"
+   ]
   },
   {
    "skillId": 4733,
@@ -20208,7 +20405,10 @@
     99
    ],
    "blowChance": 115,
-   "blowEffect": "fatalBlow"
+   "blowEffect": "fatalBlow",
+   "usingKinds": [
+    "DAGGER"
+   ]
   },
   {
    "skillId": 4734,
@@ -21293,7 +21493,10 @@
     99
    ],
    "blowChance": 67,
-   "blowEffect": "fatalBlow"
+   "blowEffect": "fatalBlow",
+   "usingKinds": [
+    "DAGGER"
+   ]
   },
   {
    "skillId": 4750,
@@ -21363,7 +21566,10 @@
     99
    ],
    "blowChance": 67,
-   "blowEffect": "fatalBlow"
+   "blowEffect": "fatalBlow",
+   "usingKinds": [
+    "DAGGER"
+   ]
   },
   {
    "skillId": 4751,
@@ -21433,7 +21639,10 @@
     99
    ],
    "blowChance": 67,
-   "blowEffect": "fatalBlow"
+   "blowEffect": "fatalBlow",
+   "usingKinds": [
+    "DAGGER"
+   ]
   },
   {
    "skillId": 4752,
@@ -21503,7 +21712,10 @@
     99
    ],
    "blowChance": 67,
-   "blowEffect": "fatalBlow"
+   "blowEffect": "fatalBlow",
+   "usingKinds": [
+    "DAGGER"
+   ]
   },
   {
    "skillId": 4753,
@@ -21573,7 +21785,10 @@
     99
    ],
    "blowChance": 67,
-   "blowEffect": "fatalBlow"
+   "blowEffect": "fatalBlow",
+   "usingKinds": [
+    "DAGGER"
+   ]
   },
   {
    "skillId": 4754,
