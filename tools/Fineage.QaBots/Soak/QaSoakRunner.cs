@@ -101,6 +101,14 @@ public sealed class QaSoakRunner
                     goto Finish;
                 }
 
+                var (sx, sy, _) = QaScenarioFleet.HuntingSpawn(scenario, client.BotId);
+                var spawn = QaServerValidator.ValidateScenarioSpawn(scenario, snap, sx, sy);
+                if (!spawn.Ok)
+                {
+                    failure = $"{spawn.FailureCode}: {spawn.Detail}";
+                    goto Finish;
+                }
+
                 ctx.Ledger.Note(QaInventoryChangeCause.Initial, "enter world");
             }
 

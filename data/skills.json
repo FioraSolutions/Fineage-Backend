@@ -8099,7 +8099,9 @@
           "magicLevel": 40,
           "mpInitialConsume": 7,
           "coolTimeMs": 0,
-          "hitTimeMs": 1500
+          "hitTimeMs": 1500,
+          "absorbPart": 0.0,
+          "absorbAbs": 105
         },
         {
           "level": 2,
@@ -8109,7 +8111,9 @@
           "magicLevel": 43,
           "mpInitialConsume": 8,
           "coolTimeMs": 0,
-          "hitTimeMs": 1500
+          "hitTimeMs": 1500,
+          "absorbPart": 0.0,
+          "absorbAbs": 113
         },
         {
           "level": 3,
@@ -8119,7 +8123,9 @@
           "magicLevel": 46,
           "mpInitialConsume": 8,
           "coolTimeMs": 0,
-          "hitTimeMs": 1500
+          "hitTimeMs": 1500,
+          "absorbPart": 0.0,
+          "absorbAbs": 122
         },
         {
           "level": 4,
@@ -8129,7 +8135,9 @@
           "magicLevel": 49,
           "mpInitialConsume": 9,
           "coolTimeMs": 0,
-          "hitTimeMs": 1500
+          "hitTimeMs": 1500,
+          "absorbPart": 0.0,
+          "absorbAbs": 131
         },
         {
           "level": 5,
@@ -8139,7 +8147,9 @@
           "magicLevel": 52,
           "mpInitialConsume": 10,
           "coolTimeMs": 0,
-          "hitTimeMs": 1500
+          "hitTimeMs": 1500,
+          "absorbPart": 0.0,
+          "absorbAbs": 140
         },
         {
           "level": 6,
@@ -8149,7 +8159,9 @@
           "magicLevel": 55,
           "mpInitialConsume": 10,
           "coolTimeMs": 0,
-          "hitTimeMs": 1500
+          "hitTimeMs": 1500,
+          "absorbPart": 0.0,
+          "absorbAbs": 150
         },
         {
           "level": 7,
@@ -8159,7 +8171,9 @@
           "magicLevel": 58,
           "mpInitialConsume": 11,
           "coolTimeMs": 0,
-          "hitTimeMs": 1500
+          "hitTimeMs": 1500,
+          "absorbPart": 0.0,
+          "absorbAbs": 159
         },
         {
           "level": 8,
@@ -8169,7 +8183,9 @@
           "magicLevel": 60,
           "mpInitialConsume": 11,
           "coolTimeMs": 0,
-          "hitTimeMs": 1500
+          "hitTimeMs": 1500,
+          "absorbPart": 0.0,
+          "absorbAbs": 169
         },
         {
           "level": 9,
@@ -8179,7 +8195,9 @@
           "magicLevel": 62,
           "mpInitialConsume": 12,
           "coolTimeMs": 0,
-          "hitTimeMs": 1500
+          "hitTimeMs": 1500,
+          "absorbPart": 0.0,
+          "absorbAbs": 180
         },
         {
           "level": 10,
@@ -8189,7 +8207,9 @@
           "magicLevel": 64,
           "mpInitialConsume": 12,
           "coolTimeMs": 0,
-          "hitTimeMs": 1500
+          "hitTimeMs": 1500,
+          "absorbPart": 0.0,
+          "absorbAbs": 190
         },
         {
           "level": 11,
@@ -8199,7 +8219,9 @@
           "magicLevel": 66,
           "mpInitialConsume": 12,
           "coolTimeMs": 0,
-          "hitTimeMs": 1500
+          "hitTimeMs": 1500,
+          "absorbPart": 0.0,
+          "absorbAbs": 201
         },
         {
           "level": 12,
@@ -8209,7 +8231,9 @@
           "magicLevel": 68,
           "mpInitialConsume": 13,
           "coolTimeMs": 0,
-          "hitTimeMs": 1500
+          "hitTimeMs": 1500,
+          "absorbPart": 0.0,
+          "absorbAbs": 211
         },
         {
           "level": 13,
@@ -8219,7 +8243,9 @@
           "magicLevel": 70,
           "mpInitialConsume": 13,
           "coolTimeMs": 0,
-          "hitTimeMs": 1500
+          "hitTimeMs": 1500,
+          "absorbPart": 0.0,
+          "absorbAbs": 222
         },
         {
           "level": 14,
@@ -8229,7 +8255,9 @@
           "magicLevel": 72,
           "mpInitialConsume": 13,
           "coolTimeMs": 0,
-          "hitTimeMs": 1500
+          "hitTimeMs": 1500,
+          "absorbPart": 0.0,
+          "absorbAbs": 232
         },
         {
           "level": 15,
@@ -8239,7 +8267,9 @@
           "magicLevel": 74,
           "mpInitialConsume": 14,
           "coolTimeMs": 0,
-          "hitTimeMs": 1500
+          "hitTimeMs": 1500,
+          "absorbPart": 0.0,
+          "absorbAbs": 243
         }
       ],
       "magicType": 1,
@@ -11167,7 +11197,8 @@
           "magicLevel": 13,
           "mpInitialConsume": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 3000
+          "hitTimeMs": 3000,
+          "absorbPart": 0.2
         },
         {
           "level": 2,
@@ -11177,7 +11208,8 @@
           "magicLevel": 15,
           "mpInitialConsume": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 3000
+          "hitTimeMs": 3000,
+          "absorbPart": 0.2
         },
         {
           "level": 3,
@@ -11187,7 +11219,8 @@
           "magicLevel": 18,
           "mpInitialConsume": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 3000
+          "hitTimeMs": 3000,
+          "absorbPart": 0.2
         },
         {
           "level": 4,
@@ -11197,7 +11230,8 @@
           "magicLevel": 20,
           "mpInitialConsume": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 3000
+          "hitTimeMs": 3000,
+          "absorbPart": 0.2
         },
         {
           "level": 5,
@@ -11207,7 +11241,8 @@
           "magicLevel": 22,
           "mpInitialConsume": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 3000
+          "hitTimeMs": 3000,
+          "absorbPart": 0.2
         },
         {
           "level": 6,
@@ -11217,7 +11252,8 @@
           "magicLevel": 23,
           "mpInitialConsume": 4,
           "coolTimeMs": 0,
-          "hitTimeMs": 3000
+          "hitTimeMs": 3000,
+          "absorbPart": 0.2
         },
         {
           "level": 7,
@@ -11227,7 +11263,8 @@
           "magicLevel": 24,
           "mpInitialConsume": 4,
           "coolTimeMs": 0,
-          "hitTimeMs": 3000
+          "hitTimeMs": 3000,
+          "absorbPart": 0.2
         },
         {
           "level": 8,
@@ -11237,7 +11274,8 @@
           "magicLevel": 26,
           "mpInitialConsume": 4,
           "coolTimeMs": 0,
-          "hitTimeMs": 3000
+          "hitTimeMs": 3000,
+          "absorbPart": 0.2
         },
         {
           "level": 9,
@@ -11247,7 +11285,8 @@
           "magicLevel": 27,
           "mpInitialConsume": 4,
           "coolTimeMs": 0,
-          "hitTimeMs": 3000
+          "hitTimeMs": 3000,
+          "absorbPart": 0.2
         },
         {
           "level": 10,
@@ -11257,7 +11296,8 @@
           "magicLevel": 28,
           "mpInitialConsume": 4,
           "coolTimeMs": 0,
-          "hitTimeMs": 3000
+          "hitTimeMs": 3000,
+          "absorbPart": 0.2
         },
         {
           "level": 11,
@@ -11267,7 +11307,8 @@
           "magicLevel": 30,
           "mpInitialConsume": 4,
           "coolTimeMs": 0,
-          "hitTimeMs": 3000
+          "hitTimeMs": 3000,
+          "absorbPart": 0.2
         },
         {
           "level": 12,
@@ -11277,7 +11318,8 @@
           "magicLevel": 31,
           "mpInitialConsume": 4,
           "coolTimeMs": 0,
-          "hitTimeMs": 3000
+          "hitTimeMs": 3000,
+          "absorbPart": 0.2
         },
         {
           "level": 13,
@@ -11287,7 +11329,8 @@
           "magicLevel": 32,
           "mpInitialConsume": 5,
           "coolTimeMs": 0,
-          "hitTimeMs": 3000
+          "hitTimeMs": 3000,
+          "absorbPart": 0.2
         },
         {
           "level": 14,
@@ -11297,7 +11340,8 @@
           "magicLevel": 34,
           "mpInitialConsume": 5,
           "coolTimeMs": 0,
-          "hitTimeMs": 3000
+          "hitTimeMs": 3000,
+          "absorbPart": 0.2
         },
         {
           "level": 15,
@@ -11307,7 +11351,8 @@
           "magicLevel": 35,
           "mpInitialConsume": 5,
           "coolTimeMs": 0,
-          "hitTimeMs": 3000
+          "hitTimeMs": 3000,
+          "absorbPart": 0.2
         },
         {
           "level": 16,
@@ -11317,7 +11362,8 @@
           "magicLevel": 36,
           "mpInitialConsume": 5,
           "coolTimeMs": 0,
-          "hitTimeMs": 3000
+          "hitTimeMs": 3000,
+          "absorbPart": 0.2
         },
         {
           "level": 17,
@@ -11327,7 +11373,8 @@
           "magicLevel": 38,
           "mpInitialConsume": 5,
           "coolTimeMs": 0,
-          "hitTimeMs": 3000
+          "hitTimeMs": 3000,
+          "absorbPart": 0.2
         },
         {
           "level": 18,
@@ -11337,7 +11384,8 @@
           "magicLevel": 39,
           "mpInitialConsume": 6,
           "coolTimeMs": 0,
-          "hitTimeMs": 3000
+          "hitTimeMs": 3000,
+          "absorbPart": 0.2
         },
         {
           "level": 19,
@@ -11347,7 +11395,8 @@
           "magicLevel": 40,
           "mpInitialConsume": 6,
           "coolTimeMs": 0,
-          "hitTimeMs": 3000
+          "hitTimeMs": 3000,
+          "absorbPart": 0.2
         },
         {
           "level": 20,
@@ -11357,7 +11406,8 @@
           "magicLevel": 41,
           "mpInitialConsume": 6,
           "coolTimeMs": 0,
-          "hitTimeMs": 3000
+          "hitTimeMs": 3000,
+          "absorbPart": 0.2
         },
         {
           "level": 21,
@@ -11367,7 +11417,8 @@
           "magicLevel": 42,
           "mpInitialConsume": 6,
           "coolTimeMs": 0,
-          "hitTimeMs": 3000
+          "hitTimeMs": 3000,
+          "absorbPart": 0.2
         },
         {
           "level": 22,
@@ -11377,7 +11428,8 @@
           "magicLevel": 43,
           "mpInitialConsume": 6,
           "coolTimeMs": 0,
-          "hitTimeMs": 3000
+          "hitTimeMs": 3000,
+          "absorbPart": 0.2
         },
         {
           "level": 23,
@@ -11387,7 +11439,8 @@
           "magicLevel": 44,
           "mpInitialConsume": 6,
           "coolTimeMs": 0,
-          "hitTimeMs": 3000
+          "hitTimeMs": 3000,
+          "absorbPart": 0.2
         },
         {
           "level": 24,
@@ -11397,7 +11450,8 @@
           "magicLevel": 45,
           "mpInitialConsume": 6,
           "coolTimeMs": 0,
-          "hitTimeMs": 3000
+          "hitTimeMs": 3000,
+          "absorbPart": 0.2
         },
         {
           "level": 25,
@@ -11407,7 +11461,8 @@
           "magicLevel": 46,
           "mpInitialConsume": 7,
           "coolTimeMs": 0,
-          "hitTimeMs": 3000
+          "hitTimeMs": 3000,
+          "absorbPart": 0.2
         },
         {
           "level": 26,
@@ -11417,7 +11472,8 @@
           "magicLevel": 47,
           "mpInitialConsume": 7,
           "coolTimeMs": 0,
-          "hitTimeMs": 3000
+          "hitTimeMs": 3000,
+          "absorbPart": 0.2
         },
         {
           "level": 27,
@@ -11427,7 +11483,8 @@
           "magicLevel": 48,
           "mpInitialConsume": 7,
           "coolTimeMs": 0,
-          "hitTimeMs": 3000
+          "hitTimeMs": 3000,
+          "absorbPart": 0.2
         },
         {
           "level": 28,
@@ -11437,7 +11494,8 @@
           "magicLevel": 49,
           "mpInitialConsume": 7,
           "coolTimeMs": 0,
-          "hitTimeMs": 3000
+          "hitTimeMs": 3000,
+          "absorbPart": 0.2
         },
         {
           "level": 29,
@@ -11447,7 +11505,8 @@
           "magicLevel": 50,
           "mpInitialConsume": 7,
           "coolTimeMs": 0,
-          "hitTimeMs": 3000
+          "hitTimeMs": 3000,
+          "absorbPart": 0.2
         },
         {
           "level": 30,
@@ -11457,7 +11516,8 @@
           "magicLevel": 51,
           "mpInitialConsume": 7,
           "coolTimeMs": 0,
-          "hitTimeMs": 3000
+          "hitTimeMs": 3000,
+          "absorbPart": 0.2
         },
         {
           "level": 31,
@@ -11467,7 +11527,8 @@
           "magicLevel": 52,
           "mpInitialConsume": 7,
           "coolTimeMs": 0,
-          "hitTimeMs": 3000
+          "hitTimeMs": 3000,
+          "absorbPart": 0.2
         },
         {
           "level": 32,
@@ -11477,7 +11538,8 @@
           "magicLevel": 53,
           "mpInitialConsume": 8,
           "coolTimeMs": 0,
-          "hitTimeMs": 3000
+          "hitTimeMs": 3000,
+          "absorbPart": 0.2
         },
         {
           "level": 33,
@@ -11487,7 +11549,8 @@
           "magicLevel": 54,
           "mpInitialConsume": 8,
           "coolTimeMs": 0,
-          "hitTimeMs": 3000
+          "hitTimeMs": 3000,
+          "absorbPart": 0.2
         },
         {
           "level": 34,
@@ -11497,7 +11560,8 @@
           "magicLevel": 55,
           "mpInitialConsume": 8,
           "coolTimeMs": 0,
-          "hitTimeMs": 3000
+          "hitTimeMs": 3000,
+          "absorbPart": 0.2
         },
         {
           "level": 35,
@@ -11507,7 +11571,8 @@
           "magicLevel": 56,
           "mpInitialConsume": 8,
           "coolTimeMs": 0,
-          "hitTimeMs": 3000
+          "hitTimeMs": 3000,
+          "absorbPart": 0.2
         },
         {
           "level": 36,
@@ -11517,7 +11582,8 @@
           "magicLevel": 57,
           "mpInitialConsume": 8,
           "coolTimeMs": 0,
-          "hitTimeMs": 3000
+          "hitTimeMs": 3000,
+          "absorbPart": 0.2
         },
         {
           "level": 37,
@@ -11527,7 +11593,8 @@
           "magicLevel": 58,
           "mpInitialConsume": 8,
           "coolTimeMs": 0,
-          "hitTimeMs": 3000
+          "hitTimeMs": 3000,
+          "absorbPart": 0.2
         },
         {
           "level": 38,
@@ -11537,7 +11604,8 @@
           "magicLevel": 59,
           "mpInitialConsume": 9,
           "coolTimeMs": 0,
-          "hitTimeMs": 3000
+          "hitTimeMs": 3000,
+          "absorbPart": 0.2
         },
         {
           "level": 39,
@@ -11547,7 +11615,8 @@
           "magicLevel": 60,
           "mpInitialConsume": 9,
           "coolTimeMs": 0,
-          "hitTimeMs": 3000
+          "hitTimeMs": 3000,
+          "absorbPart": 0.2
         },
         {
           "level": 40,
@@ -11557,7 +11626,8 @@
           "magicLevel": 61,
           "mpInitialConsume": 9,
           "coolTimeMs": 0,
-          "hitTimeMs": 3000
+          "hitTimeMs": 3000,
+          "absorbPart": 0.2
         },
         {
           "level": 41,
@@ -11567,7 +11637,8 @@
           "magicLevel": 62,
           "mpInitialConsume": 9,
           "coolTimeMs": 0,
-          "hitTimeMs": 3000
+          "hitTimeMs": 3000,
+          "absorbPart": 0.2
         },
         {
           "level": 42,
@@ -11577,7 +11648,8 @@
           "magicLevel": 63,
           "mpInitialConsume": 9,
           "coolTimeMs": 0,
-          "hitTimeMs": 3000
+          "hitTimeMs": 3000,
+          "absorbPart": 0.2
         },
         {
           "level": 43,
@@ -11587,7 +11659,8 @@
           "magicLevel": 64,
           "mpInitialConsume": 9,
           "coolTimeMs": 0,
-          "hitTimeMs": 3000
+          "hitTimeMs": 3000,
+          "absorbPart": 0.2
         },
         {
           "level": 44,
@@ -11597,7 +11670,8 @@
           "magicLevel": 65,
           "mpInitialConsume": 9,
           "coolTimeMs": 0,
-          "hitTimeMs": 3000
+          "hitTimeMs": 3000,
+          "absorbPart": 0.2
         },
         {
           "level": 45,
@@ -11607,7 +11681,8 @@
           "magicLevel": 66,
           "mpInitialConsume": 10,
           "coolTimeMs": 0,
-          "hitTimeMs": 3000
+          "hitTimeMs": 3000,
+          "absorbPart": 0.2
         },
         {
           "level": 46,
@@ -11617,7 +11692,8 @@
           "magicLevel": 67,
           "mpInitialConsume": 10,
           "coolTimeMs": 0,
-          "hitTimeMs": 3000
+          "hitTimeMs": 3000,
+          "absorbPart": 0.2
         },
         {
           "level": 47,
@@ -11627,7 +11703,8 @@
           "magicLevel": 68,
           "mpInitialConsume": 10,
           "coolTimeMs": 0,
-          "hitTimeMs": 3000
+          "hitTimeMs": 3000,
+          "absorbPart": 0.2
         },
         {
           "level": 48,
@@ -11637,7 +11714,8 @@
           "magicLevel": 69,
           "mpInitialConsume": 10,
           "coolTimeMs": 0,
-          "hitTimeMs": 3000
+          "hitTimeMs": 3000,
+          "absorbPart": 0.2
         },
         {
           "level": 49,
@@ -11647,7 +11725,8 @@
           "magicLevel": 70,
           "mpInitialConsume": 10,
           "coolTimeMs": 0,
-          "hitTimeMs": 3000
+          "hitTimeMs": 3000,
+          "absorbPart": 0.2
         },
         {
           "level": 50,
@@ -11657,7 +11736,8 @@
           "magicLevel": 71,
           "mpInitialConsume": 10,
           "coolTimeMs": 0,
-          "hitTimeMs": 3000
+          "hitTimeMs": 3000,
+          "absorbPart": 0.2
         },
         {
           "level": 51,
@@ -11667,7 +11747,8 @@
           "magicLevel": 72,
           "mpInitialConsume": 10,
           "coolTimeMs": 0,
-          "hitTimeMs": 3000
+          "hitTimeMs": 3000,
+          "absorbPart": 0.2
         },
         {
           "level": 52,
@@ -11677,7 +11758,8 @@
           "magicLevel": 73,
           "mpInitialConsume": 11,
           "coolTimeMs": 0,
-          "hitTimeMs": 3000
+          "hitTimeMs": 3000,
+          "absorbPart": 0.2
         },
         {
           "level": 53,
@@ -11687,7 +11769,8 @@
           "magicLevel": 74,
           "mpInitialConsume": 11,
           "coolTimeMs": 0,
-          "hitTimeMs": 3000
+          "hitTimeMs": 3000,
+          "absorbPart": 0.2
         }
       ],
       "magicType": 1,
@@ -34115,7 +34198,8 @@
           "magicLevel": 40,
           "mpInitialConsume": 10,
           "coolTimeMs": 0,
-          "hitTimeMs": 3000
+          "hitTimeMs": 3000,
+          "absorbPart": 0.8
         },
         {
           "level": 2,
@@ -34125,7 +34209,8 @@
           "magicLevel": 43,
           "mpInitialConsume": 10,
           "coolTimeMs": 0,
-          "hitTimeMs": 3000
+          "hitTimeMs": 3000,
+          "absorbPart": 0.8
         },
         {
           "level": 3,
@@ -34135,7 +34220,8 @@
           "magicLevel": 46,
           "mpInitialConsume": 12,
           "coolTimeMs": 0,
-          "hitTimeMs": 3000
+          "hitTimeMs": 3000,
+          "absorbPart": 0.8
         },
         {
           "level": 4,
@@ -34145,7 +34231,8 @@
           "magicLevel": 49,
           "mpInitialConsume": 12,
           "coolTimeMs": 0,
-          "hitTimeMs": 3000
+          "hitTimeMs": 3000,
+          "absorbPart": 0.8
         },
         {
           "level": 5,
@@ -34155,7 +34242,8 @@
           "magicLevel": 52,
           "mpInitialConsume": 12,
           "coolTimeMs": 0,
-          "hitTimeMs": 3000
+          "hitTimeMs": 3000,
+          "absorbPart": 0.8
         },
         {
           "level": 6,
@@ -34165,7 +34253,8 @@
           "magicLevel": 55,
           "mpInitialConsume": 14,
           "coolTimeMs": 0,
-          "hitTimeMs": 3000
+          "hitTimeMs": 3000,
+          "absorbPart": 0.8
         },
         {
           "level": 7,
@@ -34175,7 +34264,8 @@
           "magicLevel": 58,
           "mpInitialConsume": 14,
           "coolTimeMs": 0,
-          "hitTimeMs": 3000
+          "hitTimeMs": 3000,
+          "absorbPart": 0.8
         },
         {
           "level": 8,
@@ -34185,7 +34275,8 @@
           "magicLevel": 60,
           "mpInitialConsume": 16,
           "coolTimeMs": 0,
-          "hitTimeMs": 3000
+          "hitTimeMs": 3000,
+          "absorbPart": 0.8
         },
         {
           "level": 9,
@@ -34195,7 +34286,8 @@
           "magicLevel": 62,
           "mpInitialConsume": 15,
           "coolTimeMs": 0,
-          "hitTimeMs": 3000
+          "hitTimeMs": 3000,
+          "absorbPart": 0.8
         },
         {
           "level": 10,
@@ -34205,7 +34297,8 @@
           "magicLevel": 64,
           "mpInitialConsume": 16,
           "coolTimeMs": 0,
-          "hitTimeMs": 3000
+          "hitTimeMs": 3000,
+          "absorbPart": 0.8
         },
         {
           "level": 11,
@@ -34215,7 +34308,8 @@
           "magicLevel": 66,
           "mpInitialConsume": 17,
           "coolTimeMs": 0,
-          "hitTimeMs": 3000
+          "hitTimeMs": 3000,
+          "absorbPart": 0.8
         },
         {
           "level": 12,
@@ -34225,7 +34319,8 @@
           "magicLevel": 68,
           "mpInitialConsume": 17,
           "coolTimeMs": 0,
-          "hitTimeMs": 3000
+          "hitTimeMs": 3000,
+          "absorbPart": 0.8
         },
         {
           "level": 13,
@@ -34235,7 +34330,8 @@
           "magicLevel": 70,
           "mpInitialConsume": 17,
           "coolTimeMs": 0,
-          "hitTimeMs": 3000
+          "hitTimeMs": 3000,
+          "absorbPart": 0.8
         },
         {
           "level": 14,
@@ -34245,7 +34341,8 @@
           "magicLevel": 72,
           "mpInitialConsume": 17,
           "coolTimeMs": 0,
-          "hitTimeMs": 3000
+          "hitTimeMs": 3000,
+          "absorbPart": 0.8
         },
         {
           "level": 15,
@@ -34255,7 +34352,8 @@
           "magicLevel": 74,
           "mpInitialConsume": 19,
           "coolTimeMs": 0,
-          "hitTimeMs": 3000
+          "hitTimeMs": 3000,
+          "absorbPart": 0.8
         }
       ],
       "magicType": 1,
@@ -49110,7 +49208,8 @@
           "magicLevel": 7,
           "mpInitialConsume": 5,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "absorbPart": 0.8
         },
         {
           "level": 2,
@@ -49120,7 +49219,8 @@
           "magicLevel": 14,
           "mpInitialConsume": 8,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "absorbPart": 0.8
         },
         {
           "level": 3,
@@ -49130,7 +49230,8 @@
           "magicLevel": 20,
           "mpInitialConsume": 10,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "absorbPart": 0.8
         },
         {
           "level": 4,
@@ -49140,7 +49241,8 @@
           "magicLevel": 25,
           "mpInitialConsume": 12,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "absorbPart": 0.8
         },
         {
           "level": 5,
@@ -49150,7 +49252,8 @@
           "magicLevel": 30,
           "mpInitialConsume": 14,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "absorbPart": 0.8
         },
         {
           "level": 6,
@@ -49160,7 +49263,8 @@
           "magicLevel": 35,
           "mpInitialConsume": 16,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "absorbPart": 0.8
         }
       ],
       "magicType": 1,
@@ -52796,7 +52900,8 @@
           "magicLevel": 11,
           "mpInitialConsume": 5,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "absorbPart": 0.4
         },
         {
           "level": 2,
@@ -52806,7 +52911,8 @@
           "magicLevel": 14,
           "mpInitialConsume": 6,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "absorbPart": 0.4
         },
         {
           "level": 3,
@@ -52816,7 +52922,8 @@
           "magicLevel": 17,
           "mpInitialConsume": 7,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "absorbPart": 0.4
         },
         {
           "level": 4,
@@ -52826,7 +52933,8 @@
           "magicLevel": 20,
           "mpInitialConsume": 7,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "absorbPart": 0.4
         },
         {
           "level": 5,
@@ -52836,7 +52944,8 @@
           "magicLevel": 23,
           "mpInitialConsume": 8,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "absorbPart": 0.4
         },
         {
           "level": 6,
@@ -52846,7 +52955,8 @@
           "magicLevel": 25,
           "mpInitialConsume": 8,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "absorbPart": 0.4
         }
       ],
       "magicType": 1,
@@ -53069,7 +53179,9 @@
           "magicLevel": 30,
           "mpInitialConsume": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 1500
+          "hitTimeMs": 1500,
+          "absorbPart": 0.0,
+          "absorbAbs": 260
         },
         {
           "level": 2,
@@ -53079,7 +53191,9 @@
           "magicLevel": 35,
           "mpInitialConsume": 3,
           "coolTimeMs": 0,
-          "hitTimeMs": 1500
+          "hitTimeMs": 1500,
+          "absorbPart": 0.0,
+          "absorbAbs": 299
         },
         {
           "level": 3,
@@ -53089,7 +53203,9 @@
           "magicLevel": 40,
           "mpInitialConsume": 4,
           "coolTimeMs": 0,
-          "hitTimeMs": 1500
+          "hitTimeMs": 1500,
+          "absorbPart": 0.0,
+          "absorbAbs": 347
         },
         {
           "level": 4,
@@ -53099,7 +53215,9 @@
           "magicLevel": 44,
           "mpInitialConsume": 4,
           "coolTimeMs": 0,
-          "hitTimeMs": 1500
+          "hitTimeMs": 1500,
+          "absorbPart": 0.0,
+          "absorbAbs": 384
         },
         {
           "level": 5,
@@ -53109,7 +53227,9 @@
           "magicLevel": 48,
           "mpInitialConsume": 5,
           "coolTimeMs": 0,
-          "hitTimeMs": 1500
+          "hitTimeMs": 1500,
+          "absorbPart": 0.0,
+          "absorbAbs": 426
         },
         {
           "level": 6,
@@ -53119,7 +53239,9 @@
           "magicLevel": 52,
           "mpInitialConsume": 5,
           "coolTimeMs": 0,
-          "hitTimeMs": 1500
+          "hitTimeMs": 1500,
+          "absorbPart": 0.0,
+          "absorbAbs": 467
         },
         {
           "level": 7,
@@ -53129,7 +53251,9 @@
           "magicLevel": 56,
           "mpInitialConsume": 6,
           "coolTimeMs": 0,
-          "hitTimeMs": 1500
+          "hitTimeMs": 1500,
+          "absorbPart": 0.0,
+          "absorbAbs": 509
         },
         {
           "level": 8,
@@ -53139,7 +53263,9 @@
           "magicLevel": 58,
           "mpInitialConsume": 6,
           "coolTimeMs": 0,
-          "hitTimeMs": 1500
+          "hitTimeMs": 1500,
+          "absorbPart": 0.0,
+          "absorbAbs": 541
         },
         {
           "level": 9,
@@ -53149,7 +53275,9 @@
           "magicLevel": 60,
           "mpInitialConsume": 6,
           "coolTimeMs": 0,
-          "hitTimeMs": 1500
+          "hitTimeMs": 1500,
+          "absorbPart": 0.0,
+          "absorbAbs": 570
         },
         {
           "level": 10,
@@ -53159,7 +53287,9 @@
           "magicLevel": 62,
           "mpInitialConsume": 6,
           "coolTimeMs": 0,
-          "hitTimeMs": 1500
+          "hitTimeMs": 1500,
+          "absorbPart": 0.0,
+          "absorbAbs": 592
         },
         {
           "level": 11,
@@ -53169,7 +53299,9 @@
           "magicLevel": 64,
           "mpInitialConsume": 6,
           "coolTimeMs": 0,
-          "hitTimeMs": 1500
+          "hitTimeMs": 1500,
+          "absorbPart": 0.0,
+          "absorbAbs": 625
         },
         {
           "level": 12,
@@ -53179,7 +53311,9 @@
           "magicLevel": 66,
           "mpInitialConsume": 7,
           "coolTimeMs": 0,
-          "hitTimeMs": 1500
+          "hitTimeMs": 1500,
+          "absorbPart": 0.0,
+          "absorbAbs": 647
         },
         {
           "level": 13,
@@ -53189,7 +53323,9 @@
           "magicLevel": 68,
           "mpInitialConsume": 7,
           "coolTimeMs": 0,
-          "hitTimeMs": 1500
+          "hitTimeMs": 1500,
+          "absorbPart": 0.0,
+          "absorbAbs": 673
         },
         {
           "level": 14,
@@ -53199,7 +53335,9 @@
           "magicLevel": 70,
           "mpInitialConsume": 7,
           "coolTimeMs": 0,
-          "hitTimeMs": 1500
+          "hitTimeMs": 1500,
+          "absorbPart": 0.0,
+          "absorbAbs": 701
         },
         {
           "level": 15,
@@ -53209,7 +53347,9 @@
           "magicLevel": 72,
           "mpInitialConsume": 7,
           "coolTimeMs": 0,
-          "hitTimeMs": 1500
+          "hitTimeMs": 1500,
+          "absorbPart": 0.0,
+          "absorbAbs": 729
         },
         {
           "level": 16,
@@ -53219,7 +53359,9 @@
           "magicLevel": 74,
           "mpInitialConsume": 7,
           "coolTimeMs": 0,
-          "hitTimeMs": 1500
+          "hitTimeMs": 1500,
+          "absorbPart": 0.0,
+          "absorbAbs": 758
         }
       ],
       "magicType": 1,
@@ -61972,7 +62114,8 @@
           "magicLevel": 38,
           "mpInitialConsume": 12,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "absorbPart": 0.4
         },
         {
           "level": 2,
@@ -61982,7 +62125,8 @@
           "magicLevel": 40,
           "mpInitialConsume": 13,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "absorbPart": 0.4
         },
         {
           "level": 3,
@@ -61992,7 +62136,8 @@
           "magicLevel": 42,
           "mpInitialConsume": 13,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "absorbPart": 0.4
         },
         {
           "level": 4,
@@ -62002,7 +62147,8 @@
           "magicLevel": 44,
           "mpInitialConsume": 14,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "absorbPart": 0.4
         },
         {
           "level": 5,
@@ -62012,7 +62158,8 @@
           "magicLevel": 46,
           "mpInitialConsume": 16,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "absorbPart": 0.4
         },
         {
           "level": 6,
@@ -62022,7 +62169,8 @@
           "magicLevel": 48,
           "mpInitialConsume": 16,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "absorbPart": 0.4
         },
         {
           "level": 7,
@@ -62032,7 +62180,8 @@
           "magicLevel": 50,
           "mpInitialConsume": 17,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "absorbPart": 0.4
         },
         {
           "level": 8,
@@ -62042,7 +62191,8 @@
           "magicLevel": 52,
           "mpInitialConsume": 17,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "absorbPart": 0.4
         },
         {
           "level": 9,
@@ -62052,7 +62202,8 @@
           "magicLevel": 54,
           "mpInitialConsume": 18,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "absorbPart": 0.4
         },
         {
           "level": 10,
@@ -62062,7 +62213,8 @@
           "magicLevel": 56,
           "mpInitialConsume": 19,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "absorbPart": 0.4
         },
         {
           "level": 11,
@@ -62072,7 +62224,8 @@
           "magicLevel": 57,
           "mpInitialConsume": 19,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "absorbPart": 0.4
         },
         {
           "level": 12,
@@ -62082,7 +62235,8 @@
           "magicLevel": 58,
           "mpInitialConsume": 19,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "absorbPart": 0.4
         },
         {
           "level": 13,
@@ -62092,7 +62246,8 @@
           "magicLevel": 59,
           "mpInitialConsume": 20,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "absorbPart": 0.4
         },
         {
           "level": 14,
@@ -62102,7 +62257,8 @@
           "magicLevel": 60,
           "mpInitialConsume": 20,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "absorbPart": 0.4
         },
         {
           "level": 15,
@@ -62112,7 +62268,8 @@
           "magicLevel": 61,
           "mpInitialConsume": 20,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "absorbPart": 0.4
         },
         {
           "level": 16,
@@ -62122,7 +62279,8 @@
           "magicLevel": 62,
           "mpInitialConsume": 22,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "absorbPart": 0.4
         },
         {
           "level": 17,
@@ -62132,7 +62290,8 @@
           "magicLevel": 63,
           "mpInitialConsume": 21,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "absorbPart": 0.4
         },
         {
           "level": 18,
@@ -62142,7 +62301,8 @@
           "magicLevel": 64,
           "mpInitialConsume": 22,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "absorbPart": 0.4
         },
         {
           "level": 19,
@@ -62152,7 +62312,8 @@
           "magicLevel": 65,
           "mpInitialConsume": 22,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "absorbPart": 0.4
         },
         {
           "level": 20,
@@ -62162,7 +62323,8 @@
           "magicLevel": 66,
           "mpInitialConsume": 22,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "absorbPart": 0.4
         },
         {
           "level": 21,
@@ -62172,7 +62334,8 @@
           "magicLevel": 67,
           "mpInitialConsume": 23,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "absorbPart": 0.4
         },
         {
           "level": 22,
@@ -62182,7 +62345,8 @@
           "magicLevel": 68,
           "mpInitialConsume": 23,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "absorbPart": 0.4
         },
         {
           "level": 23,
@@ -62192,7 +62356,8 @@
           "magicLevel": 69,
           "mpInitialConsume": 24,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "absorbPart": 0.4
         },
         {
           "level": 24,
@@ -62202,7 +62367,8 @@
           "magicLevel": 70,
           "mpInitialConsume": 24,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "absorbPart": 0.4
         },
         {
           "level": 25,
@@ -62212,7 +62378,8 @@
           "magicLevel": 71,
           "mpInitialConsume": 24,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "absorbPart": 0.4
         },
         {
           "level": 26,
@@ -62222,7 +62389,8 @@
           "magicLevel": 72,
           "mpInitialConsume": 24,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "absorbPart": 0.4
         },
         {
           "level": 27,
@@ -62232,7 +62400,8 @@
           "magicLevel": 73,
           "mpInitialConsume": 25,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "absorbPart": 0.4
         },
         {
           "level": 28,
@@ -62242,7 +62411,8 @@
           "magicLevel": 74,
           "mpInitialConsume": 25,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "absorbPart": 0.4
         }
       ],
       "magicType": 1,
@@ -63763,7 +63933,8 @@
           "magicLevel": 40,
           "mpInitialConsume": 18,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "absorbPart": 0.8
         },
         {
           "level": 2,
@@ -63773,7 +63944,8 @@
           "magicLevel": 44,
           "mpInitialConsume": 20,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "absorbPart": 0.8
         },
         {
           "level": 3,
@@ -63783,7 +63955,8 @@
           "magicLevel": 48,
           "mpInitialConsume": 22,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "absorbPart": 0.8
         },
         {
           "level": 4,
@@ -63793,7 +63966,8 @@
           "magicLevel": 52,
           "mpInitialConsume": 24,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "absorbPart": 0.8
         },
         {
           "level": 5,
@@ -63803,7 +63977,8 @@
           "magicLevel": 56,
           "mpInitialConsume": 26,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "absorbPart": 0.8
         },
         {
           "level": 6,
@@ -63813,7 +63988,8 @@
           "magicLevel": 58,
           "mpInitialConsume": 27,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "absorbPart": 0.8
         },
         {
           "level": 7,
@@ -63823,7 +63999,8 @@
           "magicLevel": 60,
           "mpInitialConsume": 28,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "absorbPart": 0.8
         },
         {
           "level": 8,
@@ -63833,7 +64010,8 @@
           "magicLevel": 62,
           "mpInitialConsume": 29,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "absorbPart": 0.8
         },
         {
           "level": 9,
@@ -63843,7 +64021,8 @@
           "magicLevel": 64,
           "mpInitialConsume": 30,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "absorbPart": 0.8
         },
         {
           "level": 10,
@@ -63853,7 +64032,8 @@
           "magicLevel": 66,
           "mpInitialConsume": 31,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "absorbPart": 0.8
         },
         {
           "level": 11,
@@ -63863,7 +64043,8 @@
           "magicLevel": 68,
           "mpInitialConsume": 32,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "absorbPart": 0.8
         },
         {
           "level": 12,
@@ -63873,7 +64054,8 @@
           "magicLevel": 70,
           "mpInitialConsume": 33,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "absorbPart": 0.8
         },
         {
           "level": 13,
@@ -63883,7 +64065,8 @@
           "magicLevel": 72,
           "mpInitialConsume": 34,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "absorbPart": 0.8
         },
         {
           "level": 14,
@@ -63893,7 +64076,8 @@
           "magicLevel": 74,
           "mpInitialConsume": 35,
           "coolTimeMs": 0,
-          "hitTimeMs": 4000
+          "hitTimeMs": 4000,
+          "absorbPart": 0.8
         }
       ],
       "magicType": 1,
@@ -72099,7 +72283,8 @@
           "magicLevel": 76,
           "mpInitialConsume": 21,
           "coolTimeMs": 0,
-          "hitTimeMs": 6000
+          "hitTimeMs": 6000,
+          "absorbPart": 0.4
         }
       ],
       "abnormalTimeSeconds": 30,
@@ -103779,7 +103964,8 @@
           "power": 18,
           "abnormalLevel": 1,
           "hitTimeMs": 4000,
-          "coolTimeMs": 0
+          "coolTimeMs": 0,
+          "absorbPart": 0.2
         },
         {
           "level": 2,
@@ -103787,7 +103973,8 @@
           "power": 26,
           "abnormalLevel": 1,
           "hitTimeMs": 4000,
-          "coolTimeMs": 0
+          "coolTimeMs": 0,
+          "absorbPart": 0.2
         },
         {
           "level": 3,
@@ -103795,7 +103982,8 @@
           "power": 38,
           "abnormalLevel": 1,
           "hitTimeMs": 4000,
-          "coolTimeMs": 0
+          "coolTimeMs": 0,
+          "absorbPart": 0.2
         },
         {
           "level": 4,
@@ -103803,7 +103991,8 @@
           "power": 52,
           "abnormalLevel": 1,
           "hitTimeMs": 4000,
-          "coolTimeMs": 0
+          "coolTimeMs": 0,
+          "absorbPart": 0.2
         },
         {
           "level": 5,
@@ -103811,7 +104000,8 @@
           "power": 68,
           "abnormalLevel": 1,
           "hitTimeMs": 4000,
-          "coolTimeMs": 0
+          "coolTimeMs": 0,
+          "absorbPart": 0.2
         },
         {
           "level": 6,
@@ -103819,7 +104009,8 @@
           "power": 85,
           "abnormalLevel": 1,
           "hitTimeMs": 4000,
-          "coolTimeMs": 0
+          "coolTimeMs": 0,
+          "absorbPart": 0.2
         },
         {
           "level": 7,
@@ -103827,7 +104018,8 @@
           "power": 102,
           "abnormalLevel": 1,
           "hitTimeMs": 4000,
-          "coolTimeMs": 0
+          "coolTimeMs": 0,
+          "absorbPart": 0.2
         },
         {
           "level": 8,
@@ -103835,7 +104027,8 @@
           "power": 110,
           "abnormalLevel": 1,
           "hitTimeMs": 4000,
-          "coolTimeMs": 0
+          "coolTimeMs": 0,
+          "absorbPart": 0.2
         },
         {
           "level": 9,
@@ -103843,7 +104036,8 @@
           "power": 116,
           "abnormalLevel": 1,
           "hitTimeMs": 4000,
-          "coolTimeMs": 0
+          "coolTimeMs": 0,
+          "absorbPart": 0.2
         },
         {
           "level": 10,
@@ -103851,7 +104045,8 @@
           "power": 122,
           "abnormalLevel": 1,
           "hitTimeMs": 4000,
-          "coolTimeMs": 0
+          "coolTimeMs": 0,
+          "absorbPart": 0.2
         },
         {
           "level": 11,
@@ -103859,7 +104054,8 @@
           "power": 126,
           "abnormalLevel": 1,
           "hitTimeMs": 4000,
-          "coolTimeMs": 0
+          "coolTimeMs": 0,
+          "absorbPart": 0.2
         },
         {
           "level": 12,
@@ -103867,7 +104063,8 @@
           "power": 129,
           "abnormalLevel": 1,
           "hitTimeMs": 4000,
-          "coolTimeMs": 0
+          "coolTimeMs": 0,
+          "absorbPart": 0.2
         }
       ],
       "magicType": 1,
@@ -114125,7 +114322,8 @@
           "abnormalLevel": 1,
           "coolTimeMs": 0,
           "hitTimeMs": 4000,
-          "magicLevel": 10
+          "magicLevel": 10,
+          "absorbPart": 0.2
         },
         {
           "level": 2,
@@ -114134,7 +114332,8 @@
           "abnormalLevel": 1,
           "coolTimeMs": 0,
           "hitTimeMs": 4000,
-          "magicLevel": 20
+          "magicLevel": 20,
+          "absorbPart": 0.2
         },
         {
           "level": 3,
@@ -114143,7 +114342,8 @@
           "abnormalLevel": 1,
           "coolTimeMs": 0,
           "hitTimeMs": 4000,
-          "magicLevel": 30
+          "magicLevel": 30,
+          "absorbPart": 0.2
         },
         {
           "level": 4,
@@ -114152,7 +114352,8 @@
           "abnormalLevel": 1,
           "coolTimeMs": 0,
           "hitTimeMs": 4000,
-          "magicLevel": 40
+          "magicLevel": 40,
+          "absorbPart": 0.2
         },
         {
           "level": 5,
@@ -114161,7 +114362,8 @@
           "abnormalLevel": 1,
           "coolTimeMs": 0,
           "hitTimeMs": 4000,
-          "magicLevel": 50
+          "magicLevel": 50,
+          "absorbPart": 0.2
         },
         {
           "level": 6,
@@ -114170,7 +114372,8 @@
           "abnormalLevel": 1,
           "coolTimeMs": 0,
           "hitTimeMs": 4000,
-          "magicLevel": 60
+          "magicLevel": 60,
+          "absorbPart": 0.2
         },
         {
           "level": 7,
@@ -114179,7 +114382,8 @@
           "abnormalLevel": 1,
           "coolTimeMs": 0,
           "hitTimeMs": 4000,
-          "magicLevel": 70
+          "magicLevel": 70,
+          "absorbPart": 0.2
         },
         {
           "level": 8,
@@ -114188,7 +114392,8 @@
           "abnormalLevel": 1,
           "coolTimeMs": 0,
           "hitTimeMs": 4000,
-          "magicLevel": 75
+          "magicLevel": 75,
+          "absorbPart": 0.2
         },
         {
           "level": 9,
@@ -114197,7 +114402,8 @@
           "abnormalLevel": 1,
           "coolTimeMs": 0,
           "hitTimeMs": 4000,
-          "magicLevel": 80
+          "magicLevel": 80,
+          "absorbPart": 0.2
         },
         {
           "level": 10,
@@ -114206,7 +114412,8 @@
           "abnormalLevel": 1,
           "coolTimeMs": 0,
           "hitTimeMs": 4000,
-          "magicLevel": 85
+          "magicLevel": 85,
+          "absorbPart": 0.2
         },
         {
           "level": 11,
@@ -114215,7 +114422,8 @@
           "abnormalLevel": 1,
           "coolTimeMs": 0,
           "hitTimeMs": 4000,
-          "magicLevel": 90
+          "magicLevel": 90,
+          "absorbPart": 0.2
         },
         {
           "level": 12,
@@ -114224,7 +114432,8 @@
           "abnormalLevel": 1,
           "coolTimeMs": 0,
           "hitTimeMs": 4000,
-          "magicLevel": 95
+          "magicLevel": 95,
+          "absorbPart": 0.2
         }
       ],
       "abnormalTimeSeconds": 30,
@@ -114282,7 +114491,8 @@
           "abnormalLevel": 1,
           "coolTimeMs": 0,
           "hitTimeMs": 4000,
-          "magicLevel": 10
+          "magicLevel": 10,
+          "absorbPart": 0.2
         },
         {
           "level": 2,
@@ -114291,7 +114501,8 @@
           "abnormalLevel": 1,
           "coolTimeMs": 0,
           "hitTimeMs": 4000,
-          "magicLevel": 20
+          "magicLevel": 20,
+          "absorbPart": 0.2
         },
         {
           "level": 3,
@@ -114300,7 +114511,8 @@
           "abnormalLevel": 1,
           "coolTimeMs": 0,
           "hitTimeMs": 4000,
-          "magicLevel": 30
+          "magicLevel": 30,
+          "absorbPart": 0.2
         },
         {
           "level": 4,
@@ -114309,7 +114521,8 @@
           "abnormalLevel": 1,
           "coolTimeMs": 0,
           "hitTimeMs": 4000,
-          "magicLevel": 40
+          "magicLevel": 40,
+          "absorbPart": 0.2
         },
         {
           "level": 5,
@@ -114318,7 +114531,8 @@
           "abnormalLevel": 1,
           "coolTimeMs": 0,
           "hitTimeMs": 4000,
-          "magicLevel": 50
+          "magicLevel": 50,
+          "absorbPart": 0.2
         },
         {
           "level": 6,
@@ -114327,7 +114541,8 @@
           "abnormalLevel": 1,
           "coolTimeMs": 0,
           "hitTimeMs": 4000,
-          "magicLevel": 60
+          "magicLevel": 60,
+          "absorbPart": 0.2
         },
         {
           "level": 7,
@@ -114336,7 +114551,8 @@
           "abnormalLevel": 1,
           "coolTimeMs": 0,
           "hitTimeMs": 4000,
-          "magicLevel": 70
+          "magicLevel": 70,
+          "absorbPart": 0.2
         },
         {
           "level": 8,
@@ -114345,7 +114561,8 @@
           "abnormalLevel": 1,
           "coolTimeMs": 0,
           "hitTimeMs": 4000,
-          "magicLevel": 75
+          "magicLevel": 75,
+          "absorbPart": 0.2
         },
         {
           "level": 9,
@@ -114354,7 +114571,8 @@
           "abnormalLevel": 1,
           "coolTimeMs": 0,
           "hitTimeMs": 4000,
-          "magicLevel": 80
+          "magicLevel": 80,
+          "absorbPart": 0.2
         },
         {
           "level": 10,
@@ -114363,7 +114581,8 @@
           "abnormalLevel": 1,
           "coolTimeMs": 0,
           "hitTimeMs": 4000,
-          "magicLevel": 85
+          "magicLevel": 85,
+          "absorbPart": 0.2
         },
         {
           "level": 11,
@@ -114372,7 +114591,8 @@
           "abnormalLevel": 1,
           "coolTimeMs": 0,
           "hitTimeMs": 4000,
-          "magicLevel": 90
+          "magicLevel": 90,
+          "absorbPart": 0.2
         },
         {
           "level": 12,
@@ -114381,7 +114601,8 @@
           "abnormalLevel": 1,
           "coolTimeMs": 0,
           "hitTimeMs": 4000,
-          "magicLevel": 95
+          "magicLevel": 95,
+          "absorbPart": 0.2
         }
       ],
       "abnormalTimeSeconds": 30,

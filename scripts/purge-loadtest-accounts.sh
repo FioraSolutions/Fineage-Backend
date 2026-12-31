@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Remove load-test bot accounts from Postgres so a matrix scenario does not inherit
+# prior scenarios' ledgers and bags (startup store-divergence on reconnect-storm).
+set -euo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=lib/run-secrets.sh
+source "$ROOT/scripts/lib/run-secrets.sh"
+fineage_load_or_ensure_run_secrets "$ROOT"
+
+PREFIX="${FINEAGE_LOGIN_LOADTEST_ACCOUNT_PREFIX:-}"
+if [[ -z "$PREFIX" ]]; then
+  exit 0
+fi
+
+if [[ -z "${POSTGRES_PASSWORD:-}" ]]; then
+  echo "purge-loadtest-accounts: POSTGRES_PASSWORD unset; skipping" >&2
+  exit 0
+fi
+
+export PGPASSWORD="$POSTGRES_PASSWORD"
+psql -h 127.0.0.1 -U fineage -d fineage -v ON_ERROR_STOP=1 -q \
+  -c "DELETE FROM accounts WHERE name LIKE '${PREFIX//\'/\'\'}%';"

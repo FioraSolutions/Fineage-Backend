@@ -99,7 +99,9 @@ public sealed class EconomyFlushPrA1576IntegrationTests : IDisposable
 
         var grant = bench.World.ExecuteAsync(player.Session, new BypassCommand(0, "admin_create_item 57 4"), CancellationToken.None);
         bench.World.StepSimulationWithoutEconomyWait();
-        Assert.True(bench.World.HasDeferredInventory(player.ObjectId));
+        Assert.True(
+            bench.World.HasDeferredInventory(player.ObjectId) || bench.World.IsEconomyInFlight(player.ObjectId),
+            "step end should steal the dirty bag onto the persist worker queue");
         Assert.Null(await grant);
 
         gate.ResetCommitSignals();
@@ -176,7 +178,9 @@ public sealed class EconomyFlushPrA1576IntegrationTests : IDisposable
         var destroy = bench.World.ExecuteAsync(
             player.Session, new DestroyItemCommand(player.Slot(Adena), 2), CancellationToken.None);
         bench.World.StepSimulationWithoutEconomyWait();
-        Assert.True(bench.World.HasDeferredInventory(player.ObjectId));
+        Assert.True(
+            bench.World.HasDeferredInventory(player.ObjectId) || bench.World.IsEconomyInFlight(player.ObjectId),
+            "step end should steal the dirty bag onto the persist worker queue");
         Assert.Null(await destroy);
 
         Assert.Equal(
