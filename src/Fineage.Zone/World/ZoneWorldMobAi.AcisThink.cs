@@ -48,6 +48,7 @@ public sealed partial class ZoneWorld
     /// <summary>Open-field / out-of-reach: retarget live chase offset every tick (no XY deadband).</summary>
     void MobDirectChaseStep(ZoneEntity npc, ZoneEntity target, int chaseOffset, long now)
     {
+        now = MoveStampTime(now, npc);
         if (IsTreasureBox(npc.NpcId))
             return;
 
