@@ -208,11 +208,21 @@ public static class SkillCastConditionEvaluator
             case "chaotic":
                 return Bool(val) == ctx.Chaotic;
             case "clanhall":
-                return Int(val, out int hallId) && ctx.ClanHallId == hallId;
+                return Int(val, out int hallId) && ClanHallMet(ctx.InClan, ctx.ClanHallId, hallId);
             default:
                 ctx.LogUnsupported($"skill-cast-condition unsupported player.{key}");
                 return false;
         }
+    }
+
+    /// <summary>aCis <c>ConditionPlayerHasClanHall</c> — <c>-1</c> is any owned hideout, <c>0</c> is no-clan only.</summary>
+    internal static bool ClanHallMet(bool inClan, int hideoutId, int required)
+    {
+        if (!inClan)
+            return required == 0;
+        if (required == -1)
+            return hideoutId > 0;
+        return hideoutId == required;
     }
 
     static bool EvalTarget(IReadOnlyDictionary<string, JsonElement>? attrs, SkillCastConditionContext ctx)
@@ -382,6 +392,7 @@ public abstract class SkillCastConditionContext
     public abstract bool Running { get; }
     public abstract bool Standing { get; }
     public abstract bool Chaotic { get; }
+    public abstract bool InClan { get; }
     public abstract int ClanHallId { get; }
     public abstract bool BehindTarget { get; }
     public abstract bool FrontOfTarget { get; }

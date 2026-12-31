@@ -28,6 +28,15 @@ public sealed partial class ZoneWorld
 
     bool IsConsumable(int itemId) => _itemSkills.TryGet(itemId, out _);
 
+    /// <summary>Cast-condition target for item skills: resurrection uses the selected corpse; self effects use the player.</summary>
+    ZoneEntity? ResolveItemSkillConditionTarget(ZoneSession session, ItemSkillEffect effect)
+    {
+        if (!string.Equals(effect.Kind, "resurrection", StringComparison.OrdinalIgnoreCase))
+            return null;
+        int targetId = session.SelectedTargetId;
+        return targetId > 0 && _byId.TryGetValue(targetId, out var target) ? target : null;
+    }
+
     /// <summary>
     /// Runs the item's skill list and consumes one. Returns null on success or an
     /// <see cref="InventoryProtocol"/> / <see cref="InventoryReuse"/> code the Net client turns into a chat line.
@@ -59,7 +68,10 @@ public sealed partial class ZoneWorld
                 continue;
             }
 
+            bool resurrectionEffect = string.Equals(effect.Kind, "resurrection", StringComparison.OrdinalIgnoreCase);
             if (!ItemSkillCastConditionsMet(session, player, skill, skill.SkillId, itemName,
+                    ResolveItemSkillConditionTarget(session, effect),
+                    skipResurrectionJavaGate: resurrectionEffect,
                     out int? refuseMsg, out bool refuseAddSkillName))
             {
                 if (refuseMsg is int msgId)
