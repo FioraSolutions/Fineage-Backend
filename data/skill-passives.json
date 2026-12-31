@@ -381,7 +381,7 @@
    "levels": 3,
    "effects": [
     {
-     "stat": "weightLimit",
+     "stat": "maxLoad",
      "op": "mul",
      "values": [
       2.0,
@@ -4153,7 +4153,7 @@
    "levels": 3,
    "effects": [
     {
-     "stat": "weightLimit",
+     "stat": "maxLoad",
      "op": "mul",
      "values": [
       1.3,
@@ -6637,7 +6637,7 @@
    "levels": 10,
    "effects": [
     {
-     "stat": "weightLimit",
+     "stat": "maxLoad",
      "op": "mul",
      "values": [
       2.0,
@@ -7040,7 +7040,7 @@
    "levels": 1,
    "effects": [
     {
-     "stat": "weightLimit",
+     "stat": "maxLoad",
      "op": "add",
      "values": [
       5795.0
@@ -7235,7 +7235,7 @@
      "order": 48
     },
     {
-     "stat": "weightLimit",
+     "stat": "maxLoad",
      "op": "add",
      "values": [
       5795.0
@@ -7625,7 +7625,7 @@
      "order": 48
     },
     {
-     "stat": "weightLimit",
+     "stat": "maxLoad",
      "op": "add",
      "values": [
       5759.0
@@ -8091,7 +8091,7 @@
      "order": 64
     },
     {
-     "stat": "weightLimit",
+     "stat": "maxLoad",
      "op": "add",
      "values": [
       5759.0
@@ -8561,7 +8561,7 @@
      "order": 64
     },
     {
-     "stat": "weightLimit",
+     "stat": "maxLoad",
      "op": "add",
      "values": [
       5759.0
@@ -8626,7 +8626,7 @@
      "order": 64
     },
     {
-     "stat": "weightLimit",
+     "stat": "maxLoad",
      "op": "add",
      "values": [
       5759.0
@@ -10413,7 +10413,7 @@
      "order": 64
     },
     {
-     "stat": "weightLimit",
+     "stat": "maxLoad",
      "op": "mul",
      "values": [
       1.3
@@ -10482,7 +10482,7 @@
      "order": 64
     },
     {
-     "stat": "weightLimit",
+     "stat": "maxLoad",
      "op": "mul",
      "values": [
       1.3
@@ -10551,7 +10551,7 @@
      "order": 64
     },
     {
-     "stat": "weightLimit",
+     "stat": "maxLoad",
      "op": "mul",
      "values": [
       1.3
@@ -10620,7 +10620,7 @@
      "order": 64
     },
     {
-     "stat": "weightLimit",
+     "stat": "maxLoad",
      "op": "mul",
      "values": [
       1.3
@@ -10689,7 +10689,7 @@
      "order": 64
     },
     {
-     "stat": "weightLimit",
+     "stat": "maxLoad",
      "op": "mul",
      "values": [
       1.3
@@ -11566,7 +11566,128 @@
    "skillId": 4267,
    "name": "Grade Penalty",
    "levels": 10,
-   "effects": []
+   "effects": [
+    {
+     "stat": "pAtkSpd",
+     "op": "mul",
+     "values": [
+      0.22,
+      0.19,
+      0.16,
+      0.13,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1
+     ]
+    },
+    {
+     "stat": "mAtkSpd",
+     "op": "mul",
+     "values": [
+      0.22,
+      0.19,
+      0.16,
+      0.13,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1
+     ]
+    },
+    {
+     "stat": "rEvas",
+     "op": "mul",
+     "values": [
+      0.22,
+      0.19,
+      0.16,
+      0.13,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1
+     ]
+    },
+    {
+     "stat": "runSpd",
+     "op": "mul",
+     "values": [
+      0.22,
+      0.19,
+      0.16,
+      0.13,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1
+     ]
+    },
+    {
+     "stat": "regHp",
+     "op": "mul",
+     "values": [
+      0.22,
+      0.19,
+      0.16,
+      0.13,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1
+     ]
+    },
+    {
+     "stat": "regMp",
+     "op": "mul",
+     "values": [
+      0.22,
+      0.19,
+      0.16,
+      0.13,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1
+     ]
+    },
+    {
+     "stat": "regCp",
+     "op": "mul",
+     "values": [
+      0.22,
+      0.19,
+      0.16,
+      0.13,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1
+     ]
+    },
+    {
+     "stat": "accCombat",
+     "op": "sub",
+     "values": [
+      20.0
+     ],
+     "order": 64
+    }
+   ]
   },
   {
    "skillId": 4268,

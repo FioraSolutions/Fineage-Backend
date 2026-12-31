@@ -51,8 +51,11 @@ public sealed partial class ZoneWorld
     /// </summary>
     long NowUnixMs() => _simulationClock.NowUnixMs();
 
+    /// <summary>Wall calendar sample (game day/night, ClientSetTime); pinned per simulation step like <see cref="NowUnixMs"/>.</summary>
+    long WallUnixMs() => _simulationClock.WallUnixMs();
+
     /// <summary>The wall sample of the current step for calendar rules; outside a step the wall clock.</summary>
-    DateTimeOffset WallNow() => DateTimeOffset.FromUnixTimeMilliseconds(_simulationClock.WallUnixMs());
+    DateTimeOffset WallNow() => DateTimeOffset.FromUnixTimeMilliseconds(WallUnixMs());
 
     /// <summary>
     /// One fixed step on demand for a host that drives the world itself (tests and admin diagnostics): the loop

@@ -181,7 +181,7 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>Mobius GameTimeTaskManager.isNight for HitConditionBonus dark −10.</summary>
-    internal bool IsNight => _gameTime.IsNight(NowUnixMs());
+    internal bool IsNight => _gameTime.IsNight(WallUnixMs());
 
     /// <summary>
     /// Named mod stages shared by combat / speed / regen / load getters:
@@ -321,7 +321,9 @@ public sealed partial class ZoneWorld
     internal Dictionary<int, int> ActivePassiveLevels(ZoneEntity player)
     {
         var cacheSlot = EnsurePlayerSkillsPayload(player);
+        var gate = StatFoldGateContext.For(player, IsNight);
         if (cacheSlot.ActivePassiveLevelsGeneration == cacheSlot.StatModsCacheGeneration
+            && cacheSlot.ActivePassiveLevelsFingerprint == gate.PassiveSourcesFingerprint
             && cacheSlot.CachedActivePassiveLevels is { } cached)
             return cached;
 
@@ -336,6 +338,7 @@ public sealed partial class ZoneWorld
 
         cacheSlot.CachedActivePassiveLevels = passives;
         cacheSlot.ActivePassiveLevelsGeneration = cacheSlot.StatModsCacheGeneration;
+        cacheSlot.ActivePassiveLevelsFingerprint = gate.PassiveSourcesFingerprint;
         return passives;
     }
 

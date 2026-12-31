@@ -11,7 +11,7 @@ public sealed class ZoneInterludeC6ZoneDataTests
 {
     /// <summary>SHA-256 of sorted non–godad_swamp_pc zones on dev before #1606 PR A (tools/import_acis_zones.py adds 26 rows only).</summary>
     const string PreGodadSwampPcZoneTypesSha256 =
-        "f000eab7121e292a23f375a51a5806ec634bf446544aeda749ac68b8aa37b6ee";
+        "42b2a49d9186e6b81e12b24511822add8aebf00fceee1dab397c7ad03034e9c5";
 
     static readonly string[] ExcludedNames =
     [

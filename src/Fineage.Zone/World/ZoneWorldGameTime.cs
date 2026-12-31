@@ -33,15 +33,13 @@ public sealed partial class ZoneWorld
 
         if (nightFlipped)
         {
+            bool priorWasNight = priorNightState ?? !night;
             foreach (var player in Players())
             {
                 if (player.Kind != ZoneEntityKind.Player)
                     continue;
                 if (PlayerHasNightGatedPassive(player))
-                {
-                    var visBefore = VisibleUserInfoSlice(player, priorNightState);
-                    OnNightGateContextChanged(player, visBefore);
-                }
+                    OnNightGateContextChanged(player, priorWasNight);
 
                 if (PlayerHasShadowSenseSkill(player))
                     FanoutShadowSenseDayNightMessage(player, night);
