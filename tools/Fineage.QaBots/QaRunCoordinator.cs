@@ -134,6 +134,22 @@ public sealed class QaRunCoordinator
                     foreach (var finding in invariantRunner.CheckAll(ctx, snap))
                         collector.Add(finding, ctx.Channel.Trace, snap);
 
+                    if (result is QaActionResult.ConfigurationError(var cfgCode, var cfgDetail))
+                    {
+                        failure = $"step {step.Id} configuration_error {cfgCode}: {cfgDetail}";
+                        RecordStepFailure(collector, ctx, step.Id, cfgCode, cfgDetail, snap, stuck: false);
+                        goto Finish;
+                    }
+
+                    if (result is QaActionResult.Stopped(var stopReason, var stopDetail))
+                    {
+                        ctx.ProgressCounter++;
+                        ctx.Ledger.Note(
+                            QaInventoryChangeCause.UseItem,
+                            $"clean_stop {stopReason}: {stopDetail}");
+                        continue;
+                    }
+
                     if (result is QaActionResult.Refused(var code, var detail))
                     {
                         failure = $"step {step.Id} refused {code}: {detail}";
