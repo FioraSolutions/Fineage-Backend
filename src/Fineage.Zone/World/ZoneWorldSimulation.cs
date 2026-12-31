@@ -339,6 +339,7 @@ public sealed partial class ZoneWorld
         ticks.AddWorldStage("npc.paths", TickNpcPathfindStage);
         ticks.AddWorldStage("npc.random-animation", tick => TickNpcRandomAnimations(tick.NowUnixMs));
         ticks.AddRegionStage(_npcMovementStage);
+        ticks.AddWorldStage(MovementSettledStage, RecordMovementSettled);
         ticks.AddRegionStage(_randomWalkStage);
         ticks.AddRegionStage(_pendingHitStage);
         ticks.AddWorldStage(CombatTimersStage, DrainCombatTimers);

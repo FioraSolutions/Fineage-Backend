@@ -15,6 +15,7 @@ public sealed partial class ZoneWorld
     /// <summary>Start (or re-target) a timed NPC move to dest and broadcast the first leg to watchers.</summary>
     void StartNpcMove(ZoneEntity npc, int wantX, int wantY, int wantZ, long now)
     {
+        now = MoveStampTime(now, npc);
         AdvanceMove(npc, now);
         npc.MovePath.Clear();
         npc.MoveSegmentDirty = false;
