@@ -113,7 +113,6 @@ public sealed partial class ZoneWorld
             return false;
 
         npc.CurMp = Math.Max(0, npc.CurMp - mpInitial);
-        // Hit + cool from skills.json; Pspd/Cspd/unscaled follows template MagicType (Mobius isMagic).
         var times = NpcCastTimes(npc, ai.SkillId, level);
         int hitTime = times.HitMs;
         int castTime = times.CastMs;

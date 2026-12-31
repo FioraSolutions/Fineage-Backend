@@ -49,6 +49,22 @@ public static partial class ZoneCombat
         int pAtkSpd,
         bool spiritshotChargedAtCastStart,
         bool staticHitTime,
+        bool effectWhileCasting) =>
+        AcisBeginCastTimes(
+            hitBaseMs, coolBaseMs, magic, mAtkSpd, pAtkSpd,
+            spiritshotChargedAtCastStart, staticHitTime, effectWhileCasting);
+
+    /// <summary>
+    /// aCis Interlude <c>Creature.beginCast</c> timing shared by players, NPCs, and summons (Refs #1593).
+    /// </summary>
+    public static SkillCastTimes AcisBeginCastTimes(
+        int hitBaseMs,
+        int coolBaseMs,
+        bool magic,
+        int mAtkSpd,
+        int pAtkSpd,
+        bool spiritshotChargedAtCastStart,
+        bool staticHitTime,
         bool effectWhileCasting)
     {
         if (effectWhileCasting || staticHitTime)
@@ -69,6 +85,31 @@ public static partial class ZoneCombat
 
         int cast = hit + Math.Max(0, cool);
         return new SkillCastTimes(hit, Math.Max(hit, cast));
+    }
+
+    /// <summary>
+    /// aCis <c>beginCast</c> for a loaded skill template: magicType 2 is catalog-only; otherwise Cspd/Pspd scaling.
+    /// </summary>
+    public static SkillCastTimes AcisSkillCastTimesFromTemplate(
+        SkillDefinition template,
+        int level,
+        int mAtkSpd,
+        int pAtkSpd,
+        bool spiritshotChargedAtCastStart,
+        bool effectWhileCasting)
+    {
+        if (template.MagicType == 2)
+            return UnscaledSkillCast(template.HitTimeMsAt(level), template.CoolTimeMsAt(level));
+        bool magic = template.MagicType == 1;
+        return AcisBeginCastTimes(
+            template.HitTimeMsAt(level),
+            template.CoolTimeMsAt(level),
+            magic,
+            mAtkSpd,
+            pAtkSpd,
+            spiritshotChargedAtCastStart,
+            template.StaticHitTime,
+            effectWhileCasting);
     }
 
     /// <summary>Interlude mystic class roots (Mobius / aCis <c>isMageClass</c>).</summary>

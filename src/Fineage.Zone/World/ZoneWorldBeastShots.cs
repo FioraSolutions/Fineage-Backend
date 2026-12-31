@@ -267,19 +267,14 @@ public sealed partial class ZoneWorld
     ZoneCombat.SkillCastTimes SummonSkillCastTimes(ZoneEntity summon, int skillId, int level)
     {
         var template = _game.Skills.Require(skillId);
-        if (template.MagicType == 2)
-            return ZoneCombat.UnscaledSkillCast(template.HitTimeMsAt(level), template.CoolTimeMsAt(level));
-        bool magic = template.MagicType == 1;
-        bool spiritAtStart = magic && summon.SpiritshotCharge > 0;
-        return ZoneCombat.AcisPlayerSkillCastTimes(
-            template.HitTimeMsAt(level),
-            template.CoolTimeMsAt(level),
-            magic,
+        bool spiritAtStart = template.MagicType == 1 && summon.SpiritshotCharge > 0;
+        return ZoneCombat.AcisSkillCastTimesFromTemplate(
+            template,
+            level,
             NpcMAtkSpd(summon),
             NpcPAtkSpd(summon),
-            spiritshotChargedAtCastStart: spiritAtStart,
-            staticHitTime: template.StaticHitTime,
-            effectWhileCasting: false);
+            spiritAtStart,
+            ZoneCombat.ShotCastRules.EffectWhileCasting(template, SignetSkillIds));
     }
 
     /// <summary>Validate beast auto-enable before AutoShots.Add / ExAutoSoulShot. Returns a user-facing error or null.</summary>
