@@ -11,11 +11,6 @@ public sealed partial class ZoneWorld
     /// Mobius <c>storeEffect</c>: persist restorable abnormals (remaining seconds frozen offline)
     /// and skill reuse timestamps (systime, which continues while logged out).
     /// </summary>
-    internal void TestPersistEffects(ZoneSession session, ZoneEntity entity) => SaveEffects(session, entity);
-
-    internal void TestRestoreEffects(ZoneEntity entity, IReadOnlyList<StoredEffect> effects) =>
-        RestoreStoredEffects(entity, new CharacterRecord(0, "", "", 0, 0, 0, 0, Effects: effects));
-
     void SaveEffects(ZoneSession session, ZoneEntity entity)
     {
         if (entity.Kind != ZoneEntityKind.Player)

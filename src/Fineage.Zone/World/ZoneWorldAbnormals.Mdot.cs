@@ -63,11 +63,4 @@ public sealed partial class ZoneWorld
         else if (entity.Kind == ZoneEntityKind.Npc)
             FanoutVitals(entity, StatusFor(entity));
     }
-
-    /// <summary>Test hook: run one ManaDamOverTime tick pass without the region scheduler.</summary>
-    internal void AdvanceMdotDamage(ZoneEntity entity, long now)
-    {
-        using (_affinity.Step())
-            TickMdotDamage(entity, now);
-    }
 }

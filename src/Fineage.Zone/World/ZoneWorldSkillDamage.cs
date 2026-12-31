@@ -243,14 +243,6 @@ public sealed partial class ZoneWorld
             AcisShieldDefense: acisShield);
     }
 
-    /// <summary>Test hook: magic skill damage roll with elemental folding (no MP/spiritshot consumption).</summary>
-    internal int TestRollSkillCombatDamage(ZoneEntity attacker, ZoneEntity target, int skillId, int level)
-    {
-        if (!_skillCombat.TryGet(skillId, out var combat))
-            throw new InvalidOperationException($"skill-combat.json missing skill {skillId}.");
-        return RollSkillDamage(attacker, target, combat, level, consumeResources: false).Damage;
-    }
-
     public const int SysMsgCriticalHit = 44;
     public const int SysMsgResisted = 139;
     public const int SysMsgAttackFailed = 158;
