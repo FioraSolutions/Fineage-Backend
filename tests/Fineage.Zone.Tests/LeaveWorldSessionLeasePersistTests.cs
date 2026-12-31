@@ -65,7 +65,8 @@ public sealed class LeaveWorldSessionLeasePersistTests
         worker.Start();
 
         persist.SavePresence(session, 1, 2, 3, null);
-        Assert.False(worker.FlushSync(CharacterPersistWorker.CharacterDomain, created.Id));
+        var flush = worker.RequestFlush(CharacterPersistWorker.CharacterDomain, created.Id);
+        Assert.False(worker.WaitFlush(flush, TimeSpan.FromSeconds(5)));
         worker.Stop();
     }
 

@@ -17,7 +17,8 @@ namespace Fineage.Zone.World;
 /// <item>A failed write (thrown or <c>false</c>) stays pending and is retried with capped exponential backoff, except
 /// when the account session fence was lost or superseded (SEC-4): those snapshots are dropped and logged once so a
 /// disconnected character does not retry forever against a released lease.</item>
-/// <item>Logout and shutdown steal the pending snapshots and write them on the caller, skipping the backoff.
+/// <item>Logout and shutdown call <see cref="RequestFlush"/> to skip backoff once on matching pending snapshots; the
+/// persist thread performs the write and <see cref="WaitFlush"/> blocks only until those versioned targets land.
 /// A failure there is logged with the id and the snapshot stays pending while the process is still up.</item>
 /// <item>Currency, items, warehouse, freight and the economy ledger do not use this worker.</item>
 /// </list>
@@ -26,6 +27,8 @@ sealed class CharacterPersistWorker
 {
     public const int RetryBaseMs = 20;
     public const int RetryCapMs = 5_000;
+    /// <summary>Worker shutdown flush budget; must stay below the hosted SIGTERM grace (45 s in deploy drills).</summary>
+    public static readonly TimeSpan ShutdownFlushBudget = TimeSpan.FromSeconds(40);
     internal const string CharacterDomain = "character";
     internal const string PetDomain = "pet";
 
@@ -43,6 +46,9 @@ sealed class CharacterPersistWorker
     long _nextVersion = 1;
     Thread? _thread;
     PersistWork? _inFlightWork;
+    readonly Dictionary<(string Domain, int OwnerId, string Kind), long> _landedVersions = new();
+    long _nextFlushId;
+    readonly Dictionary<long, FlushWait> _flushWaits = new();
 
     public CharacterPersistWorker(IAccountStore? store, Action<string>? warn = null, Action<string>? error = null)
     {
@@ -109,12 +115,18 @@ sealed class CharacterPersistWorker
     }
 
     /// <summary>
-    /// Writes every pending snapshot on this thread, skipping backoff, then stops the worker.
-    /// Anything still pending failed that write and is logged with its id.
+    /// Drains matching snapshots on the persist thread (skipping backoff once), then stops the worker.
+    /// Anything still pending failed that write and is logged with its character ids.
     /// </summary>
     public void Stop()
     {
-        FlushSync(domain: null, ownerId: null);
+        PersistFlushHandle handle = RequestFlush(domain: null, ownerId: null);
+        if (!WaitFlush(handle, ShutdownFlushBudget))
+        {
+            lock (_gate)
+                LogUnsavedCharacterIdsLocked("persist shutdown timed out");
+        }
+
         lock (_gate)
         {
             _running = 0;
@@ -128,43 +140,70 @@ sealed class CharacterPersistWorker
     }
 
     /// <summary>
-    /// Writes the matching snapshots on the caller, including ones still inside their backoff. A failure is logged
-    /// and the latest snapshot stays pending. <paramref name="domain"/> null matches every domain;
-    /// <paramref name="ownerId"/> null matches every owner in that domain.
+    /// Queues a version-targeted flush on the persist thread: matching pending snapshots skip their backoff once.
+    /// <paramref name="domain"/> null matches every domain; <paramref name="ownerId"/> null matches every owner in that domain.
     /// </summary>
-    public bool FlushSync(string? domain, int? ownerId)
+    public PersistFlushHandle RequestFlush(string? domain, int? ownerId)
     {
-        List<PersistWork> batch;
         lock (_gate)
         {
-            while (InFlightMatches(domain, ownerId))
-                Monitor.Wait(_gate, 50);
-            batch = StealMatchingLocked(domain, ownerId);
+            long id = ++_nextFlushId;
+            var targets = CollectFlushTargetsLocked(domain, ownerId);
+            MarkFlushUrgentLocked(domain, ownerId);
+            if (targets.Count == 0)
+                return new PersistFlushHandle(id);
+            _flushWaits[id] = new FlushWait(id, targets);
+            Monitor.PulseAll(_gate);
+            return new PersistFlushHandle(id);
         }
+    }
 
-        bool ok = true;
-        foreach (var work in batch)
+    /// <summary>
+    /// Waits until every snapshot targeted by <see cref="RequestFlush"/> has landed on the store (or been dropped).
+    /// False when the budget expires or a targeted snapshot failed and remains pending.
+    /// </summary>
+    public bool WaitFlush(PersistFlushHandle handle, TimeSpan budget)
+    {
+        long deadline = Stopwatch.GetTimestamp() + (long)(budget.TotalSeconds * Stopwatch.Frequency);
+        lock (_gate)
         {
-            if (ApplyOnce(work))
+            while (true)
             {
-                lock (_gate)
-                    NoteEpochLocked(work);
-                continue;
-            }
+                if (!_flushWaits.TryGetValue(handle.Id, out FlushWait? wait))
+                    return true;
+                if (IsFlushSatisfiedLocked(wait))
+                {
+                    _flushWaits.Remove(handle.Id);
+                    return !wait.Failed;
+                }
 
-            ok = false;
-            if (HasNewerSameKind(work))
-            {
-                _warn(
-                    $"persist snapshot coalesced after failure domain={work.Domain} character={work.OwnerId} kind={work.Kind} attempt={work.Attempts}");
-                FineageTelemetry.PersistSnapshots.Add(1, Result("coalesced"));
-                continue;
+                if (wait.Failed)
+                    return false;
+                if (Stopwatch.GetTimestamp() >= deadline)
+                    return false;
+                Monitor.Wait(_gate, WaitMillisecondsUntil(deadline));
             }
-
-            RequeueFront(work);
         }
+    }
 
-        return ok;
+    public readonly struct PersistFlushHandle(long id)
+    {
+        internal long Id { get; } = id;
+    }
+
+    sealed class FlushWait(long id, List<FlushTarget> targets)
+    {
+        public long Id { get; } = id;
+        public List<FlushTarget> Targets { get; } = targets;
+        public bool Failed { get; set; }
+    }
+
+    readonly struct FlushTarget(string domain, int ownerId, string kind, long targetVersion)
+    {
+        public string Domain { get; } = domain;
+        public int OwnerId { get; } = ownerId;
+        public string Kind { get; } = kind;
+        public long TargetVersion { get; } = targetVersion;
     }
 
     public void Enqueue(
@@ -339,7 +378,7 @@ sealed class CharacterPersistWorker
                 if (landed)
                 {
                     lock (_gate)
-                        NoteEpochLocked(work);
+                        RecordLandedLocked(work);
                 }
                 else
                     RequeueFront(work);
@@ -367,7 +406,7 @@ sealed class CharacterPersistWorker
             if (queue.Count == 0)
                 continue;
             var head = queue[0];
-            if (head.NotBefore > now)
+            if (head.NotBefore > now && !head.SkipBackoffOnce)
             {
                 if (head.NotBefore < soonest)
                     soonest = head.NotBefore;
@@ -390,6 +429,7 @@ sealed class CharacterPersistWorker
         waitMs = 0;
         var queueOf = _pending[bestKey];
         queueOf.RemoveAt(0);
+        best.SkipBackoffOnce = false;
         _pendingCount--;
         if (queueOf.Count == 0)
             _pending.Remove(bestKey);
@@ -506,6 +546,7 @@ sealed class CharacterPersistWorker
         int delay = RetryDelayMs(work.Attempts);
         lock (_gate)
         {
+            NoteFlushFailureLocked(work);
             if (QueueHasNewerLocked(work))
             {
                 _warn(
@@ -556,6 +597,135 @@ sealed class CharacterPersistWorker
         if (ms > 250)
             return 250;
         return (int)ms;
+    }
+
+    static int WaitMillisecondsUntil(long deadlineTimestamp)
+    {
+        double ms = -Stopwatch.GetElapsedTime(deadlineTimestamp).TotalMilliseconds;
+        if (ms < 1)
+            return 1;
+        if (ms > 250)
+            return 250;
+        return (int)ms;
+    }
+
+    List<FlushTarget> CollectFlushTargetsLocked(string? domain, int? ownerId)
+    {
+        var perKind = new Dictionary<(string Domain, int OwnerId, string Kind), long>();
+        if (_inFlightWork != null && InFlightMatches(domain, ownerId))
+        {
+            var work = _inFlightWork;
+            var key = (work.Domain, work.OwnerId, work.Kind);
+            perKind[key] = work.Version;
+        }
+
+        foreach (var (ownerKey, queue) in _pending)
+        {
+            if (domain != null && ownerKey.Domain != domain)
+                continue;
+            if (ownerId != null && ownerKey.OwnerId != ownerId)
+                continue;
+            foreach (var work in queue)
+            {
+                var key = (work.Domain, work.OwnerId, work.Kind);
+                perKind[key] = Math.Max(perKind.GetValueOrDefault(key), work.Version);
+            }
+        }
+
+        var targets = new List<FlushTarget>(perKind.Count);
+        foreach (var ((d, o, kind), version) in perKind)
+            targets.Add(new FlushTarget(d, o, kind, version));
+        return targets;
+    }
+
+    void MarkFlushUrgentLocked(string? domain, int? ownerId)
+    {
+        foreach (var (key, queue) in _pending)
+        {
+            if (domain != null && key.Domain != domain)
+                continue;
+            if (ownerId != null && key.OwnerId != ownerId)
+                continue;
+            foreach (var work in queue)
+            {
+                work.SkipBackoffOnce = true;
+                work.NotBefore = 0;
+            }
+        }
+    }
+
+    bool IsFlushSatisfiedLocked(FlushWait wait)
+    {
+        foreach (var target in wait.Targets)
+        {
+            var key = (target.Domain, target.OwnerId, target.Kind);
+            if (_landedVersions.GetValueOrDefault(key) < target.TargetVersion)
+                return false;
+        }
+
+        return true;
+    }
+
+    void RecordLandedLocked(PersistWork work)
+    {
+        var key = (work.Domain, work.OwnerId, work.Kind);
+        _landedVersions[key] = Math.Max(_landedVersions.GetValueOrDefault(key), work.Version);
+        NoteEpochLocked(work);
+        TryCompleteFlushesLocked();
+    }
+
+    void TryCompleteFlushesLocked()
+    {
+        bool pulsed = false;
+        foreach (var id in _flushWaits.Keys.ToList())
+        {
+            if (!_flushWaits.TryGetValue(id, out FlushWait? wait))
+                continue;
+            if (!IsFlushSatisfiedLocked(wait))
+                continue;
+            _flushWaits.Remove(id);
+            pulsed = true;
+        }
+
+        if (pulsed)
+            Monitor.PulseAll(_gate);
+    }
+
+    void NoteFlushFailureLocked(PersistWork work)
+    {
+        bool pulsed = false;
+        foreach (var wait in _flushWaits.Values)
+        {
+            foreach (var target in wait.Targets)
+            {
+                if (target.Domain == work.Domain && target.OwnerId == work.OwnerId && target.Kind == work.Kind
+                    && target.TargetVersion == work.Version)
+                {
+                    wait.Failed = true;
+                    pulsed = true;
+                    break;
+                }
+            }
+        }
+
+        if (pulsed)
+            Monitor.PulseAll(_gate);
+    }
+
+    void LogUnsavedCharacterIdsLocked(string reason)
+    {
+        var characters = new SortedSet<int>();
+        foreach (var (key, queue) in _pending)
+        {
+            if (queue.Count > 0)
+                characters.Add(key.OwnerId);
+        }
+
+        if (_inFlightWork != null)
+            characters.Add(_inFlightWork.OwnerId);
+        if (characters.Count == 0)
+            return;
+        _error($"{reason} characters=[{string.Join(',', characters)}]");
     }
 
     void LogFailure(PersistWork work, string reason) =>
@@ -674,6 +844,7 @@ sealed class CharacterPersistWorker
         public int Attempts { get; set; }
         public long EnqueuedAt { get; set; }
         public long NotBefore { get; set; }
+        public bool SkipBackoffOnce { get; set; }
         public Func<IAccountStore, AccountSessionFence, bool> Apply { get; } = apply;
     }
 }

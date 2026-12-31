@@ -434,7 +434,7 @@ public sealed partial class ZoneWorld
     /// Drains queued character snapshots, then drops the account session lease. Lease release must follow the flush so
     /// background persist workers still hold a valid <see cref="AccountSessionFence"/>.
     /// </summary>
-    void CompleteCharacterLogoutPersist(int objectId, ZoneSession session)
+    void CompleteCharacterLogoutPersist(int objectId, ZoneSession session, TimeSpan? flushBudget = null)
     {
         AccountSessionFence leaseToRelease = session.SessionFence;
         bool releaseLease = false;
@@ -452,6 +452,7 @@ public sealed partial class ZoneWorld
             }
 
             releaseLease = true;
+            TimeSpan budget = flushBudget ?? EnterChainBudget;
             if (FailNextLogoutFlush)
             {
                 FailNextLogoutFlush = false;
@@ -459,11 +460,11 @@ public sealed partial class ZoneWorld
                     $"Character {objectId} for account {session.Account} could not be saved on logout.");
             }
 
-            if (!FlushCharacterSnapshots(objectId))
+            if (!FlushCharacterSnapshots(objectId, budget))
             {
                 DropSupersededSessionFenceForLogoutFlush(session);
                 session.ClearSessionFenceForEvictFlush();
-                if (!FlushCharacterSnapshots(objectId))
+                if (!FlushCharacterSnapshots(objectId, budget))
                 {
                     ZoneLog.Error(
                         $"logout snapshot flush failed character={objectId} account={session.Account}");

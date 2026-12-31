@@ -195,11 +195,18 @@ public sealed partial class ZoneWorld
                             return false;
                     }
 
-                    if (!_snapshots.DrainOwner(CharacterPersistWorker.CharacterDomain, objectId, Budget()))
+                    var characterFlush =
+                        _snapshots.RequestFlush(CharacterPersistWorker.CharacterDomain, objectId);
+                    if (!_snapshots.WaitFlush(characterFlush, Budget()))
                         return false;
-                    if (petControlObjectId > 0
-                        && !_snapshots.DrainOwner(CharacterPersistWorker.PetDomain, petControlObjectId, Budget()))
-                        return false;
+                    if (petControlObjectId > 0)
+                    {
+                        var petFlush =
+                            _snapshots.RequestFlush(CharacterPersistWorker.PetDomain, petControlObjectId);
+                        if (!_snapshots.WaitFlush(petFlush, Budget()))
+                            return false;
+                    }
+
                     return true;
                 }).ConfigureAwait(false);
             }
@@ -363,14 +370,23 @@ public sealed partial class ZoneWorld
     /// Waits until this character's snapshots and every pet snapshot have been written. False when that wait times out;
     /// the timeout itself is logged by the worker.
     /// </summary>
-    bool DrainCharacterSnapshots(int objectId) =>
-        _snapshots.DrainOwner(CharacterPersistWorker.CharacterDomain, objectId, TimeSpan.FromSeconds(2))
-        && _snapshots.DrainDomain(CharacterPersistWorker.PetDomain, TimeSpan.FromSeconds(2));
+    bool DrainCharacterSnapshots(int objectId)
+    {
+        CharacterPersistThreading.AssertNoBlockingWaitOnSimulationThread(InSimulationStep, nameof(DrainCharacterSnapshots));
+        TimeSpan budget = TimeSpan.FromSeconds(2);
+        var characterFlush = _snapshots.RequestFlush(CharacterPersistWorker.CharacterDomain, objectId);
+        var petFlush = _snapshots.RequestFlush(CharacterPersistWorker.PetDomain, ownerId: null);
+        return _snapshots.WaitFlush(characterFlush, budget) && _snapshots.WaitFlush(petFlush, budget);
+    }
 
-    /// <summary>Logout / evict: write this character and any pet snapshots on the caller. Failures stay queued.</summary>
-    bool FlushCharacterSnapshots(int objectId) =>
-        _snapshots.FlushSync(CharacterPersistWorker.CharacterDomain, objectId)
-        && _snapshots.FlushSync(CharacterPersistWorker.PetDomain, ownerId: null);
+    /// <summary>Logout / evict: durable character and pet snapshots on the persist thread. Failures stay queued.</summary>
+    bool FlushCharacterSnapshots(int objectId, TimeSpan budget)
+    {
+        CharacterPersistThreading.AssertNoBlockingWaitOnSimulationThread(InSimulationStep, nameof(FlushCharacterSnapshots));
+        var characterFlush = _snapshots.RequestFlush(CharacterPersistWorker.CharacterDomain, objectId);
+        var petFlush = _snapshots.RequestFlush(CharacterPersistWorker.PetDomain, ownerId: null);
+        return _snapshots.WaitFlush(characterFlush, budget) && _snapshots.WaitFlush(petFlush, budget);
+    }
 
     bool CharacterStoreMoved(int objectId, long characterEpoch, long petEpoch) =>
         _snapshots.OwnerEpoch(CharacterPersistWorker.CharacterDomain, objectId) != characterEpoch

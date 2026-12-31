@@ -327,8 +327,12 @@ public sealed partial class ZoneWorld
 
         if (_accounts != null)
         {
-            if (!_snapshots.DrainOwner(CharacterPersistWorker.CharacterDomain, session.ObjectId, TimeSpan.FromSeconds(2))
-                || !_snapshots.DrainDomain(CharacterPersistWorker.PetDomain, TimeSpan.FromSeconds(2)))
+            var characterFlush =
+                _snapshots.RequestFlush(CharacterPersistWorker.CharacterDomain, session.ObjectId);
+            var petFlush = _snapshots.RequestFlush(CharacterPersistWorker.PetDomain, ownerId: null);
+            TimeSpan drainBudget = TimeSpan.FromSeconds(2);
+            if (!_snapshots.WaitFlush(characterFlush, drainBudget)
+                || !_snapshots.WaitFlush(petFlush, drainBudget))
             {
                 return new EnteringPlayer
                 {
