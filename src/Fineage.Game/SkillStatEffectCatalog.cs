@@ -265,6 +265,91 @@ public sealed class SkillStatEffectCatalog
         return mods ?? CombatStatMods.None;
     }
 
+    /// <summary>
+    /// aCis <c>calcStat</c> runs funcs in pipeline order; a later <c>FuncSet</c> overwrites the running value while
+    /// <c>FuncAdd</c> accumulates. Used for <see cref="CombatStat.AtkCountMax"/> so Focus Attack (317) SET after Mastery/Fell Swoop ADDs.
+    /// Passives fold before abnormal buff funcs; each skill keeps XML effect order.
+    /// </summary>
+    public static int FoldOrderedStat(
+        CombatStat stat,
+        SkillStatEffectCatalog passives,
+        SkillStatEffectCatalog actives,
+        IReadOnlyDictionary<int, int> passiveLevels,
+        IEnumerable<SkillStatSource> abnormalSources,
+        Func<string[], bool> wearing,
+        double init,
+        bool resting = false,
+        double hpPercent = 100d,
+        bool moving = false,
+        Func<string[], bool>? wearingSlot = null,
+        IEnumerable<SkillStatFunc>? extraFuncs = null)
+    {
+        double value = init;
+        void ApplyFuncs(SkillStatEffect effect, int level)
+        {
+            foreach (var f in effect.Funcs)
+            {
+                if (f.Stat != stat)
+                    continue;
+                if (UsingGateFails(f, wearing, wearingSlot))
+                    continue;
+                if (f.Resting && !resting)
+                    continue;
+                if (f.Moving && !moving)
+                    continue;
+                if (f.Standing && (moving || resting))
+                    continue;
+                if (f.HpBelowPercent is int maxHpPct && hpPercent > maxHpPct)
+                    continue;
+                double v = f.ValueAt(level);
+                value = f.Op switch
+                {
+                    '=' => v,
+                    'a' => value + v,
+                    's' => value - v,
+                    'm' => value * v,
+                    _ => value
+                };
+            }
+        }
+
+        foreach (var (skillId, level) in passiveLevels.OrderBy(static p => p.Key))
+        {
+            if (passives.TryGet(skillId, out var passive))
+                ApplyFuncs(passive, level);
+        }
+
+        foreach (var a in abnormalSources)
+        {
+            if (!actives.TryGet(a.SkillId, out var active))
+                continue;
+            int level = a.SkillLevel > 0
+                ? a.SkillLevel
+                : (active.Levels <= 1 ? 1 : Math.Clamp(a.AbnormalValue, 1, active.Levels));
+            ApplyFuncs(active, level);
+        }
+
+        if (extraFuncs != null)
+        {
+            foreach (var f in extraFuncs)
+            {
+                if (f.Stat != stat)
+                    continue;
+                double v = f.ValueAt(1);
+                value = f.Op switch
+                {
+                    '=' => v,
+                    'a' => value + v,
+                    's' => value - v,
+                    'm' => value * v,
+                    _ => value
+                };
+            }
+        }
+
+        return (int)Math.Max(0, Math.Floor(value));
+    }
+
     public static SkillStatEffectCatalog LoadPassives() => LoadFile(PassivesFileName);
 
     public static SkillStatEffectCatalog LoadDefault() => LoadFile(FileName);
@@ -297,6 +382,7 @@ public sealed class SkillStatEffectCatalog
                     "add" => 'a',
                     "sub" => 's',
                     "set" => '=',
+                    "subDiv" => 'v',
                     _ => '?'
                 };
                 if (op == '?')

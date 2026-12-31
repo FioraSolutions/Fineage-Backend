@@ -3920,14 +3920,7 @@
     },
     {
       "skillId": 1001,
-      "effects": [
-        {
-          "name": "ManaDamOverTime",
-          "power": "#mdot",
-          "ticks": "5",
-          "scope": "GENERAL"
-        }
-      ]
+      "effects": []
     },
     {
       "skillId": 1002,
@@ -6054,14 +6047,7 @@
     },
     {
       "skillId": 1283,
-      "effects": [
-        {
-          "name": "ManaDamOverTime",
-          "power": "#mdot",
-          "ticks": "5",
-          "scope": "GENERAL"
-        }
-      ]
+      "effects": []
     },
     {
       "skillId": 1284,
@@ -6610,26 +6596,13 @@
     },
     {
       "skillId": 1338,
-      "effects": [
-        {
-          "name": "ManaDamOverTime",
-          "power": "24",
-          "ticks": "5",
-          "scope": "GENERAL"
-        }
-      ]
+      "effects": []
     },
     {
       "skillId": 1339,
       "effects": [
         {
           "name": "MagicalAttack",
-          "scope": "GENERAL"
-        },
-        {
-          "name": "ManaDamOverTime",
-          "power": "12",
-          "ticks": "5",
           "scope": "GENERAL"
         }
       ]
@@ -6640,12 +6613,6 @@
         {
           "name": "MagicalAttack",
           "scope": "GENERAL"
-        },
-        {
-          "name": "ManaDamOverTime",
-          "power": "12",
-          "ticks": "5",
-          "scope": "GENERAL"
         }
       ]
     },
@@ -6654,12 +6621,6 @@
       "effects": [
         {
           "name": "MagicalAttack",
-          "scope": "GENERAL"
-        },
-        {
-          "name": "ManaDamOverTime",
-          "power": "12",
-          "ticks": "5",
           "scope": "GENERAL"
         }
       ]
@@ -6670,25 +6631,12 @@
         {
           "name": "MagicalAttack",
           "scope": "GENERAL"
-        },
-        {
-          "name": "ManaDamOverTime",
-          "power": "12",
-          "ticks": "5",
-          "scope": "GENERAL"
         }
       ]
     },
     {
       "skillId": 1343,
-      "effects": [
-        {
-          "name": "ManaDamOverTime",
-          "power": 12,
-          "ticks": 5,
-          "scope": "GENERAL"
-        }
-      ]
+      "effects": []
     },
     {
       "skillId": 1344,
@@ -15344,14 +15292,7 @@
     },
     {
       "skillId": 4140,
-      "effects": [
-        {
-          "name": "ManaDamOverTime",
-          "power": "#damage",
-          "ticks": "5",
-          "scope": "GENERAL"
-        }
-      ]
+      "effects": []
     },
     {
       "skillId": 4141,

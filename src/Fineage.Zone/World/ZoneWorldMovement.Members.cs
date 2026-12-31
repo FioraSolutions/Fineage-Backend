@@ -8,6 +8,20 @@ namespace Fineage.Zone.World;
 
 public sealed partial class ZoneWorld
 {
+    /// <summary>World stage recorded after <c>movement.player</c> and <c>movement.npc</c> each step.</summary>
+    internal const string MovementSettledStage = "movement.settled";
+
+    /// <summary>Simulation step time through which movement stages settled every mover this step.</summary>
+    long _movementSettledAtUnixMs;
+
+    /// <summary>
+    /// Wall/simulation instant to stamp on move start or refresh. Never below this step's settled movement time or the
+    /// entity's current <see cref="ZoneEntity.MoveLastTickMs"/> so sub-tick combat timers cannot regress the stamp.
+    /// </summary>
+    long MoveStampTime(long now, ZoneEntity entity) =>
+        Math.Max(Math.Max(now, _movementSettledAtUnixMs), entity.MoveLastTickMs);
+
+    void RecordMovementSettled(TickContext tick) => _movementSettledAtUnixMs = tick.NowUnixMs;
     /// <summary>
     /// Knownlist diff at the mover's current XY; Net clients get EntitySpawn/EntityDespawn (+ MoveState for runners).
     /// <para>

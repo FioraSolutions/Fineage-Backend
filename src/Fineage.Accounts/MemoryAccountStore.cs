@@ -336,7 +336,9 @@ public sealed partial class MemoryAccountStore : IAccountStore
                 RemainingSeconds = e.RemainingSeconds,
                 ReuseDelayMs = e.ReuseDelayMs,
                 SystimeMs = e.SystimeMs,
-                RestoreType = e.RestoreType
+                RestoreType = e.RestoreType,
+                MdotTicksRemaining = e.MdotTicksRemaining,
+                MdotNextTickAtUnixMs = e.MdotNextTickAtUnixMs
             }).ToList(),
             ClassState = character.ClassState?.Clone()
         };

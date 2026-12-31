@@ -27,7 +27,7 @@ public sealed partial class ZoneWorld
 
     string? StartTimedMove(ZoneEntity entity, ZoneSession session, MoveToMsg move)
     {
-        long now = NowUnixMs();
+        long now = MoveStampTime(NowUnixMs(), entity);
         AdvanceMove(entity, now);
 
         int destX = move.DestX, destY = move.DestY, destZ;

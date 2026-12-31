@@ -217,6 +217,15 @@ public sealed class SkillCatalog
                 + (drainErrors.Count > 8 ? $" … and {drainErrors.Count - 8} more" : ""));
         }
 
+        var mdotCatalog = SkillMdotCatalog.LoadDefault();
+        var mdotErrors = AcisSkillMdotMetadata.CollectValidationErrors(skills, mdotCatalog);
+        if (mdotErrors.Count > 0)
+        {
+            throw new InvalidDataException(
+                $"{where} aCis ManaDamOverTime metadata invalid: {string.Join("; ", mdotErrors.Take(8))}"
+                + (mdotErrors.Count > 8 ? $" … and {mdotErrors.Count - 8} more" : ""));
+        }
+
         return new SkillCatalog(skills, where);
     }
 
