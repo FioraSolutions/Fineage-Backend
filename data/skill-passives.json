@@ -1,5 +1,5 @@
 {
- "reference": "Combat stat funcs of passive (operateType P) skills from L2J Mobius CT 0 Interlude dist/game/data/stats/skills. 'using' = Mobius <using kind> condition (weapon type of the right hand, armor type of chest+legs, SHIELD). Funcs with other conditions are skipped. defenceTraits/attackTraits carry Mobius DefenceTrait/AttackTrait percent tables (POISON/HOLD/SHOCK/\u2026).",
+ "reference": "Combat stat funcs of passive (operateType P) skills from L2J Mobius CT 0 Interlude dist/game/data/stats/skills. 'using' = Mobius <using kind> condition (weapon type of the right hand, armor type of chest+legs, SHIELD). Funcs with other conditions are skipped. defenceTraits/attackTraits carry Mobius DefenceTrait/AttackTrait percent tables (POISON/HOLD/SHOCK/…).",
  "skills": [
   {
    "skillId": 113,
@@ -625,7 +625,8 @@
       129.3
      ],
      "using": [
-      "BLUNT"
+      "BLUNT",
+      "BIGBLUNT"
      ]
     }
    ]
@@ -754,8 +755,7 @@
       112.8
      ],
      "using": [
-      "DAGGER",
-      "DUALDAGGER"
+      "DAGGER"
      ]
     }
    ]
@@ -1075,7 +1075,9 @@
      ],
      "using": [
       "SWORD",
-      "BLUNT"
+      "BIGSWORD",
+      "BLUNT",
+      "BIGBLUNT"
      ]
     }
    ]
@@ -2302,7 +2304,9 @@
      ],
      "using": [
       "SWORD",
-      "BLUNT"
+      "BIGSWORD",
+      "BLUNT",
+      "BIGBLUNT"
      ]
     }
    ]
@@ -2545,8 +2549,8 @@
       129.3
      ],
      "using": [
-      "SWORD",
-      "BLUNT"
+      "BIGSWORD",
+      "BIGBLUNT"
      ],
      "usingSlot": [
       "lrhand"
@@ -2578,8 +2582,8 @@
       3.0
      ],
      "using": [
-      "SWORD",
-      "BLUNT"
+      "BIGSWORD",
+      "BIGBLUNT"
      ],
      "usingSlot": [
       "lrhand"
@@ -3166,9 +3170,12 @@
      ],
      "using": [
       "SWORD",
+      "BIGSWORD",
       "BLUNT",
+      "BIGBLUNT",
       "POLE",
       "DUAL",
+      "FIST",
       "DUALFIST"
      ]
     }
@@ -3203,8 +3210,7 @@
       70.0
      ],
      "using": [
-      "DAGGER",
-      "DUALDAGGER"
+      "DAGGER"
      ]
     },
     {
@@ -3266,6 +3272,7 @@
       1.05
      ],
      "using": [
+      "MAGIC",
       "LIGHT"
      ]
     },
@@ -3286,7 +3293,8 @@
       1.07
      ],
      "using": [
-      "MAGIC"
+      "MAGIC",
+      "LIGHT"
      ]
     }
    ]
@@ -3983,6 +3991,9 @@
       1.44,
       1.42,
       1.4
+     ],
+     "using": [
+      "DAGGER"
      ]
     }
    ]

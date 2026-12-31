@@ -32,7 +32,11 @@ public sealed partial class ZoneWorld
         out int? refusalMessageId)
     {
         refusalMessageId = null;
-        if (template.CastCondition != null && !IsFishingSkill(skillId))
+        // Mobius fishing skills (1312–1314): cast gates are handled on the fishing path; do not run skill castCondition here.
+        if (IsFishingSkill(skillId))
+            return true;
+
+        if (template.CastCondition != null)
         {
             int skillLevel = player.KnownSkills.GetValueOrDefault(skillId, 1);
             var ctx = new SkillCastCtx(this, player, target, skillId, skillLevel);
@@ -44,11 +48,15 @@ public sealed partial class ZoneWorld
         }
 
         // aCis L2Skill.checkCondition + getWeaponDependancy: cond tree AND weaponsAllowed mask.
-        if (template.UsingKinds.Length > 0 && !IsFishingSkill(skillId) && !Wearing(player, template.UsingKinds))
+        if (template.UsingKinds.Length > 0 && !Wearing(player, template.UsingKinds))
         {
             refusalMessageId = SysMsgUnsuitableTerms;
             return false;
         }
+
+        // Player gates already encoded in castCondition (hp, etc.) — Mobius playerConditions are separate symbol/seed skills.
+        if (template.CastCondition != null)
+            return true;
 
         return PlayerConditionsMet(session, player, template);
     }

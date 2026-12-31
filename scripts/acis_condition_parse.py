@@ -26,6 +26,7 @@ ACIS_WEAPON_KINDS = frozenset(
         "ANCIENTSWORD",
         "CROSSBOW",
         "RAPIER",
+        "SHIELD",
     }
 )
 
