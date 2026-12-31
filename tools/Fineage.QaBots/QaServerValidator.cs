@@ -34,7 +34,7 @@ public static class QaServerValidator
             return new QaServerValidationResult(
                 false,
                 "loadtest_teleport_required",
-                $"{LoadTestTeleportEnv}=1 required for {scenario.Name} (clan AOI / co-spawn); start zone with load-test teleport enabled.");
+                $"{LoadTestTeleportEnv}=1 required for {scenario.Name} (spawn relocate / clan AOI co-spawn); start zone with load-test teleport enabled.");
         }
 
         return new QaServerValidationResult(true, null, null);

@@ -16,6 +16,7 @@ public sealed partial class QaActionChannel
         string teleportList,
         int destinationId,
         TeleportDestination expected,
+        int expectedAdenaFee,
         TimeSpan budget,
         CancellationToken ct)
     {
@@ -68,10 +69,18 @@ public sealed partial class QaActionChannel
                     if (GatekeeperDirectory.Within(now.X, now.Y, expected.X, expected.Y, GatekeeperArrivalTolerance))
                     {
                         long adenaAfter = _bot.Bag.Adena;
+                        long spent = adenaBefore - adenaAfter;
                         if (adenaAfter > adenaBefore)
                             return new QaActionResult.Refused("adena_increased", "unexpected adena gain after gatekeeper fee");
+                        if (expectedAdenaFee >= 0 && spent != expectedAdenaFee)
+                        {
+                            return new QaActionResult.Refused(
+                                "teleport_fee_not_deducted",
+                                $"expected adena fee {expectedAdenaFee}, observed spend {spent}");
+                        }
+
                         return new QaActionResult.Ok(
-                            $"arrived at {expected.Name} adena {adenaBefore}->{adenaAfter} (delta {adenaAfter - adenaBefore})");
+                            $"arrived at {expected.Name} adena {adenaBefore}->{adenaAfter} (fee {spent})");
                     }
 
                     return null;

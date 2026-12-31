@@ -77,10 +77,10 @@ static class PartyMobEngage
     public static async Task<int> WaitForAttackTargetAsync(
         QaBehaviorContext ctx,
         int templateId,
-        string timeoutDetail,
+        TimeSpan budget,
         CancellationToken ct)
     {
-        DateTimeOffset deadline = DateTimeOffset.UtcNow + ctx.CommandBudget;
+        DateTimeOffset deadline = DateTimeOffset.UtcNow + budget;
         while (DateTimeOffset.UtcNow < deadline)
         {
             ct.ThrowIfCancellationRequested();
@@ -92,8 +92,22 @@ static class PartyMobEngage
             await Task.Delay(250, ct);
         }
 
-        _ = timeoutDetail;
         return 0;
+    }
+
+    public static async Task<QaActionResult?> MoveToEngageAsync(
+        QaBehaviorContext ctx,
+        int targetObjectId,
+        TimeSpan budget,
+        CancellationToken ct)
+    {
+        if (!ctx.Bot.ObservationLog.TryGetEntityPosition(targetObjectId, out int tx, out int ty, out int tz))
+            return null;
+        var self = await ctx.Channel.ObserveAsync(ct);
+        if (QaPeerApproachDistance(self.X, self.Y, tx, ty) <= FightNpcBehavior.EngageMoveRange)
+            return null;
+        return await ctx.Channel.MoveToAsync(
+            tx, ty, tz, budget, ct, arrivalRadius: FightNpcBehavior.EngageMoveRange);
     }
 
     public static async Task<QaActionResult> KillTemplateNpcAsync(
@@ -106,23 +120,21 @@ static class PartyMobEngage
         while (DateTimeOffset.UtcNow < deadline)
         {
             ct.ThrowIfCancellationRequested();
-            int target = await WaitForAttackTargetAsync(ctx, templateId, timeoutDetail, ct);
+            TimeSpan remaining = deadline - DateTimeOffset.UtcNow;
+            if (remaining <= TimeSpan.Zero)
+                break;
+
+            int target = await WaitForAttackTargetAsync(ctx, templateId, remaining, ct);
             if (target <= 0)
                 return new QaActionResult.Timeout(timeoutDetail);
 
-            if (ctx.Bot.ObservationLog.TryGetEntityPosition(target, out int tx, out int ty, out int tz))
-            {
-                var self = await ctx.Channel.ObserveAsync(ct);
-                if (QaPeerApproachDistance(self.X, self.Y, tx, ty) > FightNpcBehavior.EngageMoveRange)
-                {
-                    var move = await ctx.Channel.MoveToAsync(tx, ty, tz, ctx.CommandBudget, ct);
-                    if (move is QaActionResult.Refused)
-                        return move;
-                }
-            }
+            remaining = deadline - DateTimeOffset.UtcNow;
+            if (await MoveToEngageAsync(ctx, target, remaining, ct) is { } move && move is not QaActionResult.Ok)
+                return move;
 
+            remaining = deadline - DateTimeOffset.UtcNow;
             int killsBefore = ctx.Bot.ObservationLog.Tracker.KillsBySelf;
-            var fight = await ctx.Channel.AttackUntilKillAsync(target, ctx.CommandBudget, ct);
+            var fight = await ctx.Channel.AttackUntilKillAsync(target, remaining, ct);
             if (fight is QaActionResult.Refused)
                 return fight;
             if (ctx.Bot.ObservationLog.Tracker.KillsBySelf > killsBefore)
@@ -137,6 +149,46 @@ static class PartyMobEngage
         }
 
         return new QaActionResult.Timeout(timeoutDetail);
+    }
+
+    /// <summary>
+    /// Retail awards one killing blow; party members in range share XP without each earning <see cref="EntityTracker.KillsBySelf"/>.
+    /// </summary>
+    public static async Task<QaActionResult> FleetAttackUntilTargetDeadAsync(
+        IReadOnlyList<QaBehaviorContext> fleet,
+        int targetObjectId,
+        TimeSpan budget,
+        CancellationToken ct)
+    {
+        if (fleet.Count == 0)
+            return new QaActionResult.Refused("bad_request", "fleet empty");
+
+        DateTimeOffset deadline = DateTimeOffset.UtcNow + budget;
+        var log = fleet[0].Bot.ObservationLog;
+        int killsBefore = fleet.Sum(peer => peer.Bot.ObservationLog.Tracker.KillsBySelf);
+
+        while (DateTimeOffset.UtcNow < deadline)
+        {
+            ct.ThrowIfCancellationRequested();
+            if (!log.IsLiveAttackTarget(targetObjectId))
+                return new QaActionResult.Ok("target dead or despawned");
+            if (fleet.Sum(peer => peer.Bot.ObservationLog.Tracker.KillsBySelf) > killsBefore)
+                return new QaActionResult.Ok("kill credited to a party attacker");
+
+            TimeSpan slice = deadline - DateTimeOffset.UtcNow;
+            if (slice <= TimeSpan.Zero)
+                break;
+
+            TimeSpan burst = slice < TimeSpan.FromSeconds(8) ? slice : TimeSpan.FromSeconds(8);
+            var bursts = fleet.Select(peer => peer.Channel.AttackAsync(targetObjectId, burst, ct)).ToArray();
+            var results = await Task.WhenAll(bursts);
+            if (results.Any(r => r is QaActionResult.Refused))
+                return results.First(r => r is QaActionResult.Refused)!;
+
+            await Task.Delay(150, ct);
+        }
+
+        return new QaActionResult.Timeout("party kill did not complete before budget");
     }
 
     static int QaPeerApproachDistance(int x1, int y1, int x2, int y2)
@@ -205,28 +257,32 @@ public sealed class PartySharedKillBehavior : IQaBehavior
         int templateId = ctx.CurrentStep?.FightNpcTemplateId ?? ctx.Scenario.FightNpcTemplateId
             ?? throw new InvalidOperationException("party_shared_kill requires fightNpcTemplateId");
 
+        DateTimeOffset deadline = DateTimeOffset.UtcNow + ctx.CommandBudget;
+        TimeSpan Remaining() => deadline - DateTimeOffset.UtcNow;
+
         foreach (var peer in ctx.Fleet)
         {
-            if (!await WaitForPartyRosterAsync(peer, ctx.CommandBudget, ct))
+            if (!await WaitForPartyRosterAsync(peer, Remaining(), ct))
                 return new QaActionResult.Refused("party", $"bot {peer.Bot.BotId} missing PartyMemberList before shared kill");
             var snap = await peer.Channel.ObserveAsync(ct);
             peer.ExpBeforeStep = snap.Exp;
             peer.LevelBeforeStep = snap.Level;
         }
 
-        int target = await PartyMobEngage.WaitForAttackTargetAsync(
-            ctx,
-            templateId,
-            "no attack target for party kill",
-            ct);
+        int target = await PartyMobEngage.WaitForAttackTargetAsync(ctx, templateId, Remaining(), ct);
         if (target <= 0)
             return new QaActionResult.Timeout("no attack target for party kill");
 
-        var attacks = ctx.Fleet.Select(peer =>
-            peer.Channel.AttackUntilKillAsync(target, ctx.CommandBudget, ct)).ToArray();
-        var results = await Task.WhenAll(attacks);
-        if (results.Any(r => r is QaActionResult.Refused))
-            return results.First(r => r is QaActionResult.Refused)!;
+        foreach (var peer in ctx.Fleet)
+        {
+            if (await PartyMobEngage.MoveToEngageAsync(peer, target, Remaining(), ct) is { } move
+                && move is not QaActionResult.Ok)
+                return move;
+        }
+
+        var kill = await PartyMobEngage.FleetAttackUntilTargetDeadAsync(ctx.Fleet, target, Remaining(), ct);
+        if (kill is not QaActionResult.Ok)
+            return kill;
 
         ctx.ProgressCounter++;
         ctx.Ledger.Note(QaInventoryChangeCause.Loot, "party shared kill");
@@ -256,13 +312,13 @@ public sealed class PartySharedKillBehavior : IQaBehavior
         return new QaActionResult.Ok("party xp share matches aCis oracle");
     }
 
-    static async Task<bool> WaitForPartyRosterAsync(QaBehaviorContext ctx, TimeSpan budget, CancellationToken ct)
+    static async Task<bool> WaitForPartyRosterAsync(QaBehaviorContext peer, TimeSpan budget, CancellationToken ct)
     {
         DateTimeOffset deadline = DateTimeOffset.UtcNow + budget;
         while (DateTimeOffset.UtcNow < deadline)
         {
             ct.ThrowIfCancellationRequested();
-            if (ctx.Bot.ObservationLog.ContainsOpcodeAfter(0, NetOpcode.PartyMemberList))
+            if (peer.Bot.ObservationLog.ContainsOpcodeAfter(0, NetOpcode.PartyMemberList))
                 return true;
             await Task.Delay(100, ct);
         }
