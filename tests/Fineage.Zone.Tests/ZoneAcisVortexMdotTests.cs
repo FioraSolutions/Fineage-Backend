@@ -1,3 +1,5 @@
+using Fineage.Accounts;
+using Fineage.Game;
 using Fineage.Game.Skills;
 using Fineage.Zone.Combat;
 using Fineage.Zone.Geo;
@@ -10,6 +12,7 @@ namespace Fineage.Zone.Tests;
 [Trait("Category", "Integration")]
 public sealed class ZoneAcisVortexMdotTests
 {
+    const int GremlinNpcId = 20_001;
     const int MobId = 9_402_001;
     const int DarkVortex = 1343;
     const int FireVortex = 1339;
@@ -190,7 +193,7 @@ public sealed class ZoneAcisVortexMdotTests
         Assert.Equal(4, restored.MdotTicksRemaining);
         int mpBefore = again.Player.CurMp;
 
-        Advance(clock, Math.Max(1, restored.NextDotAtUnixMs - bench.Now().ToUnixTimeMilliseconds() + 1));
+        Advance(clock, (int)Math.Max(1, restored.NextDotAtUnixMs - bench.Now().ToUnixTimeMilliseconds() + 1));
         await bench.World.RunAbnormalTickAsync(CancellationToken.None);
         Assert.Equal(mpBefore - 40, again.Player.CurMp);
     }
@@ -199,7 +202,7 @@ public sealed class ZoneAcisVortexMdotTests
     {
         var npcs = new List<SpawnNpcDefinition>
         {
-            new(MobId, 90000 + 2001, "Gremlin",
+            new(MobId, GremlinNpcId, "Gremlin",
                 NetTestKit.ElfX + 40, NetTestKit.ElfY, NetTestKit.ElfZ, 0, true, 50_000, 1f, 1f, 60, 0, "", "Monster",
                 Level: 20, AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0, Lethalable: true)
         };
