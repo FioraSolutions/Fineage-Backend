@@ -1,4 +1,5 @@
 using Fineage.Protocol;
+using Fineage.Zone.Geo;
 using Fineage.Zone.World;
 using Xunit;
 
@@ -21,7 +22,7 @@ public sealed class ZoneToggleMoveParityTests
         SetupRunAsync(int classId = 7, int level = 40)
     {
         var clock = new MutableClock { Now = ManualSimulationDriver.FixedStartUtc };
-        var kit = new NetTestKit(LoadTestCombatSettings.Disabled, clock: () => clock.Now);
+        var kit = new NetTestKit(LoadTestCombatSettings.Disabled, geo: GeoEngine.Empty, clock: () => clock.Now);
         var driver = new ManualSimulationDriver(kit.World, clock);
         var (bridge, rec) = NetBridgeRecorder.Create();
         kit.World.NetBridge = bridge;
