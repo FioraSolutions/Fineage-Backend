@@ -230,14 +230,17 @@ public sealed class ZoneEffectHandlerTests
     public async Task Atk_count_max_starts_at_one_and_fell_swoop_adds_extras()
     {
         var (kit, _, player, _, _) = await EnterAsync(twoMobs: false);
-        Assert.Equal(1, kit.World.PlayerStats(player).AtkCountMax);
+        Assert.Equal(0, kit.World.PlayerAtkCountMax(player));
 
+        var bag = player.Inventory!;
+        bag.Equip(bag.Add(ShortSpear));
+        kit.World.RefreshGearSkills(player);
         var template = kit.Game.Skills.Find(FellSwoop);
         Assert.NotNull(template);
         Assert.True(template!.TryLevelData(1, out var lv));
         Assert.True(kit.World.ApplyAbnormalFromSkill(template, lv, player, force: true));
-        // Mobius add 3 on a base of 1 → 4.
-        Assert.Equal(4, kit.World.PlayerStats(player).AtkCountMax);
+        // aCis calcStat(ATTACK_COUNT_MAX, 0) + 3599(+4) + Fell Swoop L1 add 1 with POLE (0400-0499.xml:554-567).
+        Assert.Equal(5, kit.World.PlayerAtkCountMax(player));
     }
 
     [Fact]
@@ -246,21 +249,20 @@ public sealed class ZoneEffectHandlerTests
         var (kit, session, player, mob, mate) = await EnterAsync();
         Assert.False(kit.World.HasPolearmSingleTarget(player));
 
+        var bag = player.Inventory!;
+        if (bag.GetEquipped(PaperdollSlot.RHand)?.Template.WeaponType != WeaponType.Pole)
+            bag.Equip(bag.Add(ShortSpear));
+        kit.World.RefreshGearSkills(player);
+        var fell = kit.Game.Skills.Find(FellSwoop);
+        Assert.NotNull(fell);
+        Assert.True(fell!.TryLevelData(1, out var fellLv));
+        Assert.True(kit.World.ApplyAbnormalFromSkill(fell, fellLv, player, force: true));
         var template = kit.Game.Skills.Find(FocusAttack);
         Assert.NotNull(template);
         Assert.True(template!.TryLevelData(1, out var lv));
         Assert.True(kit.World.ApplyAbnormalFromSkill(template, lv, player, force: true));
         Assert.True(kit.World.HasPolearmSingleTarget(player));
-
-        var bag = player.Inventory!;
-        if (bag.GetEquipped(PaperdollSlot.RHand)?.Template.WeaponType != WeaponType.Pole)
-            bag.Equip(bag.Add(ShortSpear));
-        // Even with Fell Swoop's extra hits, Focus Attack must not splash onto the mate.
-        var fell = kit.Game.Skills.Find(FellSwoop);
-        Assert.NotNull(fell);
-        Assert.True(fell!.TryLevelData(1, out var fellLv));
-        Assert.True(kit.World.ApplyAbnormalFromSkill(fell, fellLv, player, force: true));
-        Assert.Equal(4, kit.World.PlayerStats(player).AtkCountMax);
+        Assert.Equal(1, kit.World.PlayerAtkCountMax(player));
 
         int mateHp = mate!.CurHp;
         session.SelectedTargetId = MobId;
@@ -277,11 +279,12 @@ public sealed class ZoneEffectHandlerTests
         var bag = player.Inventory!;
         if (bag.GetEquipped(PaperdollSlot.RHand)?.Template.WeaponType != WeaponType.Pole)
             bag.Equip(bag.Add(ShortSpear));
+        kit.World.RefreshGearSkills(player);
         var fell = kit.Game.Skills.Find(FellSwoop);
         Assert.NotNull(fell);
         Assert.True(fell!.TryLevelData(1, out var fellLv));
         Assert.True(kit.World.ApplyAbnormalFromSkill(fell, fellLv, player, force: true));
-        Assert.Equal(4, kit.World.PlayerStats(player).AtkCountMax);
+        Assert.Equal(5, kit.World.PlayerAtkCountMax(player));
 
         int mateHp = mate!.CurHp;
         session.SelectedTargetId = MobId;
