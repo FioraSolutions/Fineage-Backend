@@ -132,10 +132,9 @@ public sealed partial class ZoneWorld
             {
                 if (!_byId.TryGetValue(id, out var npc))
                     continue;
-                // Mobius AttackableAI.autoAttackCondition: a Guard (attackable=false in the datapack) only auto-aggroes
-                // players carrying karma, inside its template aggro range and line of sight.
-                bool guard = IsGuard(npc);
-                if (npc.Kind != ZoneEntityKind.Npc || !npc.Aggressive || (!npc.Attackable && !guard) ||
+                // aCis AttackableAI: town guards scan PK playables when aggroRange > 0 without isAggressive().
+                bool guard = IsTownGuard(npc);
+                if (npc.Kind != ZoneEntityKind.Npc || !CanRunProactiveAggroScan(npc) ||
                     npc.CurHp <= 0 || npc.AggroTargetId > 0 || npc.ReturningHome || now < npc.NextAggroScanMs ||
                     IsTreasureBox(npc.NpcId) || !TryGetProactiveAggroRange(npc, out int aggroRange))
                     continue;
@@ -154,24 +153,27 @@ public sealed partial class ZoneWorld
                 }
 
                 _borders.NeighboursNear(region, npc.X, npc.Y, aggroRange, candidates);
-                candidates.Sort(static (a, b) => a.ObjectId.CompareTo(b.ObjectId));
-                foreach (var p in candidates)
+                if (guard)
                 {
-                    if (!p.AggroTarget || p.InstanceId != npc.InstanceId)
-                        continue;
-                    if (guard && p.Karma <= 0)
-                        continue;
-                    // Mobius VarkaKetra.onNpcHate: Ketra / Varka monsters leave their allies alone.
-                    if (QuestMachine.IsAlliedWith(npc.NpcId, p.Alliance))
-                        continue;
-                    if (!ZoneCombat.WithinProactiveAggroRange(npc.X, npc.Y, npc.Z, p.X, p.Y, p.Z, aggroRange))
-                        continue;
-                    // Mobius isAggressiveTowards → me.isAggressive() && GeoEngine.canSeeTarget(me, target).
-                    if (!CanSeePoint(npc, p.X, p.Y, p.Z))
-                        continue;
-                    ZoneHotPathLogs.AggroOnPlayer(npc.ObjectId, npc.Name, p.ObjectId, aggroRange);
-                    Post(new HateMessage(npc.ObjectId, p.ObjectId, 1));
-                    break;
+                    TryProactiveGuardPlayableScan(npc, now, aggroRange, owned, candidates);
+                }
+                else
+                {
+                    candidates.Sort(static (a, b) => a.ObjectId.CompareTo(b.ObjectId));
+                    foreach (var p in candidates)
+                    {
+                        if (!p.AggroTarget || p.InstanceId != npc.InstanceId)
+                            continue;
+                        if (QuestMachine.IsAlliedWith(npc.NpcId, p.Alliance))
+                            continue;
+                        if (!ZoneCombat.WithinProactiveAggroRange(npc.X, npc.Y, npc.Z, p.X, p.Y, p.Z, aggroRange))
+                            continue;
+                        if (!CanSeePoint(npc, p.X, p.Y, p.Z))
+                            continue;
+                        ZoneHotPathLogs.AggroOnPlayer(npc.ObjectId, npc.Name, p.ObjectId, aggroRange);
+                        Post(new HateMessage(npc.ObjectId, p.ObjectId, 1));
+                        break;
+                    }
                 }
 
                 if (!guard || !ZoneNpcSettings.GuardAttackAggroMob)
@@ -182,7 +184,7 @@ public sealed partial class ZoneWorld
                 {
                     if (ReferenceEquals(monster, npc) || monster.Kind != ZoneEntityKind.Npc || !monster.Aggressive ||
                         !monster.Attackable || monster.CurHp <= 0 || monster.InstanceId != npc.InstanceId ||
-                        IsGuard(monster) || !ZoneCombat.IsCombatNpcType(monster.NpcType))
+                        IsTownGuard(monster) || !ZoneCombat.IsCombatNpcType(monster.NpcType))
                         continue;
                     if (!ZoneCombat.WithinProactiveAggroRange(npc.X, npc.Y, npc.Z, monster.X, monster.Y, monster.Z, aggroRange))
                         continue;

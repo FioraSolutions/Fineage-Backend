@@ -226,6 +226,13 @@ sealed partial class ZoneEntity : IRegionMember
         set => EnsureVitals().FakeDeath = value;
     }
 
+    /// <summary>aCis grace after fake death ends; guards skip proactive aggro while active.</summary>
+    public long RecentFakeDeathUntilMs
+    {
+        get => Vitals?.RecentFakeDeathUntilMs ?? 0;
+        set => EnsureVitals().RecentFakeDeathUntilMs = value;
+    }
+
     ZoneEntityVitalsPayload EnsureVitals() => Vitals ??= new ZoneEntityVitalsPayload();
 
     /// <summary>
