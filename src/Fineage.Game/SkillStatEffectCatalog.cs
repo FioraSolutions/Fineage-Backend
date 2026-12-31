@@ -80,6 +80,7 @@ public sealed class SkillStatEffectCatalog
         ["shieldDefAngle"] = CombatStat.ShieldDefAngle,
         ["skillCritical"] = CombatStat.SkillCritical,
         ["skillCriticalProbability"] = CombatStat.SkillCriticalProbability,
+        ["skillMastery"] = CombatStat.SkillMastery,
         ["atkCountMax"] = CombatStat.AtkCountMax,
         ["powerAttackAngle"] = CombatStat.PowerAttackAngle,
         ["pAtkRange"] = CombatStat.PAtkRange,

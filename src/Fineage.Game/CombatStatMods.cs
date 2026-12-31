@@ -51,8 +51,9 @@ public enum CombatStat
     MagicalMpConsumeRate,  // magicalMpConsumeRate
     DanceMpConsumeRate,    // danceMpConsumeRate
     ShieldDefAngle,        // shieldDefAngle
-    SkillCritical,         // skillCritical
-    SkillCriticalProbability, // skillCriticalProbability
+    SkillCritical,         // skillCritical (Mobius legacy; Interlude mastery uses SkillMastery)
+    SkillCriticalProbability, // skillCriticalProbability (Mobius legacy)
+    SkillMastery,          // skillMastery (aCis Stats.SKILL_MASTERY)
     AtkCountMax,   // atkCountMax
     PowerAttackAngle, // powerAttackAngle (Mobius/aCis Stats.POWER_ATTACK_ANGLE; pole frontal arc)
     PAtkRange,     // pAtkRange

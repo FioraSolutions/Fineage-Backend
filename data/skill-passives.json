@@ -3691,11 +3691,12 @@
    "levels": 1,
    "effects": [
     {
-     "stat": "skillCritical",
+     "stat": "skillMastery",
      "op": "add",
      "values": [
       2.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -3705,11 +3706,12 @@
    "levels": 1,
    "effects": [
     {
-     "stat": "skillCritical",
+     "stat": "skillMastery",
      "op": "add",
      "values": [
       2.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },

@@ -47,13 +47,42 @@ public sealed class AcisSkillStatFuncGoldenTests
             Assert.Equal(true, jsonFunc.Night);
     }
 
+    [Theory]
+    [InlineData(330, true)]
+    [InlineData(331, true)]
+    [InlineData(334, false)]
+    public void Skill_mastery_rows_match_pinned_acis_xml(int skillId, bool passive)
+    {
+        var xml = LoadAcisSkill(skillId);
+        var func = FindStatFuncElement(xml, "skillMastery", skillId is 334 ? "mul" : "add");
+        string expectedOrder = skillId == 334 ? "0x30" : "0x40";
+        Assert.Equal(expectedOrder, func.Attribute("order")?.Value?.ToLowerInvariant());
+        if (passive)
+        {
+            var catalog = SkillStatEffectCatalog.LoadPassives();
+            Assert.True(catalog.TryGet(skillId, out var row));
+            var fn = Assert.Single(row.Funcs, f => f.Stat == CombatStat.SkillMastery);
+            Assert.Equal('a', fn.Op);
+            Assert.Equal(2, fn.ValueAt(1), 3);
+        }
+        else
+        {
+            var catalog = SkillStatEffectCatalog.LoadDefault();
+            Assert.True(catalog.TryGet(skillId, out var row));
+            var fn = Assert.Single(row.Funcs, f => f.Stat == CombatStat.SkillMastery);
+            Assert.Equal('m', fn.Op);
+            Assert.Equal(1.4, fn.ValueAt(1), 3);
+            Assert.DoesNotContain(row.Funcs, f => f.Stat == CombatStat.SkillCriticalProbability);
+        }
+    }
+
     [Fact]
     public void Sync_acis_skill_stat_funcs_check_passes()
     {
         var psi = new System.Diagnostics.ProcessStartInfo
         {
             FileName = "python3",
-            Arguments = "scripts/sync_acis_skill_stat_funcs.py --check",
+            Arguments = "scripts/sync_acis_skill_stat_funcs.py --check --include-stat-effects",
             WorkingDirectory = Root,
             RedirectStandardError = true,
             RedirectStandardOutput = true,
