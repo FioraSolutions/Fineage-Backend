@@ -160,6 +160,10 @@ public sealed class SkillDefinition
     /// <summary>aCis 382 datapack <c>skillType</c> (PDAM, MDAM, BUFF, …).</summary>
     public string AcisSkillType { get; init; } = "";
 
+    /// <summary>aCis <c>L2SkillType.DRAIN</c> — restore uses <see cref="SkillLevelData.AbsorbPart"/> / <see cref="SkillLevelData.AbsorbAbs"/>.</summary>
+    public bool IsAcisDrain =>
+        string.Equals(AcisSkillType, "DRAIN", StringComparison.OrdinalIgnoreCase);
+
     /// <summary>aCis <c>canBeReflected</c> (hero debuffs false; default true).</summary>
     public bool CanBeReflected { get; init; } = true;
 

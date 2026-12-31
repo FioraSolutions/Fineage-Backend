@@ -415,34 +415,37 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>
-    /// Mobius HpDrain effect: of the landed magic damage, only the HP portion (after CP) is absorbed, × effect power
-    /// (0.2). Callers pass the actual HP loss returned by <see cref="ApplyTargetDamage"/>, never the raw roll.
+    /// aCis <c>L2SkillDrain</c> (ref/acis-382-stable/L2SkillDrain.java): restore HP from <c>absorbPart</c> /
+    /// <c>absorbAbs</c> using rolled magic damage and target vitals <b>before</b> <c>reduceCurrentHp</c>.
     /// </summary>
-    internal void ApplyHpDrainAfterDamage(ZoneEntity caster, ZoneEntity target, int damage, int skillId)
+    internal void ApplyAcisDrainHeal(
+        ZoneEntity caster,
+        ZoneEntity target,
+        int rolledDamage,
+        int skillId,
+        int skillLevel)
     {
-        if (damage <= 0 || caster.Dead || caster.CurHp <= 0)
+        if (rolledDamage <= 0 || caster.Dead)
             return;
-        if (!_skillEffects.TryGet(skillId, out var rows))
+        if (_game.Skills.Find(skillId) is not { IsAcisDrain: true } template)
             return;
-        double ratio = 0;
-        foreach (var effect in rows)
+        if (!template.TryLevelData(skillLevel, out var levelData) || !levelData.AbsorbPart.HasValue)
         {
-            if (EffectNameIs(effect, "HpDrain") && effect.Power > 0)
-            {
-                ratio = effect.Power;
-                break;
-            }
-        }
-        if (ratio <= 0)
+            ZoneHotPathLogs.SkillCombatMissing(skillId);
             return;
-        int drain = (int)(ratio * damage);
-        if (drain <= 0)
+        }
+
+        bool targetPlayable = target.Kind == ZoneEntityKind.Player && target.Session != null
+                              || target.Kind == ZoneEntityKind.Npc && target.Summon != null;
+        int drainBase = AcisSkillDrain.DrainBase(rolledDamage, targetPlayable, target.CurCp, target.CurHp);
+        double hpAdd = AcisSkillDrain.HpAdd(drainBase, levelData.AbsorbPart.Value, levelData.AbsorbAbs);
+        if (hpAdd <= 0)
             return;
         int room = Math.Max(0, caster.MaxHp - caster.CurHp);
-        drain = Math.Min(drain, room);
-        if (drain <= 0)
+        int restore = (int)Math.Min(room, Math.Floor(hpAdd));
+        if (restore <= 0)
             return;
-        caster.CurHp += drain;
+        caster.CurHp += restore;
         if (caster.Kind == ZoneEntityKind.Player)
             FanoutVitals(caster, PlayerVitalsStatus(caster));
         else
