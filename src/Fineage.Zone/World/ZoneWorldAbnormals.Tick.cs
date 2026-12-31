@@ -23,6 +23,7 @@ public sealed partial class ZoneWorld
         }
 
         TickDotDamage(entity, now);
+        TickMdotDamage(entity, now);
         TickToggleDrain(entity, now);
 
         if (!ZoneAbnormals.TickExpired(entity.Abnormals, now))

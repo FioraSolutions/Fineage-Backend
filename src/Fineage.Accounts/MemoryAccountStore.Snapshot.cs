@@ -337,7 +337,8 @@ public sealed partial class MemoryAccountStore
             character.Effects == null
                 ? null
                 : character.Effects.Select(e => new StoredEffect(
-                    e.SkillId, e.Level, e.RemainingSeconds, e.ReuseDelayMs, e.SystimeMs, e.RestoreType)).ToArray(),
+                    e.SkillId, e.Level, e.RemainingSeconds, e.ReuseDelayMs, e.SystimeMs, e.RestoreType,
+                    e.MdotTicksRemaining, e.MdotNextTickAtUnixMs)).ToArray(),
             character.ClassState?.Clone(),
             character.MaxCp,
             character.Cp);

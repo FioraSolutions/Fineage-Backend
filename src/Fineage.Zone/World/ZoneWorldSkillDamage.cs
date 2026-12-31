@@ -183,6 +183,12 @@ public sealed partial class ZoneWorld
                 player.Level, magicLevel, target.Level, ps.MCritRate,
                 targetIsPlayer: target.Kind == ZoneEntityKind.Player, magicCritDmg: ps.MagicCritDmg,
                 randomPercent: randomPercent);
+            if (_game.Skills.Find(combat.SkillId) is { Element: { Length: > 0 } elementName } &&
+                ZoneCombat.TryParseAcisElement(elementName, out byte combatElement))
+            {
+                double elemFactor = ZoneCombat.AcisElementalFactor(player, target, combatElement, StatMods, PlayerStats);
+                damage = Math.Max(0, (int)Math.Round(damage * Math.Max(0, elemFactor)));
+            }
             if (player.Session != null)
                 MagicOutcomeNotice(player.Session, target, combat, outcome);
             return new SkillHitRoll(damage, (byte)(

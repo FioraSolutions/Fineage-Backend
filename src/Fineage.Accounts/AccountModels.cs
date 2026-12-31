@@ -113,7 +113,9 @@ public sealed record StoredEffect(
     int RemainingSeconds,
     long ReuseDelayMs = 0,
     long SystimeMs = 0,
-    int RestoreType = 0)
+    int RestoreType = 0,
+    int MdotTicksRemaining = 0,
+    long MdotNextTickAtUnixMs = 0)
 {
     /// <summary>Mobius restore_type 0: an abnormal still running at logout (remaining_time &gt; 0).</summary>
     public bool IsEffect => RestoreType == 0 && SkillId > 0 && Level > 0 && RemainingSeconds > 0;

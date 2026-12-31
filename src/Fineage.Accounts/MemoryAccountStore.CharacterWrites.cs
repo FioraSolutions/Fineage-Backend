@@ -298,7 +298,9 @@ public sealed partial class MemoryAccountStore
                     RemainingSeconds = e.RemainingSeconds,
                     ReuseDelayMs = e.ReuseDelayMs,
                     SystimeMs = e.SystimeMs,
-                    RestoreType = e.RestoreType
+                    RestoreType = e.RestoreType,
+                    MdotTicksRemaining = e.MdotTicksRemaining,
+                    MdotNextTickAtUnixMs = e.MdotNextTickAtUnixMs
                 }).ToList());
     }
 
