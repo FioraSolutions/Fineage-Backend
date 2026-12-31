@@ -45,24 +45,24 @@ public sealed class PostgresSameSessionReenterTests
     {
         var journal = new FlakyLedgerJournal(0);
         await using var env = await PostgresReenterEnv.CreateAsync(journal: journal);
-        Assert.Null(await env.World.TryGiveItemAsync(env.Session, Adena, 1, CancellationToken.None));
-        Assert.True(env.World.DrainEconomyPersist());
         env.World.RunOnWorldThread(() =>
         {
             Assert.True(env.World.TryGetLivePlayer(env.Session, out var live));
-            live.Inventory!.AddPieces(Adena, 3);
+            live.Inventory!.AddPieces(Adena, 4);
+            Assert.Equal(14, live.Inventory.CountOf(Adena));
             env.World.StageDeferredInventory(env.Session, live.Inventory);
         });
         journal.ArmFailures(1);
-        // After DrainEconomyPersist the world is driven; re-enter needs PumpCommandsAsync. Do not run a pump before
-        // arm/stage — an concurrent step could commit deferred inventory and let re-enter succeed without hitting Flush.
-        Assert.False(await env.ReenterWithPumpAsync(shouldSucceed: false));
+        // Same flow as SameSessionReenterBarrierTests.Ledger_flush_failure_*: undriven world, no command pump.
+        // DrainEconomyPersist + PumpCommandsAsync races an extra economy flush against the single armed journal
+        // failure, so the re-enter barrier flush can succeed spuriously (TryEnter true).
+        Assert.False(await env.World.TryEnterAsync(env.Session, CancellationToken.None));
         using (var store = env.Db.OpenStore())
-            Assert.Equal(11, store.FindById(env.Account, env.CharacterId)!.Items!.Single(i => i.ItemId == Adena).Count);
+            Assert.Equal(10, store.FindById(env.Account, env.CharacterId)!.Items!.Single(i => i.ItemId == Adena).Count);
         Assert.False(env.Session.InWorld);
         Assert.True(env.World.HasDeferredInventory(env.CharacterId));
 
-        Assert.True(await env.ReenterWithPumpAsync(shouldSucceed: true));
+        Assert.True(await env.World.TryEnterAsync(env.Session, CancellationToken.None), env.Session.EnterRefusal);
         env.World.RunOnWorldThread(() =>
         {
             Assert.True(env.World.TryGetLivePlayer(env.Session, out var live));

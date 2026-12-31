@@ -128,6 +128,8 @@ public sealed class SkillCatalog
                     Math.Max(0, levelRow.ItemConsumeCount),
                     Math.Max(0, levelRow.HpConsume))
                 {
+                    AbsorbPart = levelRow.AbsorbPart,
+                    AbsorbAbs = Math.Max(0, levelRow.AbsorbAbs),
                     ReuseDelayMs = levelRow.ReuseDelayMs,
                     HitTimeMs = levelRow.HitTimeMs
                         ?? throw Fineage.Game.RequiredData.Required.Missing(Fineage.Game.RequiredData.RequiredDataKind.Skill, row.SkillId,
@@ -205,6 +207,14 @@ public sealed class SkillCatalog
             throw new InvalidDataException(
                 $"{where} aCis skill reflect metadata invalid: {string.Join("; ", reflectErrors.Take(8))}"
                 + (reflectErrors.Count > 8 ? $" … and {reflectErrors.Count - 8} more" : ""));
+        }
+
+        var drainErrors = AcisDrainMetadata.CollectValidationErrors(skills);
+        if (drainErrors.Count > 0)
+        {
+            throw new InvalidDataException(
+                $"{where} aCis DRAIN absorb metadata invalid: {string.Join("; ", drainErrors.Take(8))}"
+                + (drainErrors.Count > 8 ? $" … and {drainErrors.Count - 8} more" : ""));
         }
 
         return new SkillCatalog(skills, where);
@@ -384,6 +394,8 @@ public sealed class SkillCatalog
         public int? CoolTimeMs { get; set; }
         public int? HitTimeMs { get; set; }
         public List<ExtractableDto>? Extractable { get; set; }
+        public double? AbsorbPart { get; set; }
+        public int AbsorbAbs { get; set; }
     }
 
     sealed class ExtractableDto
