@@ -20,6 +20,7 @@ public sealed class ZoneCritBasemulWeaponTests
             kit.World.RefreshGearSkills(bare);
             int without = kit.World.PlayerStats(bare).CritRate;
             bare.KnownSkills[CriticalChance] = 3;
+            ZoneWorld.InvalidatePlayerStatModsCache(bare);
             int with = kit.World.PlayerStats(bare).CritRate;
             return (with, without);
         }

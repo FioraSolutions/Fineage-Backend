@@ -71,6 +71,7 @@ public sealed class OrderedStatEntityTests
             kit.World.RefreshGearSkills(p);
             int bare = kit.World.PlayerStats(p).CritRate;
             p.KnownSkills[CriticalChance] = 3;
+            ZoneWorld.InvalidatePlayerStatModsCache(p);
             return kit.World.PlayerStats(p).CritRate - bare;
         }
 
@@ -95,6 +96,7 @@ public sealed class OrderedStatEntityTests
             p.Sitting = false;
             p.MoveActive = true;
             p.Running = true;
+            ZoneWorld.InvalidatePlayerStatModsCache(p);
             return kit.World.RegenRate(p).Hp;
         }
 
@@ -107,6 +109,7 @@ public sealed class OrderedStatEntityTests
         player.Sitting = false;
         player.MoveActive = true;
         player.Running = true;
+        ZoneWorld.InvalidatePlayerStatModsCache(player);
         int half = player.MaxHp / 2;
         player.CurHp = half;
         player.RegenCarryHp = 0;

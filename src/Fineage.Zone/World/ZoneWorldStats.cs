@@ -41,6 +41,13 @@ public sealed partial class ZoneWorld
             throw new InvalidOperationException($"PlayerStats: unknown classId={player.ClassId} object={player.ObjectId}");
 
         bool isNight = nightOverride ?? IsNight;
+        var gate = StatFoldGateContext.For(player, isNight);
+        var skillsPayload = EnsurePlayerSkillsPayload(player);
+        if (skillsPayload.CombatStatsCachedGeneration == skillsPayload.StatModsCacheGeneration
+            && skillsPayload.CombatStatsCacheGate == gate
+            && skillsPayload.CachedCombatStats is { } hit)
+            return hit;
+
         var attrs = EffectiveAttributes(player, t);
         var gear = GearBases(player, t);
         var formula = PlayerFormulaBases.From(attrs, gear, t.MAtkSpd, level);
@@ -52,7 +59,7 @@ public sealed partial class ZoneWorld
         double mDefPrecise = Math.Max(1d, mods.Apply(CombatStat.MDef, formula.MDef));
         double mAtkSpdPrecise = Math.Max(1d, mods.Apply(CombatStat.MAtkSpd, formula.MAtkSpd));
 
-        return new PlayerCombatStats(
+        var stats = new PlayerCombatStats(
             PAtk: (int)pAtkPrecise,
             PAtkPrecise: pAtkPrecise,
             MAtk: (int)mAtkPrecise,
@@ -108,6 +115,19 @@ public sealed partial class ZoneWorld
             DamageZoneVuln: mods.Apply(CombatStat.DamageZoneVuln, 0d),
             HolyPower: mods.Apply(CombatStat.HolyPower, 0d),
             FirePower: mods.Apply(CombatStat.FirePower, 0d));
+
+        skillsPayload.CombatStatsCachedGeneration = skillsPayload.StatModsCacheGeneration;
+        skillsPayload.CombatStatsCacheGate = gate;
+        skillsPayload.CachedCombatStats = stats;
+        return stats;
+    }
+
+    static ZonePlayerSkillsPayload EnsurePlayerSkillsPayload(ZoneEntity player)
+    {
+        if (player.Skills is { } existing)
+            return existing;
+        _ = player.KnownSkills.Count;
+        return player.Skills!;
     }
 
     /// <summary>Template + henna + bonus table (shared by combat, regen, weight, move speed).</summary>
@@ -162,37 +182,35 @@ public sealed partial class ZoneWorld
 
     internal CombatStatMods PlayerStatMods(ZoneEntity player, bool isNight)
     {
-        if (player.Skills is { } skills
-            && skills.StatModsCachedGeneration == skills.StatModsCacheGeneration
-            && skills.StatModsCachedNight == isNight)
+        var gate = StatFoldGateContext.For(player, isNight);
+        var cacheSlot = EnsurePlayerSkillsPayload(player);
+        if (cacheSlot.StatModsCachedGeneration == cacheSlot.StatModsCacheGeneration
+            && cacheSlot.StatModsCacheGate == gate)
         {
-            if (skills.StatModsCachedEmpty)
+            if (cacheSlot.StatModsCachedEmpty)
                 return CombatStatMods.None;
-            if (skills.StatModsCached != null)
-                return skills.StatModsCached;
+            if (cacheSlot.StatModsCached != null)
+                return cacheSlot.StatModsCached;
         }
 
-        var mods = FoldLearnedClanAndGearPassives(player, null, isNight);
+        var mods = FoldLearnedClanAndGearPassives(player, null, isNight, gate);
         mods = FoldAbnormals(player, mods);
         mods = FoldTestCombatFuncs(player, mods);
         mods = FoldWeightPenalty(player, mods);
         mods = FoldGradePenalty(player, mods);
         mods = FoldDeathPenalty(player, mods);
 
-        if (player.Skills is { } cacheSlot)
+        cacheSlot.StatModsCachedGeneration = cacheSlot.StatModsCacheGeneration;
+        cacheSlot.StatModsCacheGate = gate;
+        if (mods is null)
         {
-            cacheSlot.StatModsCachedGeneration = cacheSlot.StatModsCacheGeneration;
-            cacheSlot.StatModsCachedNight = isNight;
-            if (mods is null)
-            {
-                cacheSlot.StatModsCachedEmpty = true;
-                cacheSlot.StatModsCached = null;
-            }
-            else
-            {
-                cacheSlot.StatModsCachedEmpty = false;
-                cacheSlot.StatModsCached = mods;
-            }
+            cacheSlot.StatModsCachedEmpty = true;
+            cacheSlot.StatModsCached = null;
+        }
+        else
+        {
+            cacheSlot.StatModsCachedEmpty = false;
+            cacheSlot.StatModsCached = mods;
         }
 
         return mods ?? CombatStatMods.None;
@@ -241,7 +259,7 @@ public sealed partial class ZoneWorld
         return folded ?? mods;
     }
 
-    CombatStatMods? FoldLearnedClanAndGearPassives(ZoneEntity player, CombatStatMods? mods, bool isNight)
+    CombatStatMods? FoldLearnedClanAndGearPassives(ZoneEntity player, CombatStatMods? mods, bool isNight, StatFoldGateContext gate)
     {
         var passiveLevels = ActivePassiveLevels(player);
         return passiveLevels.Count == 0
@@ -250,11 +268,11 @@ public sealed partial class ZoneWorld
                 passiveLevels,
                 kinds => ConditionUsingItemType.Matches(player.Inventory, kinds),
                 mods,
-                resting: player.Sitting,
-                hpPercent: player.MaxHp <= 0 ? 100d : 100d * player.CurHp / player.MaxHp,
-                moving: player.MoveActive,
-                running: player.MoveActive && player.Running,
-                isNight: isNight,
+                resting: gate.Resting,
+                hpPercent: gate.HpPercent,
+                moving: gate.Moving,
+                running: gate.Running,
+                isNight: gate.Night,
                 wearingSlot: slots => ConditionUsingItemType.MatchesSlot(player.Inventory, slots),
                 onMissing: id => ZoneLog.Warn($"skill-passives missing skillId={id} — passive has no combat mods"));
     }
@@ -283,6 +301,11 @@ public sealed partial class ZoneWorld
     /// </summary>
     internal Dictionary<int, int> ActivePassiveLevels(ZoneEntity player)
     {
+        var cacheSlot = EnsurePlayerSkillsPayload(player);
+        if (cacheSlot.ActivePassiveLevelsGeneration == cacheSlot.StatModsCacheGeneration
+            && cacheSlot.CachedActivePassiveLevels is { } cached)
+            return cached;
+
         var all = PassiveSkillLevels(player);
         var passives = new Dictionary<int, int>(all.Count);
         foreach (var (skillId, level) in all)
@@ -291,6 +314,9 @@ public sealed partial class ZoneWorld
             if (template == null || template.Passive)
                 passives[skillId] = level;
         }
+
+        cacheSlot.CachedActivePassiveLevels = passives;
+        cacheSlot.ActivePassiveLevelsGeneration = cacheSlot.StatModsCacheGeneration;
         return passives;
     }
 
