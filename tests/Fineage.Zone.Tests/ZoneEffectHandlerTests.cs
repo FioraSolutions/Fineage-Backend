@@ -8,7 +8,7 @@ using Xunit;
 namespace Fineage.Zone.Tests;
 
 /// <summary>
-/// Generic Mobius-named instant effect handlers (GetAgro / TargetMe, HpDrain, Life Scavenge, CpDamPercent,
+/// Generic Mobius-named instant effect handlers (GetAgro / TargetMe, aCis DRAIN absorb, Life Scavenge, CpDamPercent,
 /// Lethal, RunAway, PolearmSingleTarget). Classification is by effect name, never by skill id.
 /// </summary>
 [Trait("Category", "Integration")]
@@ -99,8 +99,11 @@ public sealed class ZoneEffectHandlerTests
         Assert.Equal(243, drain.PowerAt(15));
         Assert.Contains(scavenge, e => e.Name == "ConsumeBody");
 
-        Assert.True(effects.TryGet(DrainHealth, out var drainHp));
-        Assert.Equal(0.2, Assert.Single(drainHp, e => e.Name == "HpDrain").Power);
+        var drainSkill = GameData.LoadDefault().Skills.Require(DrainHealth);
+        Assert.True(drainSkill.IsAcisDrain);
+        Assert.True(drainSkill.TryLevelData(1, out var drainLv));
+        Assert.Equal(0.2, drainLv.AbsorbPart);
+        Assert.False(effects.TryGet(DrainHealth, out _));
 
         Assert.True(effects.TryGet(FocusAttack, out var focus));
         Assert.Contains(focus, e => e.Name == "PolearmSingleTarget");
@@ -168,7 +171,7 @@ public sealed class ZoneEffectHandlerTests
     }
 
     [Fact]
-    public async Task Drain_health_is_a_magic_attack_and_absorbs_20_percent_of_the_hp_damage()
+    public async Task Drain_health_is_a_magic_attack_and_absorbs_acis_drain_base_times_absorb_part()
     {
         var (kit, session, player, mob, _) = await EnterAsync(classId: 13, level: 40, twoMobs: false);
         player.KnownSkills[DrainHealth] = 1;

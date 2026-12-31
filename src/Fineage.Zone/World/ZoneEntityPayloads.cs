@@ -357,6 +357,15 @@ sealed class ZonePlayerStatusPayload
     /// <summary>Mobius <c>Player._isInvul</c> (admin_invul / skills). Blocks incoming HP damage.</summary>
     public bool Invulnerable { get; set; }
 
+    /// <summary>aCis <c>_isTeleporting</c> until client <c>Appearing</c> or a server fallback completes <c>onTeleported</c>.</summary>
+    public bool ClientTeleportPending { get; set; }
+
+    /// <summary>Unix ms when <see cref="ClientTeleportPending"/> is force-completed if <c>Appearing</c> never arrives.</summary>
+    public long ClientTeleportPendingUntilMs { get; set; }
+
+    /// <summary>aCis spawn protection after <c>onTeleported</c> (<c>setProtection(true)</c>).</summary>
+    public long SpawnProtectedUntilMs { get; set; }
+
     /// <summary>Mobius GM hide / invis: non-GM peers omit this player from their knownlist.</summary>
     public bool Invisible { get; set; }
 

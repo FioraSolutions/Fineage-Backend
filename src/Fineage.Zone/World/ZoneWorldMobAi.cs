@@ -175,16 +175,16 @@ public sealed partial class ZoneWorld
         if (target.Summon != null)
         {
             UpdatePvPStatus(player, CreditOf(target), now);
-            var summonLoss = DamageSummon(player, target, damage, now);
-            if (skillId > 0 && summonLoss.HpLoss > 0)
-                ApplyHpDrainAfterDamage(player, target, summonLoss.HpLoss, skillId);
+            if (skillId > 0 && damage > 0)
+                ApplyAcisDrainHeal(player, target, damage, skillId, level);
+            DamageSummon(player, target, damage, now);
             return;
         }
         if (target.Kind == ZoneEntityKind.Player)
         {
-            var playerLoss = ApplySkillDamageToPlayer(player, target, damage, now, flags);
-            if (skillId > 0 && playerLoss.Split.HpLoss > 0)
-                ApplyHpDrainAfterDamage(player, target, playerLoss.Split.HpLoss, skillId);
+            if (skillId > 0 && damage > 0)
+                ApplyAcisDrainHeal(player, target, damage, skillId, level);
+            ApplySkillDamageToPlayer(player, target, damage, now, flags);
             return;
         }
         if (SiegeNpcHit(player, target, damage, now))
@@ -204,10 +204,10 @@ public sealed partial class ZoneWorld
             return;
 
         TrySetOverhitValues(target, player, damage);
-        var npcLoss = ApplyTargetDamage(target, player, damage);
+        if (skillId > 0 && damage > 0)
+            ApplyAcisDrainHeal(player, target, damage, skillId, level);
+        ApplyTargetDamage(target, player, damage);
         FanoutVitals(target, StatusFor(target));
-        if (skillId > 0 && npcLoss.Split.HpLoss > 0)
-            ApplyHpDrainAfterDamage(player, target, npcLoss.Split.HpLoss, skillId);
         RecordDamage(target, player, damage);
         ApplyQuestAttack(player, target);
         AddHate(target, player, DamageHate(damage, target.Level));
@@ -232,7 +232,7 @@ public sealed partial class ZoneWorld
 
         if (DuelBlocksHit(attacker, target))
             return TargetDamageOutcome.None;
-        if (target.Invulnerable)
+        if (BlocksIncomingPlayableHarm(target))
             return TargetDamageOutcome.None;
         // Mobius CreatureAI.checkTargetLostOrDead with Config.FAKE_DEATH_DAMAGE_STAND=true (CT0 default): a hit on a
         // playing-dead pawn stands it up (stopFakeDeath(true)) instead of killing the corpse.

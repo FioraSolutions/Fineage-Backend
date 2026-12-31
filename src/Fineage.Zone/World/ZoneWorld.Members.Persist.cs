@@ -296,9 +296,16 @@ public sealed partial class ZoneWorld
                 _petRowsInFlight.Remove(pet.ControlObjectId);
                 _petDeletesInFlight.Remove(pet.ControlObjectId);
                 if (pet.DeletePetRow)
+                {
+                    _snapshots.CancelOwner(CharacterPersistWorker.PetDomain, pet.ControlObjectId, "pet economy delete");
                     _petMemory.Remove(pet.ControlObjectId);
+                }
                 else if (pet.UpsertRow is { } row)
+                {
                     TouchPetMemory(row);
+                    // Row now exists in SQL; flush any vitals that raced ahead of the first economy insert (#1574).
+                    _persist.SavePet(row with { Items = [] });
+                }
             }
 
             EndInFlightLocked(stolen);
@@ -482,13 +489,6 @@ public sealed partial class ZoneWorld
         {
             if (player.Session != null)
                 SyncSessionFenceFromStore(player.Session);
-        }
-
-        foreach (var pet in stolen.PetBags)
-        {
-            var session = stolen.Inventories.FirstOrDefault(t => t.ObjectId == pet.OwnerCharacterId).Session;
-            if (session != null)
-                SyncSessionFenceFromStore(session);
         }
 
         stolen.Bags = BagsOf(stolen);

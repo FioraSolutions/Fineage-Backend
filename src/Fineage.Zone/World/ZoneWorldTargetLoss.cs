@@ -146,7 +146,7 @@ public sealed partial class ZoneWorld
         AbortCast(entity, "teleport", notify: false, force: true);
         entity.Intent.PendingPickupId = 0;
         entity.Intent.PendingPickupAtUnixMs = 0;
-        AbortAttack(entity, "teleport");
+        AbortAttack(entity, "teleport", dropSwingInFlight: true);
         SetMoveActive(entity, false);
         entity.MovePath.Clear();
         entity.ClearMoveGeoHeightCache();

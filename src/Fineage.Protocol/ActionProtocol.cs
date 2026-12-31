@@ -69,6 +69,9 @@ public static class ActionProtocol
     /// <summary>Player cannot move (sleep/root/stun/paralyze).</summary>
     public const string Immobilized = "action_immobilized";
     public const string Blocked = "action_blocked";
+
+    /// <summary>Player is finishing a client-local teleport (<c>ClientTeleportPending</c>).</summary>
+    public const string TeleportPending = "teleport_pending";
     public const string Sitting = "action_sitting";
     public const string Unknown = "action_unknown";
     public const string Unsupported = "action_unsupported";

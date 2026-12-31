@@ -48,7 +48,6 @@ public sealed partial class ZoneWorld
             collar = player.Inventory!.Find(live.ControlObjectId);
             if (collar == null || collar.ItemId != fromItemId || s.Level < minLevel || s.NpcId != fromTemplate.NpcId)
                 return false;
-            SavePetVitals(player, s);
             UnsummonPet(player, s, 0);
             stored = LoadPet(collar.ObjectId);
         }
@@ -79,10 +78,7 @@ public sealed partial class ZoneWorld
         var row = new StoredPet(controlId, player.ObjectId, toTemplate.NpcId, name,
             Math.Max(minLevel, enchant), exp, stored?.CurHp ?? 0, stored?.CurMp ?? 0, fed, items);
         if (_persist.Enabled)
-        {
-            _persist.SavePet(row);
             QueuePetUpsert(session, player, row, touchOwnerInventory: true, inventory: player.Inventory);
-        }
         else
         {
             _petMemory[controlId] = row;

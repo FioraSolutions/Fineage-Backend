@@ -35,6 +35,13 @@ public sealed class ZoneSession
     public ushort LastPacketId { get; set; }
     internal bool FailureRecorded { get; set; }
     public bool InWorld { get; internal set; }
+
+    /// <summary>
+    /// Retail Net enter: <c>TeleportToLocation</c> defers <c>onTeleported</c> until <c>Appearing</c>.
+    /// Bench / handoff tests leave this false so server relocates complete immediately.
+    /// </summary>
+    internal bool AwaitClientAppearingAfterTeleport { get; set; }
+
     public int X { get; internal set; }
     public int Y { get; internal set; }
     public int Z { get; internal set; }
@@ -146,6 +153,7 @@ public sealed class ZoneSession
         Sex = 0;
         SessionFence = default;
         InWorld = false;
+        AwaitClientAppearingAfterTeleport = false;
         SelectedTargetId = 0;
         TrainerNpcId = 0;
         TeleMode = 0;
@@ -162,6 +170,7 @@ public sealed class ZoneSession
         Sex = 0;
         SessionFence = default;
         InWorld = false;
+        AwaitClientAppearingAfterTeleport = false;
         SelectedTargetId = 0;
         TrainerNpcId = 0;
         TeleMode = 0;

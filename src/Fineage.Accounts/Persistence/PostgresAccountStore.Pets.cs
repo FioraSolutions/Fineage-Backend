@@ -115,6 +115,7 @@ static partial class NormalizedStoreWriter
         CharacterInventory.Validate(pet.Items ?? []);
         if (tx == null)
             throw new ArgumentNullException(nameof(tx));
+        MissingPetVitalsLogged.TryRemove(pet.ControlObjectId, out _);
         if (PetRowExists(conn, tx, pet.ControlObjectId))
         {
             ReplacePetBagFromEconomy(conn, tx, pet.ControlObjectId, pet.OwnerCharacterId, pet.Items ?? []);
@@ -169,6 +170,7 @@ static partial class NormalizedStoreWriter
         cmd.CommandText = "DELETE FROM pets WHERE control_object_id = @id";
         cmd.Parameters.AddWithValue("id", controlObjectId);
         cmd.ExecuteNonQuery();
+        MissingPetVitalsLogged.TryRemove(controlObjectId, out _);
     }
 
     static void BindPetRow(NpgsqlCommand cmd, StoredPet pet)

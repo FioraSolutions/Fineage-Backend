@@ -53,6 +53,7 @@ public sealed partial class ZoneWorld
     readonly IRegionRandom _dropRandom;
     readonly IAccountStore? _accounts;
     readonly ZoneAdminPolicy _admin;
+    readonly int _playerSpawnProtectionSeconds;
 
     /// <summary>The world's admin gate: env flag + parsed allowlist, fixed at construction (no static mutator).</summary>
     public ZoneAdminPolicy AdminPolicy => _admin;
@@ -289,10 +290,13 @@ public sealed partial class ZoneWorld
         Fineage.Zone.RaidBossPoints.RaidBossPointsManager? raidBossPoints = null,
         Fineage.Game.L10n.LocalizationCatalog? localization = null,
         Fineage.Zone.Time.IZoneTime? time = null,
-        IAppliedCommandReleaseObserver? appliedCommandReleaseObserver = null)
+        IAppliedCommandReleaseObserver? appliedCommandReleaseObserver = null,
+        int? playerSpawnProtectionSeconds = null)
     {
         ArgumentNullException.ThrowIfNull(adminPolicy);
 
+        _playerSpawnProtectionSeconds = playerSpawnProtectionSeconds
+            ?? ZonePlayerSpawnSettings.DefaultSpawnProtectionSeconds;
         _appliedCommandReleaseObserver = appliedCommandReleaseObserver;
 
         // A reference, not a lambda: a closure here would be rooted by the fan-out worker thread and keep the whole

@@ -113,7 +113,6 @@ public sealed partial class ZoneWorld
             return false;
 
         npc.CurMp = Math.Max(0, npc.CurMp - mpInitial);
-        // Hit + cool from skills.json; Pspd/Cspd/unscaled follows template MagicType (Mobius isMagic).
         var times = NpcCastTimes(npc, ai.SkillId, level);
         int hitTime = times.HitMs;
         int castTime = times.CastMs;
@@ -224,13 +223,12 @@ public sealed partial class ZoneWorld
     /// branches, HP, cast break and death. Runs where the target may be written: at the stage barrier
     /// (<see cref="SkillDamageMessage"/>) or anywhere a region body is not running.
     /// </summary>
-    void ApplyNpcSkillDamage(ZoneEntity npc, ZoneEntity target, int damage, long now, int skillId = 0, byte flags = 0)
+    void ApplyNpcSkillDamage(ZoneEntity npc, ZoneEntity target, int damage, long now, int skillId = 0, int skillLevel = 1, byte flags = 0)
     {
         // Mobius onCreatureDamageReceived → TriggerSkillByDamage runs before the summon branch splits the victim kinds.
         if (damage > 0 && target.Kind == ZoneEntityKind.Player)
             RunDamageTriggers(target, npc, damage);
         bool summonCaster = npc.Summon != null;
-        int hpBefore = target.CurHp;
         if (summonCaster)
         {
             var targetPc = CreditOf(target);
@@ -238,17 +236,19 @@ public sealed partial class ZoneWorld
                 UpdatePvPStatus(caster, targetPc, now);
             if (target.Summon != null)
             {
+                if (skillId > 0 && damage > 0)
+                    ApplyAcisDrainHeal(npc, target, damage, skillId, skillLevel);
                 var summonLoss = DamageSummon(npc, target, damage, now);
-                ApplyHpDrainAfterDamage(npc, target, summonLoss.HpLoss, skillId);
                 if (damage > 0 && OwnerOf(npc) is { } summonOwner)
                     QueueAttackerDamageLine(summonOwner, target, summonLoss.HpLoss, flags);
                 return;
             }
             if (target.Kind == ZoneEntityKind.Npc)
             {
+                if (skillId > 0 && damage > 0)
+                    ApplyAcisDrainHeal(npc, target, damage, skillId, skillLevel);
                 if (damage > 0)
                     DamageNpcBy(npc, target, damage, now);
-                ApplyHpDrainAfterDamage(npc, target, Math.Max(0, hpBefore - target.CurHp), skillId);
                 if (damage > 0 && OwnerOf(npc) is { } monsterOwner)
                     QueueAttackerDamageLine(monsterOwner, target, damage, flags);
                 return;
@@ -257,13 +257,14 @@ public sealed partial class ZoneWorld
         if (damage <= 0 || DuelBlocksHit(npc, target))
             return;
 
+        if (skillId > 0 && damage > 0)
+            ApplyAcisDrainHeal(npc, target, damage, skillId, skillLevel);
         var loss = ApplyTargetDamage(target, npc, damage);
         FanoutVitals(target, PlayerVitalsStatus(target));
         FanoutPlayableHitMessages(npc, target, loss, 0);
         target.CombatUntilUnixMs = now + ClanProtocol.CombatStanceMillis;
         // Mobius onCreatureDamageReceived → TriggerSkillByDamage (Mirage 445).
         RunDamageTriggers(target, npc, damage);
-        ApplyHpDrainAfterDamage(npc, target, loss.Split.HpLoss, skillId);
         if (target.CurHp > 0)
             MaybeBreakCast(target, damage);
         if (target.CurHp <= 0)

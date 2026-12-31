@@ -25,6 +25,8 @@ public sealed partial class ZoneWorld
 
     string? TrySummonActionUse(ZoneSession session, int actionId, bool ctrl, bool shift)
     {
+        if (RefuseClientTeleportPendingForSession(session) is { } teleportPending)
+            return teleportPending;
         if (!SummonActionTable.TryGet(actionId, out var entry))
             return null;
         if (!_byId.TryGetValue(session.ObjectId, out var owner) || owner.Session == null)

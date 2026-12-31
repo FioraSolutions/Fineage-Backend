@@ -99,6 +99,7 @@ public sealed partial class ZoneWorld
     {
         if (player.Kind != ZoneEntityKind.Player || player.Dead)
             return;
+        DiscardPlayerTeleportSpawnShieldTracking(player);
         // Mobius doDie / onEvtDead: the attack intention ends with the fight (a knockout too). The swing in flight
         // is not cancelled; its hit is dropped by onHitTimer because the attacker is dead.
         AbortAttack(player, "death");

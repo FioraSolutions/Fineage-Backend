@@ -21,7 +21,10 @@ public sealed partial class ZoneWorld
             return "world";
         if (player.Dead)
             return ActionProtocol.Dead;
+        if (RefuseIfClientTeleportPending(player) is { } teleportPending)
+            return teleportPending;
 
+        ClearSpawnProtectionOnPlayerAction(player);
         return actionId switch
         {
             ActionProtocol.SitStand => ToggleSitStand(player),

@@ -656,16 +656,6 @@
       ]
     },
     {
-      "skillId": 70,
-      "effects": [
-        {
-          "name": "HpDrain",
-          "power": 0.2,
-          "scope": "GENERAL"
-        }
-      ]
-    },
-    {
       "skillId": 72,
       "effects": [
         {
@@ -2120,16 +2110,6 @@
           "name": "MpConsumePerLevel",
           "power": "2",
           "ticks": "5",
-          "scope": "GENERAL"
-        }
-      ]
-    },
-    {
-      "skillId": 289,
-      "effects": [
-        {
-          "name": "HpDrain",
-          "power": "0.8",
           "scope": "GENERAL"
         }
       ]
@@ -4582,16 +4562,6 @@
       ]
     },
     {
-      "skillId": 1090,
-      "effects": [
-        {
-          "name": "HpDrain",
-          "power": "0.8",
-          "scope": "GENERAL"
-        }
-      ]
-    },
-    {
       "skillId": 1092,
       "effects": [
         {
@@ -4919,16 +4889,6 @@
       "effects": [
         {
           "name": "Buff",
-          "scope": "GENERAL"
-        }
-      ]
-    },
-    {
-      "skillId": 1147,
-      "effects": [
-        {
-          "name": "HpDrain",
-          "power": 0.4,
           "scope": "GENERAL"
         }
       ]
@@ -5609,16 +5569,6 @@
       ]
     },
     {
-      "skillId": 1234,
-      "effects": [
-        {
-          "name": "HpDrain",
-          "power": 0.4,
-          "scope": "GENERAL"
-        }
-      ]
-    },
-    {
       "skillId": 1235,
       "effects": [
         {
@@ -5707,16 +5657,6 @@
           "name": "DamOverTime",
           "power": "#dot",
           "ticks": "1",
-          "scope": "GENERAL"
-        }
-      ]
-    },
-    {
-      "skillId": 1245,
-      "effects": [
-        {
-          "name": "HpDrain",
-          "power": "0.8",
           "scope": "GENERAL"
         }
       ]
@@ -6742,11 +6682,6 @@
     {
       "skillId": 1343,
       "effects": [
-        {
-          "name": "HpDrain",
-          "power": 0.5,
-          "scope": "GENERAL"
-        },
         {
           "name": "ManaDamOverTime",
           "power": 12,
@@ -16552,16 +16487,6 @@
       ]
     },
     {
-      "skillId": 4260,
-      "effects": [
-        {
-          "name": "HpDrain",
-          "power": "0.2",
-          "scope": "GENERAL"
-        }
-      ]
-    },
-    {
       "skillId": 4261,
       "effects": [
         {
@@ -19912,11 +19837,6 @@
       "skillId": 4657,
       "effects": [
         {
-          "name": "HpDrain",
-          "power": "0.2",
-          "scope": "GENERAL"
-        },
-        {
           "name": "Root",
           "scope": "GENERAL"
         }
@@ -19925,11 +19845,6 @@
     {
       "skillId": 4658,
       "effects": [
-        {
-          "name": "HpDrain",
-          "power": "0.2",
-          "scope": "GENERAL"
-        },
         {
           "name": "Root",
           "scope": "GENERAL"

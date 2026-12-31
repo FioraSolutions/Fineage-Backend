@@ -317,6 +317,62 @@ public sealed class PetEconomyAtomicityTests
     }
 
     [Fact]
+    public void FindPet_returns_row_with_empty_bag_after_economy_commit()
+    {
+        using var db = PostgresTestSchema.Create();
+        string account = "petempty" + db.Suffix;
+        int charId;
+        const int collarOid = 938_001;
+        using (var store = db.OpenStore())
+        {
+            Assert.Equal(AddAccountStatus.Created, store.TryAddAccount(account, "h", "s", 10_000, null));
+            Assert.Equal(CreateCharacterStatus.Ok, store.TryAddCharacter(
+                account, "E", HumanClasses.Fighter, HumanClasses.RaceHuman, HumanClasses.SexMale,
+                out var ch, level: 20,
+                items: [new StoredItem(WolfCollar, 1, -1, ObjectId: collarOid)]));
+            charId = ch!.Id;
+            CommitPetRow(store, account, charId,
+                new StoredPet(collarOid, charId, WolfNpc, "EmptyBag", 20, 0, 100, 100, 500, []));
+        }
+
+        using (var reload = db.OpenStoreAsZoneRole())
+        {
+            var pet = reload.FindPet(collarOid);
+            Assert.NotNull(pet);
+            Assert.Empty(pet!.Items);
+            Assert.Equal("EmptyBag", pet.Name);
+            Assert.Equal(charId, pet.OwnerCharacterId);
+        }
+    }
+
+    [Fact]
+    public void SavePet_lands_after_economy_insert_when_row_was_missing()
+    {
+        using var db = PostgresTestSchema.Create();
+        string account = "petpost" + db.Suffix;
+        int charId;
+        const int collarOid = 938_050;
+        using (var store = db.OpenStore())
+        {
+            Assert.Equal(AddAccountStatus.Created, store.TryAddAccount(account, "h", "s", 10_000, null));
+            Assert.Equal(CreateCharacterStatus.Ok, store.TryAddCharacter(
+                account, "P", HumanClasses.Fighter, HumanClasses.RaceHuman, HumanClasses.SexMale,
+                out var ch, level: 20,
+                items: [new StoredItem(WolfCollar, 1, -1, ObjectId: collarOid)]));
+            charId = ch!.Id;
+            Assert.True(store.SavePet(new StoredPet(collarOid, charId, WolfNpc, "Early", 5, 0, 1, 1, 1, [])));
+            Assert.Null(store.FindPet(collarOid));
+            CommitPetRow(store, account, charId,
+                new StoredPet(collarOid, charId, WolfNpc, "Created", 20, 100, 100, 100, 500, []));
+            Assert.True(store.SavePet(new StoredPet(collarOid, charId, WolfNpc, "After", 22, 200, 90, 90, 450, [])));
+            var pet = store.FindPet(collarOid);
+            Assert.Equal("After", pet!.Name);
+            Assert.Equal(22, pet.Level);
+            Assert.Equal(200, pet.Exp);
+        }
+    }
+
+    [Fact]
     public void Duplication_check_sql_finds_shared_object_id_with_web_json_casing()
     {
         using var db = PostgresTestSchema.Create();
@@ -342,23 +398,34 @@ public sealed class PetEconomyAtomicityTests
 
         string sql = LoadDuplicationCheckSql();
         using var conn = db.OpenConnection();
-        bool found;
+        long sqlObjectId = -1;
+        int sqlCharId = -1, sqlItemId = -1, sqlCharCount = -1, sqlCollarOid = -1, sqlOwnerId = -1;
         using (var cmd = conn.CreateCommand())
         {
             cmd.CommandText = sql;
             using var reader = cmd.ExecuteReader();
-            found = false;
             while (reader.Read())
             {
-                if (reader.GetInt64(0) == dupOid)
-                {
-                    found = true;
-                    break;
-                }
+                Assert.Equal(6, reader.FieldCount);
+                long oid = reader.GetInt64(0);
+                if (oid != dupOid)
+                    continue;
+                sqlObjectId = oid;
+                sqlCharId = reader.GetInt32(1);
+                sqlItemId = reader.GetInt32(2);
+                sqlCharCount = reader.GetInt32(3);
+                sqlCollarOid = reader.GetInt32(4);
+                sqlOwnerId = reader.GetInt32(5);
+                break;
             }
         }
 
-        Assert.True(found, $"docs/sql/pet-item-duplication-check.sql returned no row for object_id={dupOid}");
+        Assert.Equal(dupOid, sqlObjectId);
+        Assert.Equal(charId, sqlCharId);
+        Assert.Equal(WolfFood, sqlItemId);
+        Assert.Equal(1, sqlCharCount);
+        Assert.Equal(collarOid, sqlCollarOid);
+        Assert.Equal(charId, sqlOwnerId);
 
         // Proof persisted JSON uses web casing (regression guard for the duplication query).
         using var itemsCmd = conn.CreateCommand();
