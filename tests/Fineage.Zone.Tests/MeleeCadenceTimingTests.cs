@@ -123,6 +123,11 @@ public sealed class MeleeCadenceTimingTests
             // it lands; its exact due-ms is covered by the theory test and by every later swing's pinning.
             swingStarts.Add(attacker.Attack.SwingStartUnixMs);
         }
+        using var logCap = new System.IO.StringWriter();
+        var previousOut = Console.Out;
+        Console.SetOut(logCap);
+        try
+        {
         for (int step = 0; step < maxSteps; step++)
         {
             kit.AdvanceToTickCovering(kit.Now.ToUnixTimeMilliseconds() + StepMs);
@@ -164,6 +169,13 @@ public sealed class MeleeCadenceTimingTests
             if (swingStarts.Count >= wanted && swingStarts.Take(wanted).All(applied.ContainsKey))
                 break;
         }
+        }
+        finally
+        {
+            Console.SetOut(previousOut);
+        }
+
+        Assert.DoesNotContain("unadvanced movement", logCap.ToString(), StringComparison.Ordinal);
 
         Assert.True(swingStarts.Count >= wanted,
             $"saw {swingStarts.Count} swing(s) from object {attacker.ObjectId} in {maxSteps} steps, expected {wanted}");
