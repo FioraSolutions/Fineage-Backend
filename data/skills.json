@@ -1089,19 +1089,8 @@
         -582
       ],
       "castCondition": {
-        "op": "and",
-        "items": [
-          {
-            "op": "using",
-            "kinds": [
-              "DUAL"
-            ]
-          },
-          {
-            "op": "player",
-            "charges": 3
-          }
-        ]
+        "op": "player",
+        "charges": 3
       },
       "usingKinds": [
         "DUAL"
@@ -1495,26 +1484,15 @@
         -333
       ],
       "castCondition": {
-        "op": "and",
-        "items": [
-          {
-            "op": "using",
-            "kinds": [
-              "DUAL",
-              "SWORD",
-              "BLUNT"
-            ]
-          },
-          {
-            "op": "player",
-            "charges": 2
-          }
-        ]
+        "op": "player",
+        "charges": 2
       },
       "usingKinds": [
-        "DUAL",
         "SWORD",
-        "BLUNT"
+        "BLUNT",
+        "DUAL",
+        "BIGBLUNT",
+        "BIGSWORD"
       ],
       "acisSkillType": "CHARGEDAM",
       "canBeReflected": true,
@@ -1871,26 +1849,15 @@
         -167
       ],
       "castCondition": {
-        "op": "and",
-        "items": [
-          {
-            "op": "using",
-            "kinds": [
-              "DUAL",
-              "SWORD",
-              "BLUNT"
-            ]
-          },
-          {
-            "op": "player",
-            "charges": 2
-          }
-        ]
+        "op": "player",
+        "charges": 2
       },
       "usingKinds": [
-        "DUAL",
         "SWORD",
-        "BLUNT"
+        "BLUNT",
+        "DUAL",
+        "BIGBLUNT",
+        "BIGSWORD"
       ],
       "acisSkillType": "CHARGEDAM",
       "canBeReflected": true,
@@ -1987,17 +1954,26 @@
         200
       ],
       "castCondition": {
-        "op": "using",
-        "kinds": [
-          "DUAL",
-          "SWORD",
-          "BLUNT"
-        ]
+        "op": "not",
+        "item": {
+          "op": "player",
+          "chargesByLevel": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ]
+        }
       },
       "usingKinds": [
-        "DUAL",
         "SWORD",
-        "BLUNT"
+        "BLUNT",
+        "DUAL",
+        "BIGBLUNT",
+        "BIGSWORD"
       ],
       "acisSkillType": "BUFF",
       "canBeReflected": true,
@@ -2426,26 +2402,15 @@
         -167
       ],
       "castCondition": {
-        "op": "and",
-        "items": [
-          {
-            "op": "using",
-            "kinds": [
-              "DUAL",
-              "SWORD",
-              "BLUNT"
-            ]
-          },
-          {
-            "op": "player",
-            "charges": 2
-          }
-        ]
+        "op": "player",
+        "charges": 2
       },
       "usingKinds": [
-        "DUAL",
         "SWORD",
-        "BLUNT"
+        "BLUNT",
+        "DUAL",
+        "BIGBLUNT",
+        "BIGSWORD"
       ],
       "acisSkillType": "CHARGEDAM",
       "canBeReflected": true,
@@ -4149,19 +4114,8 @@
       ],
       "affectRange": 200,
       "castCondition": {
-        "op": "and",
-        "items": [
-          {
-            "op": "using",
-            "kinds": [
-              "DUALFIST"
-            ]
-          },
-          {
-            "op": "player",
-            "charges": 1
-          }
-        ]
+        "op": "player",
+        "charges": 1
       },
       "usingKinds": [
         "DUALFIST"
@@ -7465,19 +7419,8 @@
       ],
       "affectRange": 150,
       "castCondition": {
-        "op": "and",
-        "items": [
-          {
-            "op": "using",
-            "kinds": [
-              "DUALFIST"
-            ]
-          },
-          {
-            "op": "player",
-            "charges": 1
-          }
-        ]
+        "op": "player",
+        "charges": 1
       },
       "usingKinds": [
         "DUALFIST"
@@ -9096,10 +9039,19 @@
         150
       ],
       "castCondition": {
-        "op": "using",
-        "kinds": [
-          "DUALFIST"
-        ]
+        "op": "not",
+        "item": {
+          "op": "player",
+          "chargesByLevel": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ]
+        }
       },
       "usingKinds": [
         "DUALFIST"
@@ -9638,12 +9590,6 @@
         -386,
         -388
       ],
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "DUALFIST"
-        ]
-      },
       "usingKinds": [
         "DUALFIST"
       ],
@@ -30891,19 +30837,8 @@
         -776
       ],
       "castCondition": {
-        "op": "and",
-        "items": [
-          {
-            "op": "using",
-            "kinds": [
-              "DUAL"
-            ]
-          },
-          {
-            "op": "player",
-            "charges": 4
-          }
-        ]
+        "op": "player",
+        "charges": 4
       },
       "usingKinds": [
         "DUAL"
@@ -33749,19 +33684,8 @@
         -582
       ],
       "castCondition": {
-        "op": "and",
-        "items": [
-          {
-            "op": "using",
-            "kinds": [
-              "DUALFIST"
-            ]
-          },
-          {
-            "op": "player",
-            "charges": 2
-          }
-        ]
+        "op": "player",
+        "charges": 2
       },
       "usingKinds": [
         "DUALFIST"
@@ -37515,12 +37439,6 @@
       "effectPoint": [
         -340
       ],
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "DUAL"
-        ]
-      },
       "usingKinds": [
         "DUAL"
       ],
@@ -37553,12 +37471,6 @@
       "effectPoint": [
         -340
       ],
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "DUALFIST"
-        ]
-      },
       "usingKinds": [
         "DUALFIST"
       ],
@@ -42442,19 +42354,8 @@
       "basicProperty": "MEN",
       "lvlBonusRate": 2,
       "castCondition": {
-        "op": "and",
-        "items": [
-          {
-            "op": "using",
-            "kinds": [
-              "DUAL"
-            ]
-          },
-          {
-            "op": "player",
-            "charges": 5
-          }
-        ]
+        "op": "player",
+        "charges": 5
       },
       "usingKinds": [
         "DUAL"
@@ -42492,19 +42393,8 @@
       "basicProperty": "MEN",
       "lvlBonusRate": 2,
       "castCondition": {
-        "op": "and",
-        "items": [
-          {
-            "op": "using",
-            "kinds": [
-              "DUALFIST"
-            ]
-          },
-          {
-            "op": "player",
-            "charges": 4
-          }
-        ]
+        "op": "player",
+        "charges": 4
       },
       "usingKinds": [
         "DUALFIST"
@@ -42902,21 +42792,10 @@
         438
       ],
       "castCondition": {
-        "op": "and",
-        "items": [
-          {
-            "op": "using",
-            "kinds": [
-              "DUAL"
-            ]
-          },
-          {
-            "op": "player",
-            "chargesByLevel": [
-              2,
-              3
-            ]
-          }
+        "op": "player",
+        "chargesByLevel": [
+          2,
+          3
         ]
       },
       "usingKinds": [

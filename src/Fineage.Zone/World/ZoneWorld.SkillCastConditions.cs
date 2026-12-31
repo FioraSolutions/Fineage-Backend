@@ -32,22 +32,24 @@ public sealed partial class ZoneWorld
         out int? refusalMessageId)
     {
         refusalMessageId = null;
-        if (template.CastCondition != null)
+        if (template.CastCondition != null && !IsFishingSkill(skillId))
         {
-            if (IsFishingSkill(skillId))
-                return true;
             int skillLevel = player.KnownSkills.GetValueOrDefault(skillId, 1);
             var ctx = new SkillCastCtx(this, player, target, skillId, skillLevel);
             if (!SkillCastConditionEvaluator.Met(template.CastCondition, ctx))
             {
-                refusalMessageId = ctx.RefusalMessageId;
+                refusalMessageId = ctx.RefusalMessageId ?? SysMsgUnsuitableTerms;
                 return false;
             }
-            return true;
         }
 
+        // aCis L2Skill.checkCondition + getWeaponDependancy: cond tree AND weaponsAllowed mask.
         if (template.UsingKinds.Length > 0 && !IsFishingSkill(skillId) && !Wearing(player, template.UsingKinds))
+        {
+            refusalMessageId = SysMsgUnsuitableTerms;
             return false;
+        }
+
         return PlayerConditionsMet(session, player, template);
     }
 

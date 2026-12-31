@@ -124,6 +124,40 @@ public sealed class SkillCastConditionTests
     }
 
     [Fact]
+    public void Charge_spend_skips_not_player_cap_gate()
+    {
+        var json = """
+        {"op":"not","item":{"op":"player","chargesByLevel":[1,2,3,4,5,6,7]}}
+        """;
+        var cond = SkillCastCondition.Parse(JsonDocument.Parse(json).RootElement);
+        Assert.Equal(0, SkillCastConditionCharges.Required(cond, 7));
+    }
+
+    [Fact]
+    public void Charge_spend_counts_positive_player_gate()
+    {
+        var json = """{"op":"player","charges":2}""";
+        var cond = SkillCastCondition.Parse(JsonDocument.Parse(json).RootElement);
+        Assert.Equal(2, SkillCastConditionCharges.Required(cond));
+    }
+
+    [Fact]
+    public void Not_charges_by_level_blocks_at_cap_aCis_focus_family()
+    {
+        var json = """
+        {"op":"not","item":{"op":"player","chargesByLevel":[1,2,3,4,5,6,7]}}
+        """;
+        var cond = SkillCastCondition.Parse(JsonDocument.Parse(json).RootElement);
+        var ctx = new TestCtx { SkillLevelValue = 7, SoulChargesValue = 7 };
+        Assert.False(SkillCastConditionEvaluator.Met(cond, ctx));
+        ctx.SoulChargesValue = 6;
+        Assert.True(SkillCastConditionEvaluator.Met(cond, ctx));
+        ctx.SkillLevelValue = 1;
+        ctx.SoulChargesValue = 1;
+        Assert.False(SkillCastConditionEvaluator.Met(cond, ctx));
+    }
+
+    [Fact]
     public void Or_accepts_either_branch()
     {
         var json = """

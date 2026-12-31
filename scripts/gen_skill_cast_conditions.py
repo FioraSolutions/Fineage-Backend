@@ -32,7 +32,7 @@ def main() -> None:
             sid = int(node.get("id"))
             bodies[sid] = node
 
-    imported = compound = stripped = 0
+    imported = compound = 0
     for row in data.get("skills", []):
         row.pop("castCondition", None)
         sid = row.get("skillId")
@@ -44,14 +44,9 @@ def main() -> None:
             imported += 1
             if tree.get("op") in ("and", "or", "not"):
                 compound += 1
-            if row.pop("usingKinds", None) is not None:
-                stripped += 1
 
     SKILLS_JSON.write_text(json.dumps(data, indent=indent, ensure_ascii=False) + "\n")
-    print(
-        f"castCondition on {imported} skills ({compound} compound trees); "
-        f"removed legacy usingKinds on {stripped} skills → {SKILLS_JSON.name}"
-    )
+    print(f"castCondition on {imported} skills ({compound} compound trees) → {SKILLS_JSON.name}")
 
 
 if __name__ == "__main__":

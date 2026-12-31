@@ -244,11 +244,16 @@ public sealed partial class ZoneWorld
         if (!SkillCastConditionsMet(session, player, condTarget, liveTemplate, request.SkillId, out int? refuseMsg))
         {
             if (refuseMsg is int msgId)
-                SelfLine(session, msgId, msgId == SkillCastConditionRefusal.MultiplePetsOrServitors
-                    ? "You may not use multiple pets or servitors at the same time."
-                    : $"{liveTemplate.Name} cannot be used due to unsuitable terms.");
+            {
+                if (msgId == SkillCastConditionRefusal.MultiplePetsOrServitors)
+                    SelfLine(session, msgId, "You may not use multiple pets or servitors at the same time.");
+                else
+                    SelfLine(session, msgId, $"{liveTemplate.Name} cannot be used due to unsuitable terms.",
+                        liveTemplate.Name);
+            }
             else
-                SelfLine(session, SysMsgUnsuitableTerms, $"{liveTemplate.Name} cannot be used due to unsuitable terms.");
+                SelfLine(session, SysMsgUnsuitableTerms, $"{liveTemplate.Name} cannot be used due to unsuitable terms.",
+                    liveTemplate.Name);
             return SkillProtocol.UnsuitableTerms;
         }
 
