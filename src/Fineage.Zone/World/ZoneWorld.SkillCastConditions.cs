@@ -43,6 +43,14 @@ public sealed partial class ZoneWorld
         if (IsFishingSkill(skillId))
             return true;
 
+        // aCis L2Skill.getWeaponDependancy before cond-tree checks (Focused Force / Sonic Focus weapon gates).
+        if (template.UsingKinds.Length > 0 && !Wearing(player, template.UsingKinds))
+        {
+            refusalMessageId = SysMsgUnsuitableTerms;
+            refusalAddSkillName = true;
+            return false;
+        }
+
         if (template.CastConditionBlocks.Count > 0)
         {
             int skillLevel = player.KnownSkills.GetValueOrDefault(skillId, 1);
@@ -57,16 +65,16 @@ public sealed partial class ZoneWorld
             }
         }
 
-        // aCis L2Skill.checkCondition + getWeaponDependancy: cond tree AND weaponsAllowed mask.
-        if (template.UsingKinds.Length > 0 && !Wearing(player, template.UsingKinds))
+        if (_summonSkills.Find(skillId) != null && SummonOf(player) != null)
         {
-            refusalMessageId = SysMsgUnsuitableTerms;
+            refusalMessageId = SkillCastConditionRefusal.MultiplePetsOrServitors;
             return false;
         }
 
         if (!AcisJavaCastGatesMet(session, player, target, template, skillId, skipResurrectionJavaGate))
         {
             refusalMessageId = SysMsgUnsuitableTerms;
+            refusalAddSkillName = true;
             return false;
         }
 
@@ -94,6 +102,10 @@ public sealed partial class ZoneWorld
                 return;
             case SkillCastConditionRefusal.InventoryFull:
                 world.SelfLine(session, msgId, "Your inventory is full.");
+                return;
+            case SysMsgUnsuitableTerms:
+                world.SelfLine(session, SysMsgUnsuitableTerms,
+                    $"{skillOrItemName} cannot be used due to unsuitable terms.", skillOrItemName);
                 return;
             default:
                 if (addSkillName)
