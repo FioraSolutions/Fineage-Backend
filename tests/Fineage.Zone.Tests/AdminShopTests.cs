@@ -327,7 +327,10 @@ public sealed class AdminShopTests
     public async Task Admin_spawn_places_the_npc_in_front_of_the_gm()
     {
         const int ChestId = 18268; // Treasure Chest lv 30
-        var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: KukAdmin);
+        var kit = new WorldBench(
+            loadTestCombat: LoadTestCombatSettings.Disabled,
+            geo: Fineage.Zone.Geo.GeoEngine.Empty,
+            adminPolicy: KukAdmin);
         BenchPlayer me = await kit.EnterAsync(account: "KuK", name: "KuK");
         me.Player.Heading = 0;
         int x0 = me.Player.X;
