@@ -216,6 +216,7 @@ public sealed partial class ZoneWorld
         }
 
         // Mobius Creature.doDie -> broadcastPacket(new Die(this)): client plays the death animation.
+        CancelReturnHome(npc);
         SetAggroTarget(npc, 0);
         npc.Chasing = false;
         // Mobius Attackable.getMostHated returns null for a dead owner (isAlikeDead), and the list itself is dropped by

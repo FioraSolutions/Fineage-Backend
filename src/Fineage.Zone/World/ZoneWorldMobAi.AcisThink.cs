@@ -37,7 +37,7 @@ public sealed partial class ZoneWorld
             (npc.HomeX, npc.HomeY, npc.HomeZ) = (npc.X, npc.Y, npc.Z);
         }
 
-        SetReturningHome(npc, false);
+        CancelReturnHome(npc);
         if (!npc.Running)
         {
             npc.Running = true;

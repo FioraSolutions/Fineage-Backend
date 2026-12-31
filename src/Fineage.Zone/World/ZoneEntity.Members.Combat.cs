@@ -248,6 +248,18 @@ sealed partial class ZoneEntity
         set => EnsureAggro().ReturningHome = value;
     }
 
+    public long ReturnHomeProgressDistSq
+    {
+        get => Aggro?.ReturnHomeProgressDistSq ?? 0;
+        set => EnsureAggro().ReturnHomeProgressDistSq = value;
+    }
+
+    public long ReturnHomeRetryAtMs
+    {
+        get => Aggro?.ReturnHomeRetryAtMs ?? 0;
+        set => EnsureAggro().ReturnHomeRetryAtMs = value;
+    }
+
     /// <summary>A treasure box that has already been opened, smashed, or provoked.</summary>
     public bool ChestInteracted
     {

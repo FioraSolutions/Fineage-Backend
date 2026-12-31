@@ -98,7 +98,7 @@ public sealed partial class ZoneWorld
             AtBarrier(() =>
             {
                 BroadcastNpcMove(e, e.X, e.Y, e.Z);
-                SetReturningHome(e, false);
+                FinishReturnHomeIfArrived(e, now);
             });
         }
     }

@@ -97,18 +97,13 @@ public sealed partial class ZoneWorld
         npc.Chasing = false;
         if (!npc.HomeSet)
         {
+            CancelReturnHome(npc);
             StopTimedMove(npc);
             BroadcastNpcMove(npc, npc.X, npc.Y, npc.Z);
             return;
         }
-        SetReturningHome(npc, true);
-        if (npc.Running)
-        {
-            npc.Running = false;
-            FanoutMoveType(npc);
-        }
-        ZoneHotPathLogs.NpcReturnHome(npc.ObjectId, npc.X, npc.Y, npc.HomeX, npc.HomeY);
-        StartNpcMove(npc, npc.HomeX, npc.HomeY, npc.HomeZ, now);
+
+        BeginReturnHomeWalk(npc, now);
     }
 
     /// <summary>
@@ -171,7 +166,7 @@ public sealed partial class ZoneWorld
         npc.HighestAttackerLevel = 0;
         npc.Chasing = false;
         npc.AttackTimeoutAtMs = 0;
-        SetReturningHome(npc, false);
+        CancelReturnHome(npc);
         StopTimedMove(npc);
         if (npc.Running)
         {
@@ -359,6 +354,13 @@ public sealed partial class ZoneWorld
     internal bool LeashReset(ZoneEntity npc, int range, int raidRange, bool checkRaids, bool restoreLife) =>
         TryLeashReset(npc, range, raidRange, checkRaids, restoreLife);
 
+    /// <summary>Test seam: production <see cref="ReturnHome"/> under <see cref="RegionAffinity.Step"/>.</summary>
+    internal void NpcReturnHome(ZoneEntity npc, long now)
+    {
+        using (_affinity.Step())
+            ReturnHome(npc, now);
+    }
+
     /// <summary>Advance every moving NPC at walk/run speed; announce new path legs and the final stop.</summary>
     void TickNpcMovement(long now)
     {
@@ -398,7 +400,7 @@ public sealed partial class ZoneWorld
             {
                 // Arrived: stop broadcast at the exact server spot (Mobius onEvtArrived / StopMove).
                 BroadcastNpcMove(e, e.X, e.Y, e.Z);
-                SetReturningHome(e, false); // stays walking; the next chase fans ChangeMoveType(run)
+                FinishReturnHomeIfArrived(e, now);
             }
         }
     }

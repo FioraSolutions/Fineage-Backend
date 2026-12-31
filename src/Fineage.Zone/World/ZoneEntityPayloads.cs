@@ -549,6 +549,10 @@ sealed class ZoneNpcAggroPayload
     public int HomeY { get; set; }
     public int HomeZ { get; set; }
     public bool ReturningHome { get; set; }
+    /// <summary>Smallest squared XY distance to home during the current return walk (progress detection).</summary>
+    public long ReturnHomeProgressDistSq { get; set; }
+    /// <summary>Unix ms before <see cref="ZoneWorld"/> may re-issue <c>moveToLocation</c> after a stalled leg.</summary>
+    public long ReturnHomeRetryAtMs { get; set; }
     /// <summary>A treasure box that has already been opened, smashed, or provoked (Mobius Chest._isInteracted).</summary>
     public bool ChestInteracted { get; set; }
     /// <summary>Successful Unlock: drop the chest's own table, not the smashed/mimic remap.</summary>

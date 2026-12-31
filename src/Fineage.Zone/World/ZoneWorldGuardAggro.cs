@@ -162,10 +162,24 @@ public sealed partial class ZoneWorld
     /// <summary>aCis <c>L2GuardInstance.returnHome()</c> when thinkActive finds no hated target.</summary>
     void ThinkActiveTownGuardReturnHome(ZoneEntity npc, long now)
     {
-        if (!IsTownGuard(npc) || npc.AggroTargetId > 0 || npc.Chasing || npc.ReturningHome || !npc.HomeSet)
+        if (!IsTownGuard(npc) || npc.AggroTargetId > 0 || npc.Chasing || !npc.HomeSet)
             return;
-        if (npc.X == npc.HomeX && npc.Y == npc.HomeY && npc.Z == npc.HomeZ)
+        if (AtHome(npc))
+        {
+            if (npc.ReturningHome)
+                CancelReturnHome(npc);
             return;
+        }
+
+        if (npc.ReturningHome)
+        {
+            if (npc.MoveActive || npc.PathfindPending || now < npc.ReturnHomeRetryAtMs)
+                return;
+            TryStalledReturnHomeRecovery(npc, now);
+            return;
+        }
+
+        // aCis thinkActive: hated == null → L2GuardInstance.returnHome() (re-issues MOVE_TO each think cycle).
         ReturnHome(npc, now);
     }
 }
