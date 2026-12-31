@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
+using Fineage.Protocol;
 using Fineage.Protocol.Telemetry;
 using Fineage.Zone.Simulation;
 
@@ -138,7 +139,24 @@ public sealed partial class ZoneWorld
                 commandActivity?.SetTag("fineage.correlation_id", submission.CorrelationId);
                 try
                 {
-                    error = submission.Command.Apply(this, submission.Session, tick);
+                    if (submission.Source == CommandSource.Player
+                        && _byId.TryGetValue(submission.Session.ObjectId, out var ingressPlayer)
+                        && ingressPlayer.Kind == ZoneEntityKind.Player
+                        && ingressPlayer.ClientTeleportPending
+                        && !submission.Command.AllowedWhileClientTeleportPending)
+                    {
+                        error = ActionProtocol.TeleportPending;
+                    }
+                    else
+                    {
+                        error = submission.Command.Apply(this, submission.Session, tick);
+                        if (error == null
+                            && submission.Source == CommandSource.Player
+                            && submission.Command.ClearsSpawnProtectionOnSuccess
+                            && _byId.TryGetValue(submission.Session.ObjectId, out var spawnPlayer)
+                            && spawnPlayer.Kind == ZoneEntityKind.Player)
+                            ClearSpawnProtectionOnPlayerAction(spawnPlayer);
+                    }
                 }
                 catch (Exception ex)
                 {

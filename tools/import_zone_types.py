@@ -16,6 +16,12 @@ import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+_TOOLS = Path(__file__).resolve().parent
+if str(_TOOLS) not in sys.path:
+    sys.path.insert(0, str(_TOOLS))
+
+from zone_interlude_c6_exclusions import is_excluded
+
 # Types already applied by a dedicated catalog. Emitting them again would double-apply.
 CATALOG_BACKED = {
     "WaterZone",
@@ -60,6 +66,9 @@ def one(z, file_name: str) -> dict | None:
     type_name = a.get("type", "")
     name = a.get("name", "")
     shape = a.get("shape", "")
+    if is_excluded(name):
+        print(f"skip {file_name} excluded post-Interlude C6 name={name!r}", file=sys.stderr)
+        return None
     if not type_name or not name or shape not in ("NPoly", "Cuboid", "Cylinder"):
         print(f"skip {file_name} type={type_name!r} name={name!r} shape={shape!r}", file=sys.stderr)
         return None

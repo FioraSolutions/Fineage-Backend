@@ -32,6 +32,30 @@ public static class QaReportWriter
         sb.AppendLine($"- **Accounts:** {string.Join(", ", report.BotAccounts)}");
         if (!report.Passed && report.FailureSummary is { } fail)
             sb.AppendLine($"- **Failure:** {fail}");
+        if (report.Perf is { } perf)
+        {
+            sb.AppendLine($"- **Perf gates:** {(perf.GatesPassed ? "pass" : "FAIL")} (`{perf.GateScenarioName}`)");
+            sb.AppendLine(
+                $"- **Tick p99:** {perf.TickP99Ms:0.0} ms; **command→mailboxes p99:** {perf.CommandToMailboxesP99Ms:0.0} ms");
+            if (perf.PerfFailureMayBeIssue1576)
+            {
+                sb.AppendLine($"- **Note:** failure may be perf regression [#1576]({QaPerfGateEvaluator.Issue1576Url})");
+                if (perf.Issue1576Note is { } note)
+                    sb.AppendLine($"- **#1576:** {note}");
+            }
+        }
+
+        if (report.ZoneBaseline is { } baseline)
+        {
+            sb.AppendLine($"- **Post-logout baseline:** {(baseline.Passed ? "pass" : "FAIL")}");
+        }
+
+        if (report.RunnerHealth is { } runner)
+        {
+            sb.AppendLine(
+                $"- **Runner health:** {(runner.Passed ? "pass" : "FAIL")} (max lag {runner.MaxSchedulerLagMs:0} ms)");
+        }
+
         sb.AppendLine();
         sb.AppendLine("## Repro (best effort)");
         sb.AppendLine();

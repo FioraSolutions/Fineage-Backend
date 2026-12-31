@@ -22,21 +22,6 @@ public static class QaServerLogGate
     public static readonly IReadOnlyList<QaKnownLogError> AllowlistedErrors =
     [
         new QaKnownLogError("918", ["[geo] missing required region file(s):"]),
-        new QaKnownLogError(
-            "1580",
-            ["[zone] EffectZone", "missing skillIdLvl — effects not applied"]),
-        new QaKnownLogError(
-            "1582",
-            ["[zone] BossZone", "missing oustX/oustY/oustZ"]),
-        new QaKnownLogError(
-            "1583",
-            ["[zone] EffectZone", "targetClass", "is not applied"]),
-        new QaKnownLogError(
-            "1584",
-            ["[zone] NoRestartZone", "missing restartTime"]),
-        new QaKnownLogError(
-            "1585",
-            ["[zone] TownZone", "missing taxById"]),
     ];
 
     public static IReadOnlyList<QaDistinctLogError> CollectDistinctErrors(IEnumerable<string> logPaths) =>

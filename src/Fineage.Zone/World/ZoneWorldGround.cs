@@ -139,6 +139,8 @@ public sealed partial class ZoneWorld
             return "pickup";
         if (player.Dead)
             return InventoryProtocol.Dead;
+        if (RefuseIfClientTeleportPending(player) is { } teleportPending)
+            return teleportPending;
 
         long now = NowUnixMs();
         if (!CanPickupProtected(player, ground, now))

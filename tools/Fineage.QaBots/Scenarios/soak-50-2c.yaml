@@ -1,0 +1,33 @@
+name: soak-50-2c
+seed: 1565
+soak: true
+soakDurationSeconds: 3600
+metricsSampleIntervalSeconds: 15
+perfGateScenarioName: bots-50-town
+baselineSettleSeconds: 45
+runnerOverloadLagMs: 500
+botCount: 50
+durationSeconds: 60
+rampUpSeconds: 60
+classId: 0
+race: 0
+spawnX: -71338
+spawnY: 258271
+spawnZ: -3104
+accountPrefix: qabot
+appendRunIdToAccountPrefix: true
+expectedStartingLevel: 1
+huntingLaneSpacingX: 380
+huntingLaneSpacingY: 320
+progressStallSeconds: 180
+commandTimeoutSeconds: 25
+forbidLoadtestCombat: true
+waypoints:
+  - { x: -71338, y: 258271, z: -3104 }
+  - { x: -71292, y: 258524, z: -3148 }
+  - { x: -71540, y: 258180, z: -3120 }
+steps:
+  - id: roam
+    behavior: waypoints
+  - id: rest
+    behavior: rest
