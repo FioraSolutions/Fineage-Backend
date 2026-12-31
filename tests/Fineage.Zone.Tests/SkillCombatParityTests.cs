@@ -13,7 +13,8 @@ namespace Fineage.Zone.Tests;
 /// data/skill-combat.json rows for the audited class families must match the Mobius CT_0 Interlude
 /// snapshot (generated from XML tables, including a fallback to a #power table when the skill omits
 /// a &lt;power&gt; element). Cast range is only compared when Mobius publishes one, so Fineage AoE
-/// sentinels of -1 are not forced to 0.
+/// sentinels of -1 are not forced to 0. Weapon cast gates (<c>usingKinds</c>) follow pinned aCis
+/// <c>weaponsAllowed</c> via skills.json, not the legacy Mobius snapshot, when they differ.
 /// </summary>
 public sealed class SkillCombatParityTests
 {
@@ -87,19 +88,27 @@ public sealed class SkillCombatParityTests
             if (row.EffectRange is int effect && got.EffectRange != effect)
                 mismatches.Add($"{row.SkillId} effectRange {got.EffectRange} != {effect}");
 
-            if (defs.Find(row.SkillId) is not { CastConditionBlocks.Count: > 0 })
+            if (defs.Find(row.SkillId) is { } skillDef and not { CastConditionBlocks.Count: > 0 })
             {
                 var gotKinds = got.UsingKinds;
-                if (acisUsingKindsDrift.Contains(row.SkillId))
+                string[] wantKinds;
+                if (skillDef.UsingKinds is { Length: > 0 } fromAcis)
+                    wantKinds = fromAcis;
+                else if (acisUsingKindsDrift.Contains(row.SkillId))
+                {
+                    wantKinds = [];
+                }
+                else
+                    wantKinds = row.UsingKinds ?? [];
+
+                if (acisUsingKindsDrift.Contains(row.SkillId) && wantKinds.Length == 0)
                 {
                     if (gotKinds.Length != 0)
                         mismatches.Add($"{row.SkillId} usingKinds [{string.Join(",", gotKinds)}] != [] (aCis: no weaponsAllowed)");
                 }
-                else
+                else if (!gotKinds.SequenceEqual(wantKinds))
                 {
-                    var wantKinds = row.UsingKinds ?? [];
-                    if (!gotKinds.SequenceEqual(wantKinds))
-                        mismatches.Add($"{row.SkillId} usingKinds [{string.Join(",", gotKinds)}] != [{string.Join(",", wantKinds)}]");
+                    mismatches.Add($"{row.SkillId} usingKinds [{string.Join(",", gotKinds)}] != [{string.Join(",", wantKinds)}]");
                 }
             }
 
