@@ -107,13 +107,15 @@ public sealed class QaRunCoordinator
                     }
                     catch (OperationCanceledException) when (!runCt.IsCancellationRequested)
                     {
+                        string diag = QaStepDiagnostics.DescribeFleet(stepTargets);
                         return (ctx, new QaActionResult.Timeout(
-                            $"step exceeded {scenario.CommandTimeoutSeconds}s command budget"));
+                            $"step exceeded {scenario.CommandTimeoutSeconds}s command budget; {diag}"));
                     }
                     catch (OperationCanceledException) when (runCt.IsCancellationRequested)
                     {
+                        string diag = QaStepDiagnostics.DescribeFleet(stepTargets);
                         return (ctx, new QaActionResult.Timeout(
-                            $"scenario wall clock {QaScenarioTiming.WallClockSeconds(scenario)}s exceeded at step {step.Id}"));
+                            $"scenario wall clock {QaScenarioTiming.WallClockSeconds(scenario)}s exceeded at step {step.Id}; {diag}"));
                     }
                 });
                 foreach (var finished in await Task.WhenAll(tasks))
@@ -132,8 +134,11 @@ public sealed class QaRunCoordinator
 
                     if (result is QaActionResult.Timeout(var timeoutDetail))
                     {
-                        failure = $"step {step.Id} timeout: {timeoutDetail}";
-                        RecordStepFailure(collector, ctx, step.Id, "timeout", timeoutDetail, snap, stuck: true);
+                        string enriched = timeoutDetail.Contains("pos=(")
+                            ? timeoutDetail
+                            : $"{timeoutDetail}; {QaStepDiagnostics.DescribeFleet(stepTargets)}";
+                        failure = $"step {step.Id} timeout: {enriched}";
+                        RecordStepFailure(collector, ctx, step.Id, "timeout", enriched, snap, stuck: true);
                         goto Finish;
                     }
                 }
