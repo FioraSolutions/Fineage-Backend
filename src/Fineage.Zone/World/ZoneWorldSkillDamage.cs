@@ -80,7 +80,8 @@ public sealed partial class ZoneWorld
         var pending = new PendingSkillHit(target?.ObjectId ?? 0, 0, now + hitTime, combat, level)
         {
             HpConsume = Math.Max(0, levelData.HpConsume),
-            ChargeLaunchMp = true
+            ChargeLaunchMp = true,
+            TargetWireGeneration = target != null ? RequireWireGeneration(target) : 0
         };
         SetPendingHit(player, pending);
         ZoneHotPathLogs.SkillCast(skillId, level, combat.Kind.ToString(), hitTime, times.CoolMs, reuse);
@@ -273,18 +274,34 @@ public sealed partial class ZoneWorld
     void ResolveHostileAreaSkillDamage(ZoneEntity player, PendingSkillHit hit, SkillDefinition template, long now)
     {
         var combat = hit.Combat!;
+        bool areaCorpse = SkillDefinition.IsAreaCorpseMobTarget(template.TargetType);
         ZoneEntity? primary = null;
-        if (hit.TargetId > 0 && _byId.TryGetValue(hit.TargetId, out var picked) && picked.CurHp > 0 &&
-            picked.Kind is ZoneEntityKind.Npc or ZoneEntityKind.Player)
-            primary = picked;
+        if (hit.TargetId > 0 && _byId.TryGetValue(hit.TargetId, out var picked))
+        {
+            if (areaCorpse)
+            {
+                if (IsNpcCorpse(picked, now) && CorpseIdentityStillValid(picked, hit.TargetWireGeneration))
+                    primary = picked;
+            }
+            else if (picked.CurHp > 0 && picked.Kind is ZoneEntityKind.Npc or ZoneEntityKind.Player)
+                primary = picked;
+        }
 
-        if (IsAreaTarget(template) && (primary == null || primary.Dead || primary.CurHp <= 0))
+        if (areaCorpse)
+        {
+            if (primary == null)
+            {
+                AbortCast(player, "corpse-gone", notify: false);
+                return;
+            }
+        }
+        else if (IsAreaTarget(template) && (primary == null || primary.Dead || primary.CurHp <= 0))
         {
             AbortCast(player, "area-primary-gone", notify: false);
             return;
         }
 
-        if (IsAreaTarget(template) && primary != null)
+        if ((IsAreaTarget(template) || areaCorpse) && primary != null)
         {
             int escape = Fineage.Game.Combat.CastRules.EscapeRange(combat.CastRange, combat.EffectRange);
             if (escape > 0 &&
@@ -360,6 +377,8 @@ public sealed partial class ZoneWorld
         FanoutSkillLaunched(player, combat.SkillId, hit.Level, victims.ToArray(), rows);
         ApplyFocusEnergyAfterCombatHit(player, combat.SkillId, hit.Level);
         ZoneHotPathLogs.MobSkillHit(combat.SkillId, hit.Level, victims[0].ObjectId, rows[0].Damage);
+        if (areaCorpse && primary != null)
+            TryConsumeBodyForSkill(combat.SkillId, primary);
     }
 
 }

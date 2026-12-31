@@ -263,9 +263,8 @@ public sealed class SkillDefinition
     }
 
     /// <summary>
-    /// aCis <c>TARGET_CORPSE_CLAN</c> / <c>TARGET_CORPSE_ALLY</c> / <c>TARGET_AREA_CORPSE_MOB</c> /
-    /// <c>TARGET_AURA_CORPSE_MOB</c>: caster-centered or area handlers — no moveToPawn to one selected corpse
-    /// (<c>L2Skill.java</c> TARGET_CORPSE_ALLY ~1658, TARGET_CORPSE_CLAN).
+    /// aCis <c>TARGET_CORPSE_CLAN</c> / <c>TARGET_CORPSE_ALLY</c> / <c>TARGET_AURA_CORPSE_MOB</c>: caster-centered
+    /// radius — no <c>moveToPawn</c> to one selected corpse (<c>L2Skill.java</c> TARGET_CORPSE_ALLY ~1658).
     /// </summary>
     public static bool IsCasterCenteredCorpseTarget(string? targetType)
     {
@@ -273,13 +272,20 @@ public sealed class SkillDefinition
             return false;
         return targetType.Equals("CORPSE_CLAN", StringComparison.OrdinalIgnoreCase)
             || targetType.Equals("CORPSE_ALLY", StringComparison.OrdinalIgnoreCase)
-            || targetType.Equals("AREA_CORPSE_MOB", StringComparison.OrdinalIgnoreCase)
             || targetType.Equals("AURA_CORPSE_MOB", StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>
-    /// aCis <c>TARGET_CORPSE_MOB</c> / <c>TARGET_CORPSE_PLAYER</c> / <c>TARGET_CORPSE_PET</c>: one corpse in range or
-    /// <c>maybeMoveToPawn</c> toward the selected target (<c>L2PcInstance.useMagic</c> → <c>AI_INTENTION_CAST</c>).
+    /// aCis <c>TARGET_AREA_CORPSE_MOB</c>: one selected dead <c>Attackable</c> primary, AoE at <c>_skillRadius</c>
+    /// (<c>L2Skill.java</c> case TARGET_AREA_CORPSE_MOB ~1873–1907).
+    /// </summary>
+    public static bool IsAreaCorpseMobTarget(string? targetType) =>
+        !string.IsNullOrWhiteSpace(targetType)
+        && targetType.Equals("AREA_CORPSE_MOB", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// aCis single-selected corpse: <c>TARGET_CORPSE_MOB</c>, <c>TARGET_AREA_CORPSE_MOB</c>, playable bodies — walk
+    /// with <c>maybeMoveToPawn</c> when out of cast range (<c>L2PcInstance.useMagic</c> → <c>AI_INTENTION_CAST</c>).
     /// </summary>
     public static bool IsSingleCorpseApproachTarget(string? targetType)
     {
@@ -288,9 +294,9 @@ public sealed class SkillDefinition
         if (IsCasterCenteredCorpseTarget(targetType))
             return false;
         return targetType.Equals("CORPSE_MOB", StringComparison.OrdinalIgnoreCase)
+            || targetType.Equals("AREA_CORPSE_MOB", StringComparison.OrdinalIgnoreCase)
             || targetType.Equals("CORPSE_PLAYER", StringComparison.OrdinalIgnoreCase)
             || targetType.Equals("CORPSE_PET", StringComparison.OrdinalIgnoreCase)
-            // Mobius / Interlude resurrection on a dead player body (aCis TARGET_PC_BODY).
             || targetType.Equals("PC_BODY", StringComparison.OrdinalIgnoreCase);
     }
 
