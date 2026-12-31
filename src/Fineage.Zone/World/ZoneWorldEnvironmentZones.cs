@@ -23,7 +23,9 @@ public sealed partial class ZoneWorld
         UpdateSwampState(e);
         UpdateNoLandingState(e);
         UpdateDamageZoneMembership(e);
+        UpdateBossZoneOnMove(e);
         UpdateRuleZoneState(e);
+        BossZoneAfterEnvironmentUpdated(e);
     }
 
     void UpdateSwampState(ZoneEntity e)
@@ -84,6 +86,7 @@ public sealed partial class ZoneWorld
 
     void TickEnvironmentZones(long nowUnixMs)
     {
+        BossZonePurgeExpiredAdmission(nowUnixMs);
         TickRuleZones(nowUnixMs);
         if (Damage.Count == 0 && NoLanding.Count == 0)
             return;

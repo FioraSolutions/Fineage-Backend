@@ -30,8 +30,8 @@ public sealed class ZoneTypeRegistryTests
         Assert.True(Rules.CountOf("ScriptZone") >= 1);
         Assert.True(Rules.CountOf("ResidenceTeleportZone") >= 1);
         Assert.True(Rules.CountOf("ResidenceHallTeleportZone") >= 1);
-        // Only enabled BossZone rows are applied; production keeps Valakas + Frintezza active until PR B.
-        Assert.Equal(2, Rules.CountOf("BossZone"));
+        // Enabled BossZone rows from tools/import_boss_zones_acis.py ENABLED_IDS (PR B #1607).
+        Assert.Equal(11, Rules.CountOf("BossZone"));
         Assert.True(Rules.CountOf("CastleZone") >= 1);
         Assert.Empty(Rules.UnknownTypes);
     }

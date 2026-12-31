@@ -20,8 +20,21 @@ REPO = Path(__file__).resolve().parents[1]
 ACIS_XML = REPO / "ref" / "acis-382-stable" / "data" / "xml" / "zones" / "BossZone.xml"
 ZONE_TYPES = REPO / "data" / "zone-types.json"
 
-# PR A: preserve production enablement — only these aCis ids stay active (no default_enabled=false).
-ENABLED_IDS = {110010, 110012}  # Valakas Boss, Frintezza
+# PR B (#1607): enable zones that have Fineage entrances or are open (no InvadeTime). Others stay disabled.
+ENABLED_IDS = {
+    110002,  # Baium Boss
+    110004,  # Fire 1
+    110005,  # Fire 2
+    110006,  # Royal Rush 1
+    110007,  # Royal Rush 2
+    110008,  # Royal Rush 3
+    110009,  # Royal Rush 4
+    110010,  # Valakas Boss
+    110012,  # Frintezza
+    110017,  # Queen Ant Boss (no InvadeTime — open)
+}
+# Kept disabled until entrances exist: 110000 Zaken, 110001 Antharas, 110003 Anakim/Lilith,
+# 110011 Sailren, 110013–110015 Ice Fairy 1–3, 110016 Altar of Sacrifice
 
 
 def zone_name(raw: str, zone_id: int) -> str:
