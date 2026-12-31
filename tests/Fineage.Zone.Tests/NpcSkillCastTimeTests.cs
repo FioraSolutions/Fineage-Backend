@@ -12,7 +12,7 @@ namespace Fineage.Zone.Tests;
 
 /// <summary>
 /// NPC cast timing through <see cref="ZoneWorld.NpcCastTimes"/> / attack and support cast entry points:
-/// per-rank hit/cool from skills.json and Mobius speed scaling (Cspd / Pspd / unscaled).
+/// aCis <c>beginCast</c> (per-rank hit/cool, Cspd/Pspd scaling, spiritshot, static/signet rows, 500 ms hit floor).
 /// </summary>
 public sealed class NpcSkillCastTimeTests
 {
@@ -107,8 +107,9 @@ public sealed class NpcSkillCastTimeTests
         Assert.Equal(3819, mob.MAtkSpd);
 
         var use = await RunAttackSkillCastAsync(kit, rec, mob, Windstrike, 10);
-        Assert.Equal(166, use.HitTimeMs);
-        Assert.Equal(166, use.CastTimeMs);
+        // Base hit 1000 ms: scaled 166 ms is floored to 500 ms (aCis beginCast).
+        Assert.Equal(500, use.HitTimeMs);
+        Assert.Equal(500, use.CastTimeMs);
     }
 
     [Fact]
@@ -159,6 +160,56 @@ public sealed class NpcSkillCastTimeTests
 
         var use = await RunAttackSkillCastAsync(kit, rec, mob, SoulBreaker, level);
         Assert.Equal(1687, use.HitTimeMs);
-        Assert.Equal(2156, use.CastTimeMs);
+        // Separate hit/cool calcAtkSpd truncates per segment (2155), not on hit+cool sum (2156).
+        Assert.Equal(2155, use.CastTimeMs);
+    }
+
+    [Fact]
+    public async Task Npc_charged_spirit_magic_cast_applies_begin_cast_floor_on_high_cspd()
+    {
+        var kutus = NpcCatalog.LoadDefault().Get(GreyclawKutus);
+        var template = NpcCatalog.LoadDefault().Get(AntPatrol) with
+        {
+            CastSpeed = kutus.CastSpeed,
+            AiSkills = [new NpcAiSkill(Windstrike, 10)],
+            MinSkillChance = 100,
+            MaxSkillChance = 100
+        };
+        var (kit, rec, mob) = SpawnMob(template, objectId: 9_002_503);
+        mob.NpcSpiritshotCharged = true;
+
+        var use = await RunAttackSkillCastAsync(kit, rec, mob, Windstrike, 10);
+        Assert.Equal(500, use.HitTimeMs);
+        Assert.Equal(500, use.CastTimeMs);
+    }
+
+    /// <summary>
+    /// Proves <see cref="ZoneEntity.NpcSpiritshotCharged"/> is read at cast start on the live NPC attack path,
+    /// not only the 500 ms floor (high Cspd clamps charged and uncharged to the same hit time).
+    /// </summary>
+    [Fact]
+    public async Task Npc_charged_spirit_shortens_magic_hit_through_npc_attack_cast_path()
+    {
+        var template = NpcCatalog.LoadDefault().Get(AntPatrol) with
+        {
+            AiSkills = [new NpcAiSkill(Windstrike, 1)],
+            MinSkillChance = 100,
+            MaxSkillChance = 100
+        };
+        Assert.Equal(4000, TestCatalogs.Game.Skills.Require(Windstrike).HitTimeMsAt(1));
+
+        var (kitPlain, recPlain, mobPlain) = SpawnMob(template, objectId: 9_002_504);
+        Assert.False(mobPlain.NpcSpiritshotCharged);
+        var plain = await RunAttackSkillCastAsync(kitPlain, recPlain, mobPlain, Windstrike, 1);
+
+        var (kitCharged, recCharged, mobCharged) = SpawnMob(template, objectId: 9_002_505);
+        mobCharged.NpcSpiritshotCharged = true;
+        var charged = await RunAttackSkillCastAsync(kitCharged, recCharged, mobCharged, Windstrike, 1);
+
+        Assert.True(plain.HitTimeMs > 500, $"uncharged hit must sit above floor, got {plain.HitTimeMs}");
+        Assert.True(charged.HitTimeMs > 500, $"charged hit must sit above floor, got {charged.HitTimeMs}");
+        Assert.Equal(4000, plain.HitTimeMs);
+        Assert.Equal(2800, charged.HitTimeMs);
+        Assert.True(charged.HitTimeMs < plain.HitTimeMs);
     }
 }

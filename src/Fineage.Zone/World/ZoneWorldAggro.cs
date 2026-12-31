@@ -65,6 +65,8 @@ public sealed partial class ZoneWorld
     {
         if (npc.Kind != ZoneEntityKind.Npc || npc.Summon != null || npc.CurHp <= 0)
             return;
+        if (attacker.Kind == ZoneEntityKind.Player && IsPlayerSpawnShielded(attacker))
+            return;
         if (!allowNpcAttacker && attacker.Kind != ZoneEntityKind.Player && attacker.Summon == null)
             return;
         // Mobius FolkStatus: merchants/trainers/folk never hate. Guards/Monsters (Attackable types) do.
@@ -114,6 +116,8 @@ public sealed partial class ZoneWorld
         if (npc.Kind != ZoneEntityKind.Npc || npc.Summon != null || npc.CurHp <= 0 ||
             (attacker.Kind != ZoneEntityKind.Player && attacker.Summon == null))
             return;
+        if (attacker.Kind == ZoneEntityKind.Player && IsPlayerSpawnShielded(attacker))
+            return;
         if (!ZoneCombat.TakesNpcCombatDamage(npc.NpcType, npc.Attackable))
             return;
         npc.HateList[attacker.ObjectId] = npc.HateList.GetValueOrDefault(attacker.ObjectId) + Math.Max(1, hate);
@@ -138,6 +142,7 @@ public sealed partial class ZoneWorld
 
     bool ValidHateTarget(ZoneEntity npc, int targetId) =>
         _byId.TryGetValue(targetId, out var t) && !t.FakeDeath &&
+        !(t.Kind == ZoneEntityKind.Player && IsPlayerSpawnShielded(t)) &&
         SameInstance(npc.ObjectId, t.ObjectId) && ZoneCombat.WithinAggroForgetRange(npc.X, npc.Y, t.X, t.Y) &&
         IsValidMobAttackTarget(npc, t);
 

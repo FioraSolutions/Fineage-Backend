@@ -23,6 +23,8 @@ public sealed partial class ZoneWorld
     {
         if (damage <= 0 || target.Dead)
             return TargetDamageOutcome.None;
+        if (target.Kind == ZoneEntityKind.Player && BlocksIncomingPlayableHarm(target))
+            return TargetDamageOutcome.None;
 
         int transferPainToServitor = 0;
         if (attacker is not null && attacker.ObjectId != target.ObjectId)
@@ -221,8 +223,8 @@ public sealed partial class ZoneWorld
     internal TargetDamageOutcome ApplySkillDamageToPlayerOnStep(ZoneEntity attacker, ZoneEntity target, int damage, long now, byte flags = 0) =>
         ApplySkillDamageToPlayer(attacker, target, damage, now, flags);
 
-    internal void ApplyNpcSkillDamageOnStep(ZoneEntity npc, ZoneEntity target, int damage, long now, int skillId = 0) =>
-        ApplyNpcSkillDamage(npc, target, damage, now, skillId);
+    internal void ApplyNpcSkillDamageOnStep(ZoneEntity npc, ZoneEntity target, int damage, long now, int skillId = 0, int skillLevel = 1) =>
+        ApplyNpcSkillDamage(npc, target, damage, now, skillId, skillLevel);
 
     internal void ResolveMeleeHitOnStep(PendingMeleeHit hit, long now) => ResolveMeleeHit(hit, now);
 

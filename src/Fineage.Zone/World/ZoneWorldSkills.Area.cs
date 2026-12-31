@@ -91,6 +91,8 @@ public sealed partial class ZoneWorld
             return SkillProtocol.Target;
         if (!TryEnsureHostileSkillRange(session, player, target, request, template, now, out var rangeError))
             return rangeError;
+        if (target.Kind == ZoneEntityKind.Player && IsPlayerSpawnShielded(target))
+            return null;
         // Mobius callSkill: a negative skill on a playable flags the caster (landing or resisted).
         UpdatePvPStatus(player, target, now);
 
@@ -119,6 +121,8 @@ public sealed partial class ZoneWorld
         int skillId = request.SkillId;
         ScheduleEffect(player, target, template, level, now, hitMs, (t, _) =>
         {
+            if (t.Kind == ZoneEntityKind.Player && IsPlayerSpawnShielded(t))
+                return;
             int removed = ApplyDispelByCategoryForSkill(player, t, skillId, cancelMl);
             if (removed > 0)
             {
@@ -204,6 +208,8 @@ public sealed partial class ZoneWorld
                 var drainTarget = ResolveContinuousReflectVictim(
                     player, t, template, Rng(_combatRandom, player), out ZoneCombat.AcisSkillReflect _);
                 if (drainTarget.Dead || drainTarget.CurMp <= 0)
+                    continue;
+                if (BlocksIncomingPlayableHarm(drainTarget))
                     continue;
                 int burned = Math.Min(drainTarget.CurMp, power);
                 if (burned <= 0)
@@ -386,27 +392,21 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>
-    /// A real skill cast's timing for <paramref name="player"/>: the hit moment and the whole cast (Mobius skillTime = hit + cool,
-    /// Creature.java:1809-1815), from the template's data. The ONE place a template's cast times are computed; a rank without a
-    /// coolTimeMs in skills.json throws naming the skill and level (SkillDefinition.CoolTimeMsAt).
+    /// A real player skill cast's timing (aCis <c>beginCast</c> via <see cref="ZoneCombat.AcisSkillCastTimesFromTemplate"/>).
+    /// The ONE place a player template's cast times are computed; a rank without coolTimeMs throws naming skill and level.
     /// </summary>
     ZoneCombat.SkillCastTimes CastTimesOf(ZoneEntity player, SkillDefinition template, int level)
     {
-        if (template.MagicType == 2)
-            return ZoneCombat.UnscaledSkillCast(template.HitTimeMsAt(level), template.CoolTimeMsAt(level));
         var ps = PlayerStats(player);
-        bool magic = template.MagicType == 1;
-        bool spiritAtStart = magic && ZoneCombat.ShotCastRules.SpiritshotCastSpeedAtStart(player.SpiritshotCharge);
-        bool effectWhileCasting = ZoneCombat.ShotCastRules.EffectWhileCasting(template, SignetSkillIds);
-        return ZoneCombat.AcisPlayerSkillCastTimes(
-            template.HitTimeMsAt(level),
-            template.CoolTimeMsAt(level),
-            magic,
+        bool spiritAtStart = template.MagicType == 1 &&
+                             ZoneCombat.ShotCastRules.SpiritshotCastSpeedAtStart(player.SpiritshotCharge);
+        return ZoneCombat.AcisSkillCastTimesFromTemplate(
+            template,
+            level,
             ps.MAtkSpd,
             ps.PAtkSpd,
             spiritAtStart,
-            template.StaticHitTime,
-            effectWhileCasting);
+            ZoneCombat.ShotCastRules.EffectWhileCasting(template, SignetSkillIds));
     }
 
     /// <summary>Mobius calcAtkSpd for skill HitTime + CoolTime (<see cref="CastTimesOf"/>) and ReuseDelay.</summary>

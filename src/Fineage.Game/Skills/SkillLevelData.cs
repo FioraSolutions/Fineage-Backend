@@ -84,6 +84,12 @@ public sealed class SkillLevelData
     /// <see cref="SkillDefinition.ReuseDelayMs"/>.
     /// </summary>
     public int? ReuseDelayMs { get; init; }
+
+    /// <summary>aCis <c>absorbPart</c> for <c>skillType=DRAIN</c> (required when catalogued as DRAIN).</summary>
+    public double? AbsorbPart { get; init; }
+
+    /// <summary>aCis <c>absorbAbs</c> for DRAIN (Life Scavenge / Corpse Life Drain fixed heal). Default 0.</summary>
+    public int AbsorbAbs { get; init; }
 }
 
 /// <summary>One Mobius <c>ExtractableProductItem</c>: the items one roulette segment hands out and its width.</summary>

@@ -229,6 +229,25 @@ sealed partial class ZoneEntity
         set => EnsureStatus().Invulnerable = value;
     }
 
+    /// <summary>aCis <c>Player.isTeleporting()</c> until <c>Appearing</c> / fallback <c>onTeleported</c>.</summary>
+    public bool ClientTeleportPending
+    {
+        get => Status?.ClientTeleportPending ?? false;
+        set => EnsureStatus().ClientTeleportPending = value;
+    }
+
+    public long ClientTeleportPendingUntilMs
+    {
+        get => Status?.ClientTeleportPendingUntilMs ?? 0;
+        set => EnsureStatus().ClientTeleportPendingUntilMs = value;
+    }
+
+    public long SpawnProtectedUntilMs
+    {
+        get => Status?.SpawnProtectedUntilMs ?? 0;
+        set => EnsureStatus().SpawnProtectedUntilMs = value;
+    }
+
     /// <summary>Mobius GM hide / <c>admin_invis</c>: hidden from non-GM knownlists.</summary>
     public bool Invisible
     {

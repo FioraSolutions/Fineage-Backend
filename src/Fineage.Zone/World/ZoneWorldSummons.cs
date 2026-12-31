@@ -594,14 +594,15 @@ public sealed partial class ZoneWorld
             return false;
         if (template.IsDebuffSkill)
             return false;
+        if (template.IsAcisDrain)
+            return false;
         if (_skillEffects.TryGet(skillId, out var rows))
         {
             foreach (var row in rows)
             {
                 if (row.Name.Equals("DamOverTime", StringComparison.OrdinalIgnoreCase) ||
                     row.Name.Equals("Debuff", StringComparison.OrdinalIgnoreCase) ||
-                    row.Name.Equals("Root", StringComparison.OrdinalIgnoreCase) ||
-                    row.Name.Equals("HpDrain", StringComparison.OrdinalIgnoreCase))
+                    row.Name.Equals("Root", StringComparison.OrdinalIgnoreCase))
                     return false;
             }
         }
@@ -906,7 +907,7 @@ public sealed partial class ZoneWorld
         if (magicRedirect && damage > 0)
             ApplyAcisMagicVengeanceRedirect(target, s, damage, now, roll.Flags);
         else if (damage > 0)
-            ApplyNpcSkillDamage(s, target, damage, now, skillId, roll.Flags);
+            ApplyNpcSkillDamage(s, target, damage, now, skillId, level, roll.Flags);
         if (physicalVengeance > 0)
         {
             bool chargeStyle = string.Equals(template.AcisSkillType, "CHARGEDAM", StringComparison.OrdinalIgnoreCase);
@@ -1113,6 +1114,8 @@ public sealed partial class ZoneWorld
 
     string? TrySummonCommand(ZoneSession session, SummonCommandNetMsg msg)
     {
+        if (RefuseClientTeleportPendingForSession(session) is { } teleportPending)
+            return teleportPending;
         if (!_byId.TryGetValue(session.ObjectId, out var owner) || owner.Session == null)
             return "world";
         if (SummonOf(owner) is not { Summon: { } st } s)

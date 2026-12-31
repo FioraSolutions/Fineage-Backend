@@ -1,0 +1,1026 @@
+{
+  "drainSkills": [
+    {
+      "skillId": 46,
+      "name": "Life Scavenge",
+      "levels": [
+        {
+          "level": 1,
+          "absorbPart": 0.0,
+          "absorbAbs": 105
+        },
+        {
+          "level": 2,
+          "absorbPart": 0.0,
+          "absorbAbs": 113
+        },
+        {
+          "level": 3,
+          "absorbPart": 0.0,
+          "absorbAbs": 122
+        },
+        {
+          "level": 4,
+          "absorbPart": 0.0,
+          "absorbAbs": 131
+        },
+        {
+          "level": 5,
+          "absorbPart": 0.0,
+          "absorbAbs": 140
+        },
+        {
+          "level": 6,
+          "absorbPart": 0.0,
+          "absorbAbs": 150
+        },
+        {
+          "level": 7,
+          "absorbPart": 0.0,
+          "absorbAbs": 159
+        },
+        {
+          "level": 8,
+          "absorbPart": 0.0,
+          "absorbAbs": 169
+        },
+        {
+          "level": 9,
+          "absorbPart": 0.0,
+          "absorbAbs": 180
+        },
+        {
+          "level": 10,
+          "absorbPart": 0.0,
+          "absorbAbs": 190
+        },
+        {
+          "level": 11,
+          "absorbPart": 0.0,
+          "absorbAbs": 201
+        },
+        {
+          "level": 12,
+          "absorbPart": 0.0,
+          "absorbAbs": 211
+        },
+        {
+          "level": 13,
+          "absorbPart": 0.0,
+          "absorbAbs": 222
+        },
+        {
+          "level": 14,
+          "absorbPart": 0.0,
+          "absorbAbs": 232
+        },
+        {
+          "level": 15,
+          "absorbPart": 0.0,
+          "absorbAbs": 243
+        }
+      ]
+    },
+    {
+      "skillId": 70,
+      "name": "Drain Health",
+      "levels": [
+        {
+          "level": 1,
+          "absorbPart": 0.2,
+          "absorbAbs": 0
+        },
+        {
+          "level": 2,
+          "absorbPart": 0.2,
+          "absorbAbs": 0
+        },
+        {
+          "level": 3,
+          "absorbPart": 0.2,
+          "absorbAbs": 0
+        },
+        {
+          "level": 4,
+          "absorbPart": 0.2,
+          "absorbAbs": 0
+        },
+        {
+          "level": 5,
+          "absorbPart": 0.2,
+          "absorbAbs": 0
+        },
+        {
+          "level": 6,
+          "absorbPart": 0.2,
+          "absorbAbs": 0
+        },
+        {
+          "level": 7,
+          "absorbPart": 0.2,
+          "absorbAbs": 0
+        },
+        {
+          "level": 8,
+          "absorbPart": 0.2,
+          "absorbAbs": 0
+        },
+        {
+          "level": 9,
+          "absorbPart": 0.2,
+          "absorbAbs": 0
+        },
+        {
+          "level": 10,
+          "absorbPart": 0.2,
+          "absorbAbs": 0
+        },
+        {
+          "level": 11,
+          "absorbPart": 0.2,
+          "absorbAbs": 0
+        },
+        {
+          "level": 12,
+          "absorbPart": 0.2,
+          "absorbAbs": 0
+        },
+        {
+          "level": 13,
+          "absorbPart": 0.2,
+          "absorbAbs": 0
+        },
+        {
+          "level": 14,
+          "absorbPart": 0.2,
+          "absorbAbs": 0
+        },
+        {
+          "level": 15,
+          "absorbPart": 0.2,
+          "absorbAbs": 0
+        },
+        {
+          "level": 16,
+          "absorbPart": 0.2,
+          "absorbAbs": 0
+        },
+        {
+          "level": 17,
+          "absorbPart": 0.2,
+          "absorbAbs": 0
+        },
+        {
+          "level": 18,
+          "absorbPart": 0.2,
+          "absorbAbs": 0
+        },
+        {
+          "level": 19,
+          "absorbPart": 0.2,
+          "absorbAbs": 0
+        },
+        {
+          "level": 20,
+          "absorbPart": 0.2,
+          "absorbAbs": 0
+        },
+        {
+          "level": 21,
+          "absorbPart": 0.2,
+          "absorbAbs": 0
+        },
+        {
+          "level": 22,
+          "absorbPart": 0.2,
+          "absorbAbs": 0
+        },
+        {
+          "level": 23,
+          "absorbPart": 0.2,
+          "absorbAbs": 0
+        },
+        {
+          "level": 24,
+          "absorbPart": 0.2,
+          "absorbAbs": 0
+        },
+        {
+          "level": 25,
+          "absorbPart": 0.2,
+          "absorbAbs": 0
+        },
+        {
+          "level": 26,
+          "absorbPart": 0.2,
+          "absorbAbs": 0
+        },
+        {
+          "level": 27,
+          "absorbPart": 0.2,
+          "absorbAbs": 0
+        },
+        {
+          "level": 28,
+          "absorbPart": 0.2,
+          "absorbAbs": 0
+        },
+        {
+          "level": 29,
+          "absorbPart": 0.2,
+          "absorbAbs": 0
+        },
+        {
+          "level": 30,
+          "absorbPart": 0.2,
+          "absorbAbs": 0
+        },
+        {
+          "level": 31,
+          "absorbPart": 0.2,
+          "absorbAbs": 0
+        },
+        {
+          "level": 32,
+          "absorbPart": 0.2,
+          "absorbAbs": 0
+        },
+        {
+          "level": 33,
+          "absorbPart": 0.2,
+          "absorbAbs": 0
+        },
+        {
+          "level": 34,
+          "absorbPart": 0.2,
+          "absorbAbs": 0
+        },
+        {
+          "level": 35,
+          "absorbPart": 0.2,
+          "absorbAbs": 0
+        },
+        {
+          "level": 36,
+          "absorbPart": 0.2,
+          "absorbAbs": 0
+        },
+        {
+          "level": 37,
+          "absorbPart": 0.2,
+          "absorbAbs": 0
+        },
+        {
+          "level": 38,
+          "absorbPart": 0.2,
+          "absorbAbs": 0
+        },
+        {
+          "level": 39,
+          "absorbPart": 0.2,
+          "absorbAbs": 0
+        },
+        {
+          "level": 40,
+          "absorbPart": 0.2,
+          "absorbAbs": 0
+        },
+        {
+          "level": 41,
+          "absorbPart": 0.2,
+          "absorbAbs": 0
+        },
+        {
+          "level": 42,
+          "absorbPart": 0.2,
+          "absorbAbs": 0
+        },
+        {
+          "level": 43,
+          "absorbPart": 0.2,
+          "absorbAbs": 0
+        },
+        {
+          "level": 44,
+          "absorbPart": 0.2,
+          "absorbAbs": 0
+        },
+        {
+          "level": 45,
+          "absorbPart": 0.2,
+          "absorbAbs": 0
+        },
+        {
+          "level": 46,
+          "absorbPart": 0.2,
+          "absorbAbs": 0
+        },
+        {
+          "level": 47,
+          "absorbPart": 0.2,
+          "absorbAbs": 0
+        },
+        {
+          "level": 48,
+          "absorbPart": 0.2,
+          "absorbAbs": 0
+        },
+        {
+          "level": 49,
+          "absorbPart": 0.2,
+          "absorbAbs": 0
+        },
+        {
+          "level": 50,
+          "absorbPart": 0.2,
+          "absorbAbs": 0
+        },
+        {
+          "level": 51,
+          "absorbPart": 0.2,
+          "absorbAbs": 0
+        },
+        {
+          "level": 52,
+          "absorbPart": 0.2,
+          "absorbAbs": 0
+        },
+        {
+          "level": 53,
+          "absorbPart": 0.2,
+          "absorbAbs": 0
+        }
+      ]
+    },
+    {
+      "skillId": 289,
+      "name": "Life Leech",
+      "levels": [
+        {
+          "level": 1,
+          "absorbPart": 0.8,
+          "absorbAbs": 0
+        },
+        {
+          "level": 2,
+          "absorbPart": 0.8,
+          "absorbAbs": 0
+        },
+        {
+          "level": 3,
+          "absorbPart": 0.8,
+          "absorbAbs": 0
+        },
+        {
+          "level": 4,
+          "absorbPart": 0.8,
+          "absorbAbs": 0
+        },
+        {
+          "level": 5,
+          "absorbPart": 0.8,
+          "absorbAbs": 0
+        },
+        {
+          "level": 6,
+          "absorbPart": 0.8,
+          "absorbAbs": 0
+        },
+        {
+          "level": 7,
+          "absorbPart": 0.8,
+          "absorbAbs": 0
+        },
+        {
+          "level": 8,
+          "absorbPart": 0.8,
+          "absorbAbs": 0
+        },
+        {
+          "level": 9,
+          "absorbPart": 0.8,
+          "absorbAbs": 0
+        },
+        {
+          "level": 10,
+          "absorbPart": 0.8,
+          "absorbAbs": 0
+        },
+        {
+          "level": 11,
+          "absorbPart": 0.8,
+          "absorbAbs": 0
+        },
+        {
+          "level": 12,
+          "absorbPart": 0.8,
+          "absorbAbs": 0
+        },
+        {
+          "level": 13,
+          "absorbPart": 0.8,
+          "absorbAbs": 0
+        },
+        {
+          "level": 14,
+          "absorbPart": 0.8,
+          "absorbAbs": 0
+        },
+        {
+          "level": 15,
+          "absorbPart": 0.8,
+          "absorbAbs": 0
+        }
+      ]
+    },
+    {
+      "skillId": 1090,
+      "name": "Life Drain",
+      "levels": [
+        {
+          "level": 1,
+          "absorbPart": 0.8,
+          "absorbAbs": 0
+        },
+        {
+          "level": 2,
+          "absorbPart": 0.8,
+          "absorbAbs": 0
+        },
+        {
+          "level": 3,
+          "absorbPart": 0.8,
+          "absorbAbs": 0
+        },
+        {
+          "level": 4,
+          "absorbPart": 0.8,
+          "absorbAbs": 0
+        },
+        {
+          "level": 5,
+          "absorbPart": 0.8,
+          "absorbAbs": 0
+        },
+        {
+          "level": 6,
+          "absorbPart": 0.8,
+          "absorbAbs": 0
+        }
+      ]
+    },
+    {
+      "skillId": 1147,
+      "name": "Vampiric Touch",
+      "levels": [
+        {
+          "level": 1,
+          "absorbPart": 0.4,
+          "absorbAbs": 0
+        },
+        {
+          "level": 2,
+          "absorbPart": 0.4,
+          "absorbAbs": 0
+        },
+        {
+          "level": 3,
+          "absorbPart": 0.4,
+          "absorbAbs": 0
+        },
+        {
+          "level": 4,
+          "absorbPart": 0.4,
+          "absorbAbs": 0
+        },
+        {
+          "level": 5,
+          "absorbPart": 0.4,
+          "absorbAbs": 0
+        },
+        {
+          "level": 6,
+          "absorbPart": 0.4,
+          "absorbAbs": 0
+        }
+      ]
+    },
+    {
+      "skillId": 1151,
+      "name": "Corpse Life Drain",
+      "levels": [
+        {
+          "level": 1,
+          "absorbPart": 0.0,
+          "absorbAbs": 260
+        },
+        {
+          "level": 2,
+          "absorbPart": 0.0,
+          "absorbAbs": 299
+        },
+        {
+          "level": 3,
+          "absorbPart": 0.0,
+          "absorbAbs": 347
+        },
+        {
+          "level": 4,
+          "absorbPart": 0.0,
+          "absorbAbs": 384
+        },
+        {
+          "level": 5,
+          "absorbPart": 0.0,
+          "absorbAbs": 426
+        },
+        {
+          "level": 6,
+          "absorbPart": 0.0,
+          "absorbAbs": 467
+        },
+        {
+          "level": 7,
+          "absorbPart": 0.0,
+          "absorbAbs": 509
+        },
+        {
+          "level": 8,
+          "absorbPart": 0.0,
+          "absorbAbs": 541
+        },
+        {
+          "level": 9,
+          "absorbPart": 0.0,
+          "absorbAbs": 570
+        },
+        {
+          "level": 10,
+          "absorbPart": 0.0,
+          "absorbAbs": 592
+        },
+        {
+          "level": 11,
+          "absorbPart": 0.0,
+          "absorbAbs": 625
+        },
+        {
+          "level": 12,
+          "absorbPart": 0.0,
+          "absorbAbs": 647
+        },
+        {
+          "level": 13,
+          "absorbPart": 0.0,
+          "absorbAbs": 673
+        },
+        {
+          "level": 14,
+          "absorbPart": 0.0,
+          "absorbAbs": 701
+        },
+        {
+          "level": 15,
+          "absorbPart": 0.0,
+          "absorbAbs": 729
+        },
+        {
+          "level": 16,
+          "absorbPart": 0.0,
+          "absorbAbs": 758
+        }
+      ]
+    },
+    {
+      "skillId": 1234,
+      "name": "Vampiric Claw",
+      "levels": [
+        {
+          "level": 1,
+          "absorbPart": 0.4,
+          "absorbAbs": 0
+        },
+        {
+          "level": 2,
+          "absorbPart": 0.4,
+          "absorbAbs": 0
+        },
+        {
+          "level": 3,
+          "absorbPart": 0.4,
+          "absorbAbs": 0
+        },
+        {
+          "level": 4,
+          "absorbPart": 0.4,
+          "absorbAbs": 0
+        },
+        {
+          "level": 5,
+          "absorbPart": 0.4,
+          "absorbAbs": 0
+        },
+        {
+          "level": 6,
+          "absorbPart": 0.4,
+          "absorbAbs": 0
+        },
+        {
+          "level": 7,
+          "absorbPart": 0.4,
+          "absorbAbs": 0
+        },
+        {
+          "level": 8,
+          "absorbPart": 0.4,
+          "absorbAbs": 0
+        },
+        {
+          "level": 9,
+          "absorbPart": 0.4,
+          "absorbAbs": 0
+        },
+        {
+          "level": 10,
+          "absorbPart": 0.4,
+          "absorbAbs": 0
+        },
+        {
+          "level": 11,
+          "absorbPart": 0.4,
+          "absorbAbs": 0
+        },
+        {
+          "level": 12,
+          "absorbPart": 0.4,
+          "absorbAbs": 0
+        },
+        {
+          "level": 13,
+          "absorbPart": 0.4,
+          "absorbAbs": 0
+        },
+        {
+          "level": 14,
+          "absorbPart": 0.4,
+          "absorbAbs": 0
+        },
+        {
+          "level": 15,
+          "absorbPart": 0.4,
+          "absorbAbs": 0
+        },
+        {
+          "level": 16,
+          "absorbPart": 0.4,
+          "absorbAbs": 0
+        },
+        {
+          "level": 17,
+          "absorbPart": 0.4,
+          "absorbAbs": 0
+        },
+        {
+          "level": 18,
+          "absorbPart": 0.4,
+          "absorbAbs": 0
+        },
+        {
+          "level": 19,
+          "absorbPart": 0.4,
+          "absorbAbs": 0
+        },
+        {
+          "level": 20,
+          "absorbPart": 0.4,
+          "absorbAbs": 0
+        },
+        {
+          "level": 21,
+          "absorbPart": 0.4,
+          "absorbAbs": 0
+        },
+        {
+          "level": 22,
+          "absorbPart": 0.4,
+          "absorbAbs": 0
+        },
+        {
+          "level": 23,
+          "absorbPart": 0.4,
+          "absorbAbs": 0
+        },
+        {
+          "level": 24,
+          "absorbPart": 0.4,
+          "absorbAbs": 0
+        },
+        {
+          "level": 25,
+          "absorbPart": 0.4,
+          "absorbAbs": 0
+        },
+        {
+          "level": 26,
+          "absorbPart": 0.4,
+          "absorbAbs": 0
+        },
+        {
+          "level": 27,
+          "absorbPart": 0.4,
+          "absorbAbs": 0
+        },
+        {
+          "level": 28,
+          "absorbPart": 0.4,
+          "absorbAbs": 0
+        }
+      ]
+    },
+    {
+      "skillId": 1245,
+      "name": "Steal Essence",
+      "levels": [
+        {
+          "level": 1,
+          "absorbPart": 0.8,
+          "absorbAbs": 0
+        },
+        {
+          "level": 2,
+          "absorbPart": 0.8,
+          "absorbAbs": 0
+        },
+        {
+          "level": 3,
+          "absorbPart": 0.8,
+          "absorbAbs": 0
+        },
+        {
+          "level": 4,
+          "absorbPart": 0.8,
+          "absorbAbs": 0
+        },
+        {
+          "level": 5,
+          "absorbPart": 0.8,
+          "absorbAbs": 0
+        },
+        {
+          "level": 6,
+          "absorbPart": 0.8,
+          "absorbAbs": 0
+        },
+        {
+          "level": 7,
+          "absorbPart": 0.8,
+          "absorbAbs": 0
+        },
+        {
+          "level": 8,
+          "absorbPart": 0.8,
+          "absorbAbs": 0
+        },
+        {
+          "level": 9,
+          "absorbPart": 0.8,
+          "absorbAbs": 0
+        },
+        {
+          "level": 10,
+          "absorbPart": 0.8,
+          "absorbAbs": 0
+        },
+        {
+          "level": 11,
+          "absorbPart": 0.8,
+          "absorbAbs": 0
+        },
+        {
+          "level": 12,
+          "absorbPart": 0.8,
+          "absorbAbs": 0
+        },
+        {
+          "level": 13,
+          "absorbPart": 0.8,
+          "absorbAbs": 0
+        },
+        {
+          "level": 14,
+          "absorbPart": 0.8,
+          "absorbAbs": 0
+        }
+      ]
+    },
+    {
+      "skillId": 1343,
+      "name": "Dark Vortex",
+      "levels": [
+        {
+          "level": 1,
+          "absorbPart": 0.4,
+          "absorbAbs": 0
+        }
+      ]
+    },
+    {
+      "skillId": 4260,
+      "name": "Steal Blood",
+      "levels": [
+        {
+          "level": 1,
+          "absorbPart": 0.2,
+          "absorbAbs": 0
+        },
+        {
+          "level": 2,
+          "absorbPart": 0.2,
+          "absorbAbs": 0
+        },
+        {
+          "level": 3,
+          "absorbPart": 0.2,
+          "absorbAbs": 0
+        },
+        {
+          "level": 4,
+          "absorbPart": 0.2,
+          "absorbAbs": 0
+        },
+        {
+          "level": 5,
+          "absorbPart": 0.2,
+          "absorbAbs": 0
+        },
+        {
+          "level": 6,
+          "absorbPart": 0.2,
+          "absorbAbs": 0
+        },
+        {
+          "level": 7,
+          "absorbPart": 0.2,
+          "absorbAbs": 0
+        },
+        {
+          "level": 8,
+          "absorbPart": 0.2,
+          "absorbAbs": 0
+        },
+        {
+          "level": 9,
+          "absorbPart": 0.2,
+          "absorbAbs": 0
+        },
+        {
+          "level": 10,
+          "absorbPart": 0.2,
+          "absorbAbs": 0
+        },
+        {
+          "level": 11,
+          "absorbPart": 0.2,
+          "absorbAbs": 0
+        },
+        {
+          "level": 12,
+          "absorbPart": 0.2,
+          "absorbAbs": 0
+        }
+      ]
+    },
+    {
+      "skillId": 4657,
+      "name": "Hold",
+      "levels": [
+        {
+          "level": 1,
+          "absorbPart": 0.2,
+          "absorbAbs": 0
+        },
+        {
+          "level": 2,
+          "absorbPart": 0.2,
+          "absorbAbs": 0
+        },
+        {
+          "level": 3,
+          "absorbPart": 0.2,
+          "absorbAbs": 0
+        },
+        {
+          "level": 4,
+          "absorbPart": 0.2,
+          "absorbAbs": 0
+        },
+        {
+          "level": 5,
+          "absorbPart": 0.2,
+          "absorbAbs": 0
+        },
+        {
+          "level": 6,
+          "absorbPart": 0.2,
+          "absorbAbs": 0
+        },
+        {
+          "level": 7,
+          "absorbPart": 0.2,
+          "absorbAbs": 0
+        },
+        {
+          "level": 8,
+          "absorbPart": 0.2,
+          "absorbAbs": 0
+        },
+        {
+          "level": 9,
+          "absorbPart": 0.2,
+          "absorbAbs": 0
+        },
+        {
+          "level": 10,
+          "absorbPart": 0.2,
+          "absorbAbs": 0
+        },
+        {
+          "level": 11,
+          "absorbPart": 0.2,
+          "absorbAbs": 0
+        },
+        {
+          "level": 12,
+          "absorbPart": 0.2,
+          "absorbAbs": 0
+        }
+      ]
+    },
+    {
+      "skillId": 4658,
+      "name": "Hold",
+      "levels": [
+        {
+          "level": 1,
+          "absorbPart": 0.2,
+          "absorbAbs": 0
+        },
+        {
+          "level": 2,
+          "absorbPart": 0.2,
+          "absorbAbs": 0
+        },
+        {
+          "level": 3,
+          "absorbPart": 0.2,
+          "absorbAbs": 0
+        },
+        {
+          "level": 4,
+          "absorbPart": 0.2,
+          "absorbAbs": 0
+        },
+        {
+          "level": 5,
+          "absorbPart": 0.2,
+          "absorbAbs": 0
+        },
+        {
+          "level": 6,
+          "absorbPart": 0.2,
+          "absorbAbs": 0
+        },
+        {
+          "level": 7,
+          "absorbPart": 0.2,
+          "absorbAbs": 0
+        },
+        {
+          "level": 8,
+          "absorbPart": 0.2,
+          "absorbAbs": 0
+        },
+        {
+          "level": 9,
+          "absorbPart": 0.2,
+          "absorbAbs": 0
+        },
+        {
+          "level": 10,
+          "absorbPart": 0.2,
+          "absorbAbs": 0
+        },
+        {
+          "level": 11,
+          "absorbPart": 0.2,
+          "absorbAbs": 0
+        },
+        {
+          "level": 12,
+          "absorbPart": 0.2,
+          "absorbAbs": 0
+        }
+      ]
+    }
+  ]
+}
