@@ -29,7 +29,7 @@ public sealed class GuardPkAggroAcisTests
 
     static SpawnNpcDefinition Leon(int objectId, int x, int y, int z) =>
         new(objectId, 30040, "Leon", x, y, z, 0, false, 3290, 160f, 50f, 0, 0, "Guard", "Guard",
-            Level: 80, Aggressive: false, Attackable: false, AggroRange: 1000, Lethalable: true);
+            Level: 80, Aggressive: false, AggroRange: 1000, Lethalable: true);
 
     static void PrimeGuardScan(ZoneWorld world, params int[] guardIds)
     {
@@ -219,7 +219,7 @@ public sealed class GuardPkAggroAcisTests
             var (_, probe) = await rig.EnterAsync(Map("fd"));
             var (world, player) = await rig.EnterAsync(Map("fd", Leon(9_100_540, probe.X + 50, probe.Y, probe.Z)));
             player.Karma = 120;
-            player.RecentFakeDeathUntilMs = world.NowUnixMs() + 5000;
+            player.RecentFakeDeathUntilMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + 10_000;
             PrimeGuardScan(world, 9_100_540);
             await world.RunCombatTickAsync(CancellationToken.None);
             Assert.True(world.TryGetEntityById(9_100_540, out var guard));
@@ -277,8 +277,7 @@ public sealed class GuardPkAggroAcisTests
         using var rig = new Rig("siegeG", "siegeG");
         var (_, probe) = await rig.EnterAsync(Map("siegeG"));
         var siegeDef = new SpawnNpcDefinition(9_100_560, 35010, "Court Guard", probe.X + 60, probe.Y, probe.Z, 0,
-            true, 5000, 120f, 50f, 0, 0, "Court Guard", "SiegeGuard", Level: 80, Aggressive: false, Attackable: true,
-            AggroRange: 1000);
+            true, 5000, 120f, 50f, 0, 0, "Court Guard", "SiegeGuard", Level: 80, Aggressive: false, AggroRange: 1000);
         var (world, player) = await rig.EnterAsync(Map("siegeG", siegeDef));
         player.Karma = 500;
         PrimeGuardScan(world, 9_100_560);
