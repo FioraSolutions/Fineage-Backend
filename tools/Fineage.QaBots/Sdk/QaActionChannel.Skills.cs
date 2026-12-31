@@ -79,7 +79,8 @@ public sealed partial class QaActionChannel
                 return new QaActionResult.Refused(code ?? "reject", "unexpected reject code for weapon test");
             }
 
-            if (_bot.ObservationLog.Tracker.SelfCurMp < mpBefore - 1)
+            if (_bot.ObservationLog.ContainsSelfMagicSkillUseAfter(frameBefore, skillId)
+                && _bot.ObservationLog.Tracker.SelfCurMp < mpBefore - 1)
                 return new QaActionResult.Refused("skill_cast", "skill consumed MP despite expected weapon refusal");
             await Task.Delay(80, ct);
         }

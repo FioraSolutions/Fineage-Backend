@@ -45,6 +45,29 @@ public sealed class BotObservationLog
         return false;
     }
 
+    public bool ContainsSelfMagicSkillUseAfter(int afterFrame, int skillId)
+    {
+        int i = 0;
+        lock (_stateGate)
+        {
+            ulong self = _tracker.SelfEntityValue;
+            if (self == 0)
+                return false;
+            foreach (var frame in _frames)
+            {
+                if (++i <= afterFrame)
+                    continue;
+                if (frame.Opcode != NetOpcode.MagicSkillUse)
+                    continue;
+                var cast = NetCodec.DecodeMagicSkillUse(frame.Payload);
+                if (cast.SkillId == skillId && (ulong)(uint)cast.CasterObjectId == self)
+                    return true;
+            }
+        }
+
+        return false;
+    }
+
     public bool ContainsRejectAfter(int afterFrame, out string? code)
     {
         code = null;

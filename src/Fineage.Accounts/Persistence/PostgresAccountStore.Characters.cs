@@ -37,7 +37,11 @@ public sealed partial class PostgresAccountStore
         }
     }
 
-    public bool AccountExists(string account) => _inner.AccountExists(account);
+    public bool AccountExists(string account)
+    {
+        using var conn = OpenReadConnection();
+        return NormalizedStoreReader.TryLoadAccount(conn, account) != null;
+    }
 
     public AddAccountStatus TryAddAccount(string name, string passwordHash, string passwordSalt, int iterations, string? email)
     {
