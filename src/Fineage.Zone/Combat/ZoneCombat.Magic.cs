@@ -134,6 +134,29 @@ public static partial class ZoneCombat
     /// <summary>Mobius calcMagicDam M.Atk multiplier: blessed spiritshot ×4, spiritshot ×2.</summary>
     public static double SpiritshotMAtkMultiplier(int charge) => charge >= 2 ? 4d : charge == 1 ? 2d : 1d;
 
+    /// <summary>
+    /// aCis <c>Formulas.calcManaDam</c> (pinned <c>ref/acis-382-stable/Formulas.java:1299-1312</c>).
+    /// Spiritshot multipliers apply to <paramref name="mAtk"/> before the formula (BSS ×4, SS ×2).
+    /// <paramref name="skillVulnerability"/> is <c>calcSkillVulnerability</c> (MANADAM has no vuln switch case → 1).
+    /// </summary>
+    public static double CalcAcisManaDam(
+        double mAtk,
+        double mDef,
+        int targetMaxMp,
+        double skillPower,
+        int spiritshotCharge,
+        double skillVulnerability = 1d)
+    {
+        double atk = mAtk;
+        if (spiritshotCharge >= 2)
+            atk *= 4d;
+        else if (spiritshotCharge == 1)
+            atk *= 2d;
+        double mp = Math.Max(0, targetMaxMp);
+        double damage = Math.Sqrt(Math.Max(0, atk)) * Math.Max(0, skillPower) * (mp / 97d) / Math.Max(1d, mDef);
+        return damage * Math.Max(0, skillVulnerability);
+    }
+
     /// <summary>Interlude <c>calcMagicDam</c> core: 91·√mAtk / mDef · power (no fail / crit).</summary>
     public static int MagicDamage(double mAtk, double mDef, double power) =>
         Math.Max(1, (int)MagicBaseDamage(mAtk, mDef, power));
