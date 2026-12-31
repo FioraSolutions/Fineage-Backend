@@ -28,9 +28,8 @@ LOADTEST_DLL="$ROOT/tools/Fineage.LoadTest/bin/$CFG/net10.0/Fineage.LoadTest.dll
 
 DATABASE_URL="${FINEAGE_DATABASE_URL:-Host=127.0.0.1;Port=5432;Database=fineage;Username=fineage;Password=fineage}"
 
-free_port() {
-  python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1]); s.close()'
-}
+# shellcheck source=../../scripts/lib/free-ports.sh
+source "$ROOT/scripts/lib/free-ports.sh"
 
 psql_url() {
   python3 - "$DATABASE_URL" "$1" <<'PY'
@@ -80,12 +79,15 @@ fi
 
 RUN="$(mktemp -d /tmp/fineage-sigterm-XXXXXX)"
 DB="fineage_drill_sigterm"
-LOGIN_PORT="$(free_port)"
-ZONE_PORT="$(free_port)"
-HTTP_PORT="$(free_port)"
-STATUS_PORT="$(free_port)"
-LOGIN_METRICS="$(free_port)"
-ZONE_METRICS="$(free_port)"
+SIGTERM_PORTS_RAW="$(allocate_ephemeral_ports 6)" || {
+  echo "failed to allocate ephemeral ports for sigterm drill" >&2
+  exit 1
+}
+fineage_assign_ephemeral_ports_from_raw 6 "$SIGTERM_PORTS_RAW" \
+  LOGIN_PORT ZONE_PORT HTTP_PORT STATUS_PORT LOGIN_METRICS ZONE_METRICS || {
+  echo "failed to parse ephemeral ports for sigterm drill" >&2
+  exit 1
+}
 STATE_DIR="$RUN/state"
 mkdir -p "$STATE_DIR"
 LOGIN_LOG="$RUN/login.log"
@@ -171,7 +173,10 @@ export FINEAGE_STATE_DIR="$STATE_DIR"
 LOGIN_PID=$!
 
 wait_http() {
-  local url="$1" want="$2" seconds="$3" i code
+  local url="$1" want="$2" seconds="$3"
+  local port_var="${4:-}" service="${5:-listener}"
+  local logfile="${6:-}"
+  local i code
   for i in $(seq 1 "$seconds"); do
     code="$(curl -s -o /tmp/fineage-health-body.$$ -w '%{http_code}' "$url" || true)"
     if [[ "$code" == "$want" ]]; then
@@ -180,17 +185,26 @@ wait_http() {
     # A process that has already died cannot become ready.
     if ! kill -0 "$LOGIN_PID" 2>/dev/null; then
       echo "login died while waiting for $url (last HTTP $code)" >&2
+      if [[ -n "$port_var" && -n "$logfile" ]]; then
+        fineage_report_ephemeral_bind_failure "$logfile" "$port_var" "${!port_var}" Login
+      fi
       tail -n 40 "$LOGIN_LOG" >&2 || true
       return 1
     fi
     if [[ -n "$ZONE_PID" ]] && ! kill -0 "$ZONE_PID" 2>/dev/null; then
       echo "zone died while waiting for $url (last HTTP $code)" >&2
+      if [[ -n "$port_var" && -n "$logfile" ]]; then
+        fineage_report_ephemeral_bind_failure "$logfile" "$port_var" "${!port_var}" Zone
+      fi
       tail -n 40 "$ZONE_LOG" "$LOGIN_LOG" >&2 || true
       return 1
     fi
     sleep 1
   done
   echo "timed out waiting for $url to return $want (last HTTP $code)" >&2
+  if [[ -n "$port_var" && -n "$logfile" ]]; then
+    fineage_report_ephemeral_bind_failure "$logfile" "$port_var" "${!port_var}" "$service"
+  fi
   cat /tmp/fineage-health-body.$$ 2>/dev/null || true
   tail -n 40 "$ZONE_LOG" "$LOGIN_LOG" >&2 || true
   return 1
@@ -198,10 +212,10 @@ wait_http() {
 
 # Login must open PostgreSQL (snapshot import / clan-world upgrade) before Zone; parallel boot races
 # BackfillNormalizedFromSnapshot on an empty drill database.
-wait_http "http://127.0.0.1:${HTTP_PORT}/health/ready" 200 "$LOGIN_READY_SECONDS"
+wait_http "http://127.0.0.1:${HTTP_PORT}/health/ready" 200 "$LOGIN_READY_SECONDS" HTTP_PORT Login "$LOGIN_LOG"
 "$ZONE_BIN" --bind 127.0.0.1 --port "$ZONE_PORT" --state-dir "$STATE_DIR" >"$ZONE_LOG" 2>&1 &
 ZONE_PID=$!
-wait_http "http://127.0.0.1:${STATUS_PORT}/health/ready" 200 "$ZONE_READY_SECONDS"
+wait_http "http://127.0.0.1:${STATUS_PORT}/health/ready" 200 "$ZONE_READY_SECONDS" STATUS_PORT "Zone status HTTP" "$ZONE_LOG"
 echo "both processes ready"
 
 cat > "$RUN/one-bot.yaml" <<YAML

@@ -22,7 +22,8 @@ MDOTS_JSON = ROOT / "data/skill-mdots.json"
 ACIS_SKILLS = ROOT / "ref/acis-382-stable/data/xml/skills"
 VORTEX_IDS = frozenset(range(1338, 1344))
 PR3A_IDS = frozenset({1001, 1283, 4140})
-SYNCED_IDS = VORTEX_IDS | PR3A_IDS
+PR3B_IDS = frozenset({1102, 1210})
+SYNCED_IDS = VORTEX_IDS | PR3A_IDS | PR3B_IDS
 INFINITE_COUNT_HEX = 0x7FFFFFFF
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))

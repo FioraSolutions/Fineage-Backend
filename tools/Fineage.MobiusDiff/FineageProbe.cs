@@ -184,7 +184,7 @@ public static class FineageProbe
             sources,
             position,
             wearing: kinds => ConditionUsingItemType.Matches(inventory, kinds),
-            wearingSlot: slots => ConditionUsingItemType.MatchesSlot(inventory, slots));
+            wearingSlot: slots => ConditionUsingItemType.MatchesSlot(inventory, slots)) ?? CombatStatMods.None;
     }
 
     static ActorSnapshot MeasureNpc(string scenarioId, int npcId, bool playable, GameData data, NpcCatalog npcs)
@@ -215,13 +215,14 @@ public static class FineageProbe
         var levels = new Dictionary<int, int>();
         foreach (var p in passives)
             levels[p.SkillId] = p.Level;
-        return catalog.CollectPassives(
+        var folded = catalog.CollectPassives(
             levels,
             kinds => ConditionUsingItemType.Matches(inventory, kinds),
             ReferenceEquals(mods, CombatStatMods.None) ? null : mods,
             wearingSlot: slots => ConditionUsingItemType.MatchesSlot(inventory, slots),
             onMissing: id => throw new InvalidDataException(
                 $"{scenarioId}: passive skill {id} is missing from {SkillStatEffectCatalog.PassivesFileName}."));
+        return folded ?? mods;
     }
     static CombatStatMods BuffMods(string scenarioId, List<BuffSpec> buffs, PlayerInventory inventory)
     {
@@ -234,7 +235,7 @@ public static class FineageProbe
             onMissing: id => throw new InvalidDataException(
                 $"{scenarioId}: buff skill {id} is missing from {SkillStatEffectCatalog.FileName}."),
             wearing: kinds => ConditionUsingItemType.Matches(inventory, kinds),
-            wearingSlot: slots => ConditionUsingItemType.MatchesSlot(inventory, slots));
+            wearingSlot: slots => ConditionUsingItemType.MatchesSlot(inventory, slots)) ?? CombatStatMods.None;
     }
 
     internal static double Proximity(string side) => side.ToLowerInvariant() switch

@@ -96,8 +96,11 @@ public sealed class AcisWeaponCastGateTests
             expertisePenalty: true,
             trainerSpLearn: true,
             adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
+        world.PlaceEntity(player);
+        ZoneWorld.InvalidatePlayerStatModsCache(player);
         int baseline = world.PlayerStats(player).PAtk;
         player.KnownSkills[SwordBluntMastery] = 10; // +14 flat pAtk at level 10 (skill-passives.json)
+        ZoneWorld.InvalidatePlayerStatModsCache(player);
         int boosted = world.PlayerStats(player).PAtk;
         Assert.True(boosted > baseline, $"mastery should add pAtk with {weaponId} equipped (aCis BIGSWORD+SWORD kinds)");
     }

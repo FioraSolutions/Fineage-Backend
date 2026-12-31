@@ -7,6 +7,7 @@ namespace Fineage.Zone.World;
 public sealed partial class ZoneWorld
 {
     int _lastClientSetTimeFanoutMinutes = int.MinValue;
+    bool? _lastGameTimeIsNight;
 
     internal ClientSetTimeNetMsg BuildClientSetTimeNet(long unixMsNow) => new()
     {
@@ -21,9 +22,25 @@ public sealed partial class ZoneWorld
     void TickClientGameTime(long wallUnixMs)
     {
         int minutes = _gameTime.ClientGameMinutes(wallUnixMs);
-        if (minutes == _lastClientSetTimeFanoutMinutes)
+        bool night = _gameTime.IsNight(wallUnixMs);
+        bool minuteAdvanced = minutes != _lastClientSetTimeFanoutMinutes;
+        bool? priorNightState = _lastGameTimeIsNight;
+        bool nightFlipped = priorNightState is bool priorNight && priorNight != night;
+        if (!minuteAdvanced && !nightFlipped)
             return;
         _lastClientSetTimeFanoutMinutes = minutes;
+        _lastGameTimeIsNight = night;
+
+        if (nightFlipped)
+        {
+            foreach (var player in Players())
+            {
+                if (player.Kind != ZoneEntityKind.Player || !PlayerHasNightGatedPassive(player))
+                    continue;
+                var visBefore = VisibleUserInfoSlice(player, priorNightState);
+                OnNightGateContextChanged(player, visBefore);
+            }
+        }
 
         List<int> online = [];
         foreach (var player in Players())

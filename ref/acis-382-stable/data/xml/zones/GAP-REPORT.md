@@ -20,8 +20,24 @@ Java mirrors: `ref/acis-382-stable/java/zone/type/*.java`.
 | TownZone missing `taxById` | `TownZone.java` L15 `_castleId` default 0; Primeval XML has `townId` only (`TownZone.xml` L1057–1058) | Stop logging Error when `taxById` absent |
 | NoRestartZone missing `restartTime` | `NoRestartZone.java` has no `restartTime` parameter; aCis XML zones have no such stat | Stop logging Error; treat missing as `0` (Mobius `restartAllowedTime` still optional) |
 
+## Imported via `tools/import_acis_zones.py`
+
+| aCis source | Fineage rows | Notes |
+|-------------|--------------|--------|
+| `godad_swamp_pc1` … `godad_swamp_pc26` | `EffectZone` in `data/zone-types.json` | Importer maps `skill`→`skillIdLvl`, `reuseDelay`→`reuse`. aCis XML comment typo `godad_swamp_pcr21` is normalized to **`godad_swamp_pc21`**. |
+
+## Runtime parity gaps (PR B — not data)
+
+Pinned `EffectZone.java` behavior vs current Fineage `TickEffectZones` / `ApplyEffectPulse`:
+
+| aCis | Fineage today | PR |
+|------|----------------|-----|
+| One `chance` roll per creature per zone tick; on success, try every configured skill | One `chance` roll per player per zone tick; on success, `ApplyEffectPulse` runs **both** skills | **Match:** both skills share the same 70% gate for `godad_swamp_pc*` |
+| `skill.checkCondition(self, self, false)` before each effect | Debuff land roll only when `!BypassConditions` (no full `checkCondition`) | **PR B** |
+| `getFirstEffect(skillId)==null` before apply | `Abnormals.Any(a => a.Id == skillId)` skip | Aligned |
+| Zone-wide `scheduleAtFixedRate(initialDelay, reuseDelay)` | Per-player per-zone `due[name]` timers | **PR B** if strict phase parity required |
+| `targetType` default `Playable` via `isAffected` | Effect ticks iterate `Players()` only; `targetClass` logged not enforced | **PR B** for summons/Npc-target zones |
+
 ## Not yet imported from aCis (future work)
 
-- aCis `godad_swamp_pc*` effect zones (`skill` stat vs Fineage `skillIdLvl`).
-- aCis `EffectZone` uses `reuseDelay`, `targetType`, `skill`; Fineage loader still Mobius-shaped.
 - aCis `NoRestartZone` XML set (6× `space_of_dimension_*`) vs Mobius extended no-restart list in `zone-types.json`.
