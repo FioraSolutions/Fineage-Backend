@@ -2,6 +2,7 @@ using Fineage.Game;
 using Fineage.Game.Services;
 using Fineage.Net.Contract;
 using Fineage.Protocol;
+using Fineage.Zone.Geo;
 using Fineage.Zone.Spawns;
 using Fineage.Zone.World;
 using Xunit;
@@ -132,22 +133,29 @@ public sealed class PvpPkRulesTests
                     Lethalable: true),
             ])
         });
-        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, map, "guards");
+        var kit = new NetTestKit(
+            loadTestCombat: LoadTestCombatSettings.Disabled,
+            spawns: map,
+            map: "guards",
+            geo: GeoEngine.Empty);
         var (_, white) = await kit.EnterAsync(classId: 0, race: 0, x: X, y: Y, z: Z);
         Assert.True(kit.World.TryGetEntityById(GuardObjectId, out var guard));
+        guard.GlobalAggro = 0;
+        guard.NextAggroScanMs = 0;
 
         for (int i = 0; i < 20; i++)
         {
             kit.Now = kit.Now.AddMilliseconds(1000);
-            await kit.World.RunPlayerCombatTickAsync(CancellationToken.None);
+            await kit.World.RunCombatTickAsync(CancellationToken.None);
         }
         Assert.Equal(0, guard.AggroTargetId);
 
         white.Karma = 720;
+        guard.NextAggroScanMs = 0;
         for (int i = 0; i < 5 && guard.AggroTargetId == 0; i++)
         {
             kit.Now = kit.Now.AddMilliseconds(1000);
-            await kit.World.RunPlayerCombatTickAsync(CancellationToken.None);
+            await kit.World.RunCombatTickAsync(CancellationToken.None);
         }
         Assert.Equal(white.ObjectId, guard.AggroTargetId);
     }
