@@ -362,6 +362,7 @@ public sealed partial class ZoneWorld
         public override bool Running => player.Running;
         public override bool Standing => !player.Sitting && !player.MoveActive;
         public override bool Chaotic => player.Karma > 0;
+        public override bool InClan => world.ClanIdFor(player.ObjectId) > 0;
         public override int ClanHallId => world.PlayerHallId(player);
         public override bool BehindTarget => target != null &&
             ZoneCombat.IsBehind(player.X, player.Y, target.X, target.Y, target.Heading);
