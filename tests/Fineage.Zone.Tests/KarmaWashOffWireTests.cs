@@ -29,7 +29,7 @@ public sealed class KarmaWashOffWireTests
             [
                 new SpawnNpcDefinition(MobObjectId, 95000 + 99, "KarmaMob", X + 60, Y, Z, 0, true, 200,
                     1f, 1f, 60, 0, "", "Monster",
-                    Level: 24, Exp: MobExp, Sp: MobSp,
+                    Level: 40, Exp: MobExp, Sp: MobSp,
                     AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0, ClanHelpRange: 0, Clans: [],
                     Lethalable: true)
             ])
@@ -109,9 +109,11 @@ public sealed class KarmaWashOffWireTests
 
         pk.Entity.Karma = 500;
         mob.DamageBy[pk.ObjectId] = 500;
-        const long gain = MobExp;
+        long killExp = KillRewardFormula.CalculateExpAndSp(
+            stableLevel, mob.Level, MobExp, MobSp, 500, 500).Exp;
+        Assert.Equal(MobExp, killExp);
         rig.World.ApplyQuestKillReward(pk.Entity, mob);
-        int expected = 500 - Lost(500, gain, pk.Entity.Level);
+        int expected = 500 - Lost(500, killExp, pk.Entity.Level);
 
         var watcherFrames = await watcher.DrainAsync();
         Assert.Equal(expected, pk.Entity.Karma);
@@ -146,9 +148,11 @@ public sealed class KarmaWashOffWireTests
         pk.Entity.Exp = table.ExpToBeLevel(stableLevel);
         await pk.DrainAsync();
 
-        const long gain = MobExp;
+        long killExp = KillRewardFormula.CalculateExpAndSp(
+            stableLevel, mob.Level, MobExp, MobSp, 500, 500).Exp;
+        Assert.Equal(MobExp, killExp);
         double mod = KarmaLoss.ModifierForLevel(stableLevel);
-        int karma = ZoneWorld.CalculateKarmaLost(10_000, gain, mod, 1f);
+        int karma = ZoneWorld.CalculateKarmaLost(10_000, killExp, mod, 1f);
         pk.Entity.Karma = karma;
         mob.DamageBy[pk.ObjectId] = 500;
         rig.World.ApplyQuestKillReward(pk.Entity, mob);
