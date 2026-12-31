@@ -714,6 +714,69 @@ public sealed partial class PostgresAccountStore
     }
 
     /// <inheritdoc />
+    public AccountSessionLeaseEnterResult TryConfirmAccountSessionLeaseAtEnter(
+        string account,
+        int characterId,
+        AccountSessionFence fence)
+    {
+        if (!fence.IsValid)
+            return new AccountSessionLeaseEnterResult(AccountSessionLeaseEnterStatus.DatabaseRefused);
+
+        if (_inner.TryGetActiveSessionFence(account, characterId, out AccountSessionFence mirror)
+            && mirror.IsValid
+            && (mirror.SessionId != fence.SessionId || mirror.Generation != fence.Generation))
+            return new AccountSessionLeaseEnterResult(AccountSessionLeaseEnterStatus.MirrorRefused);
+
+        using (EnterPersist())
+        {
+            using var conn = OpenPgConnection();
+            using var tx = conn.BeginTransaction();
+            long nowUnixMs = NormalizedStoreWriter.ReadDatabaseUnixMs(conn, tx);
+            bool confirmed = NormalizedStoreWriter.TryConfirmAccountSessionLeaseAtEnter(
+                conn, tx, account, characterId, fence, nowUnixMs);
+            if (!confirmed)
+                return new AccountSessionLeaseEnterResult(AccountSessionLeaseEnterStatus.DatabaseRefused);
+            tx.Commit();
+            if (!_inner.TryRefreshAccountSessionLease(account, fence))
+                return new AccountSessionLeaseEnterResult(AccountSessionLeaseEnterStatus.DatabaseRefused);
+            return new AccountSessionLeaseEnterResult(AccountSessionLeaseEnterStatus.Confirmed);
+        }
+    }
+
+    /// <inheritdoc />
+    public IReadOnlyList<int> RefreshAccountSessionLeasesOnline(IReadOnlyList<AccountSessionLeaseOnlineSession> sessions)
+    {
+        ArgumentNullException.ThrowIfNull(sessions);
+        if (sessions.Count == 0)
+            return [];
+
+        var touches = new List<(string Account, AccountSessionFence Fence)>(sessions.Count);
+        foreach (var session in sessions)
+        {
+            if (session.Fence.IsValid)
+                touches.Add((session.Account, session.Fence));
+        }
+
+        using (EnterPersist())
+        {
+            using var conn = OpenPgConnection();
+            using var tx = conn.BeginTransaction();
+            _ = NormalizedStoreWriter.RefreshAccountSessionLeasesBatch(conn, tx, touches);
+            tx.Commit();
+
+            var refused = new List<int>();
+            foreach (var session in sessions)
+            {
+                if (!session.Fence.IsValid
+                    || !_inner.TryRefreshAccountSessionLease(session.Account, session.Fence))
+                    refused.Add(session.CharacterId);
+            }
+
+            return refused;
+        }
+    }
+
+    /// <inheritdoc />
     public AccountSessionFencePersistResult ResolveEconomyOwnerBagFence(
         string account,
         int characterId,

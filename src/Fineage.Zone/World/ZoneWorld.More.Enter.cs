@@ -149,6 +149,22 @@ public sealed partial class ZoneWorld
                     return null;
                 }
 
+                AccountSessionLeaseEnterResult enterLease = await _sessionLeases
+                    .ConfirmEnterAsync(session, ct)
+                    .ConfigureAwait(false);
+                if (enterLease.Status != AccountSessionLeaseEnterStatus.Confirmed)
+                {
+                    string reason = enterLease.Status switch
+                    {
+                        AccountSessionLeaseEnterStatus.MirrorRefused => "session fence rejected in mirror at enter",
+                        AccountSessionLeaseEnterStatus.DatabaseRefused => "session fence rejected in database at enter",
+                        _ => "session fence rejected at enter",
+                    };
+                    ZoneEnterFailure.SetOwnershipLost(session, reason);
+                    ZoneLog.Warn($"{reason} character={session.ObjectId} account={session.Account}");
+                    return null;
+                }
+
                 session.PendingEnterSelfPrepare = Fineage.Zone.Net.EnterSelfPrepare.FromStored(loaded.Stored, _game.Items, _itemIds);
                 try
                 {
@@ -226,6 +242,7 @@ public sealed partial class ZoneWorld
         {
             RequireValidSessionLease(session);
             SavePresence(session, entered.X, entered.Y, entered.Z, touchAccess: true);
+            _sessionLeases.TrackOnline(session);
         }
         catch (Exception ex)
         {

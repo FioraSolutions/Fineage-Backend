@@ -137,7 +137,82 @@ public sealed partial class MemoryAccountStore
             return false;
         string loginAccount = AccountLoginNames.Require(account);
         using (EnterStore())
-            return TryRefreshAccountSessionLeaseLocked(loginAccount, fence);
+        {
+            bool refreshed = TryRefreshAccountSessionLeaseLocked(loginAccount, fence);
+            if (refreshed)
+                Save();
+            return refreshed;
+        }
+    }
+
+    /// <inheritdoc />
+    public AccountSessionLeaseEnterResult TryConfirmAccountSessionLeaseAtEnter(
+        string account,
+        int characterId,
+        AccountSessionFence fence)
+    {
+        if (!fence.IsValid)
+            return new AccountSessionLeaseEnterResult(AccountSessionLeaseEnterStatus.DatabaseRefused);
+
+        if (TryGetActiveSessionFence(account, characterId, out AccountSessionFence mirror)
+            && mirror.IsValid
+            && (mirror.SessionId != fence.SessionId || mirror.Generation != fence.Generation))
+            return new AccountSessionLeaseEnterResult(AccountSessionLeaseEnterStatus.MirrorRefused);
+
+        string loginAccount = AccountLoginNames.Require(account);
+        using (EnterStore())
+        {
+            if (!_accountSessionLeases.TryGetValue(loginAccount, out AccountSessionLeaseRow? row)
+                || row.CharacterId != characterId
+                || row.SessionId != fence.SessionId
+                || row.Generation != fence.Generation)
+                return new AccountSessionLeaseEnterResult(AccountSessionLeaseEnterStatus.DatabaseRefused);
+
+            long now = NowUnixMs();
+            row.HeartbeatMs = now;
+            MirrorCharacterFence(loginAccount, characterId, row.ZoneId, fence.SessionId, fence.Generation, now);
+            Save();
+            return new AccountSessionLeaseEnterResult(AccountSessionLeaseEnterStatus.Confirmed);
+        }
+    }
+
+    /// <inheritdoc />
+    public IReadOnlyList<int> RefreshAccountSessionLeasesOnline(IReadOnlyList<AccountSessionLeaseOnlineSession> sessions)
+    {
+        ArgumentNullException.ThrowIfNull(sessions);
+        if (sessions.Count == 0)
+            return [];
+
+        var touches = new List<(string Account, AccountSessionFence Fence)>(sessions.Count);
+        foreach (var session in sessions)
+        {
+            if (session.Fence.IsValid)
+                touches.Add((session.Account, session.Fence));
+        }
+
+        using (EnterStore())
+        {
+            _ = RefreshAccountSessionLeasesLocked(touches);
+            var refused = new List<int>();
+            foreach (var session in sessions)
+            {
+                if (!session.Fence.IsValid)
+                {
+                    refused.Add(session.CharacterId);
+                    continue;
+                }
+
+                string loginAccount = AccountLoginNames.Require(session.Account);
+                if (!_accountSessionLeases.TryGetValue(loginAccount, out AccountSessionLeaseRow? row)
+                    || row.CharacterId != session.CharacterId
+                    || row.SessionId != session.Fence.SessionId
+                    || row.Generation != session.Fence.Generation
+                    || !AccountSessionLeaseClock.IsHeartbeatFresh(row.HeartbeatMs))
+                    refused.Add(session.CharacterId);
+            }
+
+            return refused;
+        }
     }
 
     /// <summary>Caller holds <see cref="EnterStore"/>; matches Postgres <c>RefreshAccountSessionLeasesBatch</c> inside economy commit.</summary>
@@ -145,20 +220,35 @@ public sealed partial class MemoryAccountStore
     {
         if (bags.Count == 0)
             return 0;
-        long now = NowUnixMs();
-        int refreshed = 0;
+        var touches = new List<(string Account, AccountSessionFence Fence)>(bags.Count);
         foreach (var bag in bags)
         {
-            bool touches = bag.Inventory != null || bag.Warehouse != null || bag.Freight != null;
-            if (!touches || !bag.SessionFence.IsValid)
+            bool touchesLease = bag.Inventory != null || bag.Warehouse != null || bag.Freight != null;
+            if (!touchesLease || !bag.SessionFence.IsValid)
                 continue;
-            string loginAccount = AccountLoginNames.Require(bag.Account);
+            touches.Add((bag.Account, bag.SessionFence));
+        }
+
+        return RefreshAccountSessionLeasesLocked(touches);
+    }
+
+    int RefreshAccountSessionLeasesLocked(IReadOnlyList<(string Account, AccountSessionFence Fence)> leases)
+    {
+        if (leases.Count == 0)
+            return 0;
+        long now = NowUnixMs();
+        int refreshed = 0;
+        foreach (var (account, fence) in leases)
+        {
+            if (!fence.IsValid)
+                continue;
+            string loginAccount = AccountLoginNames.Require(account);
             if (!_accountSessionLeases.TryGetValue(loginAccount, out AccountSessionLeaseRow? row)
-                || row.SessionId != bag.SessionFence.SessionId
-                || row.Generation != bag.SessionFence.Generation)
+                || row.SessionId != fence.SessionId
+                || row.Generation != fence.Generation)
                 continue;
             row.HeartbeatMs = now;
-            MirrorCharacterFence(loginAccount, bag.CharacterId, row.ZoneId, bag.SessionFence.SessionId, bag.SessionFence.Generation, now);
+            MirrorCharacterFence(loginAccount, row.CharacterId, row.ZoneId, fence.SessionId, fence.Generation, now);
             refreshed++;
         }
 

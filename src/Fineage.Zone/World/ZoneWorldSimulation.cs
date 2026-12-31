@@ -159,6 +159,7 @@ public sealed partial class ZoneWorld
             WithDeferredInventoryPersist(() =>
             {
                 _economyPersist?.DrainCompletions(this);
+                _sessionLeases.DrainStolenSessions(this);
                 _fanout.ConfigureSequence(_simulationTicks.Tick, 0);
                 _fanout.Begin();
                 try

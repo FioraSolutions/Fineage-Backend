@@ -13,4 +13,13 @@ public static class CharacterSessionLease
 {
     /// <summary>Lease length; a zone refreshes well within it (every presence save).</summary>
     public const long LengthMs = 60_000;
+
+    /// <summary>How often the zone lease worker batches a heartbeat refresh for every online session (#1586).</summary>
+    public static long RefreshPeriodMs => LengthMs / 4;
+
+    /// <summary>
+    /// When no refresh completes within this window while players are online, the worker logs an alarm before leases
+    /// age out together (#1586).
+    /// </summary>
+    public static long WorkerStallAlarmAfterMs => LengthMs - RefreshPeriodMs;
 }

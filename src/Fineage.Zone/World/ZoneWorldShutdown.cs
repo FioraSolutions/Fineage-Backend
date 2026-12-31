@@ -29,6 +29,7 @@ public sealed partial class ZoneWorld : IDisposable
     internal void StartPersistWorkers()
     {
         _snapshots.Start();
+        _sessionLeases.Start();
         _economyPersist?.Start();
         _logoutPersist.Start();
     }
@@ -43,6 +44,7 @@ public sealed partial class ZoneWorld : IDisposable
     {
         _logoutPersist.Stop(TimeSpan.FromSeconds(30));
         _snapshots.Stop();
+        _sessionLeases.Dispose();
         _economyPersist?.Stop();
     }
 

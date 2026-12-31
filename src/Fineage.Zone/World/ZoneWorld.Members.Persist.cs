@@ -65,7 +65,6 @@ public sealed partial class ZoneWorld
             return;
         _lastPresenceSaveMs[session.ObjectId] = now;
         SavePresence(session, session.X, session.Y, session.Z, touchAccess: false);
-        RefreshCharacterSession(session);
     }
 
     void SavePresence(ZoneSession session, int x, int y, int z, bool touchAccess)

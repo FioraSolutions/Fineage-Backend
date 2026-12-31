@@ -308,6 +308,21 @@ public interface IAccountStore
     bool TryRefreshAccountSessionLease(string account, AccountSessionFence fence);
 
     /// <summary>
+    /// Enter-world lease gate (#1586): mirror may refuse an obvious in-process mismatch; a matching mirror still
+    /// requires a durable read and heartbeat refresh.
+    /// </summary>
+    AccountSessionLeaseEnterResult TryConfirmAccountSessionLeaseAtEnter(
+        string account,
+        int characterId,
+        AccountSessionFence fence);
+
+    /// <summary>
+    /// Batched heartbeat refresh for every supplied online session (#1581 / #1586). Returns character ids whose fence
+    /// no longer holds the lease after the refresh attempt.
+    /// </summary>
+    IReadOnlyList<int> RefreshAccountSessionLeasesOnline(IReadOnlyList<AccountSessionLeaseOnlineSession> sessions);
+
+    /// <summary>
     /// Classifies a bag's session fence before <see cref="CommitEconomy"/> without per-bag Postgres refresh.
     /// Postgres uses the in-memory lease mirror; durable enforcement stays in <see cref="CommitEconomy"/>.
     /// </summary>

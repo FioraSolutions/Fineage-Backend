@@ -263,13 +263,7 @@ public sealed partial class ZoneWorld
             throw new InvalidOperationException($"session lease missing for character {session.ObjectId}");
         if (!session.HasValidSessionFence)
             throw new InvalidOperationException($"session fence missing for account {session.Account}");
-        if (_accounts.TryRefreshAccountSessionLease(session.Account, session.SessionFence))
-            return;
-        if (_accounts.TryGetActiveSessionFence(session.Account, session.ObjectId, out AccountSessionFence active)
-            && active.IsValid
-            && active.SessionId == session.SessionFence.SessionId
-            && active.Generation == session.SessionFence.Generation
-            && _accounts.TryRefreshAccountSessionLease(session.Account, active))
+        if (SessionFenceMatchesMirror(session))
             return;
 
         SecurityEventLog.Write(
@@ -284,14 +278,14 @@ public sealed partial class ZoneWorld
             $"session fence rejected character={session.ObjectId} account={session.Account} generation={session.SessionFence.Generation}");
     }
 
-    /// <summary>Keeps the lease fresh while the session lives; a stale fence is not refreshed.</summary>
-    void RefreshCharacterSession(ZoneSession session)
+    bool SessionFenceMatchesMirror(ZoneSession session)
     {
-        if (_accounts == null || session.ObjectId <= 0 || !session.HasValidSessionFence)
-            return;
-        if (!_accounts.TryRefreshAccountSessionLease(session.Account, session.SessionFence))
-            ZoneLog.Warn(
-                $"session lease refresh failed character={session.ObjectId} account={session.Account} generation={session.SessionFence.Generation}");
+        if (_accounts == null || !session.HasValidSessionFence)
+            return false;
+        return _accounts.TryGetActiveSessionFence(session.Account, session.ObjectId, out AccountSessionFence active)
+            && active.IsValid
+            && active.SessionId == session.SessionFence.SessionId
+            && active.Generation == session.SessionFence.Generation;
     }
 
     /// <summary>
@@ -304,9 +298,7 @@ public sealed partial class ZoneWorld
             return;
         if (!sessionFence.IsValid)
             return;
-        if (!_accounts.TryReleaseAccountSessionLease(account, objectId, sessionFence))
-            ZoneLog.Warn(
-                $"session lease release failed character={objectId} account={account} generation={sessionFence.Generation}");
+        _sessionLeases.ReleaseAndWait(account, objectId, sessionFence, EnterChainBudget);
     }
 
     void ReleaseCharacterSession(ZoneSession session) =>
@@ -323,12 +315,23 @@ public sealed partial class ZoneWorld
     /// </summary>
     void DropSupersededSessionFenceForLogoutFlush(ZoneSession session)
     {
-        if (_accounts == null
-            || !session.HasValidSessionFence
-            || _accounts.TryRefreshAccountSessionLease(session.Account, session.SessionFence))
+        if (_accounts == null || !session.HasValidSessionFence || SessionFenceMatchesMirror(session))
             return;
         ZoneLog.Warn(
             $"session fence superseded at logout flush character={session.ObjectId} account={session.Account} generation={session.SessionFence.Generation}");
+        session.ClearSessionFenceForEvictFlush();
+    }
+
+    /// <summary>Lease worker refresh showed another login owns the fence (#1586).</summary>
+    internal void EndSessionForStolenLease(int objectId)
+    {
+        _sessionLeases.UntrackOnline(objectId);
+        if (!_byId.TryGetValue(objectId, out var live) || live.Session is not { } session)
+            return;
+        ZoneLog.Warn(
+            $"session lease stolen; ending live session character={objectId} account={session.Account} generation={session.SessionFence.Generation}");
+        if (session.InWorld)
+            TryDetachPlayer(session, capturePersist: false, out _, out _);
         session.ClearSessionFenceForEvictFlush();
     }
 

@@ -4,6 +4,11 @@ namespace Fineage.Accounts.Persistence;
 
 /// <summary>
 /// Set by the zone simulation loop so durable Postgres opens on the tick thread are observable (#1576, #1589).
+/// Zone session lease heartbeats, enter confirmation, and release run on
+/// <c>fineage-account-session-lease</c> (#1586); these durable entry points must not be called from the step thread:
+/// <see cref="IAccountStore.TryConfirmAccountSessionLeaseAtEnter"/>,
+/// <see cref="IAccountStore.RefreshAccountSessionLeasesOnline"/>, and sim-thread
+/// <see cref="IAccountStore.TryRefreshAccountSessionLease"/> / <see cref="IAccountStore.TryReleaseAccountSessionLease"/>.
 /// </summary>
 public static class AccountsSimulationThreadGuard
 {

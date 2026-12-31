@@ -242,6 +242,70 @@ static partial class NormalizedStoreWriter
         return leaseRows;
     }
 
+    /// <summary>
+    /// Locks and verifies the account lease row, then bumps the heartbeat. Caller updates the in-memory mirror after
+    /// commit (#1586 enter gate).
+    /// </summary>
+    public static bool TryConfirmAccountSessionLeaseAtEnter(
+        NpgsqlConnection conn,
+        NpgsqlTransaction tx,
+        string account,
+        int characterId,
+        AccountSessionFence fence,
+        long nowUnixMs)
+    {
+        if (!fence.IsValid)
+            return false;
+        string loginAccount = AccountLoginNames.Require(account);
+        using var select = conn.CreateCommand();
+        select.Transaction = tx;
+        select.CommandText =
+            """
+            SELECT character_id, zone_id, session_id, generation
+            FROM account_session_leases
+            WHERE lower(account_id) = lower(@account)
+            FOR UPDATE
+            """;
+        select.Parameters.AddWithValue("account", loginAccount);
+        using var reader = select.ExecuteReader();
+        if (!reader.Read())
+        {
+            reader.Close();
+            return false;
+        }
+
+        int heldCharacter = reader.GetInt32(0);
+        string heldZone = reader.GetString(1);
+        Guid heldSession = reader.GetGuid(2);
+        long heldGeneration = reader.GetInt64(3);
+        reader.Close();
+        if (heldCharacter != characterId
+            || heldSession != fence.SessionId
+            || heldGeneration != fence.Generation)
+            return false;
+
+        using var update = conn.CreateCommand();
+        update.Transaction = tx;
+        update.CommandText =
+            """
+            UPDATE account_session_leases
+            SET heartbeat_ms = @heartbeat_ms
+            WHERE lower(account_id) = lower(@account)
+              AND session_id = @session_id
+              AND generation = @generation
+            """;
+        update.Parameters.AddWithValue("account", loginAccount);
+        update.Parameters.AddWithValue("session_id", fence.SessionId);
+        update.Parameters.AddWithValue("generation", fence.Generation);
+        update.Parameters.AddWithValue("heartbeat_ms", nowUnixMs);
+        if (update.ExecuteNonQuery() != 1)
+            return false;
+
+        MirrorCharacterSessionFence(
+            conn, tx, characterId, loginAccount, heldZone, fence.SessionId, fence.Generation, nowUnixMs);
+        return true;
+    }
+
     public static bool TryRefreshAccountSessionLease(
         NpgsqlConnection conn,
         string account,

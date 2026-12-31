@@ -334,6 +334,7 @@ public sealed partial class ZoneWorld
         RefreshPlayerActiveRegions();
         session.InWorld = false;
         _chat.Left(session.ObjectId);
+        _sessionLeases.UntrackOnline(session.ObjectId);
 
         PartyPlayerLeftWorld(session.ObjectId, session.Name);
         ClearPartyMatchOnLeave(session.ObjectId);
