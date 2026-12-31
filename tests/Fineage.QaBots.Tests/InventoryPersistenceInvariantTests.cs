@@ -84,7 +84,7 @@ public sealed class InventoryPersistenceInvariantTests
         public IReadOnlyList<QaPendingCommand> PendingCommands => [];
 
         public Task<QaWorldSnapshot> ObserveAsync(CancellationToken ct) => throw new NotSupportedException();
-        public Task<QaActionResult> MoveToAsync(int x, int y, int z, TimeSpan budget, CancellationToken ct) =>
+        public Task<QaActionResult> MoveToAsync(int x, int y, int z, TimeSpan budget, CancellationToken ct, int arrivalRadius = 200) =>
             throw new NotSupportedException();
         public Task<QaActionResult> AttackAsync(int targetObjectId, TimeSpan budget, CancellationToken ct) =>
             throw new NotSupportedException();
@@ -113,6 +113,7 @@ public sealed class InventoryPersistenceInvariantTests
             string teleportList,
             int destinationId,
             TeleportDestination expected,
+            int expectedAdenaFee,
             TimeSpan budget,
             CancellationToken ct) =>
             throw new NotSupportedException();
