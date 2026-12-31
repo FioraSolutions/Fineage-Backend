@@ -20,6 +20,8 @@ PR **2c-1** adds **soak-50-2c** (50 bots, wall-clock soak loop, schema v3 `qa-re
 
 PR **3a** adds an offline AI **supervisor** hook (no HTTP/LLM in CI): background `EvaluateAnomalyAsync`, dual traces (60s outbound protocol + 20-event high-signal ring), displacement stall detection with per-behavior `ActivityExpectation`, and always-on `supervisor-repro/` JSON artifacts. Set `FINEAGE_QA_SUPERVISOR` to `disabled` | `noop` | `offline` (default) | `record` (unknown values fail fast at runner start).
 
+PR **3a-2** adds optional **HTTP** supervisor mode for manual triage (`FINEAGE_QA_SUPERVISOR=http` with `FINEAGE_QA_SUPERVISOR_HTTP_ENDPOINT` + `FINEAGE_QA_SUPERVISOR_HTTP_TOKEN`): HTTPS-only (HTTP allowed on localhost only), no redirects, bounded response bodies, bearer auth never logged, offline oracle proofs skip HTTP, at most **32** HTTP calls per run with **2** concurrent evaluations, and every repro response records `source` as `http` | `offline` | `offline_fallback`. AI cannot override a proven oracle `server_bug` or fail a run on AI-only `server_bug`.
+
 ## Command success criteria (`QaActionChannel`)
 
 `Ok` means an **observed effect**, not merely that a packet was sent.

@@ -318,7 +318,9 @@ public sealed class QaRunCoordinator
                     supervisorHost.DistinctFindingCount,
                     supervisorHost.MergedDuplicateCount,
                     supervisorHost.UnfinishedEvaluationCount,
-                    supervisorHost.SuppressedExternalCallCount)
+                    supervisorHost.SuppressedExternalCallCount,
+                    supervisorHost.CanceledInFlightCount,
+                    supervisorHost.ExternalCallsCompleted)
         };
     }
 }

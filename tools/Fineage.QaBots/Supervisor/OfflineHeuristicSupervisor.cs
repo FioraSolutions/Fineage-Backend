@@ -15,6 +15,7 @@ public sealed class OfflineHeuristicSupervisor : IAiSupervisor
         {
             Classification = classification,
             Summary = summary,
+            Source = "offline",
             ReproHints =
             [
                 $"scenario={request.Scenario}",

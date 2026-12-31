@@ -47,6 +47,8 @@ public sealed class QaSupervisorResponse
     public required string Classification { get; init; }
     public required string Summary { get; init; }
     public IReadOnlyList<string> ReproHints { get; init; } = [];
+    /// <summary><c>http</c>, <c>offline</c>, or <c>offline_fallback</c>.</summary>
+    public required string Source { get; init; }
 }
 
 public sealed class QaSupervisorReproDocument

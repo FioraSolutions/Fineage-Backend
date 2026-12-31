@@ -8,7 +8,8 @@ public sealed class NoOpSupervisor : IAiSupervisor
         return ValueTask.FromResult(new QaSupervisorResponse
         {
             Classification = "inconclusive",
-            Summary = "supervisor disabled (noop)"
+            Summary = "supervisor disabled (noop)",
+            Source = "offline"
         });
     }
 }

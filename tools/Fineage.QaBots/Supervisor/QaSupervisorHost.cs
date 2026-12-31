@@ -1,19 +1,25 @@
 namespace Fineage.QaBots.Supervisor;
 
-public sealed class QaSupervisorHost
+public sealed class QaSupervisorHost : IAsyncDisposable
 {
     public static readonly TimeSpan DefaultDrainBudget = TimeSpan.FromSeconds(8);
+    const int WorkerCount = 2;
 
     readonly IAiSupervisor _supervisor;
     readonly QaReproReportWriter? _reproWriter;
     readonly QaSupervisorRateLimiter _rateLimiter;
     readonly QaSupervisorMode _mode;
+    readonly QaSupervisorWorkQueue _queue = new();
+    readonly CancellationTokenSource _runLifetime = new();
+    readonly SemaphoreSlim _dispatchWake = new(0);
+    readonly Task[] _workers;
     readonly object _dedupGate = new();
     readonly HashSet<string> _dedupKeys = new(StringComparer.Ordinal);
     readonly List<Task> _inFlight = [];
     int _unfinishedCount;
     int _mergedCount;
     int _distinctFindings;
+    int _canceledInFlight;
 
     public QaSupervisorHost(
         QaSupervisorMode mode,
@@ -25,12 +31,17 @@ public sealed class QaSupervisorHost
         _supervisor = supervisor;
         _reproWriter = reproWriter;
         _rateLimiter = rateLimiter ?? new QaSupervisorRateLimiter();
+        _workers = new Task[WorkerCount];
+        for (int i = 0; i < WorkerCount; i++)
+            _workers[i] = Task.Run(WorkerLoopAsync);
     }
 
     public int DistinctFindingCount => _distinctFindings;
     public int MergedDuplicateCount => _mergedCount;
     public int SuppressedExternalCallCount => _rateLimiter.SuppressedExternalCallCount;
     public int UnfinishedEvaluationCount => Volatile.Read(ref _unfinishedCount);
+    public int CanceledInFlightCount => Volatile.Read(ref _canceledInFlight);
+    public int ExternalCallsCompleted => _rateLimiter.ExternalCallsCompleted;
 
     public void TryEnqueueDistinct(QaSupervisorAnomalyRequest request, string dedupKey)
     {
@@ -49,40 +60,73 @@ public sealed class QaSupervisorHost
         }
 
         Interlocked.Increment(ref _unfinishedCount);
-        Task task = Task.Run(() => RunEvaluationAsync(request, dedupKey, CancellationToken.None));
-        lock (_dedupGate)
-            _inFlight.Add(task);
+        _queue.Enqueue(request, dedupKey);
+        _dispatchWake.Release();
+    }
+
+    async Task WorkerLoopAsync()
+    {
+        try
+        {
+            while (true)
+            {
+                if (_runLifetime.IsCancellationRequested && _queue.PendingCount == 0)
+                    break;
+
+                if (!_queue.TryDequeue(out QaSupervisorWorkItem work))
+                {
+                    try
+                    {
+                        await _dispatchWake.WaitAsync(_runLifetime.Token).ConfigureAwait(false);
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        if (_queue.PendingCount == 0)
+                            break;
+                    }
+
+                    continue;
+                }
+
+                Task eval = RunEvaluationAsync(work.Request, work.DedupKey, _runLifetime.Token);
+                lock (_dedupGate)
+                    _inFlight.Add(eval);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            /* drain */
+        }
     }
 
     async Task RunEvaluationAsync(QaSupervisorAnomalyRequest request, string dedupKey, CancellationToken ct)
     {
         try
         {
+            ct.ThrowIfCancellationRequested();
             QaSupervisorResponse response;
-            if (!_rateLimiter.TryAcquireExternalCall())
+            try
             {
-                _rateLimiter.NoteSuppressedExternalCall();
+                response = await _supervisor.EvaluateAnomalyAsync(request, ct).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                Interlocked.Increment(ref _canceledInFlight);
+                throw;
+            }
+            catch (Exception ex)
+            {
+                string safe = QaSupervisorHttpSecrets.SanitizeForLog(
+                    ex.Message,
+                    bearerToken: "",
+                    endpoint: null);
+                Console.Error.WriteLine($"[qa-supervisor] bot {request.BotId} evaluation failed: {safe}");
                 response = new QaSupervisorResponse
                 {
                     Classification = "inconclusive",
-                    Summary = "external supervisor call suppressed by rate limiter"
+                    Summary = "supervisor evaluation threw; logged to stderr.",
+                    Source = "offline_fallback"
                 };
-            }
-            else
-            {
-                try
-                {
-                    response = await _supervisor.EvaluateAnomalyAsync(request, ct).ConfigureAwait(false);
-                }
-                catch (Exception ex)
-                {
-                    Console.Error.WriteLine($"[qa-supervisor] bot {request.BotId} evaluation failed: {ex.Message}");
-                    response = new QaSupervisorResponse
-                    {
-                        Classification = "inconclusive",
-                        Summary = "supervisor evaluation threw; logged to stderr."
-                    };
-                }
             }
 
             if (_reproWriter is null)
@@ -99,11 +143,16 @@ public sealed class QaSupervisorHost
                 ProtocolTrace = request.ProtocolTrace
             };
 
-            await _reproWriter.TryWriteAsync(document, ct).ConfigureAwait(false);
+            await _reproWriter.TryWriteAsync(document, CancellationToken.None).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            Interlocked.Increment(ref _canceledInFlight);
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"[qa-supervisor] repro write failed for bot {request.BotId}: {ex.Message}");
+            string safe = QaSupervisorHttpSecrets.SanitizeForLog(ex.Message, "", null);
+            Console.Error.WriteLine($"[qa-supervisor] repro write failed for bot {request.BotId}: {safe}");
         }
         finally
         {
@@ -113,22 +162,41 @@ public sealed class QaSupervisorHost
 
     public async Task DrainAsync(TimeSpan budget, CancellationToken ct)
     {
-        Task[] tasks;
-        lock (_dedupGate)
-            tasks = _inFlight.ToArray();
-
-        if (tasks.Length == 0)
-            return;
-
         using var drain = CancellationTokenSource.CreateLinkedTokenSource(ct);
         drain.CancelAfter(budget);
         try
         {
-            await Task.WhenAll(tasks).WaitAsync(drain.Token).ConfigureAwait(false);
+            while (Volatile.Read(ref _unfinishedCount) > 0)
+                await Task.Delay(25, drain.Token).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (drain.IsCancellationRequested && !ct.IsCancellationRequested)
         {
-            // bounded drain elapsed — UnfinishedEvaluationCount may be > 0
+            await _runLifetime.CancelAsync().ConfigureAwait(false);
+            for (int i = 0; i < WorkerCount * 2; i++)
+                _dispatchWake.Release();
+
+            int abandoned = _queue.AbandonPending();
+            if (abandoned > 0)
+            {
+                Interlocked.Add(ref _canceledInFlight, abandoned);
+                Interlocked.Add(ref _unfinishedCount, -abandoned);
+            }
+
+            try
+            {
+                await Task.WhenAll(_workers).WaitAsync(TimeSpan.FromSeconds(1), ct).ConfigureAwait(false);
+            }
+            catch
+            {
+                /* best-effort worker shutdown */
+            }
         }
+    }
+
+    public ValueTask DisposeAsync()
+    {
+        _runLifetime.Dispose();
+        _dispatchWake.Dispose();
+        return ValueTask.CompletedTask;
     }
 }

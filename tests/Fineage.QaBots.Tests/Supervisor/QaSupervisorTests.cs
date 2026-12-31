@@ -107,15 +107,16 @@ public sealed class QaHighSignalRingBufferTests
 public sealed class QaSupervisorHostTests
 {
     [Fact]
-    public async Task Hanging_supervisor_does_not_block_drain_reports_unfinished()
+    public async Task Hanging_supervisor_does_not_block_drain_and_cancels_in_flight()
     {
         var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var supervisor = new HangingSupervisor(gate.Task);
-        var host = new QaSupervisorHost(QaSupervisorMode.Offline, supervisor, reproWriter: null);
+        await using var host = new QaSupervisorHost(QaSupervisorMode.Offline, supervisor, reproWriter: null);
         var request = QaSupervisorSamples.Request("displacement_stall");
         host.TryEnqueueDistinct(request, "k1");
         await host.DrainAsync(TimeSpan.FromMilliseconds(100), CancellationToken.None);
-        Assert.Equal(1, host.UnfinishedEvaluationCount);
+        Assert.Equal(0, host.UnfinishedEvaluationCount);
+        Assert.True(host.CanceledInFlightCount >= 1);
     }
 
     [Fact]
@@ -189,7 +190,7 @@ public sealed class QaReproReportWriterTests
             Classification = "inconclusive",
             Summary = "password=hunter2 qabot1234567 at 127.0.0.1",
             Request = QaSupervisorSamples.Request("x"),
-            Response = new QaSupervisorResponse { Classification = "inconclusive", Summary = "x" },
+            Response = new QaSupervisorResponse { Classification = "inconclusive", Summary = "x", Source = "offline" },
             HighSignalEvents = [],
             ProtocolTrace = []
         };
@@ -209,7 +210,7 @@ public sealed class QaReproReportWriterTests
                 Classification = "inconclusive",
                 Summary = "ok",
                 Request = QaSupervisorSamples.Request("displacement_stall", botId: botId),
-                Response = new QaSupervisorResponse { Classification = "inconclusive", Summary = "ok" },
+                Response = new QaSupervisorResponse { Classification = "inconclusive", Summary = "ok", Source = "offline" },
                 HighSignalEvents = [],
                 ProtocolTrace = []
             };
@@ -278,7 +279,7 @@ sealed class HangingSupervisor : IAiSupervisor
         CancellationToken ct)
     {
         await _hang.WaitAsync(ct).ConfigureAwait(false);
-        return new QaSupervisorResponse { Classification = "inconclusive", Summary = "never" };
+        return new QaSupervisorResponse { Classification = "inconclusive", Summary = "never", Source = "offline" };
     }
 }
 
