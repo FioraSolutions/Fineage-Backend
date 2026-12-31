@@ -33,7 +33,7 @@ public sealed class ZoneNpcRaceGainHpFormulaTests
     [Theory]
     [InlineData(40, 0, 1.4)]
     [InlineData(40, 85, 0.55)]
-  public void Npc_race_phys_multiplier_matches_acis_formula(double pAtkBonus, double pDefValue, double expected)
+    public void Npc_race_phys_multiplier_matches_acis_formula(double pAtkBonus, double pDefValue, double expected)
     {
         var atk = new NpcRaceStatMods();
         atk.Add(new NpcRaceStatFunc(true, NpcRaceDamageCategory.Insects, 'a', [pAtkBonus]), 1);
