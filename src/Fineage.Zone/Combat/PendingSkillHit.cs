@@ -35,4 +35,7 @@ public sealed record PendingSkillHit(int TargetId, int Damage, long DueUnixMs, S
     /// Spirit charge read at effect resolution (0 = none charged). −1 = this path does not spend spiritshots.
     /// </summary>
     public int SpiritshotAtEffect { get; init; } = -1;
+
+    /// <summary>Corpse primary wire generation captured at cast start (area corpse mob re-check at hit).</summary>
+    public uint TargetWireGeneration { get; init; }
 }

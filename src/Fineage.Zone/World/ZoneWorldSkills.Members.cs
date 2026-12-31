@@ -21,7 +21,7 @@ public sealed partial class ZoneWorld
     {
         if (!TryResolveHostileSkillTarget(session, player, request, template, now, out var target, out var error))
             return error;
-        if (target != null)
+        if (target != null && !IsNpcCorpse(target, now))
         {
             if (!request.CtrlPressed && NeedsForce(player, target))
                 return null;
@@ -38,6 +38,8 @@ public sealed partial class ZoneWorld
                 return null;
             }
         }
+        else if (target != null && !VisibleTo(player.ObjectId, target.ObjectId))
+            return SkillProtocol.Target;
 
         player.Intent.AutoAttackTargetId = 0;
         if (_skillCombat.TryGet(request.SkillId, out var combat))

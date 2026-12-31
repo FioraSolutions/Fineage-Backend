@@ -65,6 +65,7 @@ public sealed partial class ZoneWorld
                 Notice(session, _spoilRules.Messages.InvalidTarget, "Invalid target.");
             else
                 IncorrectTarget(session);
+            error = SkillProtocol.Target;
             return false;
         }
         if (requireDrainWindow && !MobCorpseDrainWindowOpen(target, now))
@@ -202,5 +203,49 @@ public sealed partial class ZoneWorld
         intent.PendingCastCtrlPressed = false;
         intent.PendingCastAtUnixMs = 0;
         intent.PendingCastTargetWireGeneration = 0;
+    }
+
+    /// <summary>
+    /// aCis <c>TARGET_AREA_CORPSE_MOB</c>: selected dead <c>Attackable</c> primary, not <see cref="ZoneWorldCombat.IsAttackable"/>.
+    /// </summary>
+    bool TryResolveAreaCorpseMobHostileTarget(
+        ZoneSession session,
+        ZoneEntity player,
+        SkillUseIntent request,
+        SkillDefinition template,
+        long now,
+        out ZoneEntity? target,
+        out string? error)
+    {
+        target = null;
+        error = null;
+        int targetId = request.TargetObjectId > 0 ? request.TargetObjectId : session.SelectedTargetId;
+        if (targetId <= 0 || !_byId.TryGetValue(targetId, out var corpse))
+        {
+            error = SkillProtocol.Target;
+            return false;
+        }
+        if (!TryValidateMobCorpseForSkill(session, player, corpse, template, request.SkillId, sweep: false,
+                requireDrainWindow: false, request.PendingTargetWireGeneration, out error))
+            return false;
+        if (!TryEnsureSingleCorpseCastRange(session, player, corpse, request, template, now, out error))
+            return false;
+        target = corpse;
+        return true;
+    }
+
+    /// <summary>aCis <c>L2Character.callSkill</c> <c>endDecayTask</c> after CORPSE_MOB / AREA_CORPSE_MOB.</summary>
+    void TryConsumeBodyForSkill(int skillId, ZoneEntity npc)
+    {
+        if (npc.Kind != ZoneEntityKind.Npc || !_skillEffects.TryGet(skillId, out var rows))
+            return;
+        foreach (var effect in rows)
+        {
+            if (effect.Name.Equals("ConsumeBody", StringComparison.OrdinalIgnoreCase))
+            {
+                DespawnNpc(npc);
+                return;
+            }
+        }
     }
 }
