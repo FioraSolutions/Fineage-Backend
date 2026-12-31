@@ -19,25 +19,21 @@ public sealed class GeoDarkElfCaveMoveTests
     }
 
     [Theory]
-    [MemberData(nameof(CarpetCorridorMoves))]
-    public void Hand_statue_corridor_reaches_destination_xy_with_path_z((int Ox, int Oy, int Oz, int Tx, int Ty, int Tz) line)
+    [InlineData(14952, 16041, -4376, 15501, 15938, -4411)]
+    [InlineData(14993, 15994, -4368, 15436, 15870, -4408)]
+    [InlineData(15431, 15863, -4368, 15334, 15883, -4405)]
+    [InlineData(15121, 15992, -4368, 15334, 15883, -4405)]
+    public void Hand_statue_corridor_reaches_destination_xy_with_path_z(int ox, int oy, int oz, int tx, int ty, int tz)
     {
         var geo = Load2018();
         if (geo == null)
             return;
 
-        var (x, y, z) = geo.MoveCheck(line.Ox, line.Oy, line.Oz, line.Tx, line.Ty, line.Tz, out bool blocked);
+        var (x, y, z) = geo.MoveCheck(ox, oy, oz, tx, ty, tz, out bool blocked);
         Assert.False(blocked);
-        Assert.Equal((line.Tx, line.Ty), (x, y));
-        Assert.NotEqual((line.Ox, line.Oy), (x, y));
-        Assert.InRange(z, line.Oz - 128, line.Oz + 16);
+        Assert.Equal((tx, ty), (x, y));
+        Assert.NotEqual((ox, oy), (x, y));
+        Assert.InRange(z, oz - 128, oz + 16);
     }
 
-    public static TheoryData<(int, int, int, int, int, int)> CarpetCorridorMoves { get; } = new()
-    {
-        (14952, 16041, -4376, 15501, 15938, -4411),
-        (14993, 15994, -4368, 15436, 15870, -4408),
-        (15431, 15863, -4368, 15334, 15883, -4405),
-        (15121, 15992, -4368, 15334, 15883, -4405),
-    };
 }
