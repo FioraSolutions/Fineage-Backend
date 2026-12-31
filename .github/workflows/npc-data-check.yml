@@ -100,6 +100,9 @@ jobs:
       - name: skills.json aCis cast gates PR A (#1622)
         run: python3 scripts/check_acis_skill_cast_gates_pr_a.py
 
+      - name: skills.json aCis cast gates PR B (#1622)
+        run: python3 scripts/check_acis_skill_cast_gates_pr_b.py
+
       - name: aCis debuff land oracle slice matches pinned Formulas.java
         run: python3 scripts/sync_acis_debuff_land_oracle_from_pin.py --check
 

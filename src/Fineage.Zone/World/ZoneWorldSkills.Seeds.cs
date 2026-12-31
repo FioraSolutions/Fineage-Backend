@@ -156,4 +156,63 @@ public sealed partial class ZoneWorld
 
     internal int ElementSeedCount(ZoneEntity player, string element) =>
         ElementSeedCount(player, element, NowUnixMs());
+
+    const int SeedSkillFire = 1285;
+    const int SeedSkillWater = 1286;
+    const int SeedSkillWind = 1287;
+
+    /// <summary>aCis <c>ConditionElementSeed</c> / <c>EffectSeed#getPower</c> (1285–1287 only).</summary>
+    internal int AcisElementSeedPower(ZoneEntity player, int seedIndex, long now)
+    {
+        int skillId = seedIndex switch { 0 => SeedSkillFire, 1 => SeedSkillWater, 2 => SeedSkillWind, _ => 0 };
+        if (skillId <= 0)
+            return 0;
+        foreach (var ab in player.Abnormals)
+        {
+            if (ab.Id == skillId && ab.ExpiresAtUnixMs > now)
+                return Math.Max(ab.Value, ab.SkillLevel);
+        }
+
+        return 0;
+    }
+
+    /// <summary>aCis <c>L2SkillSeed</c>: re-hit stacks <c>EffectSeed</c> power instead of re-applying the abnormal.</summary>
+    internal bool TryIncreaseSeedEffect(
+        ZoneEntity target,
+        SkillDefinition template,
+        SkillLevelData levelData,
+        long now)
+    {
+        if (!string.Equals(template.AcisSkillType, "SEED", StringComparison.OrdinalIgnoreCase))
+            return false;
+        int id = template.SkillId;
+        if (id is not (SeedSkillFire or SeedSkillWater or SeedSkillWind))
+            return false;
+        foreach (var ab in target.Abnormals)
+        {
+            if (ab.Id != id || ab.ExpiresAtUnixMs <= now)
+                continue;
+            int power = Math.Max(ab.Value, ab.SkillLevel);
+            ab.Value = power + 1;
+            ab.SkillLevel = Math.Max(ab.SkillLevel, Math.Max(1, levelData.AbnormalLevel));
+            if (template.AbnormalTimeSeconds > 0)
+                ab.ExpiresAtUnixMs = now + template.AbnormalTimeSeconds * 1000L;
+            FanoutAbnormal(target);
+            return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>aCis <c>ConditionForceBuff</c> — <c>EffectFusion._effect</c> level on 5104 battle / 5105 spell.</summary>
+    internal int FusionForceLevel(ZoneEntity player, int effectId, long now)
+    {
+        foreach (var ab in player.Abnormals)
+        {
+            if (ab.Id == effectId && ab.ExpiresAtUnixMs > now)
+                return Math.Max(ab.Value, ab.SkillLevel);
+        }
+
+        return 0;
+    }
 }

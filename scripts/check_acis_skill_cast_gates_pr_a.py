@@ -10,7 +10,7 @@ import sys
 from pathlib import Path
 
 from acis_condition_parse import (
-    cast_condition_from_skill,
+    cast_condition_blocks_from_skill,
     load_skill_bodies,
     should_regen_cast_condition,
     weapons_allowed,
@@ -43,10 +43,10 @@ def main() -> int:
         body = bodies.get(sid)
         if body is None or not should_regen_cast_condition(body):
             continue
-        expect = cast_condition_from_skill(body)
-        got = row.get("castCondition")
+        expect = cast_condition_blocks_from_skill(body)
+        got = row.get("castConditionBlocks") or []
         if expect != got:
-            errors.append(f"skill {sid}: castCondition drift (PR A regen scope)")
+            errors.append(f"skill {sid}: castConditionBlocks drift (PR A/B regen scope)")
 
     if GOLDENS.is_file():
         gold = json.loads(GOLDENS.read_text())
@@ -58,8 +58,17 @@ def main() -> int:
                 continue
             if entry.get("usingKinds") != row.get("usingKinds"):
                 errors.append(f"golden skill {sid}: usingKinds mismatch")
-            if entry.get("castCondition") != row.get("castCondition"):
-                errors.append(f"golden skill {sid}: castCondition mismatch")
+            gold_cc = entry.get("castCondition")
+            gold_blocks = entry.get("castConditionBlocks")
+            got_blocks = row.get("castConditionBlocks") or []
+            if gold_blocks is not None:
+                if got_blocks != gold_blocks:
+                    errors.append(f"golden skill {sid}: castConditionBlocks mismatch")
+            elif gold_cc is not None:
+                if not got_blocks or got_blocks[0].get("condition") != gold_cc:
+                    errors.append(f"golden skill {sid}: castCondition mismatch")
+            elif got_blocks:
+                errors.append(f"golden skill {sid}: unexpected castConditionBlocks")
 
     if errors:
         print("check_acis_skill_cast_gates_pr_a.py FAIL:", file=sys.stderr)

@@ -1077,16 +1077,26 @@
         -578,
         -582
       ],
-      "castCondition": {
-        "op": "player",
-        "charges": 3
-      },
       "usingKinds": [
         "DUAL"
       ],
       "acisSkillType": "CHARGEDAM",
       "canBeReflected": true,
-      "acisCastRange": 40
+      "acisCastRange": 40,
+      "castConditionBlocks": [
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "player",
+            "charges": 3
+          }
+        }
+      ],
+      "castCondition": {
+        "op": "player",
+        "charges": 3
+      }
     },
     {
       "skillId": 6,
@@ -1472,10 +1482,6 @@
         -331,
         -333
       ],
-      "castCondition": {
-        "op": "player",
-        "charges": 2
-      },
       "usingKinds": [
         "SWORD",
         "BLUNT",
@@ -1485,7 +1491,21 @@
       ],
       "acisSkillType": "CHARGEDAM",
       "canBeReflected": true,
-      "acisCastRange": 600
+      "acisCastRange": 600,
+      "castConditionBlocks": [
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "player",
+            "charges": 2
+          }
+        }
+      ],
+      "castCondition": {
+        "op": "player",
+        "charges": 2
+      }
     },
     {
       "skillId": 7,
@@ -1837,10 +1857,6 @@
         -166,
         -167
       ],
-      "castCondition": {
-        "op": "player",
-        "charges": 2
-      },
       "usingKinds": [
         "SWORD",
         "BLUNT",
@@ -1850,7 +1866,21 @@
       ],
       "acisSkillType": "CHARGEDAM",
       "canBeReflected": true,
-      "acisCastRange": 500
+      "acisCastRange": 500,
+      "castConditionBlocks": [
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "player",
+            "charges": 2
+          }
+        }
+      ],
+      "castCondition": {
+        "op": "player",
+        "charges": 2
+      }
     },
     {
       "skillId": 8,
@@ -1942,6 +1972,37 @@
         200,
         200
       ],
+      "usingKinds": [
+        "SWORD",
+        "BLUNT",
+        "DUAL",
+        "BIGBLUNT",
+        "BIGSWORD"
+      ],
+      "acisSkillType": "BUFF",
+      "canBeReflected": true,
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "not",
+            "item": {
+              "op": "player",
+              "chargesByLevel": [
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7
+              ]
+            }
+          }
+        }
+      ],
       "castCondition": {
         "op": "not",
         "item": {
@@ -1956,17 +2017,7 @@
             7
           ]
         }
-      },
-      "usingKinds": [
-        "SWORD",
-        "BLUNT",
-        "DUAL",
-        "BIGBLUNT",
-        "BIGSWORD"
-      ],
-      "acisSkillType": "BUFF",
-      "canBeReflected": true,
-      "acisCastRange": -1
+      }
     },
     {
       "skillId": 9,
@@ -2390,10 +2441,6 @@
         -166,
         -167
       ],
-      "castCondition": {
-        "op": "player",
-        "charges": 2
-      },
       "usingKinds": [
         "SWORD",
         "BLUNT",
@@ -2403,7 +2450,21 @@
       ],
       "acisSkillType": "CHARGEDAM",
       "canBeReflected": true,
-      "acisCastRange": 40
+      "acisCastRange": 40,
+      "castConditionBlocks": [
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "player",
+            "charges": 2
+          }
+        }
+      ],
+      "castCondition": {
+        "op": "player",
+        "charges": 2
+      }
     },
     {
       "skillId": 10,
@@ -4071,16 +4132,26 @@
         -194
       ],
       "affectRange": 200,
-      "castCondition": {
-        "op": "player",
-        "charges": 1
-      },
       "usingKinds": [
         "DUALFIST"
       ],
       "acisSkillType": "CHARGEDAM",
       "canBeReflected": true,
-      "acisCastRange": 40
+      "acisCastRange": 40,
+      "castConditionBlocks": [
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "player",
+            "charges": 1
+          }
+        }
+      ],
+      "castCondition": {
+        "op": "player",
+        "charges": 1
+      }
     },
     {
       "skillId": 18,
@@ -7348,16 +7419,26 @@
         -194
       ],
       "affectRange": 150,
-      "castCondition": {
-        "op": "player",
-        "charges": 1
-      },
       "usingKinds": [
         "DUALFIST"
       ],
       "acisSkillType": "CHARGEDAM",
       "canBeReflected": true,
-      "acisCastRange": 500
+      "acisCastRange": 500,
+      "castConditionBlocks": [
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "player",
+            "charges": 1
+          }
+        }
+      ],
+      "castCondition": {
+        "op": "player",
+        "charges": 1
+      }
     },
     {
       "skillId": 36,
@@ -8948,6 +9029,33 @@
         150,
         150
       ],
+      "usingKinds": [
+        "DUALFIST"
+      ],
+      "acisSkillType": "BUFF",
+      "canBeReflected": true,
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "not",
+            "item": {
+              "op": "player",
+              "chargesByLevel": [
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7
+              ]
+            }
+          }
+        }
+      ],
       "castCondition": {
         "op": "not",
         "item": {
@@ -8962,13 +9070,7 @@
             7
           ]
         }
-      },
-      "usingKinds": [
-        "DUALFIST"
-      ],
-      "acisSkillType": "BUFF",
-      "canBeReflected": true,
-      "acisCastRange": -1
+      }
     },
     {
       "skillId": 51,
@@ -16696,13 +16798,19 @@
         408,
         495
       ],
-      "castCondition": {
-        "op": "player",
-        "hp": 30
-      },
       "acisSkillType": "BUFF",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "player",
+            "hp": 30
+          }
+        }
+      ]
     },
     {
       "skillId": 141,
@@ -18663,13 +18771,19 @@
         438,
         523
       ],
-      "castCondition": {
-        "op": "player",
-        "hp": 30
-      },
       "acisSkillType": "BUFF",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "player",
+            "hp": 30
+          }
+        }
+      ]
     },
     {
       "skillId": 181,
@@ -18694,13 +18808,19 @@
       "effectPoint": [
         562
       ],
-      "castCondition": {
-        "op": "player",
-        "hp": 5
-      },
       "acisSkillType": "HEAL_PERCENT",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "player",
+            "hp": 5
+          }
+        }
+      ]
     },
     {
       "skillId": 190,
@@ -30529,16 +30649,26 @@
         -771,
         -776
       ],
-      "castCondition": {
-        "op": "player",
-        "charges": 4
-      },
       "usingKinds": [
         "DUAL"
       ],
       "acisSkillType": "CHARGEDAM",
       "canBeReflected": true,
-      "acisCastRange": 40
+      "acisCastRange": 40,
+      "castConditionBlocks": [
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "player",
+            "charges": 4
+          }
+        }
+      ],
+      "castCondition": {
+        "op": "player",
+        "charges": 4
+      }
     },
     {
       "skillId": 262,
@@ -33306,16 +33436,26 @@
         -578,
         -582
       ],
-      "castCondition": {
-        "op": "player",
-        "charges": 2
-      },
       "usingKinds": [
         "DUALFIST"
       ],
       "acisSkillType": "CHARGEDAM",
       "canBeReflected": true,
-      "acisCastRange": 40
+      "acisCastRange": 40,
+      "castConditionBlocks": [
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "player",
+            "charges": 2
+          }
+        }
+      ],
+      "castCondition": {
+        "op": "player",
+        "charges": 2
+      }
     },
     {
       "skillId": 285,
@@ -36387,22 +36527,19 @@
       "effectPoint": [
         -100
       ],
-      "castCondition": {
-        "op": "and",
-        "items": [
-          {
-            "op": "player",
-            "siegezone": false
-          },
-          {
-            "op": "player",
-            "isridingstrider": true
-          }
-        ]
-      },
       "acisSkillType": "STRSIEGEASSAULT",
       "canBeReflected": true,
-      "acisCastRange": 40
+      "acisCastRange": 40,
+      "castConditionBlocks": [
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "player",
+            "riding": true
+          }
+        }
+      ]
     },
     {
       "skillId": 326,
@@ -36457,13 +36594,19 @@
       "effectPoint": [
         662
       ],
-      "castCondition": {
-        "op": "player",
-        "flying": true
-      },
       "acisSkillType": "BUFF",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "player",
+            "flying": true
+          }
+        }
+      ]
     },
     {
       "skillId": 328,
@@ -36792,10 +36935,6 @@
       "effectPoint": [
         -1338
       ],
-      "castCondition": {
-        "op": "player",
-        "hp": 75
-      },
       "effectPower": 80,
       "effectType": "DEBUFF",
       "levelDepend": 1,
@@ -36818,7 +36957,17 @@
       ],
       "acisSkillType": "DEBUFF",
       "canBeReflected": true,
-      "acisCastRange": 40
+      "acisCastRange": 40,
+      "castConditionBlocks": [
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "player",
+            "hp": 75
+          }
+        }
+      ]
     },
     {
       "skillId": 343,
@@ -39614,13 +39763,19 @@
         438,
         523
       ],
-      "castCondition": {
-        "op": "player",
-        "hp": 30
-      },
       "acisSkillType": "BUFF",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "player",
+            "hp": 30
+          }
+        }
+      ]
     },
     {
       "skillId": 407,
@@ -40831,22 +40986,28 @@
           "hitTimeMs": 3000
         }
       ],
-      "castCondition": {
-        "op": "and",
-        "items": [
-          {
-            "op": "player",
-            "invsize": 10
-          },
-          {
-            "op": "player",
-            "weight": 80
-          }
-        ]
-      },
       "acisSkillType": "EXTRACTABLE",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 129,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "player",
+                "invsize": 10
+              },
+              {
+                "op": "player",
+                "weight": 80
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 420,
@@ -40896,13 +41057,19 @@
         438,
         523
       ],
-      "castCondition": {
-        "op": "player",
-        "hp": 30
-      },
       "acisSkillType": "BUFF",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "player",
+            "hp": 30
+          }
+        }
+      ]
     },
     {
       "skillId": 421,
@@ -41583,13 +41750,23 @@
         673
       ],
       "abnormalVisualEffect": "FLOATING_ROOT",
+      "acisSkillType": "BUFF",
+      "canBeReflected": true,
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "player",
+            "charges": 3
+          }
+        }
+      ],
       "castCondition": {
         "op": "player",
         "charges": 3
-      },
-      "acisSkillType": "BUFF",
-      "canBeReflected": true,
-      "acisCastRange": -1
+      }
     },
     {
       "skillId": 442,
@@ -41619,16 +41796,26 @@
       "abnormalVisualEffect": "INVINCIBILITY",
       "basicProperty": "MEN",
       "lvlBonusRate": 2,
-      "castCondition": {
-        "op": "player",
-        "charges": 5
-      },
       "usingKinds": [
         "DUAL"
       ],
       "acisSkillType": "BUFF",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "player",
+            "charges": 5
+          }
+        }
+      ],
+      "castCondition": {
+        "op": "player",
+        "charges": 5
+      }
     },
     {
       "skillId": 443,
@@ -41658,16 +41845,26 @@
       "abnormalVisualEffect": "INVINCIBILITY",
       "basicProperty": "MEN",
       "lvlBonusRate": 2,
-      "castCondition": {
-        "op": "player",
-        "charges": 4
-      },
       "usingKinds": [
         "DUALFIST"
       ],
       "acisSkillType": "BUFF",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "player",
+            "charges": 4
+          }
+        }
+      ],
+      "castCondition": {
+        "op": "player",
+        "charges": 4
+      }
     },
     {
       "skillId": 444,
@@ -42001,13 +42198,21 @@
         -495,
         -532
       ],
-      "castCondition": {
-        "op": "target",
-        "race": "DIVINE"
-      },
       "acisSkillType": "FEAR",
       "canBeReflected": true,
-      "acisCastRange": 150
+      "acisCastRange": 150,
+      "castConditionBlocks": [
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "target",
+            "raceIds": [
+              8
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 451,
@@ -42044,19 +42249,32 @@
         204,
         438
       ],
+      "usingKinds": [
+        "DUAL"
+      ],
+      "acisSkillType": "BUFF",
+      "canBeReflected": true,
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "player",
+            "chargesByLevel": [
+              2,
+              3
+            ]
+          }
+        }
+      ],
       "castCondition": {
         "op": "player",
         "chargesByLevel": [
           2,
           3
         ]
-      },
-      "usingKinds": [
-        "DUAL"
-      ],
-      "acisSkillType": "BUFF",
-      "canBeReflected": true,
-      "acisCastRange": -1
+      }
     },
     {
       "skillId": 452,
@@ -42215,14 +42433,27 @@
           "level": 2
         }
       ],
-      "castCondition": {
-        "op": "player",
-        "activeEffectId": 5104,
-        "activeEffectLevel": 2
-      },
       "acisSkillType": "SIGNET",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 1509,
+          "addSkillName": false,
+          "condition": {
+            "op": "player",
+            "olympiad": false
+          }
+        },
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "player",
+            "battleForce": 2
+          }
+        }
+      ]
     },
     {
       "skillId": 455,
@@ -42255,14 +42486,27 @@
           "level": 2
         }
       ],
-      "castCondition": {
-        "op": "player",
-        "activeEffectId": 5104,
-        "activeEffectLevel": 2
-      },
       "acisSkillType": "SIGNET",
       "canBeReflected": true,
-      "acisCastRange": 900
+      "acisCastRange": 900,
+      "castConditionBlocks": [
+        {
+          "msgId": 1509,
+          "addSkillName": false,
+          "condition": {
+            "op": "player",
+            "olympiad": false
+          }
+        },
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "player",
+            "battleForce": 2
+          }
+        }
+      ]
     },
     {
       "skillId": 456,
@@ -42295,14 +42539,27 @@
           "level": 2
         }
       ],
-      "castCondition": {
-        "op": "player",
-        "activeEffectId": 5104,
-        "activeEffectLevel": 2
-      },
       "acisSkillType": "SIGNET",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 1509,
+          "addSkillName": false,
+          "condition": {
+            "op": "player",
+            "olympiad": false
+          }
+        },
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "player",
+            "battleForce": 2
+          }
+        }
+      ]
     },
     {
       "skillId": 457,
@@ -42335,14 +42592,27 @@
           "level": 2
         }
       ],
-      "castCondition": {
-        "op": "player",
-        "activeEffectId": 5104,
-        "activeEffectLevel": 2
-      },
       "acisSkillType": "SIGNET",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 1509,
+          "addSkillName": false,
+          "condition": {
+            "op": "player",
+            "olympiad": false
+          }
+        },
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "player",
+            "battleForce": 2
+          }
+        }
+      ]
     },
     {
       "skillId": 458,
@@ -42375,14 +42645,27 @@
           "level": 2
         }
       ],
-      "castCondition": {
-        "op": "player",
-        "activeEffectId": 5104,
-        "activeEffectLevel": 2
-      },
       "acisSkillType": "SIGNET",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 1509,
+          "addSkillName": false,
+          "condition": {
+            "op": "player",
+            "olympiad": false
+          }
+        },
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "player",
+            "battleForce": 2
+          }
+        }
+      ]
     },
     {
       "skillId": 459,
@@ -42415,14 +42698,27 @@
           "level": 2
         }
       ],
-      "castCondition": {
-        "op": "player",
-        "activeEffectId": 5104,
-        "activeEffectLevel": 2
-      },
       "acisSkillType": "SIGNET",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 1509,
+          "addSkillName": false,
+          "condition": {
+            "op": "player",
+            "olympiad": false
+          }
+        },
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "player",
+            "battleForce": 2
+          }
+        }
+      ]
     },
     {
       "skillId": 460,
@@ -42455,14 +42751,27 @@
           "level": 2
         }
       ],
-      "castCondition": {
-        "op": "player",
-        "activeEffectId": 5104,
-        "activeEffectLevel": 2
-      },
       "acisSkillType": "SIGNET",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 1509,
+          "addSkillName": false,
+          "condition": {
+            "op": "player",
+            "olympiad": false
+          }
+        },
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "player",
+            "battleForce": 2
+          }
+        }
+      ]
     },
     {
       "skillId": 461,
@@ -42497,16 +42806,29 @@
         438,
         438
       ],
+      "acisSkillType": "NEGATE",
+      "canBeReflected": true,
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "player",
+            "chargesByLevel": [
+              2,
+              3
+            ]
+          }
+        }
+      ],
       "castCondition": {
         "op": "player",
         "chargesByLevel": [
           2,
           3
         ]
-      },
-      "acisSkillType": "NEGATE",
-      "canBeReflected": true,
-      "acisCastRange": -1
+      }
     },
     {
       "skillId": 1001,
@@ -43745,16 +44067,22 @@
         650,
         655
       ],
-      "castCondition": {
-        "op": "not",
-        "item": {
-          "op": "target",
-          "activeSkillId": 1013
-        }
-      },
       "acisSkillType": "MANARECHARGE",
       "canBeReflected": true,
-      "acisCastRange": 400
+      "acisCastRange": 400,
+      "castConditionBlocks": [
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "not",
+            "item": {
+              "op": "target",
+              "activeSkillId": 1013
+            }
+          }
+        }
+      ]
     },
     {
       "skillId": 1015,
@@ -65430,13 +65758,19 @@
         560
       ],
       "affectRange": 2000,
-      "castCondition": {
-        "op": "player",
-        "mp": 25
-      },
       "acisSkillType": "HEAL_PERCENT",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "player",
+            "mp": 25
+          }
+        }
+      ]
     },
     {
       "skillId": 1272,
@@ -67296,13 +67630,25 @@
       "effectPoint": [
         -4200
       ],
-      "castCondition": {
-        "op": "player",
-        "elementSeeds": 2
-      },
       "acisSkillType": "MDAM",
       "canBeReflected": true,
-      "acisCastRange": 900
+      "acisCastRange": 900,
+      "castConditionBlocks": [
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "player",
+            "elementSeedRequire": [
+              0,
+              0,
+              0,
+              2,
+              0
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 1289,
@@ -67341,11 +67687,6 @@
         -4200
       ],
       "abnormalVisualEffect": "DOT_BLEEDING",
-      "castCondition": {
-        "op": "player",
-        "elementSeed": "FIRE",
-        "elementSeedCount": 2
-      },
       "activateRate": 80,
       "effectPower": 80,
       "effectType": "DOT",
@@ -67363,7 +67704,23 @@
       "element": "FIRE",
       "acisSkillType": "MDAM",
       "canBeReflected": true,
-      "acisCastRange": 900
+      "acisCastRange": 900,
+      "castConditionBlocks": [
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "player",
+            "elementSeedRequire": [
+              2,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 1290,
@@ -67403,11 +67760,6 @@
       "effectPoint": [
         -4200
       ],
-      "castCondition": {
-        "op": "player",
-        "elementSeed": "WATER",
-        "elementSeedCount": 2
-      },
       "basicProperty": "MEN",
       "effectPower": 80,
       "effectType": "DEBUFF",
@@ -67425,7 +67777,23 @@
       "element": "WATER",
       "acisSkillType": "MDAM",
       "canBeReflected": true,
-      "acisCastRange": 900
+      "acisCastRange": 900,
+      "castConditionBlocks": [
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "player",
+            "elementSeedRequire": [
+              0,
+              2,
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 1291,
@@ -67463,11 +67831,6 @@
       "effectPoint": [
         -4200
       ],
-      "castCondition": {
-        "op": "player",
-        "elementSeed": "WIND",
-        "elementSeedCount": 2
-      },
       "activateRate": 80,
       "effectPower": 80,
       "effectType": "DEBUFF",
@@ -67485,7 +67848,23 @@
       "element": "WIND",
       "acisSkillType": "MDAM",
       "canBeReflected": true,
-      "acisCastRange": 900
+      "acisCastRange": 900,
+      "castConditionBlocks": [
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "player",
+            "elementSeedRequire": [
+              0,
+              0,
+              2,
+              0,
+              0
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 1292,
@@ -67525,24 +67904,25 @@
       "effectPoint": [
         -6000
       ],
-      "castCondition": {
-        "op": "and",
-        "items": [
-          {
-            "op": "player",
-            "elementSeed": "WATER",
-            "elementSeedCount": 1
-          },
-          {
-            "op": "player",
-            "elementSeed": "WIND",
-            "elementSeedCount": 1
-          }
-        ]
-      },
       "acisSkillType": "MDAM",
       "canBeReflected": true,
-      "acisCastRange": 900
+      "acisCastRange": 900,
+      "castConditionBlocks": [
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "player",
+            "elementSeedRequire": [
+              0,
+              1,
+              1,
+              0,
+              0
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 1293,
@@ -67582,24 +67962,25 @@
           "value": 1
         }
       ],
-      "castCondition": {
-        "op": "and",
-        "items": [
-          {
-            "op": "player",
-            "elementSeed": "FIRE",
-            "elementSeedCount": 1
-          },
-          {
-            "op": "player",
-            "elementSeed": "WIND",
-            "elementSeedCount": 1
-          }
-        ]
-      },
       "acisSkillType": "MDAM",
       "canBeReflected": true,
-      "acisCastRange": 900
+      "acisCastRange": 900,
+      "castConditionBlocks": [
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "player",
+            "elementSeedRequire": [
+              1,
+              0,
+              1,
+              0,
+              0
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 1294,
@@ -67639,24 +68020,25 @@
           "value": 1
         }
       ],
-      "castCondition": {
-        "op": "and",
-        "items": [
-          {
-            "op": "player",
-            "elementSeed": "FIRE",
-            "elementSeedCount": 1
-          },
-          {
-            "op": "player",
-            "elementSeed": "WATER",
-            "elementSeedCount": 1
-          }
-        ]
-      },
       "acisSkillType": "MDAM",
       "canBeReflected": true,
-      "acisCastRange": 900
+      "acisCastRange": 900,
+      "castConditionBlocks": [
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "player",
+            "elementSeedRequire": [
+              1,
+              1,
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 1295,
@@ -69921,14 +70303,26 @@
       "effectPoint": [
         659
       ],
-      "castCondition": {
-        "op": "player",
-        "elementSeeds": 4
-      },
       "magicType": 1,
       "acisSkillType": "MDAM",
       "canBeReflected": true,
-      "acisCastRange": 700
+      "acisCastRange": 700,
+      "castConditionBlocks": [
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "player",
+            "elementSeedRequire": [
+              0,
+              0,
+              0,
+              0,
+              4
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 1327,
@@ -69956,14 +70350,26 @@
       "effectPoint": [
         659
       ],
-      "castCondition": {
-        "op": "player",
-        "elementSeeds": 8
-      },
       "magicType": 1,
       "acisSkillType": "MDAM",
       "canBeReflected": true,
-      "acisCastRange": 700
+      "acisCastRange": 700,
+      "castConditionBlocks": [
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "player",
+            "elementSeedRequire": [
+              0,
+              0,
+              0,
+              0,
+              8
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 1328,
@@ -75347,14 +75753,27 @@
       ],
       "effectRange": 1000,
       "channelingSkillId": 1419,
-      "castCondition": {
-        "op": "player",
-        "activeEffectId": 5105,
-        "activeEffectLevel": 3
-      },
       "acisSkillType": "SIGNET_CASTTIME",
       "canBeReflected": true,
-      "acisCastRange": 900
+      "acisCastRange": 900,
+      "castConditionBlocks": [
+        {
+          "msgId": 1509,
+          "addSkillName": false,
+          "condition": {
+            "op": "player",
+            "olympiad": false
+          }
+        },
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "player",
+            "spellForce": 3
+          }
+        }
+      ]
     },
     {
       "skillId": 1420,
@@ -75395,14 +75814,27 @@
           "level": 3
         }
       ],
-      "castCondition": {
-        "op": "player",
-        "activeEffectId": 5105,
-        "activeEffectLevel": 3
-      },
       "acisSkillType": "SIGNET_CASTTIME",
       "canBeReflected": true,
-      "acisCastRange": 900
+      "acisCastRange": 900,
+      "castConditionBlocks": [
+        {
+          "msgId": 1509,
+          "addSkillName": false,
+          "condition": {
+            "op": "player",
+            "olympiad": false
+          }
+        },
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "player",
+            "spellForce": 3
+          }
+        }
+      ]
     },
     {
       "skillId": 1421,
@@ -75443,14 +75875,27 @@
           "level": 3
         }
       ],
-      "castCondition": {
-        "op": "player",
-        "activeEffectId": 5105,
-        "activeEffectLevel": 3
-      },
       "acisSkillType": "SIGNET_CASTTIME",
       "canBeReflected": true,
-      "acisCastRange": 900
+      "acisCastRange": 900,
+      "castConditionBlocks": [
+        {
+          "msgId": 1509,
+          "addSkillName": false,
+          "condition": {
+            "op": "player",
+            "olympiad": false
+          }
+        },
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "player",
+            "spellForce": 3
+          }
+        }
+      ]
     },
     {
       "skillId": 1422,
@@ -75483,14 +75928,27 @@
           "level": 3
         }
       ],
-      "castCondition": {
-        "op": "player",
-        "activeEffectId": 5105,
-        "activeEffectLevel": 3
-      },
       "acisSkillType": "SIGNET",
       "canBeReflected": true,
-      "acisCastRange": 900
+      "acisCastRange": 900,
+      "castConditionBlocks": [
+        {
+          "msgId": 1509,
+          "addSkillName": false,
+          "condition": {
+            "op": "player",
+            "olympiad": false
+          }
+        },
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "player",
+            "spellForce": 3
+          }
+        }
+      ]
     },
     {
       "skillId": 1423,
@@ -75531,14 +75989,27 @@
       ],
       "effectRange": 1000,
       "channelingSkillId": 1423,
-      "castCondition": {
-        "op": "player",
-        "activeEffectId": 5105,
-        "activeEffectLevel": 3
-      },
       "acisSkillType": "SIGNET_CASTTIME",
       "canBeReflected": true,
-      "acisCastRange": 900
+      "acisCastRange": 900,
+      "castConditionBlocks": [
+        {
+          "msgId": 1509,
+          "addSkillName": false,
+          "condition": {
+            "op": "player",
+            "olympiad": false
+          }
+        },
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "player",
+            "spellForce": 3
+          }
+        }
+      ]
     },
     {
       "skillId": 1424,
@@ -75571,14 +76042,27 @@
           "level": 2
         }
       ],
-      "castCondition": {
-        "op": "player",
-        "activeEffectId": 5105,
-        "activeEffectLevel": 2
-      },
       "acisSkillType": "SIGNET",
       "canBeReflected": true,
-      "acisCastRange": 900
+      "acisCastRange": 900,
+      "castConditionBlocks": [
+        {
+          "msgId": 1509,
+          "addSkillName": false,
+          "condition": {
+            "op": "player",
+            "olympiad": false
+          }
+        },
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "player",
+            "spellForce": 2
+          }
+        }
+      ]
     },
     {
       "skillId": 1425,
@@ -75612,14 +76096,27 @@
           "level": 2
         }
       ],
-      "castCondition": {
-        "op": "player",
-        "activeEffectId": 5105,
-        "activeEffectLevel": 2
-      },
       "acisSkillType": "CANCEL_DEBUFF",
       "canBeReflected": true,
-      "acisCastRange": 900
+      "acisCastRange": 900,
+      "castConditionBlocks": [
+        {
+          "msgId": 1509,
+          "addSkillName": false,
+          "condition": {
+            "op": "player",
+            "olympiad": false
+          }
+        },
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "player",
+            "spellForce": 2
+          }
+        }
+      ]
     },
     {
       "skillId": 1426,
@@ -75652,14 +76149,27 @@
           "level": 2
         }
       ],
-      "castCondition": {
-        "op": "player",
-        "activeEffectId": 5105,
-        "activeEffectLevel": 2
-      },
       "acisSkillType": "HEAL_PERCENT",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 1509,
+          "addSkillName": false,
+          "condition": {
+            "op": "player",
+            "olympiad": false
+          }
+        },
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "player",
+            "spellForce": 2
+          }
+        }
+      ]
     },
     {
       "skillId": 1427,
@@ -75696,14 +76206,27 @@
           "level": 2
         }
       ],
-      "castCondition": {
-        "op": "player",
-        "activeEffectId": 5105,
-        "activeEffectLevel": 2
-      },
       "acisSkillType": "BUFF",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 1509,
+          "addSkillName": false,
+          "condition": {
+            "op": "player",
+            "olympiad": false
+          }
+        },
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "player",
+            "spellForce": 2
+          }
+        }
+      ]
     },
     {
       "skillId": 1428,
@@ -75736,14 +76259,27 @@
           "level": 3
         }
       ],
-      "castCondition": {
-        "op": "player",
-        "activeEffectId": 5105,
-        "activeEffectLevel": 3
-      },
       "acisSkillType": "MANARECHARGE",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 1509,
+          "addSkillName": false,
+          "condition": {
+            "op": "player",
+            "olympiad": false
+          }
+        },
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "player",
+            "spellForce": 3
+          }
+        }
+      ]
     },
     {
       "skillId": 1429,
@@ -75875,7 +76411,17 @@
       "magicType": 2,
       "acisSkillType": "BUFF",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "player",
+            "flying": false
+          }
+        }
+      ]
     },
     {
       "skillId": 2012,
@@ -75901,7 +76447,17 @@
       "magicType": 2,
       "acisSkillType": "BUFF",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "player",
+            "flying": false
+          }
+        }
+      ]
     },
     {
       "skillId": 2013,
@@ -76024,7 +76580,17 @@
       "magicType": 2,
       "acisSkillType": "HOT",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "player",
+            "flying": false
+          }
+        }
+      ]
     },
     {
       "skillId": 2032,
@@ -76050,7 +76616,17 @@
       "magicType": 2,
       "acisSkillType": "HOT",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "player",
+            "flying": false
+          }
+        }
+      ]
     },
     {
       "skillId": 2034,
@@ -76076,7 +76652,17 @@
       "magicType": 2,
       "acisSkillType": "BUFF",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "player",
+            "flying": false
+          }
+        }
+      ]
     },
     {
       "skillId": 2035,
@@ -76102,7 +76688,17 @@
       "magicType": 2,
       "acisSkillType": "BUFF",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "player",
+            "flying": false
+          }
+        }
+      ]
     },
     {
       "skillId": 2036,
@@ -76185,7 +76781,17 @@
       "magicType": 2,
       "acisSkillType": "HOT",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "player",
+            "flying": false
+          }
+        }
+      ]
     },
     {
       "skillId": 2038,
@@ -76209,7 +76815,17 @@
       "magicType": 2,
       "acisSkillType": "HEAL_STATIC",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "player",
+            "flying": false
+          }
+        }
+      ]
     },
     {
       "skillId": 2040,
@@ -76257,7 +76873,17 @@
       "magicType": 2,
       "acisSkillType": "NEGATE",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "player",
+            "flying": false
+          }
+        }
+      ]
     },
     {
       "skillId": 2043,
@@ -76281,7 +76907,17 @@
       "magicType": 2,
       "acisSkillType": "NEGATE",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "player",
+            "flying": false
+          }
+        }
+      ]
     },
     {
       "skillId": 2044,
@@ -76305,7 +76941,17 @@
       "magicType": 2,
       "acisSkillType": "NEGATE",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "player",
+            "flying": false
+          }
+        }
+      ]
     },
     {
       "skillId": 2045,
@@ -76329,7 +76975,17 @@
       "magicType": 2,
       "acisSkillType": "NEGATE",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "player",
+            "flying": false
+          }
+        }
+      ]
     },
     {
       "skillId": 2046,
@@ -76399,7 +77055,17 @@
       "magicType": 2,
       "acisSkillType": "NEGATE",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "player",
+            "flying": false
+          }
+        }
+      ]
     },
     {
       "skillId": 2076,
@@ -76425,7 +77091,17 @@
       "magicType": 2,
       "acisSkillType": "BUFF",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "player",
+            "flying": false
+          }
+        }
+      ]
     },
     {
       "skillId": 2078,
@@ -76449,7 +77125,26 @@
       "magicType": 2,
       "acisSkillType": "CREATE_ITEM",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 129,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "player",
+                "invsize": 10
+              },
+              {
+                "op": "player",
+                "weight": 80
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 2079,
@@ -76473,7 +77168,26 @@
       "magicType": 2,
       "acisSkillType": "CREATE_ITEM",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 129,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "player",
+                "invsize": 10
+              },
+              {
+                "op": "player",
+                "weight": 80
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 2080,
@@ -76497,7 +77211,26 @@
       "magicType": 2,
       "acisSkillType": "CREATE_ITEM",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 129,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "player",
+                "invsize": 10
+              },
+              {
+                "op": "player",
+                "weight": 80
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 2081,
@@ -76521,7 +77254,26 @@
       "magicType": 2,
       "acisSkillType": "CREATE_ITEM",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 129,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "player",
+                "invsize": 10
+              },
+              {
+                "op": "player",
+                "weight": 80
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 2082,
@@ -76545,7 +77297,26 @@
       "magicType": 2,
       "acisSkillType": "CREATE_ITEM",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 129,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "player",
+                "invsize": 10
+              },
+              {
+                "op": "player",
+                "weight": 80
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 2083,
@@ -76569,7 +77340,26 @@
       "magicType": 2,
       "acisSkillType": "CREATE_ITEM",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 129,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "player",
+                "invsize": 10
+              },
+              {
+                "op": "player",
+                "weight": 80
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 2084,
@@ -76593,7 +77383,26 @@
       "magicType": 2,
       "acisSkillType": "CREATE_ITEM",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 129,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "player",
+                "invsize": 10
+              },
+              {
+                "op": "player",
+                "weight": 80
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 2085,
@@ -76617,7 +77426,26 @@
       "magicType": 2,
       "acisSkillType": "CREATE_ITEM",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 129,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "player",
+                "invsize": 10
+              },
+              {
+                "op": "player",
+                "weight": 80
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 2086,
@@ -76641,7 +77469,26 @@
       "magicType": 2,
       "acisSkillType": "CREATE_ITEM",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 129,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "player",
+                "invsize": 10
+              },
+              {
+                "op": "player",
+                "weight": 80
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 2087,
@@ -76665,7 +77512,26 @@
       "magicType": 2,
       "acisSkillType": "CREATE_ITEM",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 129,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "player",
+                "invsize": 10
+              },
+              {
+                "op": "player",
+                "weight": 80
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 2088,
@@ -76689,7 +77555,26 @@
       "magicType": 2,
       "acisSkillType": "CREATE_ITEM",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 129,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "player",
+                "invsize": 10
+              },
+              {
+                "op": "player",
+                "weight": 80
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 2089,
@@ -76713,7 +77598,26 @@
       "magicType": 2,
       "acisSkillType": "CREATE_ITEM",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 129,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "player",
+                "invsize": 10
+              },
+              {
+                "op": "player",
+                "weight": 80
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 2090,
@@ -76737,7 +77641,26 @@
       "magicType": 2,
       "acisSkillType": "CREATE_ITEM",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 129,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "player",
+                "invsize": 10
+              },
+              {
+                "op": "player",
+                "weight": 80
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 2091,
@@ -76761,7 +77684,26 @@
       "magicType": 2,
       "acisSkillType": "CREATE_ITEM",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 129,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "player",
+                "invsize": 10
+              },
+              {
+                "op": "player",
+                "weight": 80
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 2092,
@@ -76785,7 +77727,26 @@
       "magicType": 2,
       "acisSkillType": "CREATE_ITEM",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 129,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "player",
+                "invsize": 10
+              },
+              {
+                "op": "player",
+                "weight": 80
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 2093,
@@ -76809,7 +77770,26 @@
       "magicType": 2,
       "acisSkillType": "CREATE_ITEM",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 129,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "player",
+                "invsize": 10
+              },
+              {
+                "op": "player",
+                "weight": 80
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 2094,
@@ -76833,7 +77813,26 @@
       "magicType": 2,
       "acisSkillType": "CREATE_ITEM",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 129,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "player",
+                "invsize": 10
+              },
+              {
+                "op": "player",
+                "weight": 80
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 2095,
@@ -76857,7 +77856,26 @@
       "magicType": 2,
       "acisSkillType": "CREATE_ITEM",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 129,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "player",
+                "invsize": 10
+              },
+              {
+                "op": "player",
+                "weight": 80
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 2096,
@@ -77028,7 +78046,26 @@
       "magicType": 2,
       "acisSkillType": "CREATE_ITEM",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 129,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "player",
+                "invsize": 10
+              },
+              {
+                "op": "player",
+                "weight": 80
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 2105,
@@ -77052,7 +78089,26 @@
       "magicType": 2,
       "acisSkillType": "CREATE_ITEM",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 129,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "player",
+                "invsize": 10
+              },
+              {
+                "op": "player",
+                "weight": 80
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 2106,
@@ -77076,7 +78132,26 @@
       "magicType": 2,
       "acisSkillType": "CREATE_ITEM",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 129,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "player",
+                "invsize": 10
+              },
+              {
+                "op": "player",
+                "weight": 80
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 2107,
@@ -77100,7 +78175,26 @@
       "magicType": 2,
       "acisSkillType": "CREATE_ITEM",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 129,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "player",
+                "invsize": 10
+              },
+              {
+                "op": "player",
+                "weight": 80
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 2108,
@@ -77124,7 +78218,26 @@
       "magicType": 2,
       "acisSkillType": "CREATE_ITEM",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 129,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "player",
+                "invsize": 10
+              },
+              {
+                "op": "player",
+                "weight": 80
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 2109,
@@ -77148,7 +78261,26 @@
       "magicType": 2,
       "acisSkillType": "CREATE_ITEM",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 129,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "player",
+                "invsize": 10
+              },
+              {
+                "op": "player",
+                "weight": 80
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 2110,
@@ -77172,7 +78304,26 @@
       "magicType": 2,
       "acisSkillType": "CREATE_ITEM",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 129,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "player",
+                "invsize": 10
+              },
+              {
+                "op": "player",
+                "weight": 80
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 2111,
@@ -77196,7 +78347,26 @@
       "magicType": 2,
       "acisSkillType": "CREATE_ITEM",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 129,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "player",
+                "invsize": 10
+              },
+              {
+                "op": "player",
+                "weight": 80
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 2112,
@@ -77220,7 +78390,26 @@
       "magicType": 2,
       "acisSkillType": "CREATE_ITEM",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 129,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "player",
+                "invsize": 10
+              },
+              {
+                "op": "player",
+                "weight": 80
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 2113,
@@ -77244,7 +78433,26 @@
       "magicType": 2,
       "acisSkillType": "CREATE_ITEM",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 129,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "player",
+                "invsize": 10
+              },
+              {
+                "op": "player",
+                "weight": 80
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 2114,
@@ -77268,7 +78476,26 @@
       "magicType": 2,
       "acisSkillType": "CREATE_ITEM",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 129,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "player",
+                "invsize": 10
+              },
+              {
+                "op": "player",
+                "weight": 80
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 2115,
@@ -77292,7 +78519,26 @@
       "magicType": 2,
       "acisSkillType": "CREATE_ITEM",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 129,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "player",
+                "invsize": 10
+              },
+              {
+                "op": "player",
+                "weight": 80
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 2116,
@@ -77316,7 +78562,26 @@
       "magicType": 2,
       "acisSkillType": "CREATE_ITEM",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 129,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "player",
+                "invsize": 10
+              },
+              {
+                "op": "player",
+                "weight": 80
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 2117,
@@ -77340,7 +78605,26 @@
       "magicType": 2,
       "acisSkillType": "CREATE_ITEM",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 129,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "player",
+                "invsize": 10
+              },
+              {
+                "op": "player",
+                "weight": 80
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 2118,
@@ -77364,7 +78648,26 @@
       "magicType": 2,
       "acisSkillType": "CREATE_ITEM",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 129,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "player",
+                "invsize": 10
+              },
+              {
+                "op": "player",
+                "weight": 80
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 2119,
@@ -77388,7 +78691,26 @@
       "magicType": 2,
       "acisSkillType": "CREATE_ITEM",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 129,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "player",
+                "invsize": 10
+              },
+              {
+                "op": "player",
+                "weight": 80
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 2120,
@@ -77412,7 +78734,26 @@
       "magicType": 2,
       "acisSkillType": "CREATE_ITEM",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 129,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "player",
+                "invsize": 10
+              },
+              {
+                "op": "player",
+                "weight": 80
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 2121,
@@ -77436,7 +78777,26 @@
       "magicType": 2,
       "acisSkillType": "CREATE_ITEM",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 129,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "player",
+                "invsize": 10
+              },
+              {
+                "op": "player",
+                "weight": 80
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 2168,
@@ -77502,7 +78862,17 @@
       "magicType": 2,
       "acisSkillType": "BUFF",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "player",
+            "flying": false
+          }
+        }
+      ]
     },
     {
       "skillId": 2169,
@@ -77536,7 +78906,17 @@
       "magicType": 2,
       "acisSkillType": "BUFF",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "player",
+            "flying": false
+          }
+        }
+      ]
     },
     {
       "skillId": 2170,
@@ -77560,7 +78940,17 @@
       "magicType": 2,
       "acisSkillType": "NEGATE",
       "canBeReflected": true,
-      "acisCastRange": 400
+      "acisCastRange": 400,
+      "castConditionBlocks": [
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "player",
+            "flying": false
+          }
+        }
+      ]
     },
     {
       "skillId": 2172,
@@ -77584,7 +78974,26 @@
       "magicType": 2,
       "acisSkillType": "EXTRACTABLE",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 129,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "player",
+                "invsize": 10
+              },
+              {
+                "op": "player",
+                "weight": 80
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 2173,
@@ -77608,7 +79017,26 @@
       "magicType": 2,
       "acisSkillType": "EXTRACTABLE",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 129,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "player",
+                "invsize": 10
+              },
+              {
+                "op": "player",
+                "weight": 80
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 2177,
@@ -77633,10 +79061,16 @@
       "acisSkillType": "RECALL",
       "canBeReflected": true,
       "acisCastRange": -1,
-      "castCondition": {
-        "op": "player",
-        "clanhall": -1
-      }
+      "castConditionBlocks": [
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "player",
+            "clanhall": -1
+          }
+        }
+      ]
     },
     {
       "skillId": 2179,
@@ -77748,7 +79182,26 @@
       "magicType": 2,
       "acisSkillType": "EXTRACTABLE_FISH",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 129,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "player",
+                "invsize": 10
+              },
+              {
+                "op": "player",
+                "weight": 80
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 2191,
@@ -77836,7 +79289,26 @@
       "magicType": 2,
       "acisSkillType": "EXTRACTABLE_FISH",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 129,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "player",
+                "invsize": 10
+              },
+              {
+                "op": "player",
+                "weight": 80
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 2192,
@@ -77924,7 +79396,26 @@
       "magicType": 2,
       "acisSkillType": "EXTRACTABLE_FISH",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 129,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "player",
+                "invsize": 10
+              },
+              {
+                "op": "player",
+                "weight": 80
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 2193,
@@ -78012,7 +79503,26 @@
       "magicType": 2,
       "acisSkillType": "EXTRACTABLE_FISH",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 129,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "player",
+                "invsize": 10
+              },
+              {
+                "op": "player",
+                "weight": 80
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 2194,
@@ -78100,7 +79610,26 @@
       "magicType": 2,
       "acisSkillType": "EXTRACTABLE_FISH",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 129,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "player",
+                "invsize": 10
+              },
+              {
+                "op": "player",
+                "weight": 80
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 2195,
@@ -78188,7 +79717,26 @@
       "magicType": 2,
       "acisSkillType": "EXTRACTABLE_FISH",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 129,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "player",
+                "invsize": 10
+              },
+              {
+                "op": "player",
+                "weight": 80
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 2196,
@@ -78276,7 +79824,26 @@
       "magicType": 2,
       "acisSkillType": "EXTRACTABLE_FISH",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 129,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "player",
+                "invsize": 10
+              },
+              {
+                "op": "player",
+                "weight": 80
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 2197,
@@ -78364,7 +79931,26 @@
       "magicType": 2,
       "acisSkillType": "EXTRACTABLE_FISH",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 129,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "player",
+                "invsize": 10
+              },
+              {
+                "op": "player",
+                "weight": 80
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 2198,
@@ -78452,7 +80038,26 @@
       "magicType": 2,
       "acisSkillType": "EXTRACTABLE_FISH",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 129,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "player",
+                "invsize": 10
+              },
+              {
+                "op": "player",
+                "weight": 80
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 2199,
@@ -78492,7 +80097,26 @@
       "magicType": 2,
       "acisSkillType": "EXTRACTABLE_FISH",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 129,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "player",
+                "invsize": 10
+              },
+              {
+                "op": "player",
+                "weight": 80
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 2200,
@@ -78532,7 +80156,26 @@
       "magicType": 2,
       "acisSkillType": "EXTRACTABLE_FISH",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 129,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "player",
+                "invsize": 10
+              },
+              {
+                "op": "player",
+                "weight": 80
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 2201,
@@ -78572,7 +80215,26 @@
       "magicType": 2,
       "acisSkillType": "EXTRACTABLE_FISH",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 129,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "player",
+                "invsize": 10
+              },
+              {
+                "op": "player",
+                "weight": 80
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 2202,
@@ -78612,7 +80274,26 @@
       "magicType": 2,
       "acisSkillType": "EXTRACTABLE_FISH",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 129,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "player",
+                "invsize": 10
+              },
+              {
+                "op": "player",
+                "weight": 80
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 2203,
@@ -78652,7 +80333,26 @@
       "magicType": 2,
       "acisSkillType": "EXTRACTABLE_FISH",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 129,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "player",
+                "invsize": 10
+              },
+              {
+                "op": "player",
+                "weight": 80
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 2204,
@@ -78692,7 +80392,26 @@
       "magicType": 2,
       "acisSkillType": "EXTRACTABLE_FISH",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 129,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "player",
+                "invsize": 10
+              },
+              {
+                "op": "player",
+                "weight": 80
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 2205,
@@ -78732,7 +80451,26 @@
       "magicType": 2,
       "acisSkillType": "EXTRACTABLE_FISH",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 129,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "player",
+                "invsize": 10
+              },
+              {
+                "op": "player",
+                "weight": 80
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 2206,
@@ -78772,7 +80510,26 @@
       "magicType": 2,
       "acisSkillType": "EXTRACTABLE_FISH",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 129,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "player",
+                "invsize": 10
+              },
+              {
+                "op": "player",
+                "weight": 80
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 2207,
@@ -78812,7 +80569,26 @@
       "magicType": 2,
       "acisSkillType": "EXTRACTABLE_FISH",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 129,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "player",
+                "invsize": 10
+              },
+              {
+                "op": "player",
+                "weight": 80
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 2213,
@@ -79148,7 +80924,26 @@
       "magicType": 2,
       "acisSkillType": "EXTRACTABLE",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 129,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "player",
+                "invsize": 10
+              },
+              {
+                "op": "player",
+                "weight": 80
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 2218,
@@ -79188,7 +80983,26 @@
       "magicType": 2,
       "acisSkillType": "EXTRACTABLE",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 129,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "player",
+                "invsize": 10
+              },
+              {
+                "op": "player",
+                "weight": 80
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 2219,
@@ -79220,7 +81034,26 @@
       "magicType": 2,
       "acisSkillType": "EXTRACTABLE",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 129,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "player",
+                "invsize": 10
+              },
+              {
+                "op": "player",
+                "weight": 80
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 2220,
@@ -79308,7 +81141,26 @@
       "magicType": 2,
       "acisSkillType": "EXTRACTABLE_FISH",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 129,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "player",
+                "invsize": 10
+              },
+              {
+                "op": "player",
+                "weight": 80
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 2221,
@@ -79396,7 +81248,26 @@
       "magicType": 2,
       "acisSkillType": "EXTRACTABLE_FISH",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 129,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "player",
+                "invsize": 10
+              },
+              {
+                "op": "player",
+                "weight": 80
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 2222,
@@ -79484,7 +81355,26 @@
       "magicType": 2,
       "acisSkillType": "EXTRACTABLE_FISH",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 129,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "player",
+                "invsize": 10
+              },
+              {
+                "op": "player",
+                "weight": 80
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 2223,
@@ -79572,7 +81462,26 @@
       "magicType": 2,
       "acisSkillType": "EXTRACTABLE_FISH",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 129,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "player",
+                "invsize": 10
+              },
+              {
+                "op": "player",
+                "weight": 80
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 2224,
@@ -79660,7 +81569,26 @@
       "magicType": 2,
       "acisSkillType": "EXTRACTABLE_FISH",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 129,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "player",
+                "invsize": 10
+              },
+              {
+                "op": "player",
+                "weight": 80
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 2225,
@@ -79748,7 +81676,26 @@
       "magicType": 2,
       "acisSkillType": "EXTRACTABLE_FISH",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 129,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "player",
+                "invsize": 10
+              },
+              {
+                "op": "player",
+                "weight": 80
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 2226,
@@ -79836,7 +81783,26 @@
       "magicType": 2,
       "acisSkillType": "EXTRACTABLE_FISH",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 129,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "player",
+                "invsize": 10
+              },
+              {
+                "op": "player",
+                "weight": 80
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 2227,
@@ -79924,7 +81890,26 @@
       "magicType": 2,
       "acisSkillType": "EXTRACTABLE_FISH",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 129,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "player",
+                "invsize": 10
+              },
+              {
+                "op": "player",
+                "weight": 80
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 2228,
@@ -80012,7 +81997,26 @@
       "magicType": 2,
       "acisSkillType": "EXTRACTABLE_FISH",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 129,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "player",
+                "invsize": 10
+              },
+              {
+                "op": "player",
+                "weight": 80
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 2233,
@@ -80036,7 +82040,17 @@
       "magicType": 2,
       "acisSkillType": "NEGATE",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "player",
+            "flying": false
+          }
+        }
+      ]
     },
     {
       "skillId": 2234,
@@ -80086,12 +82100,18 @@
       "acisSkillType": "PDAM",
       "canBeReflected": true,
       "acisCastRange": 900,
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "BOW"
-        ]
-      }
+      "castConditionBlocks": [
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "using",
+            "kinds": [
+              "BOW"
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 2248,
@@ -80117,7 +82137,17 @@
       "magicType": 2,
       "acisSkillType": "BUFF",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "player",
+            "flying": false
+          }
+        }
+      ]
     },
     {
       "skillId": 2249,
@@ -80143,7 +82173,17 @@
       "magicType": 2,
       "acisSkillType": "BUFF",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "player",
+            "flying": false
+          }
+        }
+      ]
     },
     {
       "skillId": 2250,
@@ -80169,7 +82209,17 @@
       "magicType": 2,
       "acisSkillType": "BUFF",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "player",
+            "flying": false
+          }
+        }
+      ]
     },
     {
       "skillId": 2251,
@@ -80195,7 +82245,17 @@
       "magicType": 2,
       "acisSkillType": "BUFF",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "player",
+            "flying": false
+          }
+        }
+      ]
     },
     {
       "skillId": 2252,
@@ -80221,7 +82281,17 @@
       "magicType": 2,
       "acisSkillType": "BUFF",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "player",
+            "flying": false
+          }
+        }
+      ]
     },
     {
       "skillId": 2253,
@@ -80247,7 +82317,17 @@
       "magicType": 2,
       "acisSkillType": "BUFF",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "player",
+            "flying": false
+          }
+        }
+      ]
     },
     {
       "skillId": 2260,
@@ -80359,7 +82439,26 @@
       "magicType": 2,
       "acisSkillType": "EXTRACTABLE_FISH",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 129,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "player",
+                "invsize": 10
+              },
+              {
+                "op": "player",
+                "weight": 80
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 2262,
@@ -80447,7 +82546,26 @@
       "magicType": 2,
       "acisSkillType": "EXTRACTABLE_FISH",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 129,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "player",
+                "invsize": 10
+              },
+              {
+                "op": "player",
+                "weight": 80
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 2263,
@@ -80535,7 +82653,26 @@
       "magicType": 2,
       "acisSkillType": "EXTRACTABLE_FISH",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 129,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "player",
+                "invsize": 10
+              },
+              {
+                "op": "player",
+                "weight": 80
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 2264,
@@ -80623,7 +82760,26 @@
       "magicType": 2,
       "acisSkillType": "EXTRACTABLE_FISH",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 129,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "player",
+                "invsize": 10
+              },
+              {
+                "op": "player",
+                "weight": 80
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 2265,
@@ -80711,7 +82867,26 @@
       "magicType": 2,
       "acisSkillType": "EXTRACTABLE_FISH",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 129,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "player",
+                "invsize": 10
+              },
+              {
+                "op": "player",
+                "weight": 80
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 2266,
@@ -80799,7 +82974,26 @@
       "magicType": 2,
       "acisSkillType": "EXTRACTABLE_FISH",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 129,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "player",
+                "invsize": 10
+              },
+              {
+                "op": "player",
+                "weight": 80
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 2267,
@@ -80887,7 +83081,26 @@
       "magicType": 2,
       "acisSkillType": "EXTRACTABLE_FISH",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 129,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "player",
+                "invsize": 10
+              },
+              {
+                "op": "player",
+                "weight": 80
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 2268,
@@ -80975,7 +83188,26 @@
       "magicType": 2,
       "acisSkillType": "EXTRACTABLE_FISH",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 129,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "player",
+                "invsize": 10
+              },
+              {
+                "op": "player",
+                "weight": 80
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 2269,
@@ -81063,7 +83295,26 @@
       "magicType": 2,
       "acisSkillType": "EXTRACTABLE_FISH",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 129,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "player",
+                "invsize": 10
+              },
+              {
+                "op": "player",
+                "weight": 80
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 2270,
@@ -81135,7 +83386,26 @@
       "magicType": 2,
       "acisSkillType": "EXTRACTABLE",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 129,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "player",
+                "invsize": 10
+              },
+              {
+                "op": "player",
+                "weight": 80
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 2271,
@@ -81159,7 +83429,26 @@
       "magicType": 2,
       "acisSkillType": "EXTRACTABLE",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 129,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "player",
+                "invsize": 10
+              },
+              {
+                "op": "player",
+                "weight": 80
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 2275,
@@ -81183,7 +83472,17 @@
       "magicType": 2,
       "acisSkillType": "NEGATE",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "player",
+            "flying": false
+          }
+        }
+      ]
     },
     {
       "skillId": 2278,
@@ -81223,7 +83522,17 @@
       "magicType": 2,
       "acisSkillType": "HEAL_PERCENT",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "player",
+            "flying": false
+          }
+        }
+      ]
     },
     {
       "skillId": 2279,
@@ -81263,7 +83572,17 @@
       "magicType": 2,
       "acisSkillType": "MANAHEAL_PERCENT",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "player",
+            "flying": false
+          }
+        }
+      ]
     },
     {
       "skillId": 2280,
@@ -81289,7 +83608,17 @@
       "magicType": 2,
       "acisSkillType": "BUFF",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "player",
+            "flying": false
+          }
+        }
+      ]
     },
     {
       "skillId": 2281,
@@ -81315,7 +83644,17 @@
       "magicType": 2,
       "acisSkillType": "BUFF",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "player",
+            "flying": false
+          }
+        }
+      ]
     },
     {
       "skillId": 2282,
@@ -81341,7 +83680,17 @@
       "magicType": 2,
       "acisSkillType": "BUFF",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "player",
+            "flying": false
+          }
+        }
+      ]
     },
     {
       "skillId": 2283,
@@ -81367,7 +83716,17 @@
       "magicType": 2,
       "acisSkillType": "BUFF",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "player",
+            "flying": false
+          }
+        }
+      ]
     },
     {
       "skillId": 2284,
@@ -81393,7 +83752,17 @@
       "magicType": 2,
       "acisSkillType": "BUFF",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "player",
+            "flying": false
+          }
+        }
+      ]
     },
     {
       "skillId": 2285,
@@ -81419,7 +83788,17 @@
       "magicType": 2,
       "acisSkillType": "BUFF",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "player",
+            "flying": false
+          }
+        }
+      ]
     },
     {
       "skillId": 2286,
@@ -81767,7 +84146,26 @@
       "magicType": 2,
       "acisSkillType": "EXTRACTABLE",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 129,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "player",
+                "invsize": 10
+              },
+              {
+                "op": "player",
+                "weight": 80
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 2324,
@@ -81791,7 +84189,26 @@
       "magicType": 2,
       "acisSkillType": "EXTRACTABLE",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 129,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "player",
+                "invsize": 10
+              },
+              {
+                "op": "player",
+                "weight": 80
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 2325,
@@ -81815,7 +84232,26 @@
       "magicType": 2,
       "acisSkillType": "EXTRACTABLE",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 129,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "player",
+                "invsize": 10
+              },
+              {
+                "op": "player",
+                "weight": 80
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 2326,
@@ -81839,7 +84275,26 @@
       "magicType": 2,
       "acisSkillType": "EXTRACTABLE",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 129,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "player",
+                "invsize": 10
+              },
+              {
+                "op": "player",
+                "weight": 80
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 2327,
@@ -81863,7 +84318,26 @@
       "magicType": 2,
       "acisSkillType": "EXTRACTABLE",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 129,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "player",
+                "invsize": 10
+              },
+              {
+                "op": "player",
+                "weight": 80
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 2328,
@@ -81887,7 +84361,26 @@
       "magicType": 2,
       "acisSkillType": "EXTRACTABLE",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 129,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "player",
+                "invsize": 10
+              },
+              {
+                "op": "player",
+                "weight": 80
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 3007,
@@ -87680,7 +90173,29 @@
       "magicType": 2,
       "acisSkillType": "DEBUFF",
       "canBeReflected": true,
-      "acisCastRange": 300
+      "acisCastRange": 300,
+      "castConditionBlocks": [
+        {
+          "msgId": 109,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "target",
+                "npcIds": []
+              },
+              {
+                "op": "target",
+                "hpMinMax": [
+                  65,
+                  100
+                ]
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 3627,
@@ -87704,7 +90219,29 @@
       "magicType": 2,
       "acisSkillType": "DEBUFF",
       "canBeReflected": true,
-      "acisCastRange": 300
+      "acisCastRange": 300,
+      "castConditionBlocks": [
+        {
+          "msgId": 109,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "target",
+                "npcIds": []
+              },
+              {
+                "op": "target",
+                "hpMinMax": [
+                  25,
+                  65
+                ]
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 3628,
@@ -87728,7 +90265,29 @@
       "magicType": 2,
       "acisSkillType": "DEBUFF",
       "canBeReflected": true,
-      "acisCastRange": 300
+      "acisCastRange": 300,
+      "castConditionBlocks": [
+        {
+          "msgId": 109,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "target",
+                "npcIds": []
+              },
+              {
+                "op": "target",
+                "hpMinMax": [
+                  1,
+                  25
+                ]
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "skillId": 3629,
@@ -87903,7 +90462,17 @@
       "abnormalType": "ABNORMAL_ITEM",
       "acisSkillType": "BUFF",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 1509,
+          "addSkillName": false,
+          "condition": {
+            "op": "player",
+            "olympiad": false
+          }
+        }
+      ]
     },
     {
       "skillId": 3633,
@@ -103124,7 +105693,17 @@
       "affectRange": 200,
       "acisSkillType": "MDAM",
       "canBeReflected": true,
-      "acisCastRange": 700
+      "acisCastRange": 700,
+      "castConditionBlocks": [
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "player",
+            "flying": true
+          }
+        }
+      ]
     },
     {
       "skillId": 4314,

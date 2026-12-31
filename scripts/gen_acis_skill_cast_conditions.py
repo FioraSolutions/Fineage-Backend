@@ -14,7 +14,7 @@ import sys
 from pathlib import Path
 
 from acis_condition_parse import (
-    cast_condition_from_skill,
+    cast_condition_blocks_from_skill,
     load_skill_bodies,
     should_regen_cast_condition,
 )
@@ -44,12 +44,13 @@ def main() -> None:
             skipped += 1
             continue
 
-        tree = cast_condition_from_skill(body)
-        if tree:
-            if row.get("castCondition") != tree:
-                row["castCondition"] = tree
+        blocks = cast_condition_blocks_from_skill(body)
+        row.pop("castCondition", None)
+        if blocks:
+            if row.get("castConditionBlocks") != blocks:
+                row["castConditionBlocks"] = blocks
                 set_count += 1
-        elif row.pop("castCondition", None) is not None:
+        elif row.pop("castConditionBlocks", None) is not None:
             cleared += 1
 
     SKILLS_JSON.write_text(json.dumps(data, indent=indent, ensure_ascii=False) + "\n")

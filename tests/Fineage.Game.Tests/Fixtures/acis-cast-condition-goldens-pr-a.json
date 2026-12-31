@@ -225,17 +225,6 @@
         ]
       },
       "note": "Soul Breaking Arrow — <using BOW> inside <cond>"
-    },
-    {
-      "skillId": 1419,
-      "name": "Volcano",
-      "usingKinds": null,
-      "castCondition": {
-        "op": "player",
-        "activeEffectId": 5105,
-        "activeEffectLevel": 3
-      },
-      "note": "Volcano — PR B deferred (Mobius activeEffect gate kept)"
     }
   ]
 }

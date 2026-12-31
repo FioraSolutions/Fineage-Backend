@@ -139,7 +139,7 @@ public sealed class SkillDefinitionParityTests
             if (row.AbnormalTimeSeconds is int abn)
                 Cmp(mismatches, row.SkillId, "abnormalTimeSeconds", skill.AbnormalTimeSeconds, abn);
 
-            if (skill.CastCondition == null)
+            if (skill.CastConditionBlocks.Count == 0)
             {
                 var gotKinds = (skill.UsingKinds ?? []).ToArray();
                 if (acisUsingKindsDrift.Contains(row.SkillId))

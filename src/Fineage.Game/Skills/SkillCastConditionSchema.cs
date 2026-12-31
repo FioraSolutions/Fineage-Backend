@@ -11,7 +11,9 @@ public static class SkillCastConditionSchema
     static readonly HashSet<string> PlayerAttrs = new(StringComparer.OrdinalIgnoreCase)
     {
         "invsize", "weight", "hp", "mp", "charges", "chargesbylevel", "level", "levelrange", "sex", "races",
-        "elementseeds", "elementseed", "elementseedcount", "activeeffectid", "activeeffectlevel",
+        "elementseeds", "elementseed", "elementseedcount", "elementseedrequire",
+        "spellforce", "battleforce", "olympiad", "riding",
+        "activeeffectid", "activeeffectlevel",
         "activeskillid", "activeskilllevel", "insidezoneid", "insidezoneids", "cansweep", "cansummon",
         "cansummonsiegegolem", "cancreatebase", "cantakecastle", "canescape", "canresurrect", "callpc",
         "siegezone", "isridingstrider", "flying", "resting", "moving", "running", "standing", "behind",
@@ -20,7 +22,7 @@ public static class SkillCastConditionSchema
 
     static readonly HashSet<string> TargetAttrs = new(StringComparer.OrdinalIgnoreCase)
     {
-        "race", "npcids", "npctype", "mypartyexceptme", "activeskillid",
+        "race", "raceids", "npcids", "npctype", "mypartyexceptme", "activeskillid", "hpminmax",
     };
 
     static readonly HashSet<string> GameAttrs = new(StringComparer.OrdinalIgnoreCase)
@@ -33,9 +35,8 @@ public static class SkillCastConditionSchema
         var errors = new List<string>();
         foreach (var skill in skills)
         {
-            if (skill.CastCondition is null)
-                continue;
-            Walk(skill.CastCondition, $"skills.json skill {skill.SkillId}", errors);
+            foreach (var block in skill.CastConditionBlocks)
+                Walk(block.Condition, $"skills.json skill {skill.SkillId} castCondition", errors);
         }
 
         return errors;

@@ -55,6 +55,7 @@ def player_node(el: ET.Element, skill: ET.Element | None = None) -> dict | None:
     if not attrs:
         return None
     out: dict = {"op": "player"}
+    seed_req: list[int] | None = None
     for key, val in attrs.items():
         if key in (
             "cansummon",
@@ -141,8 +142,33 @@ def player_node(el: ET.Element, skill: ET.Element | None = None) -> dict | None:
                     lv = parse_int(parts[1])
                     if lv is not None:
                         out["activeSkillLevel"] = lv
+        elif key in ("seed_fire", "seed_water", "seed_wind", "seed_various", "seed_any"):
+            if seed_req is None:
+                seed_req = [0, 0, 0, 0, 0]
+            idx = {
+                "seed_fire": 0,
+                "seed_water": 1,
+                "seed_wind": 2,
+                "seed_various": 3,
+                "seed_any": 4,
+            }[key]
+            seed_req[idx] = parse_int(val) or 0
+        elif key == "spell_force":
+            n = parse_int(val)
+            if n is not None:
+                out["spellForce"] = n
+        elif key == "battle_force":
+            n = parse_int(val)
+            if n is not None:
+                out["battleForce"] = n
+        elif key == "olympiad":
+            out["olympiad"] = parse_bool(val)
+        elif key == "riding":
+            out["riding"] = parse_bool(val)
         else:
             out[key] = val
+    if seed_req is not None and any(seed_req):
+        out["elementSeedRequire"] = seed_req
     return out if len(out) > 1 else None
 
 
@@ -164,6 +190,14 @@ def target_node(el: ET.Element) -> dict | None:
             n = parse_int(val)
             if n is not None:
                 out["activeSkillId"] = n
+        elif key == "race_id":
+            out["raceIds"] = [int(x.strip(), 0) for x in val.split(",") if x.strip()]
+        elif key == "hp_min_max":
+            parts = [p.strip() for p in val.split(",") if p.strip()]
+            if len(parts) == 2:
+                lo, hi = parse_int(parts[0]), parse_int(parts[1])
+                if lo is not None and hi is not None:
+                    out["hpMinMax"] = [lo, hi]
         else:
             out[key] = val
     return out if len(out) > 1 else None

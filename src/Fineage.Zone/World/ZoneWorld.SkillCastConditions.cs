@@ -33,20 +33,25 @@ public sealed partial class ZoneWorld
         ZoneEntity? target,
         Fineage.Game.Skills.SkillDefinition template,
         int skillId,
-        out int? refusalMessageId)
+        out int? refusalMessageId,
+        out bool refusalAddSkillName)
     {
         refusalMessageId = null;
+        refusalAddSkillName = false;
         // Mobius fishing skills (1312–1314): cast gates are handled on the fishing path; do not run skill castCondition here.
         if (IsFishingSkill(skillId))
             return true;
 
-        if (template.CastCondition != null)
+        if (template.CastConditionBlocks.Count > 0)
         {
             int skillLevel = player.KnownSkills.GetValueOrDefault(skillId, 1);
             var ctx = new SkillCastCtx(this, player, target, skillId, skillLevel);
-            if (!SkillCastConditionEvaluator.Met(template.CastCondition, ctx))
+            foreach (var block in template.CastConditionBlocks)
             {
-                refusalMessageId = ctx.RefusalMessageId ?? SysMsgUnsuitableTerms;
+                if (SkillCastConditionEvaluator.Met(block.Condition, ctx))
+                    continue;
+                refusalMessageId = ctx.RefusalMessageId ?? block.MsgId;
+                refusalAddSkillName = ctx.RefusalMessageId != null ? ctx.RefusalAddSkillName : block.AddSkillName;
                 return false;
             }
         }
@@ -64,11 +69,55 @@ public sealed partial class ZoneWorld
             return false;
         }
 
-        // Player gates already encoded in castCondition (hp, etc.) — Mobius playerConditions are separate symbol/seed skills.
-        if (template.CastCondition != null)
+        // Player gates already encoded in aCis castCondition — Mobius playerConditions are separate symbol/seed skills.
+        if (template.CastConditionBlocks.Count > 0)
             return true;
 
         return PlayerConditionsMet(session, player, template);
+    }
+
+    internal static void SendCastConditionRefusal(
+        ZoneWorld world,
+        ZoneSession session,
+        int msgId,
+        bool addSkillName,
+        string skillOrItemName)
+    {
+        switch (msgId)
+        {
+            case SkillCastConditionRefusal.MultiplePetsOrServitors:
+                world.SelfLine(session, msgId, "You may not use multiple pets or servitors at the same time.");
+                return;
+            case SkillCastConditionRefusal.OlympiadSkillBlocked:
+                world.SelfLine(session, msgId, "You cannot use that skill in a Grand Olympiad Games match.");
+                return;
+            case SkillCastConditionRefusal.InventoryFull:
+                world.SelfLine(session, msgId, "Your inventory is full.");
+                return;
+            default:
+                if (addSkillName)
+                    world.SelfLine(session, SysMsgUnsuitableTerms,
+                        $"{skillOrItemName} cannot be used due to unsuitable terms.", skillOrItemName);
+                else
+                    world.SelfLine(session, msgId, "The conditions required to use this skill are not met.");
+                return;
+        }
+    }
+
+    /// <summary>Item skills (2000+): same ordered aCis blocks as combat skills, before stack consume.</summary>
+    internal bool ItemSkillCastConditionsMet(
+        ZoneSession session,
+        ZoneEntity player,
+        SkillDefinition template,
+        int skillId,
+        string itemName,
+        out int? refusalMessageId,
+        out bool refusalAddSkillName)
+    {
+        if (!SkillCastConditionsMet(session, player, target: player, template, skillId,
+                out refusalMessageId, out refusalAddSkillName))
+            return false;
+        return true;
     }
 
     /// <summary>
@@ -125,6 +174,20 @@ public sealed partial class ZoneWorld
             : string.IsNullOrEmpty(target.CreatureRace) ? NpcRaceOf(target) : target.CreatureRace;
         return string.Equals(actual, race, StringComparison.OrdinalIgnoreCase);
     }
+
+    static int RaceIdOf(ZoneEntity entity) =>
+        entity.Kind == ZoneEntityKind.Player
+            ? entity.Race
+            : entity.CreatureRace?.ToUpperInvariant() switch
+            {
+                "HUMAN" => 0,
+                "ELF" => 1,
+                "DARKELF" => 2,
+                "ORC" => 3,
+                "DWARF" => 4,
+                "UNDEAD" => 8,
+                _ => -1
+            };
 
     internal string NpcRaceOf(ZoneEntity? entity)
     {
@@ -258,6 +321,18 @@ public sealed partial class ZoneWorld
         }
         public override int ElementSeedCount(string element) =>
             string.IsNullOrWhiteSpace(element) ? 0 : world.ElementSeedCount(player, element.ToUpperInvariant(), _now);
+
+        public override int ElementSeedPower(int seedIndex) =>
+            world.AcisElementSeedPower(player, seedIndex, _now);
+
+        public override int SpellForceLevel => world.FusionForceLevel(player, 5105, _now);
+
+        public override int BattleForceLevel => world.FusionForceLevel(player, 5104, _now);
+
+        public override bool InOlympiadMode =>
+            world.InOlympiadArena(player.ObjectId) || world.PlayerInOlympiad(player);
+
+        public override bool Riding => player.IsMounted;
         public override bool HasActiveEffect(int skillId, int level)
         {
             foreach (var ab in player.Abnormals)
@@ -296,6 +371,9 @@ public sealed partial class ZoneWorld
             target.Kind == ZoneEntityKind.Player
                 ? target.Race switch { 0 => "HUMAN", 1 => "ELF", 2 => "DARKELF", 3 => "ORC", 4 => "DWARF", _ => "" }
                 : string.IsNullOrEmpty(target.CreatureRace) ? world.NpcRaceOf(target) : target.CreatureRace;
+        public override int TargetRaceId => target == null ? -1 : RaceIdOf(target);
+        public override int TargetHpPercent =>
+            target is { MaxHp: > 0 } ? (int)(target.CurHp * 100 / target.MaxHp) : 0;
         public override int TargetNpcId => target?.NpcId ?? 0;
         public override string TargetNpcType => target?.NpcType ?? "";
         public override bool TargetIsPartyMateExceptSelf =>

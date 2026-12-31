@@ -44,6 +44,32 @@ public sealed partial class ZoneWorld
         if (ConsumableRules.UsePrecheckError(known, onReuse) is { } precheck)
             return precheck;
 
+        string itemName = ItemName(session.Language, item.ItemId);
+        foreach (var effect in use!.Effects)
+        {
+            if (effect.SkillId <= 0)
+                continue;
+            SkillDefinition skill;
+            try
+            {
+                skill = CatalogCastSkill(effect.SkillId, $"item {item.ItemId} ({effect.Name})");
+            }
+            catch (InvalidOperationException)
+            {
+                continue;
+            }
+
+            if (!ItemSkillCastConditionsMet(session, player, skill, skill.SkillId, itemName,
+                    out int? refuseMsg, out bool refuseAddSkillName))
+            {
+                if (refuseMsg is int msgId)
+                    SendCastConditionRefusal(this, session, msgId, refuseAddSkillName, itemName);
+                else
+                    SendCastConditionRefusal(this, session, SysMsgItemCannotBeUsed, addSkillName: true, itemName);
+                return InventoryProtocol.ConditionRestricted;
+            }
+        }
+
         // Scroll of Escape / Blessed SOE: cast gesture + hitTime teleport (skills 2013 / 2036 are not in skills.json).
         if (use!.Effects is [{ Kind: "escapeTown" } escape])
             return TryUseEscapeTown(session, player, item, escape, use.ReuseDelayMs, now);

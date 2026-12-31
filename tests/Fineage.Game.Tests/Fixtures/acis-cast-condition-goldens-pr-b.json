@@ -1,0 +1,148 @@
+{
+  "comment": "Handwritten aCis parity goldens for PR B (#1622).",
+  "skills": [
+    {
+      "skillId": 2234,
+      "castConditionBlocks": [
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "using",
+            "kinds": [
+              "BOW"
+            ]
+          }
+        }
+      ],
+      "note": "skill 2234"
+    },
+    {
+      "skillId": 2078,
+      "castConditionBlocks": [
+        {
+          "msgId": 129,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "player",
+                "invsize": 10
+              },
+              {
+                "op": "player",
+                "weight": 80
+              }
+            ]
+          }
+        }
+      ],
+      "note": "skill 2078"
+    },
+    {
+      "skillId": 1419,
+      "castConditionBlocks": [
+        {
+          "msgId": 1509,
+          "addSkillName": false,
+          "condition": {
+            "op": "player",
+            "olympiad": false
+          }
+        },
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "player",
+            "spellForce": 3
+          }
+        }
+      ],
+      "note": "skill 1419"
+    },
+    {
+      "skillId": 1292,
+      "castConditionBlocks": [
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "player",
+            "elementSeedRequire": [
+              0,
+              1,
+              1,
+              0,
+              0
+            ]
+          }
+        }
+      ],
+      "note": "skill 1292"
+    },
+    {
+      "skillId": 454,
+      "castConditionBlocks": [
+        {
+          "msgId": 1509,
+          "addSkillName": false,
+          "condition": {
+            "op": "player",
+            "olympiad": false
+          }
+        },
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "player",
+            "battleForce": 2
+          }
+        }
+      ],
+      "note": "skill 454"
+    },
+    {
+      "skillId": 325,
+      "castConditionBlocks": [
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "player",
+            "riding": true
+          }
+        }
+      ],
+      "note": "skill 325"
+    },
+    {
+      "skillId": 3626,
+      "castConditionBlocks": [
+        {
+          "msgId": 109,
+          "addSkillName": false,
+          "condition": {
+            "op": "and",
+            "items": [
+              {
+                "op": "target",
+                "npcIds": []
+              },
+              {
+                "op": "target",
+                "hpMinMax": [
+                  65,
+                  100
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "note": "skill 3626"
+    }
+  ]
+}

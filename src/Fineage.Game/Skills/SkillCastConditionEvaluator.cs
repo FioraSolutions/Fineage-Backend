@@ -128,6 +128,29 @@ public static class SkillCastConditionEvaluator
             // Companion to elementSeed="ELEM,N" from Mobius import (elementSeed + elementSeedCount keys).
             case "elementseedcount":
                 return true;
+            case "elementseedrequire":
+                if (val.ValueKind != JsonValueKind.Array || val.GetArrayLength() != 5)
+                {
+                    ctx.LogUnsupported("skill-cast-condition player.elementSeedRequire requires int[5]");
+                    return false;
+                }
+
+                var req = new int[5];
+                for (int i = 0; i < 5; i++)
+                {
+                    if (!Int(val[i], out req[i]))
+                        return false;
+                }
+
+                return SkillCastConditionElementSeeds.Met(req, ctx);
+            case "olympiad":
+                return Bool(val) == ctx.InOlympiadMode;
+            case "riding":
+                return Bool(val) == ctx.Riding;
+            case "spellforce":
+                return Int(val, out int spellNeed) && ctx.SpellForceLevel >= spellNeed;
+            case "battleforce":
+                return Int(val, out int battleNeed) && ctx.BattleForceLevel >= battleNeed;
             case "insidezoneid":
                 return Int(val, out int zoneId) && ctx.InsideZone(zoneId);
             case "insidezoneids":
@@ -203,6 +226,21 @@ public static class SkillCastConditionEvaluator
                 case "race":
                     return string.Equals(ctx.TargetRace, (val.GetString() ?? "").Trim(),
                         StringComparison.OrdinalIgnoreCase);
+                case "raceids":
+                    if (val.ValueKind != JsonValueKind.Array)
+                        return false;
+                    int raceId = ctx.TargetRaceId;
+                    foreach (var id in val.EnumerateArray())
+                    {
+                        if (id.GetInt32() == raceId)
+                            return true;
+                    }
+                    return false;
+                case "hpminmax":
+                    if (val.ValueKind != JsonValueKind.Array || val.GetArrayLength() < 2)
+                        return false;
+                    int pct = ctx.TargetHpPercent;
+                    return pct >= val[0].GetInt32() && pct <= val[1].GetInt32();
                 case "npcids":
                     if (val.ValueKind != JsonValueKind.Array)
                         return false;
@@ -271,11 +309,17 @@ public static class SkillCastConditionEvaluator
         };
 }
 
-/// <summary>Mobius condition refusal system message ids surfaced to the zone layer.</summary>
+/// <summary>aCis / Interlude condition refusal system message ids surfaced to the zone layer.</summary>
 public static class SkillCastConditionRefusal
 {
     /// <summary>Mobius <c>SystemMessageId.YOU_MAY_NOT_USE_MULTIPLE_PETS_OR_SERVITORS_AT_THE_SAME_TIME</c>.</summary>
     public const int MultiplePetsOrServitors = 580;
+
+    /// <summary>Interlude 1509 — Olympiad skill blocked (no skill-name placeholder in sysstring).</summary>
+    public const int OlympiadSkillBlocked = 1509;
+
+    /// <summary>Interlude 129 — inventory full (item create / package skills).</summary>
+    public const int InventoryFull = 129;
 }
 
 /// <summary>Runtime facts for <see cref="SkillCastConditionEvaluator"/> (zone fills this per cast).</summary>
@@ -283,7 +327,17 @@ public abstract class SkillCastConditionContext
 {
     public int? RefusalMessageId { get; private set; }
 
-    public void SetRefusalMessage(int sysMsgId) => RefusalMessageId ??= sysMsgId;
+    public bool RefusalAddSkillName { get; private set; }
+
+    public void SetRefusalMessage(int sysMsgId) => SetRefusalMessage(sysMsgId, addSkillName: false);
+
+    public void SetRefusalMessage(int sysMsgId, bool addSkillName)
+    {
+        if (RefusalMessageId != null)
+            return;
+        RefusalMessageId = sysMsgId;
+        RefusalAddSkillName = addSkillName;
+    }
 
     public abstract void LogUnsupported(string message);
     public abstract int SkillLevel { get; }
@@ -300,6 +354,14 @@ public abstract class SkillCastConditionContext
     public abstract string RaceName { get; }
     public abstract int ElementSeedTotal { get; }
     public abstract int ElementSeedCount(string element);
+
+    /// <summary>aCis seed index: 0 fire (1285), 1 water (1286), 2 wind (1287).</summary>
+    public abstract int ElementSeedPower(int seedIndex);
+
+    public abstract int SpellForceLevel { get; }
+    public abstract int BattleForceLevel { get; }
+    public abstract bool InOlympiadMode { get; }
+    public abstract bool Riding { get; }
     public abstract bool HasActiveEffect(int skillId, int level);
     public abstract bool HasActiveSkill(int skillId, int level);
     public abstract bool InsideZone(int zoneId);
@@ -324,6 +386,8 @@ public abstract class SkillCastConditionContext
     public abstract bool BehindTarget { get; }
     public abstract bool FrontOfTarget { get; }
     public abstract string TargetRace { get; }
+    public abstract int TargetRaceId { get; }
+    public abstract int TargetHpPercent { get; }
     public abstract int TargetNpcId { get; }
     public abstract string TargetNpcType { get; }
     public abstract bool TargetIsPartyMateExceptSelf { get; }

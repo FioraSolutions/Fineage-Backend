@@ -45,8 +45,11 @@ public sealed class SkillCatalog
             var found = new List<(int, int?, string)>();
             foreach (var skill in Skills)
             {
-                foreach (var (id, raw) in SkillCastConditionZones.InsideZoneIds(skill.CastCondition))
-                    found.Add((skill.SkillId, id, raw));
+                foreach (var block in skill.CastConditionBlocks)
+                {
+                    foreach (var (id, raw) in SkillCastConditionZones.InsideZoneIds(block.Condition))
+                        found.Add((skill.SkillId, id, raw));
+                }
             }
             return _zoneIds = found;
         }
@@ -185,9 +188,7 @@ public sealed class SkillCatalog
                 LandEffectTemplates = ReadLandEffectTemplates(row.LandEffectTemplates),
                 EffectPoints = row.EffectPoint is { Count: > 0 } ep ? ep : [],
                 UsingKinds = (row.UsingKinds ?? []).Where(k => !string.IsNullOrWhiteSpace(k)).Select(k => k.Trim().ToUpperInvariant()).ToArray(),
-                CastCondition = row.CastCondition is { ValueKind: JsonValueKind.Object } cc
-                    ? SkillCastCondition.Parse(cc)
-                    : null,
+                CastConditionBlocks = ReadCastConditionBlocks(row),
                 PlayerConditions = ReadPlayerConditions(row),
                 ChannelingTickMs = row.ChannelingTickInterval > 0 ? row.ChannelingTickInterval * 1000 : 0,
                 MpPerChanneling = Math.Max(0, row.MpPerChanneling),
@@ -237,6 +238,48 @@ public sealed class SkillCatalog
         return new SkillCatalog(skills, where);
     }
 
+
+    static IReadOnlyList<SkillCastConditionBlock> ReadCastConditionBlocks(SkillDto row)
+    {
+        if (row.CastConditionBlocks is { Count: > 0 })
+        {
+            var blocks = new List<SkillCastConditionBlock>(row.CastConditionBlocks.Count);
+            foreach (var b in row.CastConditionBlocks)
+            {
+                if (b.Condition is not { ValueKind: JsonValueKind.Object } condEl)
+                    continue;
+                var cond = SkillCastCondition.Parse(condEl);
+                if (cond is null)
+                    continue;
+                blocks.Add(new SkillCastConditionBlock
+                {
+                    MsgId = b.MsgId > 0 ? b.MsgId : SkillCastConditionBlock.DefaultMsgId,
+                    AddSkillName = b.AddSkillName,
+                    Condition = cond
+                });
+            }
+
+            return blocks;
+        }
+
+        if (row.CastCondition is { ValueKind: JsonValueKind.Object } legacy)
+        {
+            var cond = SkillCastCondition.Parse(legacy);
+            if (cond is null)
+                return [];
+            return
+            [
+                new SkillCastConditionBlock
+                {
+                    MsgId = SkillCastConditionBlock.DefaultMsgId,
+                    AddSkillName = true,
+                    Condition = cond
+                }
+            ];
+        }
+
+        return [];
+    }
 
     static IReadOnlyList<AcisLandEffectTemplate> ReadLandEffectTemplates(List<LandEffectTemplateDto>? rows)
     {
@@ -366,6 +409,7 @@ public sealed class SkillCatalog
         /// <summary>Mobius <c>&lt;cond msgId="113"&gt;&lt;using kind=".."/&gt;</c> weapon gate.</summary>
         public List<string>? UsingKinds { get; set; }
         public JsonElement CastCondition { get; set; }
+        public List<CastConditionBlockDto>? CastConditionBlocks { get; set; }
         public int ChannelingTickInterval { get; set; }
         public int MpPerChanneling { get; set; }
         public int ChannelingSkillId { get; set; }
@@ -376,6 +420,13 @@ public sealed class SkillCatalog
         public int AcisCastRange { get; set; } = -1;
         public List<PlayerConditionDto>? PlayerConditions { get; set; }
         public List<LevelDto>? LevelData { get; set; }
+    }
+
+    sealed class CastConditionBlockDto
+    {
+        public int MsgId { get; set; } = SkillCastConditionBlock.DefaultMsgId;
+        public bool AddSkillName { get; set; }
+        public JsonElement Condition { get; set; }
     }
 
     sealed class LandEffectTemplateDto
