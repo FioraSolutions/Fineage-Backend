@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Xml.Linq;
 using Fineage.Zone.Geo.ZoneTypes;
 using Xunit;
 
@@ -73,9 +74,80 @@ public sealed class ZoneInterludeC6ZoneDataTests
         var registry = ZoneTypeRegistry.Parse("""
             {"zones":[{"type":"BossZone","name":"Valakas Boss","shape":"NPoly","minZ":-2572,"maxZ":5428,
             "nodes":[[196866,-130845],[229289,-130860],[229176,-98508],[196880,-98498]],
-            "stats":{"InvadeTime":"1800000"},"id":12010}]}
+            "stats":{"InvadeTime":"1800000"},"id":110010}]}
             """);
         Assert.Equal(1, registry.CountOf("BossZone"));
+    }
+
+    [Fact]
+    public void Production_boss_zones_match_pinned_acis_boss_zone_xml()
+    {
+        string root = RepoRoot();
+        string jsonPath = Path.Combine(root, "data", "zone-types.json");
+        string xmlPath = Path.Combine(root, "ref", "acis-382-stable", "data", "xml", "zones", "BossZone.xml");
+        using var doc = JsonDocument.Parse(File.ReadAllText(jsonPath));
+        var fineage = doc.RootElement.GetProperty("zones").EnumerateArray()
+            .Where(z => z.GetProperty("type").GetString() == "BossZone")
+            .ToDictionary(z => z.GetProperty("id").GetInt32());
+
+        Assert.Equal(18, fineage.Count);
+        for (int id = 110_000; id <= 110_017; id++)
+            Assert.True(fineage.ContainsKey(id), $"missing BossZone id={id}");
+
+        string xmlText = File.ReadAllText(xmlPath);
+        var acis = XDocument.Parse(xmlText).Root!.Elements("zone").ToDictionary(z => (int)z.Attribute("id")!);
+
+        foreach (var (id, row) in fineage.OrderBy(kv => kv.Key))
+        {
+            Assert.True(acis.TryGetValue(id, out var zone), $"aCis xml missing id={id}");
+            Assert.Equal("BossZone", row.GetProperty("type").GetString());
+            Assert.Equal(zone.Attribute("shape")!.Value, row.GetProperty("shape").GetString());
+            Assert.Equal(int.Parse(zone.Attribute("minZ")!.Value), row.GetProperty("minZ").GetInt32());
+            Assert.Equal(int.Parse(zone.Attribute("maxZ")!.Value), row.GetProperty("maxZ").GetInt32());
+
+            string expectedName = AcisBossZoneCommentName(xmlText, id);
+            Assert.Equal(expectedName, row.GetProperty("name").GetString());
+
+            var jsonNodes = row.GetProperty("nodes").EnumerateArray()
+                .Select(n => (n[0].GetInt32(), n[1].GetInt32())).ToArray();
+            var xmlNodes = zone.Elements("node")
+                .Select(n => (int.Parse(n.Attribute("x")!.Value), int.Parse(n.Attribute("y")!.Value))).ToArray();
+            Assert.Equal(xmlNodes, jsonNodes);
+
+            var xmlStats = zone.Elements("stat").ToDictionary(s => s.Attribute("name")!.Value, s => s.Attribute("val")!.Value);
+            var jsonStats = row.GetProperty("stats").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString() ?? "");
+
+            foreach (var key in new[] { "InvadeTime", "oustX", "oustY", "oustZ" })
+            {
+                if (xmlStats.TryGetValue(key, out var xmlVal))
+                    Assert.True(jsonStats.TryGetValue(key, out var jsonVal) && jsonVal == xmlVal, $"id={id} stat {key}");
+                else
+                    Assert.False(jsonStats.ContainsKey(key), $"id={id} unexpected stat {key}");
+            }
+
+            bool oustAny = jsonStats.ContainsKey("oustX") || jsonStats.ContainsKey("oustY") || jsonStats.ContainsKey("oustZ");
+            if (oustAny)
+            {
+                Assert.True(jsonStats.ContainsKey("oustX") && jsonStats.ContainsKey("oustY") && jsonStats.ContainsKey("oustZ"),
+                    $"id={id} partial oust stats");
+            }
+
+            if (id is 110_010 or 110_012)
+                Assert.False(jsonStats.ContainsKey("default_enabled"));
+            else
+                Assert.Equal("false", jsonStats.GetValueOrDefault("default_enabled"));
+        }
+    }
+
+    static string AcisBossZoneCommentName(string xmlText, int zoneId)
+    {
+        string marker = $"""id="{zoneId}" """;
+        int i = xmlText.IndexOf(marker, StringComparison.Ordinal);
+        Assert.True(i >= 0, $"zone id={zoneId} not in aCis xml");
+        int commentStart = xmlText.IndexOf("<!--", i, StringComparison.Ordinal);
+        Assert.True(commentStart >= 0 && commentStart < i + 200, $"name comment for id={zoneId}");
+        int commentEnd = xmlText.IndexOf("-->", commentStart, StringComparison.Ordinal);
+        return xmlText[(commentStart + 4)..commentEnd].Trim();
     }
 
     [Fact]
