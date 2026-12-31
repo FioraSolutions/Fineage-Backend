@@ -78,8 +78,10 @@ public sealed class ScenarioValidationTests
         Assert.Contains(scenario.Steps, s => s.Behavior == "assert_acis_kill_reward");
         Assert.Contains(scenario.Steps, s => s.Behavior == "buy_merchant_supply");
         Assert.Contains(scenario.Steps, s => s.Behavior == "verify_soulshot");
-        var walk = scenario.Steps.Single(s => s.Id == "walk_hunt_lane");
-        AssertWaypointsUnderAcisMoveLimit(walk.Waypoints!);
+        var toVillage = scenario.Steps.Single(s => s.Id == "walk_to_village");
+        AssertWaypointsUnderAcisMoveLimit(toVillage.Waypoints!, -71338, 258271);
+        var toGremlins = scenario.Steps.Single(s => s.Id == "walk_hunt_lane");
+        AssertWaypointsUnderAcisMoveLimit(toGremlins.Waypoints!, -84204, 240403);
     }
 
     [Fact]
@@ -93,13 +95,13 @@ public sealed class ScenarioValidationTests
 
     const int AcisMoveHopLimit = 9900;
 
-    static void AssertWaypointsUnderAcisMoveLimit(IReadOnlyList<QaWaypoint> path)
+    static void AssertWaypointsUnderAcisMoveLimit(IReadOnlyList<QaWaypoint> path, int startX, int startY)
     {
         Assert.True(path.Count >= 1);
         for (int i = 0; i < path.Count; i++)
         {
-            int fromX = i == 0 ? -84204 : path[i - 1].X;
-            int fromY = i == 0 ? 240403 : path[i - 1].Y;
+            int fromX = i == 0 ? startX : path[i - 1].X;
+            int fromY = i == 0 ? startY : path[i - 1].Y;
             double dist = Math.Sqrt(Math.Pow(path[i].X - fromX, 2) + Math.Pow(path[i].Y - fromY, 2));
             Assert.True(
                 dist < AcisMoveHopLimit,

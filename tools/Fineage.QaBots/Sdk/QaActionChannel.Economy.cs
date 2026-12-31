@@ -5,6 +5,8 @@ namespace Fineage.QaBots.Sdk;
 
 public sealed partial class QaActionChannel
 {
+    const int MerchantTalkRange = 250;
+
     public async Task<QaActionResult> BuyFromMerchantAsync(
         int merchantNpcTemplateId,
         int buyListId,
@@ -20,14 +22,48 @@ public sealed partial class QaActionChannel
         long adenaBefore = _bot.Bag.Adena;
         int bagCountBefore = BagCount(itemId);
         DateTimeOffset deadline = DateTimeOffset.UtcNow + budget;
+        int merchantObjectId = 0;
 
-        if (!TryResolveNpc(merchantNpcTemplateId, 250, out int npcObjectId, out _))
+        while (DateTimeOffset.UtcNow < deadline)
+        {
+            ct.ThrowIfCancellationRequested();
+            if (_bot.Stats.Disconnected)
+                return new QaActionResult.Refused("disconnect", "zone session closed");
+
+            if (TryResolveNpc(merchantNpcTemplateId, MerchantTalkRange, out int npcObjectId, out int dist))
+            {
+                if (dist <= MerchantTalkRange - 20)
+                {
+                    merchantObjectId = npcObjectId;
+                    break;
+                }
+
+                if (_bot.ObservationLog.TryGetEntityPosition(npcObjectId, out int nx, out int ny, out int nz))
+                {
+                    var move = await MoveToAsync(
+                        nx,
+                        ny,
+                        nz,
+                        TimeSpan.FromSeconds(Math.Min(12, (deadline - DateTimeOffset.UtcNow).TotalSeconds)),
+                        ct);
+                    if (move is QaActionResult.Refused)
+                        return move;
+                }
+
+                await Task.Delay(100, ct);
+                continue;
+            }
+
+            await Task.Delay(200, ct);
+        }
+
+        if (merchantObjectId == 0)
             return new QaActionResult.Timeout($"merchant template {merchantNpcTemplateId} not in range");
 
         int mark = _bot.ObservationLog.FrameCount;
         TrackPending("buy", budget, $"list={buyListId} item={itemId} count={count}");
-        await _bot.BypassAsync(npcObjectId, $"Buy {buyListId}", ct);
-        await _bot.BuyItemAsync(npcObjectId, buyListId, itemId, count, ct);
+        await _bot.BypassAsync(merchantObjectId, $"Buy {buyListId}", ct);
+        await _bot.BuyItemAsync(merchantObjectId, buyListId, itemId, count, ct);
 
         var result = await WaitUntilAsync(
             deadline - DateTimeOffset.UtcNow,
