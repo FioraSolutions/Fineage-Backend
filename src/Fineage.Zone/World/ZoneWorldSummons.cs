@@ -1127,8 +1127,7 @@ public sealed partial class ZoneWorld
     {
         if (!IsLive(session))
             return Task.FromResult<string?>("world");
-        string? error = TrySummonCommand(session, msg);
-        return Task.FromResult(error);
+        return Task.FromResult(WithDeferredInventoryPersist(() => TrySummonCommand(session, msg)));
     }
 
     string? TrySummonCommand(ZoneSession session, SummonCommandNetMsg msg)

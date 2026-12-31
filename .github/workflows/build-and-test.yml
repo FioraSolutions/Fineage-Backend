@@ -360,6 +360,11 @@ jobs:
       - name: Build Zone tests
         run: dotnet build tests/Fineage.Zone.Tests/Fineage.Zone.Tests.csproj --configuration Release
 
+      - name: Fetch geodata for geo integration tests
+        run: |
+          chmod +x scripts/fetch-geodata.sh
+          ./scripts/fetch-geodata.sh 21_19
+
       - name: Run Integration shard
         env:
           CI: 'true'
