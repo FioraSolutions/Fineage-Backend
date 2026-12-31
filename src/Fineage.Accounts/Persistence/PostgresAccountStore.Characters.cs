@@ -1,7 +1,6 @@
 using System.Linq;
 using System.Text;
 using System.Text.Json;
-using Fineage.Accounts.Persistence;
 using Fineage.Game.Economy;
 using Fineage.Game.Quests;
 using Npgsql;
@@ -26,7 +25,7 @@ public sealed partial class PostgresAccountStore
         ArgumentOutOfRangeException.ThrowIfLessThan(count, 1);
         using (EnterPersist())
         {
-            using var conn = _dataSource.OpenConnection();
+            using var conn = OpenPgConnection();
             using var tx = conn.BeginTransaction();
             long first = NormalizedStoreMeta.ReserveItemObjectIds(conn, tx, _inner.NextItemObjectId, count);
             tx.Commit();
@@ -58,7 +57,7 @@ public sealed partial class PostgresAccountStore
         object? canonicalEmail = string.IsNullOrWhiteSpace(email) ? null : email.Trim().ToLowerInvariant();
         using (EnterPersist())
         {
-            using var conn = _dataSource.OpenConnection();
+            using var conn = OpenPgConnection();
             using var tx = conn.BeginTransaction();
             NormalizedStoreWriter.UpsertAccountRow(
                 conn, tx, account, canonicalEmail, passwordHash, passwordSalt, iterations);
@@ -145,7 +144,7 @@ public sealed partial class PostgresAccountStore
                 ConcurrencyTestHooks.TryAddCharacterAfterMemoryBeforeSqlCommit?.Invoke();
                 try
                 {
-                    using var conn = _dataSource.OpenConnection();
+                    using var conn = OpenPgConnection();
                     using var tx = conn.BeginTransaction();
                     NormalizedStoreWriter.UpsertCharacterRecord(conn, tx, created);
                     var (nextCharacterId, nextClanId, nextItemObjectId) = _inner.AllocationCounters();
@@ -205,7 +204,7 @@ public sealed partial class PostgresAccountStore
 
             IReadOnlyList<StoredItem> sqlItems = _inner.MaterializePreparedItems(prepared);
 
-            using var conn = _dataSource.OpenConnection();
+            using var conn = OpenPgConnection();
             using var tx = conn.BeginTransaction();
             if (!NormalizedStoreWriter.TryBeginCharacterWrite(conn, tx, characterId, prepared.Fence))
                 return false;
@@ -280,8 +279,7 @@ public sealed partial class PostgresAccountStore
         // The in-memory store is not touched here. FindById reads character_items, so a rollback leaves both views.
         // This write does not take _persistGate. Logout snapshot writers queue on that gate; the simulation
         // thread's economy commit must not sit behind them. Postgres row locks order two writers of one character.
-        AccountsSimulationThreadGuard.ReportPostgresAccess(nameof(CommitEconomy));
-        using var conn = _dataSource.OpenConnection();
+        using var conn = OpenPgConnection();
         using var tx = conn.BeginTransaction();
         var leaseTouches = new List<(string Account, AccountSessionFence Fence)>(orderedBags.Count);
         var superseded = new List<int>();
@@ -490,7 +488,7 @@ public sealed partial class PostgresAccountStore
     /// </summary>
     public IReadOnlyList<CharacterRecord> ListAllCharacters()
     {
-        using var conn = _dataSource.OpenConnection();
+        using var conn = OpenPgConnection();
         var stubs = NormalizedStoreReader.ListAllCharacterStubs(conn);
         var records = new List<CharacterRecord>(stubs.Count);
         foreach (var stub in stubs)
@@ -501,7 +499,7 @@ public sealed partial class PostgresAccountStore
     /// <inheritdoc />
     public IReadOnlyList<int> ListCharacterIds()
     {
-        using var conn = _dataSource.OpenConnection();
+        using var conn = OpenPgConnection();
         return NormalizedStoreReader.ListAllCharacterStubs(conn).Select(stub => stub.Id).ToList();
     }
 
@@ -526,7 +524,7 @@ public sealed partial class PostgresAccountStore
     {
         if (characterId < 1)
             return null;
-        using var conn = _dataSource.OpenConnection();
+        using var conn = OpenPgConnection();
         var record = NormalizedStoreReader.TryLoadById(conn, characterId);
         if (record == null)
             return null;
@@ -603,7 +601,7 @@ public sealed partial class PostgresAccountStore
         {
             using (EnterPersist())
             {
-                using var conn = _dataSource.OpenConnection();
+                using var conn = OpenPgConnection();
                 using var tx = conn.BeginTransaction();
                 CharacterRecord? sqlRow = NormalizedStoreReader.TryLoadByIdForUpdate(conn, tx, account, characterId);
                 if (sqlRow == null)
@@ -667,7 +665,7 @@ public sealed partial class PostgresAccountStore
             return 0;
         using (EnterPersist())
         {
-            using var conn = _dataSource.OpenConnection();
+            using var conn = OpenPgConnection();
             using var tx = conn.BeginTransaction();
             int marked = NormalizedStoreWriter.CommitCharacterDeletedClosures(conn, tx, entries, events);
             tx.Commit();
@@ -686,7 +684,7 @@ public sealed partial class PostgresAccountStore
     {
         using (EnterPersist())
         {
-            using var conn = _dataSource.OpenConnection();
+            using var conn = OpenPgConnection();
             using var tx = conn.BeginTransaction();
             long nowUnixMs = NormalizedStoreWriter.ReadDatabaseUnixMs(conn, tx);
             var status = NormalizedStoreWriter.TryAcquireAccountSessionLease(
@@ -707,7 +705,7 @@ public sealed partial class PostgresAccountStore
     {
         using (EnterPersist())
         {
-            using var conn = _dataSource.OpenConnection();
+            using var conn = OpenPgConnection();
             bool refreshed = NormalizedStoreWriter.TryRefreshAccountSessionLease(conn, account, fence);
             if (refreshed && !_inner.TryRefreshAccountSessionLease(account, fence))
                 refreshed = false;
@@ -729,7 +727,7 @@ public sealed partial class PostgresAccountStore
     {
         using (EnterPersist())
         {
-            using var conn = _dataSource.OpenConnection();
+            using var conn = OpenPgConnection();
             bool released = NormalizedStoreWriter.TryReleaseAccountSessionLease(conn, account, characterId, fence);
             if (released)
                 _inner.TryReleaseAccountSessionLease(account, characterId, fence);
@@ -752,7 +750,7 @@ public sealed partial class PostgresAccountStore
             return 0;
         using (EnterPersist())
         {
-            using var conn = _dataSource.OpenConnection();
+            using var conn = OpenPgConnection();
             int released = NormalizedStoreWriter.ReleaseAccountSessionLeasesForZones(conn, zoneIds);
             _inner.ReleaseSessionLeases(zoneIds);
             return released;
@@ -761,7 +759,7 @@ public sealed partial class PostgresAccountStore
 
     public CharacterRecord? FindById(string account, int characterId)
     {
-        using var conn = _dataSource.OpenConnection();
+        using var conn = OpenPgConnection();
         var record = NormalizedStoreReader.TryLoadById(conn, account, characterId);
         if (record == null)
             return null;
@@ -771,7 +769,7 @@ public sealed partial class PostgresAccountStore
 
     public CharacterRecord? FindByName(string account, string name)
     {
-        using var conn = _dataSource.OpenConnection();
+        using var conn = OpenPgConnection();
         var record = NormalizedStoreReader.TryLoadByName(conn, account, name);
         if (record == null)
             return null;
@@ -795,13 +793,13 @@ public sealed partial class PostgresAccountStore
         bool purged = PurgeExpiredCharactersFromSql(account, now);
 
         IReadOnlyList<CharacterRecord> rows;
-        using (var conn = _dataSource.OpenConnection())
+        using (var conn = OpenPgConnection())
             rows = NormalizedStoreReader.ListByAccount(conn, account);
 
         bool reconciled = ReconcileAccountInnerAgainstSql(account, rows);
         if (purged || reconciled)
         {
-            using var conn = _dataSource.OpenConnection();
+            using var conn = OpenPgConnection();
             rows = NormalizedStoreReader.ListByAccount(conn, account);
         }
 

@@ -516,6 +516,15 @@ public static class FineageTelemetry
         Meter.CreateHistogram<double>("fineage.persist.write.ms", unit: "ms",
             description: "Durable write duration on a persist worker (tag kind: snapshot, economy)");
 
+    /// <summary>
+    /// Durable Postgres opens while the zone simulation thread marker is active (#1589). Tag <c>operation</c> names the
+    /// store entry point. Diagnostic in #1589a; should trend to zero before #1589b strict enforcement.
+    /// </summary>
+    public static readonly Counter<long> SimulationThreadPostgresAccess =
+        Meter.CreateCounter<long>(
+            "fineage.accounts.sim_thread_postgres_access",
+            description: "IAccountStore Postgres opens on the simulation thread (tag operation)");
+
     public static readonly ObservableGauge<int> PersistPending = Meter.CreateObservableGauge(
         "fineage.persist.pending",
         ObservePersistPending,

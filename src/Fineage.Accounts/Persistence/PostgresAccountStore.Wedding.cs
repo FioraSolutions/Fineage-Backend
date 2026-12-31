@@ -32,7 +32,7 @@ public sealed partial class PostgresAccountStore
     {
         using (EnterPersist())
         {
-            using var conn = _dataSource.OpenConnection();
+            using var conn = OpenPgConnection();
             var rows = NormalizedStoreWriter.LoadWeddingCouples(conn);
             if (rows.Count == 0 && !NormalizedStoreWriter.HasWeddingMeta(conn))
                 return;

@@ -550,6 +550,8 @@ public static class MetricsText
         ("fineage.economy.reconcile.violations", "fineage_economy_reconcile_violations_total", "Findings of those reconciliations; target is zero"),
         ("fineage.zone.command.rejections", "fineage_zone_command_rejections_total",
             "Commands refused by ingress admission or apply (labels source, reason)"),
+        ("fineage.accounts.sim_thread_postgres_access", "fineage_accounts_sim_thread_postgres_access_total",
+            "IAccountStore Postgres pool opens observed on the zone simulation thread (#1589a diagnostic)"),
     ];
 
     static void AppendOperational(StringBuilder sb, MetricsSnapshot snapshot)

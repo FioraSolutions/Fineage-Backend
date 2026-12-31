@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using System.Text.Json;
 using Npgsql;
 
@@ -337,11 +338,11 @@ public sealed partial class PostgresAccountStore
     }
 
     /// <summary>Atomic SQL mirror for castle/siege/manor writes; rolls back the whole replace on any failure.</summary>
-    void MirrorInTransaction(Action<NpgsqlConnection, NpgsqlTransaction> sql)
+    void MirrorInTransaction(Action<NpgsqlConnection, NpgsqlTransaction> sql, [CallerMemberName] string operation = "")
     {
         using (EnterPersist())
         {
-            using var conn = _dataSource.OpenConnection();
+            using var conn = OpenPgConnection(operation);
             using var tx = conn.BeginTransaction();
             try
             {
@@ -356,11 +357,11 @@ public sealed partial class PostgresAccountStore
         }
     }
 
-    void Mirror(Action<NpgsqlConnection> sql)
+    void Mirror(Action<NpgsqlConnection> sql, [CallerMemberName] string operation = "")
     {
         using (EnterPersist())
         {
-            using var conn = _dataSource.OpenConnection();
+            using var conn = OpenPgConnection(operation);
             sql(conn);
         }
     }

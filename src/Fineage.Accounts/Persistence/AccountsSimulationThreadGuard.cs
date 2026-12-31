@@ -1,7 +1,9 @@
+using Fineage.Protocol.Telemetry;
+
 namespace Fineage.Accounts.Persistence;
 
 /// <summary>
-/// Set by the zone simulation loop so durable Postgres opens on the tick thread are observable (#1576).
+/// Set by the zone simulation loop so durable Postgres opens on the tick thread are observable (#1576, #1589).
 /// </summary>
 public static class AccountsSimulationThreadGuard
 {
@@ -17,13 +19,20 @@ public static class AccountsSimulationThreadGuard
             t_depth--;
     }
 
-    /// <summary>Raised from durable Postgres opens while <see cref="Active"/>; the zone wires this to logs/telemetry.</summary>
+    /// <summary>
+    /// Optional hook (#1589b) when strict enforcement replaces telemetry-only measurement in #1589a.
+    /// </summary>
     public static Action<string>? OnPostgresAccessWhileSimulationActive { get; set; }
 
     public static void ReportPostgresAccess(string operation)
     {
         if (!Active)
             return;
-        OnPostgresAccessWhileSimulationActive?.Invoke(operation);
+
+        string label = string.IsNullOrEmpty(operation) ? "unknown" : operation;
+        FineageTelemetry.SimulationThreadPostgresAccess.Add(
+            1,
+            new KeyValuePair<string, object?>("operation", label));
+        OnPostgresAccessWhileSimulationActive?.Invoke(label);
     }
 }
