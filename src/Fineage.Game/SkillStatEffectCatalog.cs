@@ -297,6 +297,7 @@ public sealed class SkillStatEffectCatalog
                     "add" => 'a',
                     "sub" => 's',
                     "set" => '=',
+                    "subDiv" => 'v',
                     _ => '?'
                 };
                 if (op == '?')

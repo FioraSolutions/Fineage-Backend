@@ -38,6 +38,16 @@ public sealed class CombatStatModsTests
     }
 
     [Fact]
+    public void Acis_subDiv_on_darkRes_increases_elemental_defense_multiplier()
+    {
+        var mods = new CombatStatMods();
+        mods.Add(new SkillStatFunc(CombatStat.DarkRes, 'v', [30]), 1);
+        double defense = mods.AcisElementalDefenseValue(CombatStat.DarkRes);
+        Assert.True(defense > 1d, $"subDiv 30 should worsen resist defense factor, got {defense}");
+        Assert.Equal(1d / 0.7d, defense, 5);
+    }
+
+    [Fact]
     public void Magicians_movement_slows_pAtkSpd_only_when_not_wearing_magic()
     {
         var cat = SkillStatEffectCatalog.LoadPassives();

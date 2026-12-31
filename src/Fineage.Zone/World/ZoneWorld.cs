@@ -27,6 +27,7 @@ using Fineage.Zone.Punishment;
 using Fineage.Zone.Fishing;
 using Fineage.Zone.Lottery;
 using Fineage.Zone.MonsterRace;
+using Fineage.Game.Skills;
 using Fineage.Game.Wedding;
 using Fineage.Zone.Wedding;
 using System.Reflection;
@@ -122,6 +123,8 @@ public sealed partial class ZoneWorld
     readonly SkillDefenceTraitCatalog _defenceTraits;
     /// <summary>Mobius DamOverTime / DamOverTimePercent (data/skill-dots.json).</summary>
     readonly SkillDotCatalog _skillDots;
+    /// <summary>aCis ManaDamOverTime (data/skill-mdots.json).</summary>
+    readonly SkillMdotCatalog _skillMdots;
     /// <summary>Mobius skill &lt;effect&gt; rows (data/skill-effects.json) — Cancel, ManaBurn, …</summary>
     readonly SkillEffectCatalog _skillEffects;
     /// <summary>Mobius hennaList dyes (data/henna.json). Deltas fold before the STR/DEX bonus table.</summary>
@@ -257,6 +260,7 @@ public sealed partial class ZoneWorld
         SkillStatEffectCatalog? passives = null,
         SkillDefenceTraitCatalog? defenceTraits = null,
         SkillDotCatalog? skillDots = null,
+        SkillMdotCatalog? skillMdots = null,
         SkillEffectCatalog? skillEffects = null,
         DeathRuleCatalog? deathRules = null,
         KarmaLossCatalog? karmaLoss = null,
@@ -313,6 +317,7 @@ public sealed partial class ZoneWorld
         _passives = passives ?? SkillStatEffectCatalog.LoadPassives();
         _defenceTraits = defenceTraits ?? SkillDefenceTraitCatalog.LoadDefault();
         _skillDots = skillDots ?? SkillDotCatalog.LoadDefault();
+        _skillMdots = skillMdots ?? SkillMdotCatalog.LoadDefault();
         _skillEffects = skillEffects ?? SkillEffectCatalog.LoadDefault();
         _henna = henna ?? HennaCatalog.LoadDefault();
         _augmentation = augmentation ?? Augmentation.AugmentationCatalog.LoadDefault();

@@ -70,6 +70,8 @@ public sealed partial class ZoneWorld
             template.AbnormalType,
             effectorObjectId: attacker?.ObjectId ?? 0))
             return true;
+        if (TryFindAbnormal(target, template.SkillId, out var applied))
+            InitMdotOnAbnormal(applied, template.SkillId, levelData.Level, nowUnixMs);
         if (target.Abnormals.Count > 0)
             _byId.Join(target, ActiveSets.WithAbnormals);
         FanoutAbnormal(target);
