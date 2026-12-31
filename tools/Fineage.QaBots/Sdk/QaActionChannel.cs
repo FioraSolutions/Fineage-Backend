@@ -108,39 +108,46 @@ public sealed partial class QaActionChannel : IQaActionChannel
             return new QaActionResult.Refused("disconnect", "zone session closed");
 
         TrackPending("attack", budget, $"target={targetObjectId}");
-        Trace.Record("out", nameof(NetOpcode.SelectTarget), $"target={targetObjectId}", DateTimeOffset.UtcNow);
-        await _bot.SendZoneAsync(
-            NetOpcode.SelectTarget,
-            NetCodec.EncodeSelectTarget(new SelectTargetNetMsg { TargetObjectId = targetObjectId }),
-            ct);
-        Trace.Record("out", nameof(NetOpcode.AttackRequest), $"target={targetObjectId}", DateTimeOffset.UtcNow);
-        await _bot.SendTrackedZoneAsync(
-            NetOpcode.AttackRequest,
-            NetCodec.EncodeAttackRequest(new AttackRequestNetMsg { TargetObjectId = targetObjectId }),
-            ct,
-            targetObjectId);
-        int killsBefore = _bot.ObservationLog.Tracker.KillsBySelf;
-        int mark = _bot.ObservationLog.FrameCount;
-        return await WaitUntilAsync(
-            budget,
-            ct,
-            () =>
-            {
-                if (_bot.Stats.Disconnected)
-                    return new QaActionResult.Refused("disconnect", "zone session closed");
-                if (_bot.ObservationLog.Tracker.KillsBySelf > killsBefore)
-                    return new QaActionResult.Ok("kill observed");
-                if (completeOnAttackFanout
-                    && !_bot.ObservationLog.Tracker.HasPending(NetOpcode.AttackRequest, DateTimeOffset.UtcNow))
+        try
+        {
+            Trace.Record("out", nameof(NetOpcode.SelectTarget), $"target={targetObjectId}", DateTimeOffset.UtcNow);
+            await _bot.SendZoneAsync(
+                NetOpcode.SelectTarget,
+                NetCodec.EncodeSelectTarget(new SelectTargetNetMsg { TargetObjectId = targetObjectId }),
+                ct);
+            Trace.Record("out", nameof(NetOpcode.AttackRequest), $"target={targetObjectId}", DateTimeOffset.UtcNow);
+            await _bot.SendTrackedZoneAsync(
+                NetOpcode.AttackRequest,
+                NetCodec.EncodeAttackRequest(new AttackRequestNetMsg { TargetObjectId = targetObjectId }),
+                ct,
+                targetObjectId);
+            int killsBefore = _bot.ObservationLog.Tracker.KillsBySelf;
+            int mark = _bot.ObservationLog.FrameCount;
+            return await WaitUntilAsync(
+                budget,
+                ct,
+                () =>
                 {
-                    return new QaActionResult.Ok("attack fanout observed");
-                }
+                    if (_bot.Stats.Disconnected)
+                        return new QaActionResult.Refused("disconnect", "zone session closed");
+                    if (_bot.ObservationLog.Tracker.KillsBySelf > killsBefore)
+                        return new QaActionResult.Ok("kill observed");
+                    if (completeOnAttackFanout
+                        && !_bot.ObservationLog.Tracker.HasPending(NetOpcode.AttackRequest, DateTimeOffset.UtcNow))
+                    {
+                        return new QaActionResult.Ok("attack fanout observed");
+                    }
 
-                if (_bot.ObservationLog.ContainsRejectAfter(mark, out string? code))
-                    return new QaActionResult.Refused(code ?? "reject", "attack rejected");
-                return null;
-            },
-            completeOnAttackFanout ? "no AttackState or kill observed" : "no kill observed");
+                    if (_bot.ObservationLog.ContainsRejectAfter(mark, out string? code))
+                        return new QaActionResult.Refused(code ?? "reject", "attack rejected");
+                    return null;
+                },
+                completeOnAttackFanout ? "no AttackState or kill observed" : "no kill observed");
+        }
+        finally
+        {
+            DropPending("attack");
+        }
     }
 
     public async Task<QaActionResult> PickupAsync(int groundObjectId, TimeSpan budget, CancellationToken ct)
