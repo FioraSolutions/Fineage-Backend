@@ -4,6 +4,7 @@ using Fineage.QaBots.Reporting;
 using Fineage.QaBots.Scenarios;
 using Fineage.QaBots.Sdk;
 using Fineage.QaBots.Supervisor;
+using Fineage.QaBots.Supervisor.LifeReview;
 
 if (args.Length > 0 && string.Equals(args[0], "scan-server-logs", StringComparison.OrdinalIgnoreCase))
 {
@@ -66,6 +67,7 @@ var runOptions = new QaRunOptions
 };
 
 QaSupervisorFactory.ParseModeFromEnvironment();
+_ = QaLifeReviewInterval.ParseFromEnvironment();
 
 var scenario = QaScenarioLoader.Load(scenarioPath);
 string commit = ResolveCommit();

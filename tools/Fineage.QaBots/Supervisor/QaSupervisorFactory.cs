@@ -20,6 +20,8 @@ public static class QaSupervisorFactory
             "noop" => QaSupervisorMode.Noop,
             "offline" => QaSupervisorMode.Offline,
             "record" => QaSupervisorMode.Record,
+            "http" => throw new InvalidOperationException(
+                "FINEAGE_QA_SUPERVISOR=http is not implemented yet; anomaly HTTP supervisors must not send life reviews (those stay offline)."),
             _ => throw new InvalidOperationException(
                 $"unknown FINEAGE_QA_SUPERVISOR mode '{raw}'. Allowed: disabled, noop, offline, record.")
         };

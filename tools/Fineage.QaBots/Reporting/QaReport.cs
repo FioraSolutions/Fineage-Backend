@@ -1,3 +1,5 @@
+using Fineage.QaBots.Supervisor.LifeReview;
+
 namespace Fineage.QaBots.Reporting;
 
 public sealed class QaReport
@@ -18,6 +20,7 @@ public sealed class QaReport
     public QaZoneBaselineCheck? ZoneBaseline { get; init; }
     public QaRunnerHealthSummary? RunnerHealth { get; init; }
     public QaSupervisorRunSummary? Supervisor { get; init; }
+    public QaLifeReviewRunSummary? LifeReview { get; init; }
 }
 
 public sealed record QaInvariantSummary(int Checked, int Failed);

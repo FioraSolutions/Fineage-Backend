@@ -1,8 +1,12 @@
+using Fineage.QaBots.Supervisor.LifeReview;
+
 namespace Fineage.QaBots.Supervisor;
+
+public sealed record QaSupervisorRunHosts(QaSupervisorHost? Supervisor, QaLifeReviewHost? LifeReview);
 
 public static class QaSupervisorRunBootstrap
 {
-    public static QaSupervisorHost CreateHost(string reportDir)
+    public static QaSupervisorRunHosts CreateHosts(string reportDir, QaLifeReviewInterval lifeReviewInterval)
     {
         var mode = QaSupervisorFactory.ParseModeFromEnvironment();
         string recordingDir = Path.Combine(reportDir, "supervisor-recordings");
@@ -10,9 +14,23 @@ public static class QaSupervisorRunBootstrap
         var supervisor = QaSupervisorFactory.Create(
             mode,
             mode == QaSupervisorMode.Record ? recordingDir : null);
-        var repro = mode == QaSupervisorMode.Disabled
+        QaReproReportWriter? repro = mode == QaSupervisorMode.Disabled
             ? null
             : new QaReproReportWriter(reproDir);
-        return new QaSupervisorHost(mode, supervisor, repro);
+        var supervisorHost = mode == QaSupervisorMode.Disabled
+            ? null
+            : new QaSupervisorHost(mode, supervisor, repro);
+
+        string reviewDir = Path.Combine(reportDir, "supervisor-reviews");
+        string reviewReproDir = Path.Combine(reportDir, "supervisor-review-repro");
+        var lifeReview = new QaLifeReviewHost(
+            new QaLifeReviewWriter(reviewDir),
+            new QaReproReportWriter(reviewReproDir));
+
+        return new QaSupervisorRunHosts(supervisorHost, lifeReview);
     }
+
+    public static QaSupervisorHost CreateHost(string reportDir) =>
+        CreateHosts(reportDir, QaLifeReviewInterval.ParseFromEnvironment()).Supervisor
+        ?? new QaSupervisorHost(QaSupervisorMode.Disabled, new NoOpSupervisor(), reproWriter: null);
 }
