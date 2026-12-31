@@ -71,13 +71,16 @@ public sealed partial class ZoneWorld
     static bool IsAreaTarget(SkillDefinition template) =>
         template.TargetType.Equals("AREA", StringComparison.OrdinalIgnoreCase);
 
+    static bool IsAreaCorpseMobTarget(SkillDefinition template) =>
+        SkillDefinition.IsAreaCorpseMobTarget(template.TargetType);
+
     /// <summary>Mobius <c>FrontArea</c> / <c>FrontAura</c>: arc filter relative to caster heading.</summary>
     static bool RequiresFrontArcFilter(SkillDefinition template) =>
         IsFrontAreaTarget(template) || IsFrontAuraTarget(template);
 
     static bool IsMultiHostileTarget(SkillDefinition template) =>
         IsAuraTarget(template) || IsFrontAuraTarget(template) || IsFrontAreaTarget(template) ||
-        IsAreaTarget(template);
+        IsAreaTarget(template) || IsAreaCorpseMobTarget(template);
 
     /// <summary>
     /// Party, peace, PvP colour, non-combat NPCs, and summons (via their owner) for hostile AoE / pole splash.
@@ -528,6 +531,8 @@ public sealed partial class ZoneWorld
     {
         target = null;
         error = null;
+        if (SkillDefinition.IsAreaCorpseMobTarget(template.TargetType))
+            return TryResolveAreaCorpseMobHostileTarget(session, player, request, template, now, out target, out error);
         int targetId = request.TargetObjectId > 0 ? request.TargetObjectId : session.SelectedTargetId;
         bool selfCentered = IsSelfCenteredHostile(template);
         if (targetId <= 0)
