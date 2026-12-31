@@ -70,6 +70,7 @@ public sealed partial class ZoneWorld
             : null;
         if (enterGate != null)
             await enterGate.WaitAsync(ct).ConfigureAwait(false);
+        int reenterPetControl = 0;
         try
         {
             while (true)
@@ -89,7 +90,6 @@ public sealed partial class ZoneWorld
                 }
 
                 Task<bool>? reenterEconomy = null;
-                int reenterPetControl = 0;
                 if (session.InWorld || resumeDeferredReenter)
                 {
                     bool barrierTracked = false;
@@ -111,7 +111,7 @@ public sealed partial class ZoneWorld
                         if (resumeDeferredReenter && !IsSameSessionReenterBarrierPending(session.ObjectId))
                             _sameSessionReenterBarrier[session.ObjectId] = 0;
 
-                        if (!TryEnqueueReenterEconomyBarrier(session.ObjectId, deadline, out reenterEconomy))
+                        if (!TryEnqueueReenterEconomyBarrier(session.ObjectId, deadline, ct, out reenterEconomy))
                         {
                             session.EnterRefusal = $"enter refused: character {session.ObjectId} economy commit failed";
                             ZoneEnterFailure.SetRetryable(session, session.EnterRefusal);

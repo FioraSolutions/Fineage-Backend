@@ -309,6 +309,115 @@ internal sealed class EconomyPersistService
         }
     }
 
+    /// <summary>
+    /// Off-step re-enter: every batch touching <paramref name="characterId"/> must finish successfully before load.
+    /// </summary>
+    public bool WaitForCharacterEconomyQuiescence(int characterId, TimeSpan budget, ZoneWorld world, CancellationToken ct)
+    {
+        EconomyPersistThreading.AssertNoBlockingWaitOnSimulationThread(world.InSimulationStep, nameof(WaitForCharacterEconomyQuiescence));
+        long deadline = Stopwatch.GetTimestamp() + (long)(budget.TotalSeconds * Stopwatch.Frequency);
+        while (true)
+        {
+            ct.ThrowIfCancellationRequested();
+            if (!_completions.IsEmpty)
+            {
+                using (_affinity.Step())
+                    DrainCompletions(world);
+            }
+
+            PendingBatch? active = null;
+            foreach (var pending in _pending.Values)
+            {
+                if (pending.CharacterIds.Contains(characterId))
+                {
+                    active = pending;
+                    break;
+                }
+            }
+
+            if (active == null)
+            {
+                if (world.IsEconomyInFlight(characterId))
+                {
+                    if (Stopwatch.GetTimestamp() >= deadline)
+                        return false;
+                    Thread.Sleep(5);
+                    continue;
+                }
+
+                return true;
+            }
+
+            if (active.Finished.Task.IsCompleted)
+            {
+                if (!active.Finished.Task.Result)
+                    return false;
+                continue;
+            }
+
+            if (Stopwatch.GetTimestamp() >= deadline)
+                return false;
+            if (!active.Finished.Task.Wait(TimeSpan.FromMilliseconds(5)))
+                continue;
+            if (!active.Finished.Task.Result)
+                return false;
+        }
+    }
+
+    /// <summary>
+    /// Waits until <see cref="ZoneWorld"/> can retry enqueueing this character's dirty economy (queue/reservation).
+    /// </summary>
+    public bool WaitForReenterEnqueueUnblock(int characterId, TimeSpan budget, ZoneWorld world, CancellationToken ct)
+    {
+        EconomyPersistThreading.AssertNoBlockingWaitOnSimulationThread(world.InSimulationStep, nameof(WaitForReenterEnqueueUnblock));
+        long deadline = Stopwatch.GetTimestamp() + (long)(budget.TotalSeconds * Stopwatch.Frequency);
+        while (true)
+        {
+            ct.ThrowIfCancellationRequested();
+            if (!_completions.IsEmpty)
+            {
+                using (_affinity.Step())
+                    DrainCompletions(world);
+            }
+
+            Task<bool>? waitOn = null;
+            foreach (var pending in _pending.Values)
+            {
+                if (pending.CharacterIds.Contains(characterId))
+                {
+                    waitOn = pending.Finished.Task;
+                    break;
+                }
+            }
+
+            if (waitOn == null && PendingCount >= DefaultQueueCapacity)
+            {
+                foreach (var pending in _pending.Values)
+                {
+                    waitOn = pending.Finished.Task;
+                    break;
+                }
+            }
+
+            if (waitOn == null && !_reservations.IsReserved(characterId) && !world.IsEconomyInFlight(characterId))
+                return true;
+
+            if (waitOn != null && waitOn.IsCompleted)
+            {
+                if (!waitOn.Result)
+                    return false;
+                continue;
+            }
+
+            if (Stopwatch.GetTimestamp() >= deadline)
+                return false;
+            if (waitOn != null)
+                waitOn.Wait(TimeSpan.FromMilliseconds(5));
+            else
+                Thread.Sleep(5);
+        }
+    }
+
     /// <summary>The failed batch a later one waits on, or null when <paramref name="batchId"/> may write.</summary>
     ulong? HeldBack(ulong batchId)
     {
@@ -334,7 +443,7 @@ internal sealed class EconomyPersistService
         lock (_holdBack)
         {
             if (restoredBatchId == _failedBatch)
-                _heldBackUntil = restoredBatchId + 1;
+                _heldBackUntil = ulong.MaxValue;
         }
     }
 
@@ -348,6 +457,15 @@ internal sealed class EconomyPersistService
         _reservations.Release(pending.CharacterIds);
         if (completion.Success)
         {
+            lock (_holdBack)
+            {
+                if (completion.BatchId == _failedBatch)
+                {
+                    _failedBatch = 0;
+                    _heldBackUntil = 0;
+                }
+            }
+
             world.PublishStolenEconomyInternal(pending.Batch, pending.DiscardWithoutPublish);
             if (pending.HeldReplies is { Count: > 0 })
                 ZoneCommandIngress.Complete(pending.HeldReplies);

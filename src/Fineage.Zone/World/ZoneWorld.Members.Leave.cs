@@ -19,11 +19,16 @@ public sealed partial class ZoneWorld
     /// Off the simulation step: enqueue this character's staged economy, waiting out reservation conflicts until
     /// <paramref name="deadlineTimestamp"/>.
     /// </summary>
-    bool TryEnqueueReenterEconomyBarrier(int objectId, long deadlineTimestamp, out Task<bool>? economyCompletion)
+    bool TryEnqueueReenterEconomyBarrier(
+        int objectId,
+        long deadlineTimestamp,
+        CancellationToken ct,
+        out Task<bool>? economyCompletion)
     {
         economyCompletion = null;
         while (true)
         {
+            ct.ThrowIfCancellationRequested();
             TimeSpan budget = Stopwatch.GetElapsedTime(Stopwatch.GetTimestamp(), deadlineTimestamp);
             if (budget <= TimeSpan.Zero)
                 return false;
@@ -34,7 +39,53 @@ public sealed partial class ZoneWorld
             if (_economyPersist == null)
                 return false;
 
-            if (!_economyPersist.WaitForReservations([objectId], budget, this))
+            if (!_economyPersist.WaitForReenterEnqueueUnblock(objectId, budget, this, ct))
+                return false;
+            Thread.Sleep(5);
+        }
+    }
+
+    /// <summary>
+    /// Off-step: no in-flight or dirty economy left for this character except what the barrier itself commits.
+    /// </summary>
+    bool DrainCharacterEconomyUntilDurable(int objectId, long deadlineTimestamp, CancellationToken ct)
+    {
+        if (_economyPersist == null)
+            return !HasDirtyEconomyForCharacter(objectId) && !IsEconomyInFlight(objectId);
+
+        while (true)
+        {
+            ct.ThrowIfCancellationRequested();
+            TimeSpan budget = Stopwatch.GetElapsedTime(Stopwatch.GetTimestamp(), deadlineTimestamp);
+            if (budget <= TimeSpan.Zero)
+                return false;
+
+            if (!_economyPersist.WaitForCharacterEconomyQuiescence(objectId, budget, this, ct))
+            {
+                if (!HasDirtyEconomyForCharacter(objectId))
+                    return false;
+                Thread.Sleep(5);
+                continue;
+            }
+
+            if (!HasDirtyEconomyForCharacter(objectId))
+                return true;
+
+            if (!TryEnqueueDirtyEconomy(objectId, out Task<bool>? completion))
+            {
+                if (!_economyPersist.WaitForReenterEnqueueUnblock(objectId, budget, this, ct))
+                    return false;
+                Thread.Sleep(5);
+                continue;
+            }
+
+            if (completion == null)
+                return !HasDirtyEconomyForCharacter(objectId);
+
+            budget = Stopwatch.GetElapsedTime(Stopwatch.GetTimestamp(), deadlineTimestamp);
+            if (budget <= TimeSpan.Zero)
+                return false;
+            if (!_economyPersist.WaitForBatch(completion, budget, this) || !completion.Result)
                 return false;
         }
     }
@@ -106,10 +157,12 @@ public sealed partial class ZoneWorld
                     {
                         if (economyCompletion != null)
                         {
-                            if (!_economyPersist.WaitForBatch(economyCompletion, Budget(), this))
+                            if (!_economyPersist.WaitForBatch(economyCompletion, Budget(), this)
+                                || !economyCompletion.Result)
                                 return false;
                         }
-                        else if (!_economyPersist.WaitForReservations([objectId], Budget(), this))
+
+                        if (!DrainCharacterEconomyUntilDurable(objectId, deadlineTimestamp, ct))
                             return false;
                     }
 
@@ -125,8 +178,10 @@ public sealed partial class ZoneWorld
             {
                 throw;
             }
-            catch
+            catch (Exception ex)
             {
+                ZoneLog.Warn(
+                    $"re-enter barrier wait failed character={objectId}: {ex.GetType().Name}: {ex.Message}");
                 return $"enter refused: character {objectId} re-enter durable barrier failed or timed out after {EnterChainBudget.TotalSeconds:0.#}s";
             }
 

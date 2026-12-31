@@ -158,6 +158,23 @@ public sealed partial class ZoneWorld
         || _dirtyOfflineBags.Count > 0
         || _worldState.HasDirty;
 
+    internal bool HasDirtyEconomyForCharacter(int objectId)
+    {
+        using (_economyLock.Enter())
+        {
+            if (_dirtyInventories.ContainsKey(objectId) || _dirtyWarehouses.ContainsKey(objectId)
+                || _dirtyFreight.ContainsKey(objectId))
+                return true;
+            foreach (var bag in _dirtyOfflineBags)
+            {
+                if (bag.CharacterId == objectId)
+                    return true;
+            }
+
+            return false;
+        }
+    }
+
     /// <summary>
     /// Commits every dirty economic container with the pending ledger entries. <paramref name="discardWithoutPublish"/>
     /// is a character who is leaving: the bag is saved and the journal is dropped, with no InventoryUpdate.

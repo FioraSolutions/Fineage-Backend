@@ -2,7 +2,5 @@
 # One `src/path.cs:MemberName` per line, sorted. The count may only go down: a PR that removes
 # a hook rewrites this file in the same commit; a PR that adds one fails the check.
 src/Fineage.Zone/World/AttackSplashWireSnapshot.cs:ResetTruncationWarnForTests
-src/Fineage.Zone/World/SimulationSyncIoStrictMode.cs:SetEnabledForTests
-src/Fineage.Zone/World/SimulationSyncIoStrictMode.cs:_enabledForTests
 src/Fineage.Zone/ZoneCombatSettings.cs:ResetEnableExtendedAttackSplashForTests
 src/Fineage.Zone/ZoneCombatSettings.cs:SetEnableExtendedAttackSplashForTests

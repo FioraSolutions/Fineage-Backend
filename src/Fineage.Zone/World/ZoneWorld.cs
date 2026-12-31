@@ -153,6 +153,7 @@ public sealed partial class ZoneWorld
     readonly LoadTestCombatSettings _loadTestCombat;
     readonly WorldAffinity _affinity = new();
     readonly SimulationSyncIoGuard _syncIo;
+    readonly bool _forbidSyncAccountStoreOnSimulationThread;
     readonly CharacterPersistWorker _snapshots;
     readonly IAppliedCommandReleaseObserver? _appliedCommandReleaseObserver;
     EconomyPersistService? _economyPersist;
@@ -284,13 +285,15 @@ public sealed partial class ZoneWorld
         Fineage.Game.L10n.LocalizationCatalog? localization = null,
         Fineage.Zone.Time.IZoneTime? time = null,
         IAppliedCommandReleaseObserver? appliedCommandReleaseObserver = null,
-        int? playerSpawnProtectionSeconds = null)
+        int? playerSpawnProtectionSeconds = null,
+        bool forbidSyncAccountStoreOnSimulationThread = false)
     {
         ArgumentNullException.ThrowIfNull(adminPolicy);
 
         _playerSpawnProtectionSeconds = playerSpawnProtectionSeconds
             ?? ZonePlayerSpawnSettings.DefaultSpawnProtectionSeconds;
         _appliedCommandReleaseObserver = appliedCommandReleaseObserver;
+        _forbidSyncAccountStoreOnSimulationThread = forbidSyncAccountStoreOnSimulationThread;
 
         // A reference, not a lambda: a closure here would be rooted by the fan-out worker thread and keep the whole
         // world alive when a caller drops it without disposing (the full Zone test suite creates hundreds).
@@ -327,7 +330,9 @@ public sealed partial class ZoneWorld
         _spawnRandom = Streams(spawnRandom, RandomPurpose.Spawn);
         _dropRandom = Streams(dropRandom, RandomPurpose.Drop);
         _syncIo = new SimulationSyncIoGuard(_affinity);
-        _accounts = accounts == null ? null : SimulationGuardedAccountStore.Wrap(accounts, _syncIo);
+        _accounts = accounts == null
+            ? null
+            : SimulationGuardedAccountStore.Wrap(accounts, _syncIo, _forbidSyncAccountStoreOnSimulationThread);
         _snapshots = new CharacterPersistWorker(_accounts);
         _persist = new ZoneCharacterPersist(_accounts, _snapshots);
         // Boot-time config supplied explicitly by the composition root; ZoneWorld never reads the environment.

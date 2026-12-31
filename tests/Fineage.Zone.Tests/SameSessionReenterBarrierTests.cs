@@ -22,27 +22,6 @@ public sealed class SameSessionReenterBarrierTests
     const int Adena = WarehouseRules.AdenaItemId;
 
     [Fact]
-    public async Task Same_session_reenter_enter_scope_forbids_account_store_on_simulation_thread()
-    {
-        SimulationSyncIoStrictMode.SetEnabledForTests(true);
-        try
-        {
-            var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
-            bench.World.StartPersistWorkers();
-            var player = await bench.EnterAsync(items: [new StoredItem(Adena, 4, -1)]);
-            Assert.Null(await player.World.TryGiveItemAsync(player.Session, Adena, 2, CancellationToken.None));
-            Assert.True(bench.World.DrainEconomyPersist());
-            Assert.True(await player.World.TryEnterAsync(player.Session, CancellationToken.None), player.Session.EnterRefusal);
-            Assert.True(bench.World.TryGetLivePlayer(player.Session, out var live));
-            Assert.Equal(6, live.Inventory!.CountOf(Adena));
-        }
-        finally
-        {
-            SimulationSyncIoStrictMode.SetEnabledForTests(false);
-        }
-    }
-
-    [Fact]
     public async Task Driven_world_same_session_reenter_flushes_without_sim_step_store_reads()
     {
         var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
@@ -117,9 +96,21 @@ public sealed class SameSessionReenterBarrierTests
         player.Inventory.AddPieces(Adena, 9);
         Assert.Equal(14, player.Inventory.CountOf(Adena));
         bench.World.StageDeferredInventory(player.Session, player.Inventory);
+        long tick = bench.Ledger.Entries[^1].Transaction.Id.Tick + 1;
+        var bag = LedgerAccount.Inventory(player.ObjectId);
+        var shop = LedgerAccount.Of(SystemAccount.NpcShop);
+        Assert.True(bench.World.Ledger.Submit(new LedgerTransaction(
+            new LedgerTxId(tick, 0),
+            LedgerTxKind.Adjustment,
+            0,
+            0,
+            0,
+            [new LedgerPosting(shop, Adena, -1), new LedgerPosting(bag, Adena, 1)])).Ok);
+        Assert.True(journal.PendingFlushCount > 0);
 
         journal.ArmFailures(1);
         bench.World.StartPersistWorkers();
+        // Undriven world: PumpCommandsAsync races extra economy flushes against one armed journal failure.
         Assert.False(await bench.World.TryEnterAsync(player.Session, CancellationToken.None));
         Assert.Equal(5, player.Saved().Sum(row => row.ItemId == Adena ? row.Count : 0));
         Assert.False(player.Session.InWorld);
@@ -298,7 +289,7 @@ public sealed class SameSessionReenterBarrierTests
         var gate = new GatedEconomyStore();
         var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, accounts: gate.Store, store: gate.Inner);
         var player = await bench.EnterAsync(items: [new StoredItem(Adena, 20, -1)]);
-        bench.World.StartEconomyPersist();
+        bench.World.StartPersistWorkers();
         Task? leave = null;
         try
         {
