@@ -23,7 +23,8 @@ sys.path.insert(0, str(ROOT / "tools"))
 import import_skills  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from sync_acis_debuff_land_meta import apply_acis_meta, load_acis_skills, parse_acis_skill  # noqa: E402
+from sync_acis_debuff_land_meta import apply_acis_meta, parse_acis_skill  # noqa: E402
+from sync_acis_skill_reflect_meta import parse_reflect_row  # noqa: E402
 
 
 def map_operate(raw: str | None) -> str:
@@ -114,8 +115,6 @@ def build_row(node: ET.Element) -> dict:
         lv.setdefault("hitTimeMs", 0)
         lv.setdefault("coolTimeMs", 0)
 
-    if skill_type:
-        base["acisSkillType"] = skill_type
     base["levelDepend"] = int(float(lvl_depend))
     if power_raw and power_raw.lstrip("-").isdigit():
         base["activateRate"] = int(power_raw)
@@ -126,6 +125,7 @@ def build_row(node: ET.Element) -> dict:
 
     acis = parse_acis_skill(node)
     apply_acis_meta(base, acis)
+    base.update(parse_reflect_row(acis, node))
     return base
 
 
@@ -187,6 +187,13 @@ def main() -> None:
             print("data/skills.json drifts from sync_acis_effect_zone_skills.py", file=sys.stderr)
             raise SystemExit(1)
         verify_debuff_land_registry()
+        from sync_acis_skill_reflect_meta import reflect_slice  # noqa: E402
+
+        for sid, row in templates.items():
+            want = reflect_slice(row)
+            for key in ("acisSkillType", "canBeReflected", "acisCastRange"):
+                if want.get(key) != row.get(key):
+                    raise SystemExit(f"skill {sid}: effect-zone sync missing reflect field {key!r}")
         print("effect zone skills 4146/4148 match aCis pin")
         return
     SKILLS_JSON.write_text(expected, encoding="utf-8")

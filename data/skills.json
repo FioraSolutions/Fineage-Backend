@@ -97387,7 +97387,6 @@
       ],
       "isDebuff": true,
       "abnormalTimeSeconds": 5,
-      "acisSkillType": "DEBUFF",
       "levelDepend": 1,
       "activateRate": 10,
       "abnormalType": "pd_down",
@@ -97402,7 +97401,10 @@
           "resolvedEffectPower": null,
           "resolvedEffectType": null
         }
-      ]
+      ],
+      "acisSkillType": "DEBUFF",
+      "canBeReflected": true,
+      "acisCastRange": -1
     },
     {
       "skillId": 4148,
@@ -97525,7 +97527,6 @@
       ],
       "isDebuff": true,
       "abnormalTimeSeconds": 25,
-      "acisSkillType": "POISON",
       "levelDepend": 1,
       "activateRate": 10,
       "abnormalType": "poison",
@@ -97540,7 +97541,10 @@
           "resolvedEffectPower": null,
           "resolvedEffectType": null
         }
-      ]
+      ],
+      "acisSkillType": "POISON",
+      "canBeReflected": true,
+      "acisCastRange": -1
     },
     {
       "skillId": 4151,
