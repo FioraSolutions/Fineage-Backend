@@ -15,7 +15,11 @@ public static class QaWorldProjector
         int classId = bot.Scenario.ClassId;
         int curMp = 0;
         int maxMp = 0;
-        var bag = BuildBag(bot, ref level, ref classId, ref curMp, ref maxMp);
+        long exp = 0;
+        int sp = 0;
+        bool inParty = false;
+        int? clanId = null;
+        var bag = BuildBag(bot, ref level, ref classId, ref curMp, ref maxMp, ref exp, ref sp, ref inParty, ref clanId);
         var quests = bot.ObservationLog.Tracker.ActiveQuests
             .Select(q => new QaQuestEntry(q.QuestId, q.State, q.Cond, q.Name))
             .ToList();
@@ -32,6 +36,10 @@ public static class QaWorldProjector
                 maxMp,
                 level,
                 classId,
+                exp,
+                sp,
+                inParty,
+                clanId,
                 bag,
                 quests,
                 DateTimeOffset.UtcNow);
@@ -48,6 +56,10 @@ public static class QaWorldProjector
             maxMp,
             level,
             classId,
+            exp,
+            sp,
+            inParty,
+            clanId,
             bag,
             quests,
             DateTimeOffset.UtcNow);
@@ -58,7 +70,11 @@ public static class QaWorldProjector
         ref int level,
         ref int classId,
         ref int curMp,
-        ref int maxMp)
+        ref int maxMp,
+        ref long exp,
+        ref int sp,
+        ref bool inParty,
+        ref int? clanId)
     {
         var equipped = new List<QaBagEntry>();
         var inventory = new List<QaBagEntry>();
@@ -73,8 +89,18 @@ public static class QaWorldProjector
                     continue;
                 for (int i = 0; i < st.AttributeIds.Length && i < st.Values.Length; i++)
                 {
-                    if (st.AttributeIds[i] == InterludeStatus.Level)
-                        level = Math.Max(1, st.Values[i]);
+                    switch (st.AttributeIds[i])
+                    {
+                        case InterludeStatus.Level:
+                            level = Math.Max(1, st.Values[i]);
+                            break;
+                        case InterludeStatus.Exp:
+                            exp = st.Values[i];
+                            break;
+                        case InterludeStatus.Sp:
+                            sp = st.Values[i];
+                            break;
+                    }
                 }
             }
             else if (frame.Opcode == NetOpcode.UserInfo)
@@ -86,8 +112,16 @@ public static class QaWorldProjector
                     classId = u.ClassId;
                     curMp = u.CurMp;
                     maxMp = u.MaxMp;
+                    exp = u.Exp;
+                    sp = u.Sp;
+                    if (u.Level > 0)
+                        level = u.Level;
+                    if (u.ClanId > 0)
+                        clanId = u.ClanId;
                 }
             }
+            else if (frame.Opcode == NetOpcode.PartyMemberList)
+                inParty = true;
         }
 
         ItemListNetMsg? lastList = null;

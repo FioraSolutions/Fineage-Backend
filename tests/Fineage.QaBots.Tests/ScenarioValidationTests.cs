@@ -39,6 +39,23 @@ public sealed class ScenarioValidationTests
     }
 
     [Fact]
+    public void Smoke_2b_party_mini_loads()
+    {
+        var scenario = QaScenarioLoader.Load(RepoScenario("smoke-2b-party-mini.yaml"));
+        Assert.Equal(2, scenario.BotCount);
+        Assert.True(scenario.RequireLoadtestSpawnRelocate);
+        Assert.Contains(scenario.Steps, s => s.Behavior == "party_shared_kill");
+    }
+
+    [Fact]
+    public void Smoke_2b_clan_mini_loads()
+    {
+        var scenario = QaScenarioLoader.Load(RepoScenario("smoke-2b-clan-mini.yaml"));
+        Assert.True(scenario.RequireLoadtestSpawnRelocate);
+        Assert.Contains(scenario.Steps, s => s.Behavior == "clan_invite_expect_join_penalty");
+    }
+
+    [Fact]
     public void Soak_50_2c_yaml_loads_soak_profile()
     {
         string? prev = Environment.GetEnvironmentVariable("FINEAGE_QA_SOAK_SECONDS");

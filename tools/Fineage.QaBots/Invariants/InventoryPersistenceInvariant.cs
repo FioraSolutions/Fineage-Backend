@@ -5,8 +5,7 @@ namespace Fineage.QaBots.Invariants;
 
 public sealed class InventoryPersistenceInvariant : IQaInvariant
 {
-    QaWorldSnapshot? _baseline;
-    DateTimeOffset _baselineAt;
+    readonly Dictionary<int, (QaWorldSnapshot Baseline, DateTimeOffset BaselineAt)> _perBot = [];
     long _ledgerViolations;
 
     public string Name => "InventoryPersistenceInvariant";
@@ -28,16 +27,17 @@ public sealed class InventoryPersistenceInvariant : IQaInvariant
                 now);
         }
 
-        if (_baseline is null)
+        int botId = ctx.Bot.BotId;
+        if (!_perBot.TryGetValue(botId, out var tracked))
         {
-            _baseline = snapshot;
-            _baselineAt = now;
+            _perBot[botId] = (snapshot, now);
             yield break;
         }
 
-        bool bagChanged = BagOrAdenaChanged(_baseline, snapshot);
-        bool levelChanged = _baseline.Level != snapshot.Level;
-        if ((bagChanged || levelChanged) && !ctx.Ledger.HasKnownCauseSince(_baselineAt))
+        var (baseline, baselineAt) = tracked;
+        bool bagChanged = BagOrAdenaChanged(baseline, snapshot);
+        bool levelChanged = baseline.Level != snapshot.Level;
+        if ((bagChanged || levelChanged) && !ctx.Ledger.HasKnownCauseSince(baselineAt))
         {
             yield return new QaInvariantFinding(
                 Name,
@@ -51,10 +51,7 @@ public sealed class InventoryPersistenceInvariant : IQaInvariant
         }
 
         if (bagChanged || levelChanged)
-        {
-            _baseline = snapshot;
-            _baselineAt = now;
-        }
+            _perBot[botId] = (snapshot, now);
 
         if (ctx.PreRelogSnapshot is not null && ctx.CurrentStepId == "assert_persisted")
         {

@@ -145,10 +145,8 @@ public sealed class DeferredWeightUserInfoTests
         kit.World.ApplyQuestKillReward(player, mob);
 
         Assert.True(player.Level > levelBefore);
-        long killExp = KillRewardFormula.Round(
-            KillRewardFormula.CalculateExpAndSp(
-                1, 24, KarmaWashOffTests.MobExpForTest, KarmaWashOffTests.MobSpForTest, 500, 500,
-                ZoneRewardSettings.MonsterExpMaxLevelDifference).Exp);
+        long killExp = KillRewardFormula.CalculateExpAndSp(
+            1, 24, KarmaWashOffTests.MobExpForTest, KarmaWashOffTests.MobSpForTest, 500, 500).Exp;
         int expectedKarma = karmaBefore - KarmaWashOffTests.LostForTest(karmaBefore, killExp, player.Level);
         Assert.Equal(expectedKarma, player.Karma);
 

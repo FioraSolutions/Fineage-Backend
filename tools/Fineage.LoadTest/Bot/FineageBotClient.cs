@@ -255,7 +255,27 @@ public sealed partial class FineageBotClient : IAsyncDisposable
         {
             ct.ThrowIfCancellationRequested();
             if (_observation.ContainsOpcodeAfter(mark, NetOpcode.TeleportToLocation))
+            {
+                // #1598 / aCis: ClientTeleportPending until Appearing completes onTeleported.
+                int appearMark = _observation.FrameCount;
+                await ZoneWriteAsync(NetOpcode.Appearing, NetCodec.EncodeAppearing(), ct).ConfigureAwait(false);
+                var appearDeadline = DateTimeOffset.UtcNow.AddSeconds(4);
+                while (DateTimeOffset.UtcNow < appearDeadline)
+                {
+                    ct.ThrowIfCancellationRequested();
+                    if (_observation.ContainsRejectAfter(appearMark, out string? appearReject))
+                    {
+                        throw new InvalidOperationException(
+                            $"Appearing after scenario spawn relocation rejected: {appearReject}");
+                    }
+
+                    if (_observation.ContainsOpcodeAfter(appearMark, NetOpcode.UserInfo))
+                        return;
+                    await Task.Delay(25, ct).ConfigureAwait(false);
+                }
+
                 return;
+            }
             if (_observation.ContainsRejectAfter(mark, out string? code))
                 throw new InvalidOperationException(
                     $"scenario spawn relocation to {_spawnX},{_spawnY},{_spawnZ} rejected: {code}; " +

@@ -22,15 +22,15 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>
-    /// Mobius <c>Attackable.calculateRewards</c>: exp/SP come from the monster template and are shared by the damage
-    /// share (not paid to the last hit). Zero outside <c>MonsterExpMaxLevelDifference</c>.
+    /// aCis <c>L2Attackable.calculateRewards</c>: rated template exp/SP (<c>L2Npc.getExpReward</c>) then damage share and
+    /// <c>calculateExpAndSp</c> level-gap penalty; not paid to the last hit alone.
     /// </summary>
     void DistributeKillReward(ZoneEntity npc, PartyMembershipCatalog catalog)
     {
         if (IsTreasureBox(npc.NpcId))
             return;
-        long rewardExp = npc.RewardExp;
-        int rewardSp = npc.RewardSp;
+        (long rewardExp, int rewardSp) = KillRewardFormula.ApplyNpcRewardRates(
+            npc.RewardExp, npc.RewardSp, _rates.RateXp, _rates.RateSp);
         if (rewardExp <= 0 && rewardSp <= 0)
             return;
 
@@ -51,7 +51,6 @@ public sealed partial class ZoneWorld
         if (totalDamage <= 0)
             return;
 
-        int maxLevelDifference = ZoneRewardSettings.MonsterExpMaxLevelDifference;
         var settled = new HashSet<int>();
         foreach (var (id, dealt) in damage)
         {
@@ -60,7 +59,7 @@ public sealed partial class ZoneWorld
 
             if (catalog.TryGetRoster(id, out var roster))
             {
-                SharePartyKill(roster, npc, damage, totalDamage, rewardExp, rewardSp, maxLevelDifference, settled, catalog);
+                SharePartyKill(roster, npc, damage, totalDamage, rewardExp, rewardSp, settled, catalog);
                 continue;
             }
 
@@ -73,7 +72,7 @@ public sealed partial class ZoneWorld
 
             settled.Add(id);
             var share = KillRewardFormula.CalculateExpAndSp(
-                attacker.Level, npc.Level, rewardExp, rewardSp, dealt, totalDamage, maxLevelDifference);
+                attacker.Level, npc.Level, rewardExp, rewardSp, dealt, totalDamage);
             double penalizedExp = share.Exp * ServitorExpMultiplier(attacker);
             double rawExp = penalizedExp;
             if (TryOverhitBonus(npc, attacker, penalizedExp, out long overhitBonus))
@@ -82,11 +81,7 @@ public sealed partial class ZoneWorld
                 FanoutOverHitNotice(attacker.Session);
             }
 
-            SendKillReward(
-                attacker.Session,
-                attacker,
-                rawExp * _rates.RateXp,
-                share.Sp * _rates.RateSp);
+            SendKillReward(attacker.Session, attacker, rawExp, share.Sp);
         }
 
         ClearOverhit(npc);
@@ -103,7 +98,6 @@ public sealed partial class ZoneWorld
         long totalDamage,
         long rewardExp,
         int rewardSp,
-        int maxLevelDifference,
         HashSet<int> settled,
         PartyMembershipCatalog catalog)
     {
@@ -153,7 +147,7 @@ public sealed partial class ZoneWorld
 
         double partyMul = partyDamage < totalDamage ? (double)partyDamage / totalDamage : 1;
         var pool = KillRewardFormula.CalculateExpAndSp(
-            partyLevel, npc.Level, rewardExp, rewardSp, partyDamage, totalDamage, maxLevelDifference);
+            partyLevel, npc.Level, rewardExp, rewardSp, partyDamage, totalDamage);
         double bonus = KillRewardFormula.PartyBonus(valid.Count);
         double pooledExp = pool.Exp * partyMul * bonus;
         foreach (var member in valid)
@@ -165,8 +159,8 @@ public sealed partial class ZoneWorld
             break;
         }
 
-        double expPool = pooledExp * _rates.RateXp;
-        double spPool = pool.Sp * partyMul * bonus * _rates.RateSp;
+        double expPool = pooledExp;
+        double spPool = pool.Sp * partyMul * bonus;
 
         long sqLevelSum = 0;
         foreach (var member in valid)
