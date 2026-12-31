@@ -31,6 +31,7 @@ fi
 SUMMARY="${DISCOVER_DIR}/shard-trx-summary.tsv"
 printf 'shard\texecuted\tskipped\taccounted\n' >"$SUMMARY"
 
+SHARD_EXPECTED_FILE="${DISCOVER_DIR}/shard-test-counts.tsv"
 TOTAL_ACCOUNTED=0
 for ((shard = 0; shard < SHARD_COUNT; shard++)); do
   if ! trx="$(zone_resolve_shard_trx_path "$SHARD_ARTIFACT_ROOT" "$TRX_BASENAME_PREFIX" "$shard")"; then
@@ -48,6 +49,15 @@ for ((shard = 0; shard < SHARD_COUNT; shard++)); do
   fi
   skipped="${skipped:-0}"
   accounted=$((executed + skipped))
+  if [[ -f "$SHARD_EXPECTED_FILE" ]]; then
+    expected="$(
+      awk -F '\t' -v s="$shard" 'NR > 1 && $1 == s { print $2; exit }' "$SHARD_EXPECTED_FILE"
+    )"
+    if [[ -n "$expected" && "$accounted" != "$expected" ]]; then
+      echo "FAIL: shard $shard TRX accounted $accounted != discover shard-test-count $expected" >&2
+      exit 1
+    fi
+  fi
   TOTAL_ACCOUNTED=$((TOTAL_ACCOUNTED + accounted))
   printf '%s\t%s\t%s\t%s\n' "$shard" "$executed" "$skipped" "$accounted" >>"$SUMMARY"
 done

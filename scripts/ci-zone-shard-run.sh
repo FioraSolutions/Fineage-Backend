@@ -36,7 +36,7 @@ if ((${#SHARD_CLASSES[@]} == 0)); then
   exit 1
 fi
 
-FILTER="$(zone_build_combined_filter "$TEST_FILTER_PREFIX" "${SHARD_CLASSES[@]}")"
+FILTER="$(zone_build_combined_filter "$TEST_FILTER_PREFIX" "${CLASSES[@]}" -- "${SHARD_CLASSES[@]}")"
 
 echo "shard $SHARD/$SHARD_COUNT: ${#SHARD_CLASSES[@]} classes, filter length ${#FILTER}"
 

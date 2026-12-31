@@ -27,11 +27,22 @@ zone_list_unique_test_classes() {
     | sort -u
 }
 
-# Filter clause: full namespace.class prefix only (Fineage.Zone.Tests.NetPetTests.Method
-# must not match a clause built for Fineage.Zone.Tests.PetTests).
+# Filter clause: full namespace.class prefix; exclude longer types whose names extend fqcn
+# without a dot (e.g. BeastShotParityTests vs BeastShotParityTestsExtended) so vstest
+# substring match cannot pull cases into the wrong shard.
 zone_fqcn_filter_clause() {
   local fqcn="$1"
-  printf 'FullyQualifiedName~%s.' "$fqcn"
+  shift
+  local all_classes=("$@")
+  local clause="FullyQualifiedName~${fqcn}."
+  local other
+  for other in "${all_classes[@]}"; do
+    [[ "$other" == "$fqcn" ]] && continue
+    if [[ "$other" == "${fqcn}"* ]] && [[ "$other" != "${fqcn}."* ]]; then
+      clause+="&FullyQualifiedName!~${other}."
+    fi
+  done
+  printf '%s' "$clause"
 }
 
 zone_assign_classes_to_shard() {
@@ -50,11 +61,25 @@ zone_assign_classes_to_shard() {
 zone_build_combined_filter() {
   local prefix_filter="$1"
   shift
-  local classes=("$@")
+  local all_classes=()
+  local shard_classes=()
+  local section=all
+  local arg
+  for arg in "$@"; do
+    if [[ "$arg" == "--" ]]; then
+      section=shard
+      continue
+    fi
+    if [[ "$section" == all ]]; then
+      all_classes+=("$arg")
+    else
+      shard_classes+=("$arg")
+    fi
+  done
   local clauses=()
   local cls
-  for cls in "${classes[@]}"; do
-    clauses+=("$(zone_fqcn_filter_clause "$cls")")
+  for cls in "${shard_classes[@]}"; do
+    clauses+=("$(zone_fqcn_filter_clause "$cls" "${all_classes[@]}")")
   done
   local or_joined
   or_joined="$(printf '%s|' "${clauses[@]}")"

@@ -68,6 +68,23 @@ printf '%s\n' "$GROUP" >"${OUTPUT_DIR}/group.txt"
 } >"${OUTPUT_DIR}/shard-class-assignments.tsv"
 
 chmod +x "${ROOT}/scripts/ci-zone-integration-validate-shards.sh"
+SHARD_TEST_COUNTS="${OUTPUT_DIR}/shard-test-counts.tsv"
+printf 'shard\ttests_discovered\n' >"$SHARD_TEST_COUNTS"
+for ((shard = 0; shard < SHARD_COUNT; shard++)); do
+  mapfile -t SHARD_CLASSES_ROW < <(zone_assign_classes_to_shard "$shard" "$SHARD_COUNT" "${CLASSES[@]}")
+  shard_filter="$(zone_build_combined_filter "$TEST_FILTER" "${CLASSES[@]}" -- "${SHARD_CLASSES_ROW[@]}")"
+  shard_count="$(
+    dotnet test "$PROJECT" \
+      --configuration "$CONFIGURATION" \
+      --no-build \
+      --list-tests \
+      --filter "$shard_filter" \
+      --verbosity quiet \
+      | sed -n 's/^ *//p' \
+      | grep -cE '^Fineage\.' || true
+  )"
+  printf '%s\t%s\n' "$shard" "$shard_count" >>"$SHARD_TEST_COUNTS"
+done
 "${ROOT}/scripts/ci-zone-integration-validate-shards.sh" "$PROJECT" "$SHARD_COUNT" "$TEST_FILTER"
 
 echo "${GROUP} discover: ${DISCOVERED_COUNT} tests, ${#CLASSES[@]} classes (filter length ${#TEST_FILTER})"

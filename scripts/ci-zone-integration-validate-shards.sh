@@ -36,7 +36,7 @@ build_shard_filter() {
   while IFS= read -r cls; do
     [[ -n "$cls" ]] && shard_classes+=("$cls")
   done < <(zone_assign_classes_to_shard "$shard" "$SHARD_COUNT" "${CLASSES[@]}")
-  zone_build_combined_filter "$TEST_FILTER" "${shard_classes[@]}"
+  zone_build_combined_filter "$TEST_FILTER" "${CLASSES[@]}" -- "${shard_classes[@]}"
 }
 
 TOTAL=0
