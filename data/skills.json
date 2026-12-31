@@ -385,12 +385,6 @@
         -386,
         -388
       ],
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "DUAL"
-        ]
-      },
       "usingKinds": [
         "DUAL"
       ],
@@ -710,13 +704,6 @@
         -83,
         -86
       ],
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "SWORD",
-          "BLUNT"
-        ]
-      },
       "usingKinds": [
         "SWORD",
         "BLUNT",
@@ -2665,12 +2652,6 @@
         -164,
         -167
       ],
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "DAGGER"
-        ]
-      },
       "usingKinds": [
         "DAGGER"
       ],
@@ -2833,12 +2814,6 @@
         -164,
         -167
       ],
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "DAGGER"
-        ]
-      },
       "usingKinds": [
         "DAGGER"
       ],
@@ -2870,19 +2845,6 @@
         }
       ],
       "magicType": 2,
-      "castCondition": {
-        "op": "and",
-        "items": [
-          {
-            "op": "player",
-            "cansummon": true
-          },
-          {
-            "op": "player",
-            "cansummonsiegegolem": true
-          }
-        ]
-      },
       "acisSkillType": "SUMMON",
       "canBeReflected": true,
       "acisCastRange": -1
@@ -3679,12 +3641,6 @@
         -169,
         -173
       ],
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "DAGGER"
-        ]
-      },
       "usingKinds": [
         "DAGGER"
       ],
@@ -4915,12 +4871,6 @@
         -661,
         -665
       ],
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "BOW"
-        ]
-      },
       "usingKinds": [
         "BOW"
       ],
@@ -5404,12 +5354,6 @@
         -333
       ],
       "affectRange": 150,
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "BOW"
-        ]
-      },
       "usingKinds": [
         "BOW"
       ],
@@ -5527,10 +5471,6 @@
           "hitTimeMs": 15000
         }
       ],
-      "castCondition": {
-        "op": "player",
-        "cansummon": true
-      },
       "acisSkillType": "SUMMON",
       "canBeReflected": true,
       "acisCastRange": -1
@@ -6500,12 +6440,6 @@
         -197,
         -202
       ],
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "DUALFIST"
-        ]
-      },
       "usingKinds": [
         "DUALFIST"
       ],
@@ -6897,12 +6831,6 @@
         -551,
         -554
       ],
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "DAGGER"
-        ]
-      },
       "usingKinds": [
         "DAGGER"
       ],
@@ -7815,12 +7743,6 @@
         -333
       ],
       "affectRange": 150,
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "POLE"
-        ]
-      },
       "usingKinds": [
         "POLE"
       ],
@@ -7850,10 +7772,6 @@
       ],
       "magicType": 2,
       "effectRange": 400,
-      "castCondition": {
-        "op": "player",
-        "cansweep": true
-      },
       "acisSkillType": "SWEEP",
       "canBeReflected": true,
       "acisCastRange": 20
@@ -8615,12 +8533,6 @@
       ],
       "affectRange": 150,
       "abnormalVisualEffect": "STUN",
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "POLE"
-        ]
-      },
       "usingKinds": [
         "POLE"
       ],
@@ -8942,10 +8854,6 @@
         -650,
         -655
       ],
-      "castCondition": {
-        "op": "target",
-        "race": "UNDEAD"
-      },
       "acisSkillType": "MDAM",
       "canBeReflected": true,
       "acisCastRange": 400
@@ -9853,12 +9761,6 @@
         -337,
         -346
       ],
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "BOW"
-        ]
-      },
       "usingKinds": [
         "BOW"
       ],
@@ -11889,12 +11791,6 @@
       "effectPoint": [
         268
       ],
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "DUALFIST"
-        ]
-      },
       "usingKinds": [
         "DUALFIST"
       ],
@@ -12066,12 +11962,6 @@
       "abnormalVisualEffect": "STUN",
       "basicProperty": "CON",
       "activateRate": 80,
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "DUALFIST"
-        ]
-      },
       "usingKinds": [
         "FIST",
         "DUALFIST"
@@ -12167,12 +12057,6 @@
       "effectPoint": [
         204
       ],
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "DUALFIST"
-        ]
-      },
       "usingKinds": [
         "DUALFIST"
       ],
@@ -12232,12 +12116,6 @@
       ],
       "abnormalVisualEffect": "DOT_POISON",
       "affectRange": 150,
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "DUAL"
-        ]
-      },
       "usingKinds": [
         "DUAL"
       ],
@@ -12953,12 +12831,6 @@
         -655
       ],
       "abnormalVisualEffect": "STUN",
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "SHIELD"
-        ]
-      },
       "usingKinds": [
         "SHIELD"
       ],
@@ -13238,12 +13110,6 @@
         -646,
         -655
       ],
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "DUALFIST"
-        ]
-      },
       "usingKinds": [
         "FIST",
         "DUALFIST"
@@ -13347,12 +13213,6 @@
         -323
       ],
       "abnormalVisualEffect": "DOT_BLEEDING",
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "DAGGER"
-        ]
-      },
       "usingKinds": [
         "DAGGER"
       ],
@@ -13502,10 +13362,6 @@
         -646,
         -655
       ],
-      "castCondition": {
-        "op": "target",
-        "race": "UNDEAD"
-      },
       "effectPower": 40,
       "effectType": "DEBUFF",
       "levelDepend": 2,
@@ -13826,12 +13682,6 @@
         -173
       ],
       "abnormalVisualEffect": "STUN",
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "BLUNT"
-        ]
-      },
       "usingKinds": [
         "BLUNT",
         "BIGBLUNT"
@@ -14275,12 +14125,6 @@
         -665
       ],
       "abnormalVisualEffect": "STUN",
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "BOW"
-        ]
-      },
       "usingKinds": [
         "BOW"
       ],
@@ -15208,10 +15052,6 @@
       ],
       "abnormalVisualEffect": "ROOT",
       "affectRange": 200,
-      "castCondition": {
-        "op": "target",
-        "race": "UNDEAD"
-      },
       "effectPower": 40,
       "effectType": "ROOT",
       "levelDepend": 2,
@@ -15254,12 +15094,6 @@
       "effectPoint": [
         438
       ],
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "DUALFIST"
-        ]
-      },
       "usingKinds": [
         "DUALFIST"
       ],
@@ -16036,12 +15870,6 @@
         -173
       ],
       "abnormalVisualEffect": "STUN",
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "DUALFIST"
-        ]
-      },
       "usingKinds": [
         "DUALFIST"
       ],
@@ -19258,13 +19086,6 @@
         -331,
         -333
       ],
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "SWORD",
-          "BLUNT"
-        ]
-      },
       "usingKinds": [
         "SWORD",
         "BLUNT",
@@ -23020,14 +22841,6 @@
         -333
       ],
       "abnormalVisualEffect": "DOT_BLEEDING",
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "SWORD",
-          "DAGGER",
-          "DUAL"
-        ]
-      },
       "usingKinds": [
         "SWORD",
         "DAGGER",
@@ -26549,12 +26362,6 @@
         -173
       ],
       "affectRange": 80,
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "POLE"
-        ]
-      },
       "usingKinds": [
         "POLE"
       ],
@@ -26585,10 +26392,6 @@
       ],
       "effectRange": 400,
       "magicType": 2,
-      "castCondition": {
-        "op": "player",
-        "cantakecastle": true
-      },
       "acisSkillType": "TAKECASTLE",
       "canBeReflected": true,
       "acisCastRange": 85
@@ -26617,10 +26420,6 @@
         }
       ],
       "magicType": 2,
-      "castCondition": {
-        "op": "player",
-        "cancreatebase": true
-      },
       "acisSkillType": "SIEGEFLAG",
       "canBeReflected": true,
       "acisCastRange": -1
@@ -29005,13 +28804,6 @@
         -169,
         -173
       ],
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "SWORD",
-          "BLUNT"
-        ]
-      },
       "usingKinds": [
         "SWORD",
         "BLUNT",
@@ -30482,12 +30274,6 @@
         -333
       ],
       "abnormalVisualEffect": "STUN",
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "BLUNT"
-        ]
-      },
       "usingKinds": [
         "BLUNT",
         "BIGBLUNT"
@@ -31527,12 +31313,6 @@
         -331,
         -333
       ],
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "DAGGER"
-        ]
-      },
       "usingKinds": [
         "DAGGER"
       ],
@@ -31784,12 +31564,6 @@
         523
       ],
       "affectRange": 1000,
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "DUAL"
-        ]
-      },
       "usingKinds": [
         "DUAL"
       ],
@@ -31824,12 +31598,6 @@
         438
       ],
       "affectRange": 1000,
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "DUAL"
-        ]
-      },
       "usingKinds": [
         "DUAL"
       ],
@@ -31864,12 +31632,6 @@
         467
       ],
       "affectRange": 1000,
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "DUAL"
-        ]
-      },
       "usingKinds": [
         "DUAL"
       ],
@@ -31904,12 +31666,6 @@
         379
       ],
       "affectRange": 1000,
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "DUAL"
-        ]
-      },
       "usingKinds": [
         "DUAL"
       ],
@@ -31944,12 +31700,6 @@
         549
       ],
       "affectRange": 1000,
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "DUAL"
-        ]
-      },
       "usingKinds": [
         "DUAL"
       ],
@@ -31984,12 +31734,6 @@
         495
       ],
       "affectRange": 1000,
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "DUAL"
-        ]
-      },
       "usingKinds": [
         "DUAL"
       ],
@@ -32024,12 +31768,6 @@
         408
       ],
       "affectRange": 1000,
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "DUAL"
-        ]
-      },
       "usingKinds": [
         "DUAL"
       ],
@@ -32603,12 +32341,6 @@
         -386,
         -388
       ],
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "DUALFIST"
-        ]
-      },
       "usingKinds": [
         "DUALFIST"
       ],
@@ -33008,12 +32740,6 @@
         -333
       ],
       "abnormalVisualEffect": "STUN",
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "DUALFIST"
-        ]
-      },
       "usingKinds": [
         "DUALFIST"
       ],
@@ -33059,12 +32785,6 @@
       "effectPoint": [
         379
       ],
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "DUALFIST"
-        ]
-      },
       "usingKinds": [
         "DUALFIST"
       ],
@@ -33168,10 +32888,6 @@
         }
       ],
       "magicType": 1,
-      "castCondition": {
-        "op": "player",
-        "cansummon": true
-      },
       "acisSkillType": "SUMMON",
       "canBeReflected": true,
       "acisCastRange": -1
@@ -34490,12 +34206,6 @@
       "effectPoint": [
         624
       ],
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "DUALFIST"
-        ]
-      },
       "usingKinds": [
         "DUALFIST"
       ],
@@ -34835,12 +34545,6 @@
       "effectPoint": [
         582
       ],
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "DUALFIST"
-        ]
-      },
       "usingKinds": [
         "DUALFIST"
       ],
@@ -34872,19 +34576,6 @@
         }
       ],
       "magicType": 2,
-      "castCondition": {
-        "op": "and",
-        "items": [
-          {
-            "op": "player",
-            "cansummon": true
-          },
-          {
-            "op": "player",
-            "cansummonsiegegolem": true
-          }
-        ]
-      },
       "acisSkillType": "SUMMON",
       "canBeReflected": true,
       "acisCastRange": -1
@@ -34955,10 +34646,6 @@
           "hitTimeMs": 6000
         }
       ],
-      "castCondition": {
-        "op": "player",
-        "cansummon": true
-      },
       "acisSkillType": "SUMMON",
       "canBeReflected": true,
       "acisCastRange": -1
@@ -35255,12 +34942,6 @@
         635
       ],
       "affectRange": 1000,
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "DUAL"
-        ]
-      },
       "usingKinds": [
         "DUAL"
       ],
@@ -35326,12 +35007,6 @@
         582
       ],
       "affectRange": 1000,
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "DUAL"
-        ]
-      },
       "usingKinds": [
         "DUAL"
       ],
@@ -35366,12 +35041,6 @@
         655
       ],
       "affectRange": 1000,
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "DUAL"
-        ]
-      },
       "usingKinds": [
         "DUAL"
       ],
@@ -35406,12 +35075,6 @@
         611
       ],
       "affectRange": 1000,
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "DUAL"
-        ]
-      },
       "usingKinds": [
         "DUAL"
       ],
@@ -35729,12 +35392,6 @@
         646,
         655
       ],
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "BOW"
-        ]
-      },
       "usingKinds": [
         "BOW"
       ],
@@ -35916,12 +35573,6 @@
         -661,
         -665
       ],
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "BOW"
-        ]
-      },
       "usingKinds": [
         "BOW"
       ],
@@ -36119,24 +35770,6 @@
         -496,
         -499
       ],
-      "castCondition": {
-        "op": "and",
-        "items": [
-          {
-            "op": "using",
-            "kinds": [
-              "SWORD",
-              "BLUNT"
-            ]
-          },
-          {
-            "op": "using",
-            "slots": [
-              "lrhand"
-            ]
-          }
-        ]
-      },
       "usingKinds": [
         "BIGBLUNT",
         "BIGSWORD"
@@ -36233,12 +35866,6 @@
         303,
         303
       ],
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "POLE"
-        ]
-      },
       "usingKinds": [
         "POLE"
       ],
@@ -36419,12 +36046,6 @@
         -331,
         -333
       ],
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "POLE"
-        ]
-      },
       "usingKinds": [
         "POLE"
       ],
@@ -36548,12 +36169,6 @@
         -331,
         -333
       ],
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "DAGGER"
-        ]
-      },
       "usingKinds": [
         "DAGGER"
       ],
@@ -36688,19 +36303,6 @@
         }
       ],
       "magicType": 1,
-      "castCondition": {
-        "op": "and",
-        "items": [
-          {
-            "op": "player",
-            "invsize": 10
-          },
-          {
-            "op": "player",
-            "weight": 80
-          }
-        ]
-      },
       "acisSkillType": "EXTRACTABLE",
       "canBeReflected": true,
       "acisCastRange": -1
@@ -36757,19 +36359,6 @@
         }
       ],
       "magicType": 1,
-      "castCondition": {
-        "op": "and",
-        "items": [
-          {
-            "op": "player",
-            "invsize": 10
-          },
-          {
-            "op": "player",
-            "weight": 80
-          }
-        ]
-      },
       "acisSkillType": "EXTRACTABLE",
       "canBeReflected": true,
       "acisCastRange": -1
@@ -36837,10 +36426,6 @@
           "hitTimeMs": 4000
         }
       ],
-      "castCondition": {
-        "op": "player",
-        "cancreatebase": true
-      },
       "magicType": 2,
       "acisSkillType": "SIEGEFLAG",
       "canBeReflected": true,
@@ -37260,12 +36845,6 @@
       "effectPoint": [
         -897
       ],
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "BOW"
-        ]
-      },
       "usingKinds": [
         "BOW"
       ],
@@ -37298,12 +36877,6 @@
       "effectPoint": [
         -337
       ],
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "DAGGER"
-        ]
-      },
       "usingKinds": [
         "DAGGER"
       ],
@@ -37400,12 +36973,6 @@
         -679
       ],
       "affectRange": 150,
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "POLE"
-        ]
-      },
       "usingKinds": [
         "POLE"
       ],
@@ -37437,12 +37004,6 @@
       "effectPoint": [
         -337
       ],
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "BLUNT"
-        ]
-      },
       "usingKinds": [
         "BLUNT",
         "BIGBLUNT"
@@ -37507,12 +37068,6 @@
       "effectPoint": [
         669
       ],
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "SHIELD"
-        ]
-      },
       "usingKinds": [
         "SHIELD"
       ],
@@ -37545,12 +37100,6 @@
       "effectPoint": [
         669
       ],
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "SHIELD"
-        ]
-      },
       "usingKinds": [
         "SHIELD"
       ],
@@ -37590,12 +37139,6 @@
         -666
       ],
       "abnormalVisualEffect": "STUN",
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "SHIELD"
-        ]
-      },
       "usingKinds": [
         "SHIELD"
       ],
@@ -37655,12 +37198,6 @@
         -666
       ],
       "abnormalVisualEffect": "SILENCE",
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "SHIELD"
-        ]
-      },
       "usingKinds": [
         "SHIELD"
       ],
@@ -37718,12 +37255,6 @@
       "effectPoint": [
         -507
       ],
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "BOW"
-        ]
-      },
       "usingKinds": [
         "BOW"
       ],
@@ -37769,12 +37300,6 @@
       "effectPoint": [
         669
       ],
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "DAGGER"
-        ]
-      },
       "usingKinds": [
         "DAGGER"
       ],
@@ -37807,13 +37332,6 @@
       "effectPoint": [
         669
       ],
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "DAGGER",
-          "DUALDAGGER"
-        ]
-      },
       "usingKinds": [
         "DAGGER"
       ],
@@ -37846,13 +37364,6 @@
       "effectPoint": [
         669
       ],
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "DAGGER",
-          "DUALDAGGER"
-        ]
-      },
       "usingKinds": [
         "DAGGER"
       ],
@@ -37892,13 +37403,6 @@
         -360
       ],
       "abnormalVisualEffect": "STUN",
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "DAGGER",
-          "DUALDAGGER"
-        ]
-      },
       "usingKinds": [
         "DAGGER"
       ],
@@ -38025,12 +37529,6 @@
         -507
       ],
       "abnormalVisualEffect": "STUN",
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "POLE"
-        ]
-      },
       "usingKinds": [
         "POLE"
       ],
@@ -38091,13 +37589,6 @@
         -507
       ],
       "abnormalVisualEffect": "STUN",
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "BLUNT",
-          "SWORD"
-        ]
-      },
       "usingKinds": [
         "SWORD",
         "BLUNT",
@@ -38210,12 +37701,6 @@
         669
       ],
       "affectRange": 1000,
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "DUAL"
-        ]
-      },
       "usingKinds": [
         "DUAL"
       ],
@@ -38251,12 +37736,6 @@
         666
       ],
       "affectRange": 1000,
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "DUAL"
-        ]
-      },
       "usingKinds": [
         "DUAL"
       ],
@@ -38295,12 +37774,6 @@
       ],
       "abnormalVisualEffect": "FLESH_STONE",
       "affectRange": 150,
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "DUAL"
-        ]
-      },
       "usingKinds": [
         "DUAL"
       ],
@@ -38348,12 +37821,6 @@
         -3992
       ],
       "affectRange": 200,
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "SHIELD"
-        ]
-      },
       "usingKinds": [
         "SHIELD"
       ],
@@ -38387,12 +37854,6 @@
       "effectPoint": [
         -337
       ],
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "BOW"
-        ]
-      },
       "usingKinds": [
         "BOW"
       ],
@@ -39422,13 +38883,6 @@
         -909,
         -965
       ],
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "SWORD",
-          "BLUNT"
-        ]
-      },
       "usingKinds": [
         "SWORD",
         "BLUNT",
@@ -39580,13 +39034,6 @@
         -909,
         -965
       ],
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "SWORD",
-          "BLUNT"
-        ]
-      },
       "usingKinds": [
         "SWORD",
         "BLUNT",
@@ -40118,10 +39565,6 @@
         -495,
         -532
       ],
-      "castCondition": {
-        "op": "target",
-        "race": "UNDEAD"
-      },
       "acisSkillType": "FEAR",
       "canBeReflected": true,
       "acisCastRange": -1
@@ -40436,12 +39879,6 @@
         -669
       ],
       "affectRange": 200,
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "DUAL"
-        ]
-      },
       "usingKinds": [
         "DUAL"
       ],
@@ -40578,12 +40015,6 @@
         -331,
         -333
       ],
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "DAGGER"
-        ]
-      },
       "usingKinds": [
         "DAGGER"
       ],
@@ -40636,12 +40067,6 @@
         418,
         495
       ],
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "DAGGER"
-        ]
-      },
       "usingKinds": [
         "DAGGER"
       ],
@@ -40932,12 +40357,6 @@
         121,
         121
       ],
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "BOW"
-        ]
-      },
       "usingKinds": [
         "BOW"
       ],
@@ -41040,12 +40459,6 @@
         268,
         268
       ],
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "BOW"
-        ]
-      },
       "usingKinds": [
         "BOW"
       ],
@@ -41556,12 +40969,6 @@
         120,
         120
       ],
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "POLE"
-        ]
-      },
       "usingKinds": [
         "POLE"
       ],
@@ -41727,12 +41134,6 @@
       "effectPoint": [
         268
       ],
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "DUALFIST"
-        ]
-      },
       "usingKinds": [
         "DUALFIST"
       ],
@@ -42402,19 +41803,6 @@
         }
       ],
       "magicType": 2,
-      "castCondition": {
-        "op": "and",
-        "items": [
-          {
-            "op": "player",
-            "cansummon": true
-          },
-          {
-            "op": "player",
-            "cansummonsiegegolem": true
-          }
-        ]
-      },
       "acisSkillType": "SUMMON",
       "canBeReflected": true,
       "acisCastRange": -1
@@ -42742,12 +42130,6 @@
       ],
       "affectRange": 200,
       "abnormalVisualEffect": "STUN",
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "POLE"
-        ]
-      },
       "usingKinds": [
         "POLE"
       ],
@@ -44672,10 +44054,6 @@
         595,
         624
       ],
-      "castCondition": {
-        "op": "player",
-        "canresurrect": true
-      },
       "acisSkillType": "RESURRECT",
       "canBeReflected": true,
       "acisCastRange": 400
@@ -45456,10 +44834,6 @@
         -646,
         -655
       ],
-      "castCondition": {
-        "op": "target",
-        "race": "UNDEAD"
-      },
       "acisSkillType": "MDAM",
       "canBeReflected": true,
       "acisCastRange": 400
@@ -45567,10 +44941,6 @@
         -313,
         -331
       ],
-      "castCondition": {
-        "op": "target",
-        "race": "UNDEAD"
-      },
       "acisSkillType": "MDAM",
       "canBeReflected": true,
       "acisCastRange": 400
@@ -45827,10 +45197,6 @@
       "magicType": 1,
       "trait": "DERANGEMENT",
       "affectRange": 200,
-      "castCondition": {
-        "op": "target",
-        "race": "UNDEAD"
-      },
       "acisSkillType": "AGGREMOVE",
       "canBeReflected": true,
       "acisCastRange": -1
@@ -46152,10 +45518,6 @@
         -655
       ],
       "abnormalVisualEffect": "PARALYZE",
-      "castCondition": {
-        "op": "target",
-        "race": "UNDEAD"
-      },
       "effectPower": 40,
       "effectType": "PARALYZE",
       "levelDepend": 1,
@@ -46665,10 +46027,6 @@
       "lvlBonusRate": 1,
       "basicProperty": "MEN",
       "affectRange": 1000,
-      "castCondition": {
-        "op": "target",
-        "race": "UNDEAD"
-      },
       "effectPower": 35,
       "effectType": "AGGREMOVE",
       "levelDepend": 1,
@@ -46718,31 +46076,6 @@
         }
       ],
       "magicType": 1,
-      "castCondition": {
-        "op": "and",
-        "items": [
-          {
-            "op": "player",
-            "canescape": true
-          },
-          {
-            "op": "not",
-            "item": {
-              "op": "player",
-              "insideZoneIds": [
-                10501,
-                10502,
-                10503,
-                10504,
-                10505,
-                10506,
-                10507,
-                10508
-              ]
-            }
-          }
-        ]
-      },
       "acisSkillType": "RECALL",
       "canBeReflected": true,
       "acisCastRange": -1
@@ -51076,10 +50409,6 @@
         }
       ],
       "magicType": 1,
-      "castCondition": {
-        "op": "player",
-        "cansummon": true
-      },
       "acisSkillType": "SUMMON",
       "canBeReflected": true,
       "acisCastRange": -1
@@ -52237,10 +51566,6 @@
         }
       ],
       "magicType": 1,
-      "castCondition": {
-        "op": "player",
-        "cansummon": true
-      },
       "acisSkillType": "SUMMON",
       "canBeReflected": true,
       "acisCastRange": -1
@@ -52342,10 +51667,6 @@
       ],
       "magicType": 1,
       "effectRange": 400,
-      "castCondition": {
-        "op": "player",
-        "cansummon": true
-      },
       "acisSkillType": "SUMMON",
       "canBeReflected": true,
       "acisCastRange": 40
@@ -53199,10 +52520,6 @@
       ],
       "magicType": 1,
       "effectRange": 400,
-      "castCondition": {
-        "op": "player",
-        "cansummon": true
-      },
       "acisSkillType": "SUMMON",
       "canBeReflected": true,
       "acisCastRange": 40
@@ -60041,10 +59358,6 @@
         }
       ],
       "magicType": 1,
-      "castCondition": {
-        "op": "player",
-        "cansummon": true
-      },
       "acisSkillType": "SUMMON",
       "canBeReflected": true,
       "acisCastRange": -1
@@ -60295,10 +59608,6 @@
         }
       ],
       "magicType": 1,
-      "castCondition": {
-        "op": "player",
-        "cansummon": true
-      },
       "acisSkillType": "SUMMON",
       "canBeReflected": true,
       "acisCastRange": -1
@@ -60549,10 +59858,6 @@
         }
       ],
       "magicType": 1,
-      "castCondition": {
-        "op": "player",
-        "cansummon": true
-      },
       "acisSkillType": "SUMMON",
       "canBeReflected": true,
       "acisCastRange": -1
@@ -60803,10 +60108,6 @@
         }
       ],
       "magicType": 1,
-      "castCondition": {
-        "op": "player",
-        "cansummon": true
-      },
       "acisSkillType": "SUMMON",
       "canBeReflected": true,
       "acisCastRange": -1
@@ -64721,10 +64022,6 @@
         578
       ],
       "affectRange": 750,
-      "castCondition": {
-        "op": "player",
-        "canresurrect": true
-      },
       "acisSkillType": "RESURRECT",
       "canBeReflected": true,
       "acisCastRange": -1
@@ -64762,31 +64059,6 @@
       ],
       "magicType": 1,
       "affectRange": 1000,
-      "castCondition": {
-        "op": "and",
-        "items": [
-          {
-            "op": "player",
-            "canescape": true
-          },
-          {
-            "op": "not",
-            "item": {
-              "op": "player",
-              "insideZoneIds": [
-                10501,
-                10502,
-                10503,
-                10504,
-                10505,
-                10506,
-                10507,
-                10508
-              ]
-            }
-          }
-        ]
-      },
       "acisSkillType": "RECALL",
       "canBeReflected": true,
       "acisCastRange": -1
@@ -65068,13 +64340,6 @@
         833,
         1000
       ],
-      "castCondition": {
-        "op": "not",
-        "item": {
-          "op": "target",
-          "npcType": "Attackable"
-        }
-      },
       "acisSkillType": "HEAL_PERCENT",
       "canBeReflected": true,
       "acisCastRange": 600
@@ -66920,10 +66185,6 @@
         }
       ],
       "magicType": 1,
-      "castCondition": {
-        "op": "player",
-        "cansummon": true
-      },
       "acisSkillType": "SUMMON",
       "canBeReflected": true,
       "acisCastRange": -1
@@ -67108,10 +66369,6 @@
         }
       ],
       "magicType": 1,
-      "castCondition": {
-        "op": "player",
-        "cansummon": true
-      },
       "acisSkillType": "SUMMON",
       "canBeReflected": true,
       "acisCastRange": -1
@@ -67296,10 +66553,6 @@
         }
       ],
       "magicType": 1,
-      "castCondition": {
-        "op": "player",
-        "cansummon": true
-      },
       "acisSkillType": "SUMMON",
       "canBeReflected": true,
       "acisCastRange": -1
@@ -69622,12 +68875,6 @@
       ],
       "magicType": 2,
       "effectRange": -1,
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "FISHINGROD"
-        ]
-      },
       "acisSkillType": "FISHING",
       "canBeReflected": true,
       "acisCastRange": -1
@@ -69888,12 +69135,6 @@
       ],
       "magicType": 2,
       "effectRange": -1,
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "FISHINGROD"
-        ]
-      },
       "acisSkillType": "PUMPING",
       "canBeReflected": true,
       "acisCastRange": -1
@@ -70154,12 +69395,6 @@
       ],
       "magicType": 2,
       "effectRange": -1,
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "FISHINGROD"
-        ]
-      },
       "acisSkillType": "REELING",
       "canBeReflected": true,
       "acisCastRange": -1
@@ -70623,19 +69858,6 @@
           "hitTimeMs": 20000
         }
       ],
-      "castCondition": {
-        "op": "and",
-        "items": [
-          {
-            "op": "player",
-            "invsize": 10
-          },
-          {
-            "op": "player",
-            "weight": 80
-          }
-        ]
-      },
       "magicType": 1,
       "acisSkillType": "CREATE_ITEM",
       "canBeReflected": true,
@@ -71226,10 +70448,6 @@
         }
       ],
       "magicType": 1,
-      "castCondition": {
-        "op": "player",
-        "cansummon": true
-      },
       "acisSkillType": "SUMMON",
       "canBeReflected": true,
       "acisCastRange": -1
@@ -71366,10 +70584,6 @@
         }
       ],
       "magicType": 1,
-      "castCondition": {
-        "op": "player",
-        "cansummon": true
-      },
       "acisSkillType": "SUMMON",
       "canBeReflected": true,
       "acisCastRange": -1
@@ -71506,10 +70720,6 @@
         }
       ],
       "magicType": 1,
-      "castCondition": {
-        "op": "player",
-        "cansummon": true
-      },
       "acisSkillType": "SUMMON",
       "canBeReflected": true,
       "acisCastRange": -1
@@ -71611,10 +70821,6 @@
       ],
       "magicType": 1,
       "effectRange": 400,
-      "castCondition": {
-        "op": "player",
-        "cansummon": true
-      },
       "acisSkillType": "SUMMON",
       "canBeReflected": true,
       "acisCastRange": 40
@@ -74101,19 +73307,6 @@
         }
       ],
       "magicType": 1,
-      "castCondition": {
-        "op": "and",
-        "items": [
-          {
-            "op": "player",
-            "invsize": 10
-          },
-          {
-            "op": "player",
-            "weight": 80
-          }
-        ]
-      },
       "acisSkillType": "CREATE_ITEM",
       "canBeReflected": true,
       "acisCastRange": -1
@@ -75321,10 +74514,6 @@
         -495,
         -532
       ],
-      "castCondition": {
-        "op": "target",
-        "race": "UNDEAD"
-      },
       "acisSkillType": "FEAR",
       "canBeReflected": true,
       "acisCastRange": 900
@@ -75601,19 +74790,6 @@
       "effectPoint": [
         467
       ],
-      "castCondition": {
-        "op": "and",
-        "items": [
-          {
-            "op": "target",
-            "myPartyExceptMe": true
-          },
-          {
-            "op": "player",
-            "callpc": true
-          }
-        ]
-      },
       "acisSkillType": "SUMMON_FRIEND",
       "canBeReflected": true,
       "acisCastRange": -2
@@ -75693,10 +74869,6 @@
         }
       ],
       "magicType": 1,
-      "castCondition": {
-        "op": "player",
-        "cansummon": true
-      },
       "acisSkillType": "SUMMON",
       "canBeReflected": true,
       "acisCastRange": -1
@@ -75725,10 +74897,6 @@
         }
       ],
       "magicType": 1,
-      "castCondition": {
-        "op": "player",
-        "cansummon": true
-      },
       "acisSkillType": "SUMMON",
       "canBeReflected": true,
       "acisCastRange": -1
@@ -75757,10 +74925,6 @@
         }
       ],
       "magicType": 1,
-      "castCondition": {
-        "op": "player",
-        "cansummon": true
-      },
       "acisSkillType": "SUMMON",
       "canBeReflected": true,
       "acisCastRange": -1
@@ -76608,10 +75772,6 @@
       "effectPoint": [
         467
       ],
-      "castCondition": {
-        "op": "player",
-        "callpc": true
-      },
       "acisSkillType": "SUMMON_FRIEND",
       "canBeReflected": true,
       "acisCastRange": -1
@@ -78472,7 +77632,11 @@
       "magicType": 2,
       "acisSkillType": "RECALL",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "castCondition": {
+        "op": "player",
+        "clanhall": -1
+      }
     },
     {
       "skillId": 2179,
@@ -80921,7 +80085,13 @@
       ],
       "acisSkillType": "PDAM",
       "canBeReflected": true,
-      "acisCastRange": 900
+      "acisCastRange": 900,
+      "castCondition": {
+        "op": "using",
+        "kinds": [
+          "BOW"
+        ]
+      }
     },
     {
       "skillId": 2248,

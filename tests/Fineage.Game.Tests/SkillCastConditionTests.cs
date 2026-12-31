@@ -315,8 +315,9 @@ public sealed class SkillCastConditionTests
         var path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "data", "skills.json"));
         Assert.True(File.Exists(path), path);
         var cat = SkillCatalog.Load(path);
-        var strike = cat.Find(49);
-        Assert.NotNull(strike);
-        Assert.NotNull(strike!.CastCondition);
+        var focus = cat.Find(8);
+        Assert.NotNull(focus);
+        Assert.NotNull(focus!.CastCondition);
+        Assert.Equal("not", focus.CastCondition!.Op);
     }
 }

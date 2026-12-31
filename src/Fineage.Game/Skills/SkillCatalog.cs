@@ -226,6 +226,14 @@ public sealed class SkillCatalog
                 + (mdotErrors.Count > 8 ? $" … and {mdotErrors.Count - 8} more" : ""));
         }
 
+        var castCondErrors = SkillCastConditionSchema.CollectValidationErrors(skills);
+        if (castCondErrors.Count > 0)
+        {
+            throw new InvalidDataException(
+                $"{where} castCondition schema invalid: {string.Join("; ", castCondErrors.Take(8))}"
+                + (castCondErrors.Count > 8 ? $" … and {castCondErrors.Count - 8} more" : ""));
+        }
+
         return new SkillCatalog(skills, where);
     }
 

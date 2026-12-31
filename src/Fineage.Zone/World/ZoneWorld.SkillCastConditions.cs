@@ -9,6 +9,10 @@ namespace Fineage.Zone.World;
 
 public sealed partial class ZoneWorld
 {
+    /// <summary>Mobius <c>no_escape_*</c> script zones (data/zone-types.json ids 10501–10508).</summary>
+    static readonly int[] NoEscapeZoneIds = [10501, 10502, 10503, 10504, 10505, 10506, 10507, 10508];
+
+    readonly AcisSkillJavaCastGatesCatalog _acisJavaCastGates = AcisSkillJavaCastGatesCatalog.LoadDefault();
     ZoneEntity? ResolveSkillConditionTarget(
         ZoneSession session,
         ZoneEntity player,
@@ -54,11 +58,72 @@ public sealed partial class ZoneWorld
             return false;
         }
 
+        if (!AcisJavaCastGatesMet(session, player, target, template, skillId))
+        {
+            refusalMessageId = SysMsgUnsuitableTerms;
+            return false;
+        }
+
         // Player gates already encoded in castCondition (hp, etc.) — Mobius playerConditions are separate symbol/seed skills.
         if (template.CastCondition != null)
             return true;
 
         return PlayerConditionsMet(session, player, template);
+    }
+
+    /// <summary>
+    /// aCis Java gates with no XML <c>&lt;cond&gt;</c> counterpart (Return escape rules, Sweeper, TARGET_UNDEAD, …).
+    /// Mobius previously mirrored several of these as <c>castCondition</c> in skills.json; PR A drops those rows.
+    /// </summary>
+    bool AcisJavaCastGatesMet(
+        ZoneSession session,
+        ZoneEntity player,
+        ZoneEntity? target,
+        SkillDefinition template,
+        int skillId)
+    {
+        if (_skillEffects.TryEscape(skillId, out _))
+        {
+            if (!CanEscapeForSkillCheck(player))
+                return false;
+            foreach (int zoneId in NoEscapeZoneIds)
+            {
+                if (PlayerInsideMobiusZone(player, zoneId))
+                    return false;
+            }
+        }
+
+        if (_spoilRules.IsSweepSkill(skillId) && target != null && !CanSweepForSkillCheck(player, target))
+            return false;
+
+        if (_skillEffects.HasResurrection(skillId) && !CanResurrectForSkillCheck(player, target))
+            return false;
+
+        if (_summonSkills.Find(skillId) != null)
+        {
+            if (SummonOf(player) != null || player.Dead)
+                return false;
+            if (skillId == SummonSiegeGolemSkillId && !CanSummonSiegeGolemForSkillCheck(player))
+                return false;
+        }
+
+        if (_acisJavaCastGates.RequiresUndeadTarget(skillId))
+        {
+            if (target == null)
+                return false;
+            if (!TargetRaceEquals(target, "UNDEAD"))
+                return false;
+        }
+
+        return true;
+    }
+
+    bool TargetRaceEquals(ZoneEntity target, string race)
+    {
+        string actual = target.Kind == ZoneEntityKind.Player
+            ? target.Race switch { 0 => "HUMAN", 1 => "ELF", 2 => "DARKELF", 3 => "ORC", 4 => "DWARF", _ => "" }
+            : string.IsNullOrEmpty(target.CreatureRace) ? NpcRaceOf(target) : target.CreatureRace;
+        return string.Equals(actual, race, StringComparison.OrdinalIgnoreCase);
     }
 
     internal string NpcRaceOf(ZoneEntity? entity)
