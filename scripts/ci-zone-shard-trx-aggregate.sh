@@ -28,29 +28,31 @@ if ! [[ "$DISCOVERED" =~ ^[0-9]+$ ]]; then
   exit 1
 fi
 
+SUMMARY="${DISCOVER_DIR}/shard-trx-summary.tsv"
+printf 'shard\texecuted\tskipped\taccounted\n' >"$SUMMARY"
+
 TOTAL_ACCOUNTED=0
-{
-  printf 'shard\texecuted\tskipped\taccounted\n'
-  for ((shard = 0; shard < SHARD_COUNT; shard++)); do
-    if ! trx="$(zone_resolve_shard_trx_path "$SHARD_ARTIFACT_ROOT" "$TRX_BASENAME_PREFIX" "$shard")"; then
-      exit 1
-    fi
-    executed="$(zone_trx_counter "$trx" executed)"
-    skipped="$(zone_trx_counter "$trx" skipped)"
-    if [[ -z "$executed" ]]; then
-      echo "FAIL: shard $shard TRX missing executed count: $trx" >&2
-      exit 1
-    fi
-    if [[ "$executed" == "0" ]]; then
-      echo "FAIL: shard $shard executed zero tests (trx: $trx)" >&2
-      exit 1
-    fi
-    skipped="${skipped:-0}"
-    accounted=$((executed + skipped))
-    TOTAL_ACCOUNTED=$((TOTAL_ACCOUNTED + accounted))
-    printf '%s\t%s\t%s\t%s\n' "$shard" "$executed" "$skipped" "$accounted"
-  done
-} | tee "${DISCOVER_DIR}/shard-trx-summary.tsv"
+for ((shard = 0; shard < SHARD_COUNT; shard++)); do
+  if ! trx="$(zone_resolve_shard_trx_path "$SHARD_ARTIFACT_ROOT" "$TRX_BASENAME_PREFIX" "$shard")"; then
+    exit 1
+  fi
+  executed="$(zone_trx_counter "$trx" executed)"
+  skipped="$(zone_trx_counter "$trx" skipped)"
+  if [[ -z "$executed" ]]; then
+    echo "FAIL: shard $shard TRX missing executed count: $trx" >&2
+    exit 1
+  fi
+  if [[ "$executed" == "0" ]]; then
+    echo "FAIL: shard $shard executed zero tests (trx: $trx)" >&2
+    exit 1
+  fi
+  skipped="${skipped:-0}"
+  accounted=$((executed + skipped))
+  TOTAL_ACCOUNTED=$((TOTAL_ACCOUNTED + accounted))
+  printf '%s\t%s\t%s\t%s\n' "$shard" "$executed" "$skipped" "$accounted" >>"$SUMMARY"
+done
+
+cat "$SUMMARY"
 
 echo "${GROUP} discovered tests: $DISCOVERED"
 echo "${GROUP} sum(executed+skipped) across shards: $TOTAL_ACCOUNTED"

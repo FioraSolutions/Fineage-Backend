@@ -67,5 +67,8 @@ printf '%s\n' "$GROUP" >"${OUTPUT_DIR}/group.txt"
   done
 } >"${OUTPUT_DIR}/shard-class-assignments.tsv"
 
+chmod +x "${ROOT}/scripts/ci-zone-integration-validate-shards.sh"
+"${ROOT}/scripts/ci-zone-integration-validate-shards.sh" "$PROJECT" "$SHARD_COUNT" "$TEST_FILTER"
+
 echo "${GROUP} discover: ${DISCOVERED_COUNT} tests, ${#CLASSES[@]} classes (filter length ${#TEST_FILTER})"
 echo "${GROUP} discover artifacts: ${OUTPUT_DIR}"

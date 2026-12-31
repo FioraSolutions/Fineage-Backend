@@ -65,7 +65,12 @@ zone_build_combined_filter() {
 zone_trx_counter() {
   local trx="$1"
   local attr="$2"
-  grep -Eo "${attr}=\"[0-9]+\"" "$trx" | head -1 | grep -Eo '[0-9]+' || true
+  local counters_line=""
+  counters_line="$(grep -m1 '<Counters ' "$trx" || true)"
+  [[ -n "$counters_line" ]] || return 0
+  if [[ "$counters_line" =~ (^|[[:space:]])${attr}=\"([0-9]+)\" ]]; then
+    echo "${BASH_REMATCH[2]}"
+  fi
 }
 
 # download-artifact merge-multiple lays TRX files flat under the download path; unmerged
