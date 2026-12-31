@@ -94,6 +94,9 @@ jobs:
       - name: skill-passives.json in-scope stat funcs == pinned aCis XML (#1621 PR A)
         run: python3 scripts/sync_acis_skill_stat_funcs.py --check
 
+      - name: skill-stat-effects.json in-scope buff stat funcs == pinned aCis XML (#1621 PR B)
+        run: python3 scripts/sync_acis_skill_stat_funcs.py --check --include-stat-effects
+
       - name: aCis stat-func order vs bucket fold (#1621)
         run: python3 scripts/check_acis_stat_func_order.py
 
