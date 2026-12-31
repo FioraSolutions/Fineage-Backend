@@ -164,6 +164,10 @@ public sealed class SkillDefinition
     public bool IsAcisDrain =>
         string.Equals(AcisSkillType, "DRAIN", StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>aCis <c>L2SkillType.MANADAM</c> — instant MP hit uses <c>Formulas.calcManaDam</c>.</summary>
+    public bool IsAcisManaDam =>
+        string.Equals(AcisSkillType, "MANADAM", StringComparison.OrdinalIgnoreCase);
+
     /// <summary>aCis <c>canBeReflected</c> (hero debuffs false; default true).</summary>
     public bool CanBeReflected { get; init; } = true;
 

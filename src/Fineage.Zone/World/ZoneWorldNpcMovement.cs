@@ -126,6 +126,14 @@ public sealed partial class ZoneWorld
     /// </summary>
     void GoActiveAfterFight(ZoneEntity npc, long now)
     {
+        // aCis L2GuardInstance.returnHome(): when there is no hated target the guard walks back to spawn, not
+        // Mobius monster StopFightInPlace (pinned excerpt under ref/acis-382-stable/java/attackable-ai/).
+        if (IsTownGuard(npc))
+        {
+            StopFightInPlace(npc);
+            ThinkActiveTownGuardReturnHome(npc, now);
+            return;
+        }
         if (npc.ReturningHome || DriftedBeyondMaxRange(npc))
             ReturnHome(npc, now);
         else

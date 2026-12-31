@@ -34,16 +34,24 @@ public sealed partial class ZoneWorld
     /// </list>
     /// Thin <c>IStatCalculator</c> stays deferred; these named layers are the SoT for parity tests.
     /// </summary>
-    internal PlayerCombatStats PlayerStats(ZoneEntity player)
+    internal PlayerCombatStats PlayerStats(ZoneEntity player, bool? nightOverride = null)
     {
         int level = Math.Max(1, player.Level);
         if (!PlayerClasses.TryGet(player.ClassId, out var t) || t == null)
             throw new InvalidOperationException($"PlayerStats: unknown classId={player.ClassId} object={player.ObjectId}");
 
+        bool isNight = nightOverride ?? IsNight;
+        var gate = StatFoldGateContext.For(player, isNight);
+        var skillsPayload = EnsurePlayerSkillsPayload(player);
+        if (skillsPayload.CombatStatsCachedGeneration == skillsPayload.StatModsCacheGeneration
+            && skillsPayload.CombatStatsCacheGate == gate
+            && skillsPayload.CachedCombatStats is { } hit)
+            return hit;
+
         var attrs = EffectiveAttributes(player, t);
         var gear = GearBases(player, t);
         var formula = PlayerFormulaBases.From(attrs, gear, t.MAtkSpd, level);
-        var mods = PlayerStatMods(player);
+        var mods = PlayerStatMods(player, isNight);
         double pAtkPrecise = mods.Apply(CombatStat.PAtk, formula.PAtk);
         double pDefPrecise = Math.Max(1d, mods.Apply(CombatStat.PDef, formula.PDef));
         double pAtkSpdPrecise = Math.Max(1d, mods.Apply(CombatStat.PAtkSpd, formula.PAtkSpd));
@@ -51,7 +59,7 @@ public sealed partial class ZoneWorld
         double mDefPrecise = Math.Max(1d, mods.Apply(CombatStat.MDef, formula.MDef));
         double mAtkSpdPrecise = Math.Max(1d, mods.Apply(CombatStat.MAtkSpd, formula.MAtkSpd));
 
-        return new PlayerCombatStats(
+        var stats = new PlayerCombatStats(
             PAtk: (int)pAtkPrecise,
             PAtkPrecise: pAtkPrecise,
             MAtk: (int)mAtkPrecise,
@@ -65,7 +73,7 @@ public sealed partial class ZoneWorld
             MAtkSpd: (int)mAtkSpdPrecise,
             MAtkSpdPrecise: mAtkSpdPrecise,
             Accuracy: ZoneCombat.RoundedAccuracy(mods.Apply(CombatStat.Accuracy, formula.Accuracy)),
-            CritRate: mods.Apply(CombatStat.CritRate, formula.CritRate),
+            CritRate: (int)mods.Apply(CombatStat.CritRate, formula.CritRate),
             AttackRange: Math.Max(0, mods.Apply(CombatStat.PAtkRange, gear.AttackRange)),
             Weapon: gear.Weapon,
             Evasion: ZoneCombat.RoundedEvasion(mods.Apply(CombatStat.Evasion, formula.Evasion)),
@@ -74,7 +82,7 @@ public sealed partial class ZoneWorld
             ShieldRate: mods.Apply(CombatStat.RShld, formula.ShieldRate),
             Soulshots: gear.Soulshots,
             WeaponGrade: gear.WeaponGrade,
-            MCritRate: Math.Min((int)mods.Apply(CombatStat.MCritRate, formula.MagicCritBase) * 10, ZoneCombat.MaxMCritRate),
+            MCritRate: ZoneCombat.PlayerMCritRate(gear.Armed, attrs.WitBonus, mods),
             MagicCritDmg: mods.Apply(CombatStat.MagicCritDmg, 1d),
             CritDmg: mods.Apply(CombatStat.CritDmg, 1d),
             BlowRate: mods.Apply(CombatStat.BlowRate, 1d),
@@ -92,7 +100,7 @@ public sealed partial class ZoneWorld
             SkillCritical: mods.Apply(CombatStat.SkillCritical, 0),
             SkillCriticalProbability: mods.Apply(CombatStat.SkillCriticalProbability, 1d),
             // aCis L2Character.doAttackHitByPole: calcStat(Stats.ATTACK_COUNT_MAX, 0, …) − 1 extra targets (+ primary).
-            AtkCountMax: PlayerAtkCountMax(player),
+            AtkCountMax: (int)mods.Apply(CombatStat.AtkCountMax, 0),
             PowerAttackAngle: Math.Max(1, mods.Apply(CombatStat.PowerAttackAngle, ZoneCombat.DefaultPowerAttackAngle)),
             DarkRes: mods.Apply(CombatStat.DarkRes, 0d),
             HolyRes: mods.Apply(CombatStat.HolyRes, 0d),
@@ -107,6 +115,19 @@ public sealed partial class ZoneWorld
             DamageZoneVuln: mods.Apply(CombatStat.DamageZoneVuln, 0d),
             HolyPower: mods.Apply(CombatStat.HolyPower, 0d),
             FirePower: mods.Apply(CombatStat.FirePower, 0d));
+
+        skillsPayload.CombatStatsCachedGeneration = skillsPayload.StatModsCacheGeneration;
+        skillsPayload.CombatStatsCacheGate = gate;
+        skillsPayload.CachedCombatStats = stats;
+        return stats;
+    }
+
+    static ZonePlayerSkillsPayload EnsurePlayerSkillsPayload(ZoneEntity player)
+    {
+        if (player.Skills is { } existing)
+            return existing;
+        _ = player.KnownSkills.Count;
+        return player.Skills!;
     }
 
     /// <summary>Template + henna + bonus table (shared by combat, regen, weight, move speed).</summary>
@@ -153,34 +174,67 @@ public sealed partial class ZoneWorld
     /// Gear SA and complete armor-set skills live in <see cref="ZoneEntity.GearSkills"/>
     /// (rebuilt on equip/enter by <see cref="RefreshGearSkills"/>, not on every stat read).
     /// </summary>
-    /// <summary>aCis <c>calcStat(ATTACK_COUNT_MAX, 0)</c> with ordered funcs (passives → buffs; SET after ADD within buffs).</summary>
-    internal int PlayerAtkCountMax(ZoneEntity player)
-    {
-        double hpPercent = player.MaxHp <= 0 ? 100d : 100d * player.CurHp / player.MaxHp;
-        var sources = player.Abnormals.Select(a => new SkillStatSource(a.Id, a.SkillLevel, a.Value));
-        return SkillStatEffectCatalog.FoldOrderedStat(
-            CombatStat.AtkCountMax,
-            _passives,
-            _statEffects,
-            ActivePassiveLevels(player),
-            sources,
-            kinds => ConditionUsingItemType.Matches(player.Inventory, kinds),
-            init: 0,
-            resting: player.Sitting,
-            hpPercent: hpPercent,
-            moving: player.MoveActive,
-            wearingSlot: slots => ConditionUsingItemType.MatchesSlot(player.Inventory, slots),
-            extraFuncs: player.TestCombatFuncs);
-    }
+    /// <summary>aCis <c>calcStat(ATTACK_COUNT_MAX, 0)</c> through <see cref="CombatStatMods"/> ordered fold.</summary>
+    internal int PlayerAtkCountMax(ZoneEntity player) =>
+        (int)PlayerStatMods(player).Apply(CombatStat.AtkCountMax, 0);
 
-    internal CombatStatMods PlayerStatMods(ZoneEntity player)
+    internal CombatStatMods PlayerStatMods(ZoneEntity player) => PlayerStatMods(player, IsNight);
+
+    internal CombatStatMods PlayerStatMods(ZoneEntity player, bool isNight)
     {
-        var mods = FoldAbnormals(player);
+        var gate = StatFoldGateContext.For(player, isNight);
+        var cacheSlot = EnsurePlayerSkillsPayload(player);
+        if (cacheSlot.StatModsCachedGeneration == cacheSlot.StatModsCacheGeneration
+            && cacheSlot.StatModsCacheGate == gate)
+        {
+            if (cacheSlot.StatModsCachedEmpty)
+                return CombatStatMods.None;
+            if (cacheSlot.StatModsCached != null)
+                return cacheSlot.StatModsCached;
+        }
+
+        var mods = FoldLearnedClanAndGearPassives(player, null, isNight, gate);
+        mods = FoldAbnormals(player, mods);
         mods = FoldTestCombatFuncs(player, mods);
-        mods = FoldLearnedClanAndGearPassives(player, mods);
         mods = FoldWeightPenalty(player, mods);
         mods = FoldGradePenalty(player, mods);
-        return FoldDeathPenalty(player, mods);
+        mods = FoldDeathPenalty(player, mods);
+
+        cacheSlot.StatModsCachedGeneration = cacheSlot.StatModsCacheGeneration;
+        cacheSlot.StatModsCacheGate = gate;
+        if (mods is null)
+        {
+            cacheSlot.StatModsCachedEmpty = true;
+            cacheSlot.StatModsCached = null;
+        }
+        else
+        {
+            cacheSlot.StatModsCachedEmpty = false;
+            cacheSlot.StatModsCached = mods;
+        }
+
+        return mods ?? CombatStatMods.None;
+    }
+
+    /// <summary>Per-swing positional funcs from passives (weapon SA) and active abnormals (Focus Chance, …).</summary>
+    internal CombatStatMods PlayerSwingPositionalMods(ZoneEntity player, SkillPosition position)
+    {
+        bool isNight = IsNight;
+        CombatStatMods? mods = _passives.CollectPositionalPassives(
+            ActivePassiveLevels(player),
+            position,
+            kinds => ConditionUsingItemType.Matches(player.Inventory, kinds),
+            running: player.MoveActive && player.Running,
+            isNight: isNight,
+            wearingSlot: slots => ConditionUsingItemType.MatchesSlot(player.Inventory, slots));
+        mods = SkillStatEffects.CollectPositional(
+            _statEffects,
+            player.Abnormals,
+            position,
+            kinds => ConditionUsingItemType.Matches(player.Inventory, kinds),
+            slots => ConditionUsingItemType.MatchesSlot(player.Inventory, slots),
+            mods);
+        return mods ?? CombatStatMods.None;
     }
 
     static CombatStatMods? FoldTestCombatFuncs(ZoneEntity entity, CombatStatMods? mods)
@@ -194,18 +248,18 @@ public sealed partial class ZoneWorld
         return mods;
     }
 
-    CombatStatMods? FoldAbnormals(ZoneEntity player)
+    CombatStatMods? FoldAbnormals(ZoneEntity player, CombatStatMods? mods)
     {
         if (player.Abnormals.Count == 0)
-            return null;
-        // Buff funcs can carry their own <using kind> gate (Focus Chance / Focus Power need a dagger; Rapid Shot a bow).
-        var mods = SkillStatEffects.Collect(_statEffects, player.Abnormals,
+            return mods;
+        var folded = SkillStatEffects.Collect(_statEffects, player.Abnormals,
             wearing: kinds => ConditionUsingItemType.Matches(player.Inventory, kinds),
-            wearingSlot: slots => ConditionUsingItemType.MatchesSlot(player.Inventory, slots));
-        return ReferenceEquals(mods, CombatStatMods.None) ? null : mods;
+            wearingSlot: slots => ConditionUsingItemType.MatchesSlot(player.Inventory, slots),
+            mods: mods);
+        return folded ?? mods;
     }
 
-    CombatStatMods? FoldLearnedClanAndGearPassives(ZoneEntity player, CombatStatMods? mods)
+    CombatStatMods? FoldLearnedClanAndGearPassives(ZoneEntity player, CombatStatMods? mods, bool isNight, StatFoldGateContext gate)
     {
         var passiveLevels = ActivePassiveLevels(player);
         return passiveLevels.Count == 0
@@ -214,9 +268,11 @@ public sealed partial class ZoneWorld
                 passiveLevels,
                 kinds => ConditionUsingItemType.Matches(player.Inventory, kinds),
                 mods,
-                resting: player.Sitting,
-                hpPercent: player.MaxHp <= 0 ? 100d : 100d * player.CurHp / player.MaxHp,
-                moving: player.MoveActive,
+                resting: gate.Resting,
+                hpPercent: gate.HpPercent,
+                moving: gate.Moving,
+                running: gate.Running,
+                isNight: gate.Night,
                 wearingSlot: slots => ConditionUsingItemType.MatchesSlot(player.Inventory, slots),
                 onMissing: id => ZoneLog.Warn($"skill-passives missing skillId={id} — passive has no combat mods"));
     }
@@ -245,6 +301,11 @@ public sealed partial class ZoneWorld
     /// </summary>
     internal Dictionary<int, int> ActivePassiveLevels(ZoneEntity player)
     {
+        var cacheSlot = EnsurePlayerSkillsPayload(player);
+        if (cacheSlot.ActivePassiveLevelsGeneration == cacheSlot.StatModsCacheGeneration
+            && cacheSlot.CachedActivePassiveLevels is { } cached)
+            return cached;
+
         var all = PassiveSkillLevels(player);
         var passives = new Dictionary<int, int>(all.Count);
         foreach (var (skillId, level) in all)
@@ -253,6 +314,9 @@ public sealed partial class ZoneWorld
             if (template == null || template.Passive)
                 passives[skillId] = level;
         }
+
+        cacheSlot.CachedActivePassiveLevels = passives;
+        cacheSlot.ActivePassiveLevelsGeneration = cacheSlot.StatModsCacheGeneration;
         return passives;
     }
 
@@ -276,6 +340,7 @@ public sealed partial class ZoneWorld
     internal void RefreshGearSkills(ZoneEntity player)
     {
         AssertBodyOwns(player);
+        InvalidatePlayerStatModsCache(player);
         var gear = player.GearSkills;
         gear.Clear();
         _equipSkills.CollectEquipped(player.Inventory, gear);

@@ -205,8 +205,12 @@ public sealed partial class ZoneWorld
         long now = NowUnixMs();
         AdvanceMove(player, now);
         ReconcileKnownlistAfterCommandAdvance(player);
+        UserInfoCombatSlice? visBefore = null;
+        if (PlayerHasMovementGatedPassive(player) && MovementGateAffectsUserInfo(player))
+            visBefore = VisibleUserInfoSlice(player);
         player.Running = !player.Running;
         ZoneLog.Info($"[move] obj={player.ObjectId} {(player.Running ? "run" : "walk")} speed={MoveSpeedOf(player)}");
+        OnMovementGateContextChanged(player, visBefore);
         FanoutMoveType(player);
         if (player.MoveActive && NetBridge != null)
         {

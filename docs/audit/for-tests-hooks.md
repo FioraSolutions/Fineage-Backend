@@ -88,7 +88,7 @@ cover them.
 | `RemoveGround` | `src/Fineage.Zone/World/ZoneWorldGroundLedger.cs:48` | <summary>Test seam: despawn a ground stack without posting a ledger move.</summary> |
 | `SpawnFolkNpc` | `src/Fineage.Zone/World/ZoneWorldMammon.cs:39` | <summary>Test hook: a talkable (non-attackable) template NPC at a point.</summary> |
 | `SpawnMonsterAt` | `src/Fineage.Zone/World/ZoneWorldManor.Sow.cs:218` | <summary>Test hook: spawn a template monster at a point (no respawn bookkeeping beyond the normal spawn).</summary> |
-| `LeashReset` | `src/Fineage.Zone/World/ZoneWorldNpcMovement.cs:351` | <summary>Test seam: run the leash check with explicit ini values and no outbound buffer.</summary> |
+| `LeashReset` | `src/Fineage.Zone/World/ZoneWorldNpcMovement.cs:359` | <summary>Test seam: run the leash check with explicit ini values and no outbound buffer.</summary> |
 | `TestApplyNpcDebuffSupport` | `src/Fineage.Zone/World/ZoneWorldNpcSkills.Members.cs:70` | <summary>Test hook: land an NPC debuff/support row on a target immediately (aCis reflect + raid rules).</summary> |
 | `CastNpcSupport` | `src/Fineage.Zone/World/ZoneWorldNpcSkills.Members.cs:431` | <summary>Test hook: force a support cast (heal/buff/debuff) ignoring AI chance gates.</summary> |
 | `CastNpcSuicide` | `src/Fineage.Zone/World/ZoneWorldNpcSkills.Members.cs:449` | <summary>Test hook: force Death Bomb (AoE + self-die) ignoring HP%/chance gates.</summary> |

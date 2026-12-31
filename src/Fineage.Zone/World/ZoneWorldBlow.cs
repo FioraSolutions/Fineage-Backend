@@ -144,7 +144,9 @@ public sealed partial class ZoneWorld
         var n = NumbersOf(attacker);
         // calcBlowDamage halves the positional crit-damage bonus: criticalModPos = ((critDmgPos − 1) / 2) + 1.
         var position = ZoneCombat.PositionOf(attacker.X, attacker.Y, target.X, target.Y, target.Heading);
-        var positional = SkillStatEffects.CollectPositional(_statEffects, attacker.Abnormals, position);
+        var positional = attacker.Kind == ZoneEntityKind.Player
+            ? PlayerSwingPositionalMods(attacker, position)
+            : SkillStatEffects.CollectPositional(_statEffects, attacker.Abnormals, position) ?? CombatStatMods.None;
         double critDamageMod = positional.IsEmpty
             ? n.CritDamageMod
             : n.CritDamageMod * ZoneCombat.BlowPositionalCritDamage(positional.Apply(CombatStat.CritDmgPos, 1d));
