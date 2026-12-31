@@ -16,7 +16,8 @@ public sealed class SkillWeaponRefusalBehavior : IQaBehavior
         var oracle = new AcisClassSkillOracle(AcisClassSkillOracle.FindRepoRoot());
         int classId = ctx.BotClassId;
         var snap = await ctx.Channel.ObserveAsync(ct);
-        var bowShot = oracle.WeaponRefusalSkill(classId, snap.Level);
+        if (!oracle.TryWeaponRefusalSkill(classId, snap.Level, out var bowShot))
+            return new QaActionResult.Ok($"skip weapon refusal: class {classId} has no aCis bow skill at L{snap.Level}");
         if (!ctx.Bot.ObservationLog.Tracker.KnownSkills.ContainsKey(bowShot.SkillId))
             return new QaActionResult.Ok($"skip weapon refusal: skill {bowShot.SkillId} not on character");
 
