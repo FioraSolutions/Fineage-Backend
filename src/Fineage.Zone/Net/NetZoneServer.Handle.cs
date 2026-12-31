@@ -73,6 +73,19 @@ public sealed partial class NetZoneServer
                         break;
                     }
 
+                    if (zoneSession.DisconnectAfterOwnershipLost)
+                    {
+                        zoneSession.DisconnectAfterOwnershipLost = false;
+                        await ProtocolSessionViolation.RejectAndDisconnectAsync(
+                                conn,
+                                RejectAsync,
+                                "ownership_lost",
+                                ZoneEnterFailure.ClientMessage(zoneSession),
+                                ct)
+                            .ConfigureAwait(false);
+                        break;
+                    }
+
                     switch (envelope.Opcode)
                     {
                         case NetOpcode.Ping:

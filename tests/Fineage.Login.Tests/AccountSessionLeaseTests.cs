@@ -202,6 +202,74 @@ public sealed class AccountSessionLeaseTests
 
     [Fact]
     [Trait("Category", "Integration")]
+    public void Postgres_enter_confirm_syncs_lagging_memory_mirror()
+    {
+        using var db = PostgresTestSchema.Create();
+        const string account = "mirror-enter";
+        int characterId;
+        AccountSessionFence fence;
+        using (var store = db.OpenStore())
+        {
+            Assert.Equal(AddAccountStatus.Created, store.TryAddAccount(account, "hash", "salt", 10_000, null));
+            Assert.Equal(
+                CreateCharacterStatus.Ok,
+                store.TryAddCharacter(account, "MirrorEnter", HumanClasses.Fighter, HumanClasses.RaceHuman, HumanClasses.SexMale, out var created));
+            characterId = created!.Id;
+            fence = AccountSessionLeaseTestKit.AcquireLease(store, account, characterId);
+        }
+
+        using (var lagging = db.OpenStore())
+        {
+            Assert.Equal(
+                AccountSessionLeaseAcquireStatus.Acquired,
+                lagging.TryAcquireAccountSessionLease(
+                    account,
+                    characterId,
+                    "zone-other",
+                    Guid.NewGuid(),
+                    AccountSessionLeaseCaptureMode.HandoffTicket,
+                    out AccountSessionFence newer));
+            Assert.True(newer.Generation > fence.Generation);
+
+            var result = lagging.TryConfirmAccountSessionLeaseAtEnter(account, characterId, newer);
+            Assert.Equal(AccountSessionLeaseEnterStatus.Confirmed, result.Status);
+            Assert.True(lagging.TryGetActiveSessionFence(account, characterId, out AccountSessionFence mirror));
+            Assert.Equal(newer, mirror);
+        }
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public void Postgres_refresh_online_returning_reports_stolen_lease()
+    {
+        using var db = PostgresTestSchema.Create();
+        const string account = "mirror-refresh";
+        int characterId;
+        AccountSessionFence oldFence;
+        using (var store = db.OpenStore())
+        {
+            Assert.Equal(AddAccountStatus.Created, store.TryAddAccount(account, "hash", "salt", 10_000, null));
+            Assert.Equal(
+                CreateCharacterStatus.Ok,
+                store.TryAddCharacter(account, "MirrorRefresh", HumanClasses.Fighter, HumanClasses.RaceHuman, HumanClasses.SexMale, out var created));
+            characterId = created!.Id;
+            oldFence = AccountSessionLeaseTestKit.AcquireLease(store, account, characterId);
+            _ = AccountSessionLeaseTestKit.AcquireLease(store, account, characterId);
+        }
+
+        using (var zone = db.OpenStore())
+        {
+            IReadOnlyList<AccountSessionLeaseOnlineSession> refused = zone.RefreshAccountSessionLeasesOnline(
+            [
+                new AccountSessionLeaseOnlineSession(account, characterId, oldFence),
+            ]);
+            Assert.Single(refused);
+            Assert.Equal(oldFence, refused[0].Fence);
+        }
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
     public void Postgres_zone_ticket_consume_mirrors_lease_and_allows_presence_writes_and_release()
     {
         using var db = PostgresTestSchema.Create();

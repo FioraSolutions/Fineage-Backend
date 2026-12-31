@@ -145,6 +145,68 @@ public sealed partial class MemoryAccountStore
         }
     }
 
+    /// <summary>
+    /// Writes a durable-confirmed fence into the mirror; never downgrades a strictly higher generation (#1586 Batch 47).
+    /// </summary>
+    internal bool TryApplyDurableSessionLeaseMirror(
+        string account,
+        int characterId,
+        AccountSessionFence confirmed,
+        long heartbeatMs)
+    {
+        if (!confirmed.IsValid)
+            return false;
+        string loginAccount = AccountLoginNames.Require(account);
+        using (EnterStore())
+            return TryApplyDurableSessionLeaseMirrorLocked(loginAccount, characterId, confirmed, heartbeatMs);
+    }
+
+    bool TryApplyDurableSessionLeaseMirrorLocked(
+        string loginAccount,
+        int characterId,
+        AccountSessionFence confirmed,
+        long heartbeatMs)
+    {
+        if (!confirmed.IsValid)
+            return false;
+        if (FindCharacter(loginAccount, characterId) == null)
+            return false;
+
+        if (_accountSessionLeases.TryGetValue(loginAccount, out AccountSessionLeaseRow? row))
+        {
+            if (row.Generation > confirmed.Generation)
+                return true;
+            if (row.SessionId == confirmed.SessionId
+                && row.Generation == confirmed.Generation
+                && row.CharacterId == characterId)
+            {
+                row.HeartbeatMs = heartbeatMs;
+                MirrorCharacterFence(loginAccount, characterId, row.ZoneId, confirmed.SessionId, confirmed.Generation, heartbeatMs);
+                Save();
+                return true;
+            }
+        }
+
+        string zoneId = _accountSessionLeases.TryGetValue(loginAccount, out row)
+            ? row.ZoneId
+            : FindCharacter(loginAccount, characterId)!.SessionOwner ?? ZoneTicketIds.Require("zone-1");
+        if (row != null && row.CharacterId != characterId)
+            ClearCharacterFence(loginAccount, row.CharacterId);
+
+        _accountSessionLeases[loginAccount] = new AccountSessionLeaseRow
+        {
+            Account = loginAccount,
+            CharacterId = characterId,
+            ZoneId = zoneId,
+            SessionId = confirmed.SessionId,
+            Generation = confirmed.Generation,
+            HeartbeatMs = heartbeatMs,
+        };
+        MirrorCharacterFence(loginAccount, characterId, zoneId, confirmed.SessionId, confirmed.Generation, heartbeatMs);
+        Save();
+        return true;
+    }
+
     /// <inheritdoc />
     public AccountSessionLeaseEnterResult TryConfirmAccountSessionLeaseAtEnter(
         string account,
@@ -191,13 +253,7 @@ public sealed partial class MemoryAccountStore
         {
             foreach (var session in ordered)
             {
-                if (!session.Fence.IsValid)
-                {
-                    refused.Add(session);
-                    continue;
-                }
-
-                if (!TryBeginCharacterWriteInMemory(session.Account, session.CharacterId, session.Fence))
+                if (!session.Fence.IsValid || FindCharacter(session.Account, session.CharacterId) == null)
                 {
                     refused.Add(session);
                     continue;
@@ -212,19 +268,22 @@ public sealed partial class MemoryAccountStore
             foreach (var session in touchSessions)
             {
                 if (!refreshed.Contains((session.Account, session.Fence)))
+                {
+                    refused.Add(session);
+                    continue;
+                }
+
+                long now = NowUnixMs();
+                if (!TryApplyDurableSessionLeaseMirrorLocked(
+                        AccountLoginNames.Require(session.Account),
+                        session.CharacterId,
+                        session.Fence,
+                        now))
                     refused.Add(session);
             }
 
             return refused;
         }
-    }
-
-    bool TryBeginCharacterWriteInMemory(string account, int characterId, AccountSessionFence fence)
-    {
-        var character = FindCharacter(account, characterId);
-        if (character == null)
-            return false;
-        return !fence.IsValid || CharacterFenceMatches(character, fence);
     }
 
     /// <summary>Caller holds <see cref="EnterStore"/>; matches Postgres <c>RefreshAccountSessionLeasesBatch</c> inside economy commit.</summary>

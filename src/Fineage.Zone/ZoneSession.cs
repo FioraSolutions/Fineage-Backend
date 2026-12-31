@@ -96,6 +96,9 @@ public sealed class ZoneSession
 
     internal EnterFailureKind EnterFailureKind { get; set; }
 
+    /// <summary>Set when a stolen lease ends the live session; the net loop closes the TCP session on the next frame (#1586).</summary>
+    internal bool DisconnectAfterOwnershipLost { get; set; }
+
     /// <summary>
     /// Actions of the HTML pages last sent to this player, by Mobius scope, with their origin object id
     /// (Mobius <c>Player._htmlActionCaches</c>/<c>_htmlActionOriginObjectIds</c>, Player.java:707,716).

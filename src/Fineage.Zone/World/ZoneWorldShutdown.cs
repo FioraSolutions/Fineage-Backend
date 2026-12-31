@@ -43,9 +43,9 @@ public sealed partial class ZoneWorld : IDisposable
     void StopPersistWorkers()
     {
         _logoutPersist.Stop(TimeSpan.FromSeconds(30));
+        _economyPersist?.Stop();
         _snapshots.Stop();
         _sessionLeases.Dispose();
-        _economyPersist?.Stop();
     }
 
     /// <summary>Owner-driven stop of everything the world started. Does not save players; that is <see cref="ShutdownGracefully"/>.</summary>

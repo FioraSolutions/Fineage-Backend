@@ -15,4 +15,15 @@ public static class AccountSessionLeaseMirror
             && mirror.IsValid
             && mirror.Generation > incoming.Generation;
     }
+
+    /// <summary>
+    /// Applies a DB-confirmed fence to the in-memory mirror without downgrading a strictly higher generation (#1586 Batch 47).
+    /// </summary>
+    public static bool TryApplyDurableConfirmation(
+        MemoryAccountStore inner,
+        string account,
+        int characterId,
+        AccountSessionFence confirmed,
+        long heartbeatMs) =>
+        inner.TryApplyDurableSessionLeaseMirror(account, characterId, confirmed, heartbeatMs);
 }

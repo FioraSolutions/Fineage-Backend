@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using Fineage.Accounts;
+using Fineage.Accounts.Persistence;
 
 namespace Fineage.Zone.World;
 
@@ -104,15 +105,32 @@ sealed class AccountSessionLeaseWorker : IDisposable
         if (_store == null || objectId <= 0 || !fence.IsValid)
             return;
 
-        if (Volatile.Read(ref _running) == 0)
+        if (AccountsSimulationThreadGuard.Active)
         {
-            TryReleaseWithRetry(account, objectId, fence);
-            return;
+            throw new InvalidOperationException(
+                "session lease release must not block the simulation thread (#1586)");
+        }
+
+        lock (_gate)
+        {
+            if (Volatile.Read(ref _running) == 0)
+            {
+                if (TryReleaseWithRetry(account, objectId, fence))
+                    UntrackOnline(objectId, fence);
+                return;
+            }
         }
 
         var done = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         lock (_gate)
         {
+            if (Volatile.Read(ref _running) == 0)
+            {
+                if (TryReleaseWithRetry(account, objectId, fence))
+                    UntrackOnline(objectId, fence);
+                return;
+            }
+
             _releases.Enqueue(new ReleaseWork(account, objectId, fence, done));
             Monitor.Pulse(_gate);
         }
@@ -190,8 +208,8 @@ sealed class AccountSessionLeaseWorker : IDisposable
     {
         try
         {
-            if (_store != null)
-                TryReleaseWithRetry(work.Account, work.ObjectId, work.Fence);
+            if (_store != null && TryReleaseWithRetry(work.Account, work.ObjectId, work.Fence))
+                UntrackOnline(work.ObjectId, work.Fence);
         }
         catch (Exception ex)
         {
@@ -204,15 +222,31 @@ sealed class AccountSessionLeaseWorker : IDisposable
         }
     }
 
-    void TryReleaseWithRetry(string account, int objectId, AccountSessionFence fence)
+    bool TryReleaseWithRetry(string account, int objectId, AccountSessionFence fence)
     {
         if (_store == null)
-            return;
-        if (_store.TryReleaseAccountSessionLease(account, objectId, fence))
-            return;
-        if (!_store.TryReleaseAccountSessionLease(account, objectId, fence))
+            return false;
+        try
+        {
+            if (_store.TryReleaseAccountSessionLease(account, objectId, fence))
+                return true;
+            return false;
+        }
+        catch (Exception ex)
+        {
             _warn(
-                $"session lease release failed character={objectId} account={account} generation={fence.Generation}");
+                $"session lease release retry after error character={objectId} account={account}: {ex.GetType().Name}: {ex.Message}");
+            try
+            {
+                return _store.TryReleaseAccountSessionLease(account, objectId, fence);
+            }
+            catch (Exception retry)
+            {
+                _warn(
+                    $"session lease release failed character={objectId} account={account} generation={fence.Generation}: {retry.GetType().Name}: {retry.Message}");
+                return false;
+            }
+        }
     }
 
     bool TryRefreshAllOnline()

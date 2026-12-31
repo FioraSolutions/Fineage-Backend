@@ -182,8 +182,7 @@ static partial class NormalizedStoreWriter
         RefreshAccountSessionLeasesBatchReturning(conn, tx, leases).Count;
 
     /// <summary>
-    /// Caller must hold <c>characters</c> row locks in character-id order before calling (#1581 / #1586). Returns every
-    /// fence durable storage refreshed; anything omitted from this set lost the lease.
+    /// Extends only <c>account_session_leases</c> heartbeats. Character rows are updated separately (#1586 Batch 47 deadlock).
     /// </summary>
     public static HashSet<(string Account, AccountSessionFence Fence)> RefreshAccountSessionLeasesBatchReturning(
         NpgsqlConnection conn,
@@ -244,29 +243,6 @@ static partial class NormalizedStoreWriter
             }
         }
 
-        if (returnedAccounts.Count == 0)
-            return refreshed;
-
-        using var character = conn.CreateCommand();
-        character.Transaction = tx;
-        character.CommandText =
-            """
-            WITH refreshed AS (
-              SELECT * FROM unnest(@accounts::text[], @session_ids::uuid[], @generations::bigint[])
-                AS t(account_id, session_id, generation)
-            )
-            UPDATE characters c
-            SET session_heartbeat_ms = floor(extract(epoch FROM clock_timestamp()) * 1000)::bigint
-            FROM refreshed r
-            WHERE lower(c.account) = r.account_id
-              AND c.session_id = r.session_id
-              AND c.session_generation = r.generation
-            """;
-        character.Parameters.AddWithValue("accounts", returnedAccounts.ToArray());
-        character.Parameters.AddWithValue("session_ids", returnedSessions.ToArray());
-        character.Parameters.AddWithValue("generations", returnedGenerations.ToArray());
-        _ = character.ExecuteNonQuery();
-
         for (int i = 0; i < leases.Count; i++)
         {
             var fence = leases[i].Fence;
@@ -285,6 +261,54 @@ static partial class NormalizedStoreWriter
         }
 
         return refreshed;
+    }
+
+    /// <summary>
+    /// Bumps <c>characters.session_heartbeat_ms</c> for refreshed leases in a transaction that touches only characters (#1586).
+    /// </summary>
+    public static void RefreshCharacterSessionHeartbeats(
+        NpgsqlConnection conn,
+        NpgsqlTransaction tx,
+        IReadOnlyList<(string Account, AccountSessionFence Fence)> refreshed)
+    {
+        if (refreshed.Count == 0)
+            return;
+        var accounts = new string[refreshed.Count];
+        var sessionIds = new Guid[refreshed.Count];
+        var generations = new long[refreshed.Count];
+        int n = 0;
+        foreach (var (account, fence) in refreshed)
+        {
+            if (!fence.IsValid)
+                continue;
+            accounts[n] = AccountLoginNames.Require(account);
+            sessionIds[n] = fence.SessionId;
+            generations[n] = fence.Generation;
+            n++;
+        }
+
+        if (n == 0)
+            return;
+
+        using var character = conn.CreateCommand();
+        character.Transaction = tx;
+        character.CommandText =
+            """
+            WITH refreshed AS (
+              SELECT * FROM unnest(@accounts::text[], @session_ids::uuid[], @generations::bigint[])
+                AS t(account_id, session_id, generation)
+            )
+            UPDATE characters c
+            SET session_heartbeat_ms = floor(extract(epoch FROM clock_timestamp()) * 1000)::bigint
+            FROM refreshed r
+            WHERE lower(c.account) = r.account_id
+              AND c.session_id = r.session_id
+              AND c.session_generation = r.generation
+            """;
+        character.Parameters.AddWithValue("accounts", accounts.AsSpan(0, n).ToArray());
+        character.Parameters.AddWithValue("session_ids", sessionIds.AsSpan(0, n).ToArray());
+        character.Parameters.AddWithValue("generations", generations.AsSpan(0, n).ToArray());
+        _ = character.ExecuteNonQuery();
     }
 
     /// <summary>

@@ -74,6 +74,21 @@ public sealed class AccountSessionLeaseEnterTests
     }
 
     [Fact]
+    public void Durable_mirror_apply_never_downgrades_strictly_higher_generation()
+    {
+        var store = MemoryAccountStore.InMemory();
+        Assert.Equal(AddAccountStatus.Created, store.TryAddAccount("hero", "hash", "salt", 1, null));
+        Assert.Equal(CreateCharacterStatus.Ok, store.TryAddCharacter("hero", "Hero", 0, 0, 0, out var created));
+        AccountSessionFence higher = AccountSessionLeaseTestKit.AcquireLease(store, "hero", created!.Id);
+        _ = AccountSessionLeaseTestKit.AcquireLease(store, "hero", created.Id);
+        AccountSessionFence stale = new(higher.SessionId, higher.Generation);
+
+        Assert.True(
+            AccountSessionLeaseMirror.TryApplyDurableConfirmation(store, "hero", created.Id, stale, store.Clock().ToUnixTimeMilliseconds()));
+        Assert.True(store.TryGetActiveSessionFence("hero", created.Id, out AccountSessionFence mirror));
+        Assert.True(mirror.Generation > stale.Generation);
+    }
+
     public void Release_only_matches_exact_session_and_generation()
     {
         var store = MemoryAccountStore.InMemory();

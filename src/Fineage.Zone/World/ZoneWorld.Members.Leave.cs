@@ -4,6 +4,7 @@ using Fineage.Accounts;
 using Fineage.Accounts.Security;
 using Fineage.Game;
 using Fineage.Game.Services;
+using Fineage.Protocol;
 
 namespace Fineage.Zone.World;
 
@@ -327,7 +328,6 @@ public sealed partial class ZoneWorld
     {
         if (!reportedFence.IsValid)
             return false;
-        _sessionLeases.UntrackOnline(objectId, reportedFence);
         if (!_byId.TryGetValue(objectId, out var live) || live.Session is not { } session)
             return false;
         if (!session.HasValidSessionFence
@@ -336,10 +336,42 @@ public sealed partial class ZoneWorld
             return false;
         ZoneLog.Warn(
             $"session lease stolen; ending live session character={objectId} account={session.Account} generation={session.SessionFence.Generation}");
+        SecurityEventLog.Write(
+            SecurityEvent.SessionLeaseRefused(
+                SecurityEventSurfaces.ZoneAdmin,
+                session.Account,
+                objectId,
+                SessionOwner));
+        ZoneEnterFailure.SetOwnershipLost(session, "session lease stolen; another login holds this character");
+        DiscardStolenSessionUnsavedState(session, live);
         if (session.InWorld)
             TryDetachPlayer(session, capturePersist: false, out _, out _);
         session.ClearSessionFenceForEvictFlush();
+        session.DisconnectAfterOwnershipLost = true;
+        NetBridge?.FanoutSystemMessage(
+            [objectId],
+            new Fineage.Protocol.SystemMessageMsg
+            {
+                Id = ChatProtocol.SystemPlain,
+                Text = ZoneEnterFailure.OwnershipLostClientMessage,
+                Params = [],
+            });
+        _sessionLeases.UntrackOnline(objectId, reportedFence);
         return true;
+    }
+
+    void DiscardStolenSessionUnsavedState(ZoneSession session, ZoneEntity live)
+    {
+        int objectId = session.ObjectId;
+        using (_economyLock.Enter())
+        {
+            _dirtyInventories.Remove(objectId);
+            _dirtyWarehouses.Remove(objectId);
+            _dirtyFreight.Remove(objectId);
+        }
+
+        TryCommitDirtyEconomy(discardWithoutPublish: objectId);
+        live.Inventory?.DiscardChanges();
     }
 
     /// <summary>
