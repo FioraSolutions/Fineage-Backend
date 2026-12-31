@@ -35,10 +35,16 @@ public sealed partial class ZoneWorld
         {
             foreach (var player in Players())
             {
-                if (player.Kind != ZoneEntityKind.Player || !PlayerHasNightGatedPassive(player))
+                if (player.Kind != ZoneEntityKind.Player)
                     continue;
-                var visBefore = VisibleUserInfoSlice(player, priorNightState);
-                OnNightGateContextChanged(player, visBefore);
+                if (PlayerHasNightGatedPassive(player))
+                {
+                    var visBefore = VisibleUserInfoSlice(player, priorNightState);
+                    OnNightGateContextChanged(player, visBefore);
+                }
+
+                if (PlayerHasShadowSenseSkill(player))
+                    FanoutShadowSenseDayNightMessage(player, night);
             }
         }
 

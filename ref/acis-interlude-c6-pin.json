@@ -72,6 +72,12 @@
       "localCopy": "ref/acis-382-stable/java/group/Party.java",
       "sha256": "e72a9ca882d084cec084ec7e8f4b7757ddd9b3eb5c0807526771081a037fff80",
       "note": "Party kill pool bonus BONUS_EXP_SP + distributeXpAndSp (aCis party bonus parity)"
+    },
+    "GameTimeTaskManager.java": {
+      "path": "aCis_gameserver/java/net/sf/l2j/gameserver/taskmanager/GameTimeTaskManager.java",
+      "localCopy": "ref/acis-382-stable/java/taskmanager/GameTimeTaskManager.java",
+      "sha256": "e5bff23452fc0804c0a0f7e575352252c0f2b0fb74639979bf0e0658de4ba474",
+      "note": "Shadow Sense (294) day/night system messages 1131/1132 (#1628)"
     }
   },
   "landRateOracle": {
