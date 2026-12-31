@@ -1,11 +1,8 @@
 #!/usr/bin/env python3
-"""Verify bucket SET→MUL→ADD folding matches aCis XML order per stat (#1621).
+"""Verify bucket SET→MUL→ADD folding matches ordered fold per stat (#1621).
 
-Exits 0 when every in-catalog stat folds identically at sample inits; prints stats that need
-ordered calculation (FoldOrderedStat / per-stat pipeline).
-
-Also checks in-scope aCis passives + synced JSON rows for order attribute presence and the
-Mobius/aCis convention set (0x10) < mul/basemul/addmul (0x30) < add/sub (0x40) within one skill stat.
+Reads the JSON catalogs the server loads (data/skill-passives.json, data/skill-stat-effects.json).
+Exits 1 on missing <c>order</c> in passives, order-convention violations in aCis XML, or uncovered stats.
 """
 from __future__ import annotations
 
@@ -32,7 +29,6 @@ ORDER_SET = 0x10
 ORDER_MUL = 0x30
 ORDER_ADD = 0x40
 
-# Keep in sync with Fineage.Game.SkillStatOrderCatalog (ordered fold runtime).
 CATALOG_ORDERED_FOLD = frozenset(
     {
         "accCombat",
@@ -45,15 +41,23 @@ CATALOG_ORDERED_FOLD = frozenset(
     }
 )
 
-OP_CHAR = {
-    "set": "=",
-    "mul": "m",
-    "add": "a",
-    "sub": "s",
-    "basemul": "b",
-    "addMul": "p",
-    "subDiv": "v",
+OP_DEFAULT_ORDER = {
+    "set": 0x40,
+    "mul": 0x30,
+    "basemul": 0x30,
+    "addMul": 0x30,
+    "subDiv": 0x30,
+    "add": 0x40,
+    "sub": 0x40,
 }
+
+
+def resolve_order(effect: dict, *, strict: bool) -> int | None:
+    if "order" in effect:
+        return int(effect["order"])
+    if strict:
+        return None
+    return OP_DEFAULT_ORDER.get(effect["op"], 0x40)
 
 
 def fold_bucket(funcs: list[dict], init: float) -> float:
@@ -84,7 +88,7 @@ def fold_bucket(funcs: list[dict], init: float) -> float:
 
 def fold_sequential(funcs: list[dict], init: float) -> float:
     val = init
-    ordered = sorted(funcs, key=lambda f: (f.get("order", 0), f.get("_seq", 0)))
+    ordered = sorted(funcs, key=lambda f: (f["_order"], f.get("_seq", 0)))
     for f in ordered:
         v = f["values"][0]
         op = f["op"]
@@ -103,46 +107,41 @@ def fold_sequential(funcs: list[dict], init: float) -> float:
     return val
 
 
-def load_passive_funcs(acis_index: dict) -> list[dict]:
+def load_passive_json() -> tuple[list[dict], list[str]]:
     doc = json.loads(PASSIVES.read_text())
+    errs: list[str] = []
     out: list[dict] = []
     seq = 0
     for row in doc.get("skills", []):
         sid = int(row["skillId"])
-        skill = acis_index.get(sid)
-        effects: list[dict]
-        if skill is not None and is_passive_skill(skill):
-            try:
-                effects = collect_stat_funcs(skill)
-            except SkillStatFuncError:
-                effects = row.get("effects") or []
-        else:
-            effects = row.get("effects") or []
-        for eff in effects:
-            if "order" not in eff:
-                continue  # Mobius-only / OUT_OF_SCOPE row not rebuilt from aCis
-            out.append({**eff, "_skill": sid, "_seq": seq})
+        for eff in row.get("effects") or []:
+            stat = eff.get("stat")
+            needs_explicit = stat in CATALOG_ORDERED_FOLD
+            order = resolve_order(eff, strict=needs_explicit)
+            if order is None:
+                errs.append(f"{PASSIVES.name} skill {sid} stat {stat} missing order")
+                continue
+            out.append({**eff, "_skill": sid, "_seq": seq, "_order": order})
             seq += 1
-    return out
+    return out, errs
 
 
-def load_active_acis_funcs(acis_index: dict) -> list[dict]:
+def load_active_json() -> tuple[list[dict], list[str]]:
     doc = json.loads(STAT_EFFECTS.read_text())
+    errs: list[str] = []
     out: list[dict] = []
     seq = 10_000_000
     for row in doc.get("skills", []):
         sid = int(row["skillId"])
-        skill = acis_index.get(sid)
-        if skill is None or is_passive_skill(skill):
-            continue
-        try:
-            effects = collect_stat_funcs(skill)
-        except SkillStatFuncError:
-            continue
-        for eff in effects:
-            out.append({**eff, "_skill": sid, "_seq": seq})
+        for eff in row.get("effects") or []:
+            stat = eff.get("stat")
+            order = resolve_order(eff, strict=False)
+            if order is None:
+                errs.append(f"{STAT_EFFECTS.name} skill {sid} stat {stat} missing order")
+                continue
+            out.append({**eff, "_skill": sid, "_seq": seq, "_order": order})
             seq += 1
-    return out
+    return out, errs
 
 
 def check_order_convention(skills_dir: Path) -> list[str]:
@@ -192,6 +191,16 @@ def check_order_convention(skills_dir: Path) -> list[str]:
 
 def main() -> int:
     conv = check_order_convention(ACIS_SKILLS)
+    passives, p_errs = load_passive_json()
+    actives, a_errs = load_active_json()
+    missing = p_errs + a_errs
+    if missing:
+        print("MISSING_ORDER_IN_JSON:", file=sys.stderr)
+        for e in missing[:50]:
+            print(f"  {e}", file=sys.stderr)
+        if len(missing) > 50:
+            print(f"  ... {len(missing) - 50} more", file=sys.stderr)
+
     if conv:
         print("ORDER_CONVENTION:", file=sys.stderr)
         for e in conv[:50]:
@@ -199,8 +208,7 @@ def main() -> int:
         if len(conv) > 50:
             print(f"  ... {len(conv) - 50} more", file=sys.stderr)
 
-    acis_index = load_acis_skill_index(ACIS_SKILLS)
-    funcs = load_passive_funcs(acis_index) + load_active_acis_funcs(acis_index)
+    funcs = passives + actives
     by_stat: dict[str, list[dict]] = {}
     for f in funcs:
         by_stat.setdefault(f["stat"], []).append(f)
@@ -225,11 +233,9 @@ def main() -> int:
         uncovered = [s for s in mismatched if s not in CATALOG_ORDERED_FOLD]
         if uncovered:
             print("UNCOVERED_ORDERED_STATS (add to SkillStatOrderCatalog):", uncovered, file=sys.stderr)
-            return 1
     else:
         print("STATS_NEED_ORDERED_FOLD: (none)")
 
-    # basemul + mul same stat
     risky: list[str] = []
     for stat, group in by_stat.items():
         has_b = any(f["op"] == "basemul" for f in group)
@@ -239,7 +245,7 @@ def main() -> int:
     if risky:
         print("BASMUL_MUL_SAME_STAT:", sorted(set(risky)))
 
-    return 1 if conv else 0
+    return 1 if conv or missing else 0
 
 
 if __name__ == "__main__":

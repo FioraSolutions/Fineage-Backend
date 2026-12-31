@@ -28,5 +28,14 @@ public static class SkillStatOrderCatalog
         return false;
     }
 
-    internal static bool IncludeInBuckets(SkillStatFunc func) => !NeedsOrderedFold(func.Stat);
+    /// <summary>
+    /// aCis default <c>order</c> when active-effect JSON rows omit it (Focus Attack <c>set</c> uses 0x40 in XML).
+    /// Passives must always carry explicit <c>order</c> from sync.
+    /// </summary>
+    public static int DefaultOrderForOp(char op) => op switch
+    {
+        'm' or 'b' or 'p' => 0x30,
+        '=' or 'a' or 's' => 0x40,
+        _ => 0x40
+    };
 }

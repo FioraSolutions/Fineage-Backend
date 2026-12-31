@@ -51,9 +51,10 @@ public sealed partial class ZoneWorld
     internal void SetMoveActive(ZoneEntity entity, bool active)
     {
         bool was = entity.MoveActive;
-        (int, int, int, int, int)? visBefore = was != active && entity.Kind == ZoneEntityKind.Player && entity.Session is { InWorld: true }
-            ? VisibleUserInfoSlice(entity)
-            : null;
+        UserInfoCombatSlice? visBefore = null;
+        if (was != active && entity.Kind == ZoneEntityKind.Player && entity.Session is { InWorld: true }
+            && PlayerHasMovementGatedPassive(entity) && MovementGateAffectsUserInfo(entity))
+            visBefore = VisibleUserInfoSlice(entity);
         entity.MoveActive = active;
         Track(entity, ActiveSets.Moving, active);
         if (was != active)

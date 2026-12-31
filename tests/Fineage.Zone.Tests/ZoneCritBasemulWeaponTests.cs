@@ -6,7 +6,7 @@ namespace Fineage.Zone.Tests;
 public sealed class ZoneCritBasemulWeaponTests
 {
     [Fact]
-    public async Task Critical_chance_137_basemul_scales_with_dex_base_weapon_kind_independent()
+    public async Task Critical_chance_137_basemul_delta_scales_with_weapon_crit_sword_vs_dagger()
     {
         const int CriticalChance = 137;
         const int Dagger = 10;
@@ -28,6 +28,9 @@ public sealed class ZoneCritBasemulWeaponTests
         var sword = await CritPair(ShortSword);
         Assert.True(dagger.WithPassive > dagger.Bare);
         Assert.True(sword.WithPassive > sword.Bare);
-        Assert.Equal(dagger.WithPassive - dagger.Bare, sword.WithPassive - sword.Bare);
+        int daggerDelta = dagger.WithPassive - dagger.Bare;
+        int swordDelta = sword.WithPassive - sword.Bare;
+        Assert.NotEqual(daggerDelta, swordDelta);
+        Assert.Equal(swordDelta * 12, daggerDelta * 8, tolerance: 8);
     }
 }

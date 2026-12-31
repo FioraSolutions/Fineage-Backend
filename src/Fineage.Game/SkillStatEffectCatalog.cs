@@ -141,9 +141,9 @@ public sealed class SkillStatEffectCatalog
         SkillPosition position = SkillPosition.None,
         Func<string[], bool>? wearing = null,
         Func<string[], bool>? wearingSlot = null,
-        double hpPercent = 100d)
+        double hpPercent = 100d,
+        CombatStatMods? mods = null)
     {
-        CombatStatMods? mods = null;
         foreach (var a in sources)
         {
             if (!_byId.TryGetValue(a.SkillId, out var effect))
@@ -158,8 +158,6 @@ public sealed class SkillStatEffectCatalog
             mods ??= new CombatStatMods();
             foreach (var f in effect.Funcs)
             {
-                if (!SkillStatOrderCatalog.IncludeInBuckets(f))
-                    continue;
                 if (f.Position != SkillPosition.None && f.Position != position)
                     continue;
                 // Mobius skill-level <cond><using kind> (Focus Chance / Focus Power require a dagger in hand).
@@ -206,7 +204,8 @@ public sealed class SkillStatEffectCatalog
         bool running = false,
         bool isNight = false,
         Func<string[], bool>? wearingSlot = null,
-        Action<int>? onMissing = null)
+        Action<int>? onMissing = null,
+        SkillPosition position = SkillPosition.None)
     {
         foreach (var (skillId, level) in known.OrderBy(static p => p.Key))
         {
@@ -218,7 +217,7 @@ public sealed class SkillStatEffectCatalog
             }
             foreach (var f in effect.Funcs)
             {
-                if (!SkillStatOrderCatalog.IncludeInBuckets(f))
+                if (f.Position != SkillPosition.None && f.Position != position)
                     continue;
                 if (UsingGateFails(f, wearing, wearingSlot))
                     continue;
@@ -284,95 +283,6 @@ public sealed class SkillStatEffectCatalog
             }
         }
         return mods ?? CombatStatMods.None;
-    }
-
-    /// <summary>
-    /// aCis <c>calcStat</c> runs funcs in pipeline order; a later <c>FuncSet</c> overwrites the running value while
-    /// <c>FuncAdd</c> accumulates. Used for <see cref="CombatStat.AtkCountMax"/> so Focus Attack (317) SET after Mastery/Fell Swoop ADDs.
-    /// Passives fold before abnormal buff funcs; each skill keeps XML effect order.
-    /// </summary>
-    public static double FoldOrderedStat(
-        CombatStat stat,
-        SkillStatEffectCatalog passives,
-        SkillStatEffectCatalog actives,
-        IReadOnlyDictionary<int, int> passiveLevels,
-        IEnumerable<SkillStatSource> abnormalSources,
-        Func<string[], bool> wearing,
-        double init,
-        bool resting = false,
-        double hpPercent = 100d,
-        bool moving = false,
-        bool running = false,
-        bool isNight = false,
-        Func<string[], bool>? wearingSlot = null,
-        IEnumerable<SkillStatFunc>? extraFuncs = null)
-    {
-        var entries = new List<(int Order, int Tie, SkillStatFunc Func, int Level)>();
-        int tie = 0;
-
-        void TryAdd(SkillStatFunc f, int level)
-        {
-            if (f.Stat != stat)
-                return;
-            if (UsingGateFails(f, wearing, wearingSlot))
-                return;
-            if (f.Resting && !resting)
-                return;
-            if (f.Moving && !moving)
-                return;
-            if (f.Standing && (moving || resting))
-                return;
-            if (f.HpBelowPercent is int maxHpPct && hpPercent > maxHpPct)
-                return;
-            if (PassiveGateFails(f, running, isNight))
-                return;
-            entries.Add((f.Order, tie++, f, level));
-        }
-
-        foreach (var (skillId, level) in passiveLevels.OrderBy(static p => p.Key))
-        {
-            if (passives.TryGet(skillId, out var passive))
-            {
-                foreach (var f in passive.Funcs)
-                    TryAdd(f, level);
-            }
-        }
-
-        foreach (var a in abnormalSources)
-        {
-            if (!actives.TryGet(a.SkillId, out var active))
-                continue;
-            int level = a.SkillLevel > 0
-                ? a.SkillLevel
-                : (active.Levels <= 1 ? 1 : Math.Clamp(a.AbnormalValue, 1, active.Levels));
-            foreach (var f in active.Funcs)
-                TryAdd(f, level);
-        }
-
-        if (extraFuncs != null)
-        {
-            foreach (var f in extraFuncs)
-                TryAdd(f, 1);
-        }
-
-        double value = init;
-        foreach (var (_, _, f, level) in entries.OrderBy(e => e.Order).ThenBy(e => e.Tie))
-        {
-            double v = f.ValueAt(level);
-            value = f.Op switch
-            {
-                '=' => v,
-                'a' => value + v,
-                's' => value - v,
-                'm' => value * v,
-                'b' => value + init * v,
-                'p' => value * (1d - v / 100d),
-                'v' => value,
-                _ => value
-            };
-        }
-
-        return value;
     }
 
     public static SkillStatEffectCatalog LoadPassives() => LoadFile(PassivesFileName, strictPassives: true);
@@ -443,7 +353,11 @@ public sealed class SkillStatEffectCatalog
                     : null;
                 bool runningGate = e.TryGetProperty("running", out var rg) && rg.GetBoolean();
                 bool? nightGate = e.TryGetProperty("night", out var ng) ? ng.GetBoolean() : null;
-                int order = e.TryGetProperty("order", out var ord) ? ord.GetInt32() : 0;
+                int order = e.TryGetProperty("order", out var ord)
+                    ? ord.GetInt32()
+                    : strictPassives && SkillStatOrderCatalog.NeedsOrderedFold(stat)
+                        ? throw new InvalidDataException($"{source} skillId={id} effect stat={statKey} missing order")
+                        : SkillStatOrderCatalog.DefaultOrderForOp(op);
                 funcs.Add(new SkillStatFunc(stat, op, values, usingKinds, resting, position, hpBelow, moving, standing, notUsing, usingSlot, runningGate, nightGate, order));
             }
             // A passive row with no effects is a real passive that grants no combat stat mod (Lucky 194,

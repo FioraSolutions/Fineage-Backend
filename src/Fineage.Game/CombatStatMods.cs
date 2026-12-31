@@ -148,19 +148,22 @@ public sealed record SkillStatEffect(int SkillId, string Name, int Levels, IRead
 }
 
 /// <summary>
-/// Accumulated stat functions from active abnormals / passives. Mobius order
-/// (<c>StatFunction.java:24-31</c>): <c>SET</c> → <c>MUL</c> → <c>ADD</c>/<c>SUB</c>.
+/// Accumulated stat functions from active abnormals / passives. Stats in <see cref="SkillStatOrderCatalog"/> fold in aCis
+/// <c>order</c> inside <see cref="Apply"/>; all other stats use SET → MUL → ADD buckets.
 /// </summary>
 public sealed class CombatStatMods
 {
+    readonly record struct OrderedEntry(int Order, int Tie, char Op, double Value);
+
     readonly double[] _mul = Enumerable.Repeat(1d, Enum.GetValues<CombatStat>().Length).ToArray();
     readonly double[] _add = new double[Enum.GetValues<CombatStat>().Length];
     readonly double?[] _set = new double?[Enum.GetValues<CombatStat>().Length];
-    /// <summary>aCis <c>FuncBaseMul</c>: sum of lambda factors applied as <c>base * factor</c> at fold time.</summary>
     readonly double[] _baseMul = new double[Enum.GetValues<CombatStat>().Length];
-    /// <summary>aCis <c>FuncSubDiv</c>: product of <c>(1 − val/100)</c> denominators applied after percent folding.</summary>
     readonly double[] _elemSubDivDenom = Enumerable.Repeat(1d, Enum.GetValues<CombatStat>().Length).ToArray();
     readonly bool[] _elemSubDivUsed = new bool[Enum.GetValues<CombatStat>().Length];
+
+    List<OrderedEntry>?[]? _ordered;
+    int _tie;
 
     public static readonly CombatStatMods None = new();
 
@@ -176,12 +179,21 @@ public sealed class CombatStatMods
         double v = func.ValueAt(level);
         if (IsElementalResist(func.Stat) && func.Op == 'v')
         {
-            // aCis FuncSubDiv.java: env.divValue(1 - (_lambda.calc(env) / 100)) on the folded resist value.
             _elemSubDivUsed[i] = true;
             _elemSubDivDenom[i] *= 1d - v / 100d;
             IsEmpty = false;
             return;
         }
+
+        if (SkillStatOrderCatalog.NeedsOrderedFold(func.Stat))
+        {
+            _ordered ??= new List<OrderedEntry>?[Enum.GetValues<CombatStat>().Length];
+            _ordered[i] ??= new List<OrderedEntry>();
+            _ordered[i]!.Add(new OrderedEntry(func.Order, _tie++, func.Op, v));
+            IsEmpty = false;
+            return;
+        }
+
         switch (func.Op)
         {
             case 'm': _mul[i] *= v; break;
@@ -189,7 +201,6 @@ public sealed class CombatStatMods
             case 's': _add[i] -= v; break;
             case '=': _set[i] = v; break;
             case 'b': _baseMul[i] += v; break;
-            // aCis FuncAddMul.java: env.mulValue(1 - lambda/100)
             case 'p': _mul[i] *= 1d - v / 100d; break;
             case 'v': return;
             default: return;
@@ -211,14 +222,36 @@ public sealed class CombatStatMods
     }
 
     /// <summary>
-    /// Folds one stat the way Mobius' <c>Calculator</c> does: <c>SET</c> replaces the value, then the product of all
-    /// <c>MUL</c>s, then the sum of signed <c>ADD</c>/<c>SUB</c>s.
+    /// Folds one stat: ordered stats run funcs sorted by <c>order</c>; others use Mobius SET → MUL → ADD buckets.
     /// </summary>
     public double Apply(CombatStat stat, double value)
     {
         int i = (int)stat;
+        if (_ordered?[i] is { Count: > 0 } list)
+            return ApplyOrdered(list, value);
+
         double baseMulTerm = _baseMul[i] != 0d ? value * _baseMul[i] : 0d;
         return (_set[i] ?? value) * _mul[i] + _add[i] + baseMulTerm;
+    }
+
+    static double ApplyOrdered(List<OrderedEntry> entries, double init)
+    {
+        double val = init;
+        foreach (var e in entries.OrderBy(x => x.Order).ThenBy(x => x.Tie))
+        {
+            val = e.Op switch
+            {
+                '=' => e.Value,
+                'a' => val + e.Value,
+                's' => val - e.Value,
+                'm' => val * e.Value,
+                'b' => val + init * e.Value,
+                'p' => val * (1d - e.Value / 100d),
+                'v' => val,
+                _ => val
+            };
+        }
+        return val;
     }
 
     public int Apply(CombatStat stat, int value) => (int)Apply(stat, (double)value);

@@ -17,13 +17,15 @@ public static class SkillStatEffects
         IEnumerable<ZoneAbnormalEntry> abnormals,
         SkillPosition position = SkillPosition.None,
         Func<string[], bool>? wearing = null,
-        Func<string[], bool>? wearingSlot = null) =>
+        Func<string[], bool>? wearingSlot = null,
+        CombatStatMods? mods = null) =>
         catalog.Collect(
             abnormals.Select(a => new SkillStatSource(a.Id, a.SkillLevel, a.Value)),
             static id => ZoneHotPathLogs.SkillStatEffectsMissing(id),
             position,
             wearing,
-            wearingSlot);
+            wearingSlot,
+            mods: mods);
 
     /// <summary>Only the <c>&lt;player front|behind&gt;</c> funcs, for the side a swing is rolled from.</summary>
     public static CombatStatMods CollectPositional(

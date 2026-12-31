@@ -486,7 +486,7 @@ public sealed partial class ZoneWorld
     {
         if (string.IsNullOrWhiteSpace(template.Element))
             return 1d;
-        return ZoneCombat.AcisElementalLandSqrtMultiplier(attacker, target, template.Element, StatMods, PlayerStats);
+        return ZoneCombat.AcisElementalLandSqrtMultiplier(attacker, target, template.Element, StatMods, p => PlayerStats(p));
     }
 
     byte RollDebuffShieldDefense(ZoneEntity? attacker, ZoneEntity target, SkillDefinition template)

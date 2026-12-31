@@ -29,7 +29,8 @@ public sealed class ZonePassiveRunningNightTests
         double running = kit.World.RegenRate(player).Hp;
 
         Assert.True(running > standing, $"running {running} vs standing {standing}");
-        Assert.Equal(standing, walking);
+        Assert.True(walking < standing, $"walking base rate {walking} vs standing {standing}");
+        Assert.True(running > walking, $"running {running} vs walking {walking}");
     }
 
     [Fact]

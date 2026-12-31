@@ -186,7 +186,7 @@ public sealed partial class ZoneWorld
             if (_game.Skills.Find(combat.SkillId) is { Element: { Length: > 0 } elementName } &&
                 ZoneCombat.TryParseAcisElement(elementName, out byte combatElement))
             {
-                double elemFactor = ZoneCombat.AcisElementalFactor(player, target, combatElement, StatMods, PlayerStats);
+                double elemFactor = ZoneCombat.AcisElementalFactor(player, target, combatElement, StatMods, p => PlayerStats(p));
                 damage = Math.Max(0, (int)Math.Round(damage * Math.Max(0, elemFactor)));
             }
             if (player.Session != null)

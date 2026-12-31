@@ -9,17 +9,17 @@ public sealed class CombatStatModsTests
     public void BaseMul_adds_base_times_factor_to_the_folded_stat()
     {
         var mods = new CombatStatMods();
-        mods.Add(new SkillStatFunc(CombatStat.PAtk, 'b', [0.2]), 1);
-        Assert.Equal(480, mods.Apply(CombatStat.PAtk, 400)); // 400 + 400×0.2
-        mods.Add(new SkillStatFunc(CombatStat.PAtk, 'b', [0.1]), 1);
-        Assert.Equal(560, mods.Apply(CombatStat.PAtk, 400)); // +40 more from summed factors
+        mods.Add(new SkillStatFunc(CombatStat.PAtk, 'b', [0.2], Order: 0x30), 1);
+        Assert.Equal(480, mods.Apply(CombatStat.PAtk, 400));
+        mods.Add(new SkillStatFunc(CombatStat.PAtk, 'b', [0.1], Order: 0x30), 1);
+        Assert.Equal(520, mods.Apply(CombatStat.PAtk, 400));
     }
 
     [Fact]
     public void BaseMul_scales_with_weapon_base_when_fold_uses_gear_pAtk()
     {
         var mods = new CombatStatMods();
-        mods.Add(new SkillStatFunc(CombatStat.PAtk, 'b', [0.25]), 1);
+        mods.Add(new SkillStatFunc(CombatStat.PAtk, 'b', [0.25], Order: 0x30), 1);
         double daggerBase = 120;
         double swordBase = 240;
         Assert.Equal(daggerBase * 1.25, mods.Apply(CombatStat.PAtk, daggerBase));
@@ -30,9 +30,9 @@ public sealed class CombatStatModsTests
     public void Apply_is_set_then_mul_then_add()
     {
         var mods = new CombatStatMods();
-        mods.Add(new SkillStatFunc(CombatStat.PAtk, '=', [100]), 1);
-        mods.Add(new SkillStatFunc(CombatStat.PAtk, 'm', [1.5]), 1);
-        mods.Add(new SkillStatFunc(CombatStat.PAtk, 'a', [10]), 1);
+        mods.Add(new SkillStatFunc(CombatStat.PAtk, '=', [100], Order: 0x10), 1);
+        mods.Add(new SkillStatFunc(CombatStat.PAtk, 'm', [1.5], Order: 0x30), 1);
+        mods.Add(new SkillStatFunc(CombatStat.PAtk, 'a', [10], Order: 0x40), 1);
         Assert.Equal(160, mods.Apply(CombatStat.PAtk, 1)); // (100 * 1.5) + 10
     }
 

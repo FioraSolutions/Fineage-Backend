@@ -333,12 +333,8 @@ def load_acis_skill_index(skills_dir: Path) -> dict[int, ET.Element]:
 
 
 def canonical_effect_key(effect: dict) -> str:
-    """Stable comparison key (order-sensitive list uses full JSON per row)."""
-    norm = dict(effect)
-    norm.pop("order", None)
-    if norm.get("order") == 0:
-        pass
-    return json.dumps(norm, sort_keys=True)
+    """Stable comparison key (includes aCis <c>order</c> so passives resync when order was missing in JSON)."""
+    return json.dumps(dict(effect), sort_keys=True)
 
 
 def effects_equal(a: list[dict], b: list[dict]) -> bool:
@@ -346,10 +342,4 @@ def effects_equal(a: list[dict], b: list[dict]) -> bool:
 
 
 def normalize_effects_for_write(effects: list[dict]) -> list[dict]:
-    out = []
-    for e in effects:
-        row = dict(e)
-        if row.get("order") == 0:
-            row.pop("order", None)
-        out.append(row)
-    return out
+    return [dict(e) for e in effects]

@@ -5,15 +5,13 @@ namespace Fineage.Zone.World;
 /// <summary>Movement / night gated passives: refresh only when UserInfo-visible stats actually change.</summary>
 public sealed partial class ZoneWorld
 {
-    static readonly HashSet<CombatStat> MovementUserInfoStats =
-    [
-        CombatStat.Evasion // Esprit is regen-only; Acrobatic Move 225 affects evasion while running.
-    ];
+    internal readonly record struct UserInfoCombatSlice(
+        int PAtk, int MAtk, int PDef, int MDef, int PAtkSpd, int MAtkSpd, int Accuracy, int CritRate, int Evasion);
 
-    static readonly HashSet<CombatStat> NightUserInfoStats =
-    [
-        CombatStat.Accuracy // Shadow Sense 294
-    ];
+    static bool StatShownInUserInfo(CombatStat stat) =>
+        stat is CombatStat.PAtk or CombatStat.MAtk or CombatStat.PDef or CombatStat.MDef
+            or CombatStat.PAtkSpd or CombatStat.MAtkSpd or CombatStat.Accuracy or CombatStat.Evasion
+            or CombatStat.CritRate;
 
     bool PlayerKnowsAnyPassive(ZoneEntity player, Func<SkillStatFunc, bool> pred)
     {
@@ -36,26 +34,11 @@ public sealed partial class ZoneWorld
     bool PlayerHasNightGatedPassive(ZoneEntity player) =>
         PlayerKnowsAnyPassive(player, f => f.Night is not null);
 
-    (int PAtkSpd, int MAtkSpd, int Accuracy, int Evasion, int CritRate) VisibleUserInfoSlice(ZoneEntity player, bool? nightOverride = null)
+    UserInfoCombatSlice VisibleUserInfoSlice(ZoneEntity player, bool? nightOverride = null)
     {
         var s = PlayerStats(player, nightOverride);
-        return (s.PAtkSpd, s.MAtkSpd, s.Accuracy, s.Evasion, s.CritRate);
-    }
-
-    /// <summary>Call on simulation thread after move-active or run gait changes.</summary>
-    internal void OnMovementGateContextChanged(ZoneEntity player, (int PAtkSpd, int MAtkSpd, int Accuracy, int Evasion, int CritRate)? visibleBefore = null)
-    {
-        if (player.Kind != ZoneEntityKind.Player || player.Session is not { InWorld: true })
-            return;
-        if (!PlayerHasMovementGatedPassive(player))
-            return;
-        if (!MovementGateAffectsUserInfo(player))
-            return;
-        var after = VisibleUserInfoSlice(player);
-        if (visibleBefore is { } b && b == after)
-            return;
-        MarkStatsDirty(player);
-        SelfUserInfo(player);
+        return new UserInfoCombatSlice(
+            s.PAtk, s.MAtk, s.PDef, s.MDef, s.PAtkSpd, s.MAtkSpd, s.Accuracy, s.CritRate, s.Evasion);
     }
 
     bool MovementGateAffectsUserInfo(ZoneEntity player)
@@ -68,14 +51,28 @@ public sealed partial class ZoneWorld
             {
                 if (!f.Running && !f.Moving && !f.Standing)
                     continue;
-                if (MovementUserInfoStats.Contains(f.Stat) || SkillStatOrderCatalog.NeedsOrderedFold(f.Stat))
+                if (StatShownInUserInfo(f.Stat))
                     return true;
             }
         }
         return false;
     }
 
-    internal void OnNightGateContextChanged(ZoneEntity player, (int PAtkSpd, int MAtkSpd, int Accuracy, int Evasion, int CritRate)? visibleBefore = null)
+    /// <summary>Call on simulation thread after move-active or run gait changes.</summary>
+    internal void OnMovementGateContextChanged(ZoneEntity player, UserInfoCombatSlice? visibleBefore = null)
+    {
+        if (player.Kind != ZoneEntityKind.Player || player.Session is not { InWorld: true })
+            return;
+        if (!PlayerHasMovementGatedPassive(player) || !MovementGateAffectsUserInfo(player))
+            return;
+        var after = VisibleUserInfoSlice(player);
+        if (visibleBefore is { } b && b == after)
+            return;
+        MarkStatsDirty(player);
+        SelfUserInfo(player);
+    }
+
+    internal void OnNightGateContextChanged(ZoneEntity player, UserInfoCombatSlice? visibleBefore = null)
     {
         if (player.Kind != ZoneEntityKind.Player || player.Session is not { InWorld: true })
             return;
