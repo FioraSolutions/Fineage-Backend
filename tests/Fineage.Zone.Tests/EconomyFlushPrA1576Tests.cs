@@ -134,6 +134,79 @@ public sealed class EconomyFlushPrA1576Tests
         bench.World.StopEconomyPersist();
     }
 
+    /// <summary>
+    /// #1581 reconnect-storm: a step batch captured before evict must offline-commit after handoff bumps the lease,
+    /// not abandon as superseded (which dropped durable state and cleared in-flight while a relog waited).
+    /// </summary>
+    [Fact]
+    public async Task Rapid_relog_in_flight_economy_commits_offline_after_lease_handoff()
+    {
+        var store = MemoryAccountStore.InMemory();
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, accounts: store, store: store);
+        bench.World.StartEconomyPersist();
+        var player = await bench.EnterAsync("rst", "Rst", items: [new StoredItem(Adena, 50, -1)]);
+        Assert.True(bench.World.DrainEconomyPersist());
+
+        var destroy = bench.World.ExecuteAsync(
+            player.Session, new DestroyItemCommand(player.Slot(Adena), 1), CancellationToken.None);
+        bench.World.StepSimulationWithoutEconomyWait();
+        Assert.True(
+            bench.World.HasDeferredInventory(player.ObjectId) || bench.World.IsEconomyInFlight(player.ObjectId),
+            "step end should steal the dirty bag onto the persist worker queue");
+
+        var leave = bench.World.LeaveAsync(player.Session, CancellationToken.None);
+        var logoutRegistered = DateTime.UtcNow.AddSeconds(10);
+        while (!bench.World.IsLogoutSavePending(player.ObjectId) && DateTime.UtcNow < logoutRegistered)
+        {
+            bench.World.StepSimulationWithoutEconomyWait();
+            Thread.Sleep(5);
+        }
+
+        Assert.True(bench.World.IsLogoutSavePending(player.ObjectId), "logout save was not registered");
+
+        Assert.Equal(
+            AccountSessionLeaseAcquireStatus.Acquired,
+            store.TryAcquireAccountSessionLease(
+                "rst",
+                player.ObjectId,
+                bench.World.SessionOwner,
+                Guid.NewGuid(),
+                AccountSessionLeaseCaptureMode.HandoffTicket,
+                out _));
+
+        var relog = ZoneHandoffTestKit.NewRelogSession(player, store.Clock());
+        var entering = Task.Run(async () => await bench.World.TryEnterAsync(relog, CancellationToken.None));
+
+        Assert.Null(await destroy.WaitAsync(TimeSpan.FromSeconds(30)));
+        Assert.True(SpinWait.SpinUntil(
+            () =>
+            {
+                bench.World.StepSimulationWithoutEconomyWait();
+                bench.World.DrainEconomyPersist();
+                return bench.World.EconomyPersistPending == 0;
+            },
+            TimeSpan.FromSeconds(15)));
+
+        var enterDeadline = DateTime.UtcNow.AddSeconds(30);
+        while (!entering.IsCompleted && DateTime.UtcNow < enterDeadline)
+        {
+            bench.World.StepSimulationWithoutEconomyWait();
+            bench.World.DrainEconomyPersist();
+            Thread.Sleep(5);
+        }
+
+        await leave.WaitAsync(TimeSpan.FromSeconds(30));
+        Assert.True(entering.IsCompleted, "relog enter did not complete");
+        Assert.True(await entering, relog.EnterRefusal);
+        Assert.Equal(49, player.Saved().Single(i => i.ItemId == Adena).Count);
+        bench.World.RunOnWorldThread(() =>
+        {
+            Assert.True(bench.World.TryGetLivePlayer(relog, out var live));
+            Assert.Equal(49, live.Inventory!.Items.Single(i => i.ItemId == Adena).Count);
+        });
+        bench.World.StopEconomyPersist();
+    }
+
     static long TotalStoredAdena(MemoryAccountStore store, params int[] characterIds)
     {
         long sum = 0;

@@ -362,7 +362,10 @@ public sealed partial class ZoneWorld
         if (stolen.InFlightIds is { } committed)
         {
             foreach (int id in committed)
+            {
                 _economyCommitFailuresByCharacter.Remove(id);
+                ClearEvictedEconomyHandoff(id);
+            }
         }
 
         using (_economyLock.Enter())

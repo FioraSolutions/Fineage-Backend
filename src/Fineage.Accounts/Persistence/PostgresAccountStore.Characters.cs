@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Text;
 using System.Text.Json;
 using Fineage.Accounts.Persistence;
@@ -268,6 +269,11 @@ public sealed partial class PostgresAccountStore
         if (entries.Count == 0 && bags.Count == 0 && worldState.Count == 0)
             return EconomyCommitResult.Ok;
 
+        // Lock characters in a stable order so parallel economy commits cannot deadlock on row locks (#1581).
+        IReadOnlyList<EconomyBagWrite> orderedBags = bags.Count <= 1
+            ? bags
+            : bags.OrderBy(static b => b.CharacterId, Comparer<int>.Default).ToList();
+
         // One connection and one transaction: the ledger insert and every item replace commit together.
         // The in-memory store is not touched here. FindById reads character_items, so a rollback leaves both views.
         // This write does not take _persistGate. Logout snapshot writers queue on that gate; the simulation
@@ -275,22 +281,16 @@ public sealed partial class PostgresAccountStore
         AccountsSimulationThreadGuard.ReportPostgresAccess(nameof(CommitEconomy));
         using var conn = _dataSource.OpenConnection();
         using var tx = conn.BeginTransaction();
-        var leaseTouches = new List<(string Account, AccountSessionFence Fence)>(bags.Count);
+        var leaseTouches = new List<(string Account, AccountSessionFence Fence)>(orderedBags.Count);
         var superseded = new List<int>();
-        foreach (var bag in bags)
+        foreach (var bag in orderedBags)
         {
             bool touches = bag.Inventory != null || bag.Warehouse != null || bag.Freight != null;
             if (!touches)
                 continue;
             if (!bag.SessionFence.IsValid)
             {
-                if (TryGetActiveSessionFence(bag.Account, bag.CharacterId, out AccountSessionFence active)
-                    && active.IsValid)
-                {
-                    superseded.Add(bag.CharacterId);
-                    continue;
-                }
-
+                // Evicted-session economy (#1581): write without a fence even when a new handoff lease is already active.
                 if (!NormalizedStoreWriter.TryBeginCharacterWrite(conn, tx, bag.CharacterId, bag.SessionFence))
                 {
                     superseded.Add(bag.CharacterId);
@@ -323,7 +323,7 @@ public sealed partial class PostgresAccountStore
 
         if (entries.Count > 0)
             PostgresLedgerJournal.Write(conn, tx, entries);
-        foreach (var bag in bags)
+        foreach (var bag in orderedBags)
         {
             if (bag.Inventory != null)
             {

@@ -43,6 +43,29 @@ public sealed partial class QaActionChannel
             $"skill {expected.SkillId} had 0 verified effects in {attempts} casts; last={lastDetail}");
     }
 
+    /// <summary>
+    /// Mobius <c>useMagic</c> while <c>isCastingNow()</c> queues the press (ActionFailed, no condition check yet).
+    /// Weapon-refusal smoke runs after <c>skill_rotation</c>; wait until the prior cast window finished.
+    /// </summary>
+    public async Task WaitForPriorSkillCastIdleAsync(TimeSpan idleAfterLastCast, TimeSpan budget, CancellationToken ct)
+    {
+        DateTimeOffset deadline = DateTimeOffset.UtcNow + budget;
+        while (DateTimeOffset.UtcNow < deadline)
+        {
+            ct.ThrowIfCancellationRequested();
+            DateTimeOffset? lastCast = null;
+            foreach (var frame in _bot.ObservationLog.Snapshot())
+            {
+                if (frame.Opcode == NetOpcode.MagicSkillUse)
+                    lastCast = frame.At;
+            }
+
+            if (lastCast is null || DateTimeOffset.UtcNow - lastCast >= idleAfterLastCast)
+                return;
+            await Task.Delay(80, ct);
+        }
+    }
+
     public Task<QaActionResult> ExpectSkillRefusedAsync(
         int skillId,
         int targetObjectId,

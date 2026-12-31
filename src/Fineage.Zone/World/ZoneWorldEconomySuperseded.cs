@@ -1,8 +1,23 @@
+using System.Collections.Concurrent;
+using Fineage.Accounts;
+
 namespace Fineage.Zone.World;
 
 public sealed partial class ZoneWorld
 {
     readonly Dictionary<int, int> _economyCommitFailuresByCharacter = [];
+
+    /// <summary>
+    /// Characters whose session left while economy was still in flight; worker commits those bags offline after handoff
+    /// even when the logout-save registry has ended (#1581 reconnect-storm).
+    /// </summary>
+    readonly ConcurrentDictionary<int, byte> _evictedEconomyHandoff = new();
+
+    internal bool EconomyEvictedHandoffCharacter(int characterId) => _evictedEconomyHandoff.ContainsKey(characterId);
+
+    internal void RegisterEvictedEconomyHandoff(int characterId) => _evictedEconomyHandoff.TryAdd(characterId, 0);
+
+    internal void ClearEvictedEconomyHandoff(int characterId) => _evictedEconomyHandoff.TryRemove(characterId, out _);
 
     /// <summary>
     /// A batch whose captured fences were rejected: nothing durable landed. Superseded sessions are ended; multi-party

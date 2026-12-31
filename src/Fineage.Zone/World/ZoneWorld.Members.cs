@@ -375,9 +375,10 @@ public sealed partial class ZoneWorld
 
         DropSupersededSessionFenceForLogoutFlush(session);
 
-        // A step may have queued economy that detached before publish (#1581 PR A). Wait for that batch, then read the
-        // durable bag from the store so this logout commit does not restage a stale live inventory.
-        if (!InSimulationStep)
+        // Only when a stolen batch is still in flight: wait for it, then load the durable bag so this logout commit
+        // does not restage inventory the batch already wrote (#1581). Skip when nothing is in flight — the snapshot
+        // inventory is authoritative and must not be replaced from a stale store row (weight, shortcuts, leave tests).
+        if (!InSimulationStep && IsEconomyInFlight(session.ObjectId))
             ResyncInventoryAfterDurableEconomy(session, entity);
 
         // Stage and commit the character's dirty economy on the logout lane. InSimulationStep is false here,

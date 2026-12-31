@@ -26,7 +26,14 @@ public sealed class SkillWeaponRefusalBehavior : IQaBehavior
                 out int target))
             target = ctx.Bot.SelfObjectId;
 
-        return await RequireChannel(ctx).ExpectSkillRefusedAsync(
+        var channel = RequireChannel(ctx);
+        // Interlude queues the UseSkill while casting; refusal is observed only after the cast window (Mobius parity).
+        await channel.WaitForPriorSkillCastIdleAsync(
+            TimeSpan.FromSeconds(4.5),
+            TimeSpan.FromSeconds(Math.Min(30, ctx.CommandBudget.TotalSeconds)),
+            ct);
+
+        return await channel.ExpectSkillRefusedAsync(
             bowShot.SkillId,
             target,
             SkillProtocol.UnsuitableTerms,

@@ -33,6 +33,8 @@ public sealed partial class ZoneWorld
     /// <summary>Simulation thread, at the detach that captured <paramref name="objectId"/>'s persist snapshot.</summary>
     LogoutSave BeginLogoutSave(int objectId)
     {
+        if (EconomyPendingFor(objectId))
+            RegisterEvictedEconomyHandoff(objectId);
         _logoutSaves.TryGetValue(objectId, out var previous);
         var save = new LogoutSave(Task.CompletedTask);
         // Two saves of one character overlap only if a second session left before the first save landed. The enter

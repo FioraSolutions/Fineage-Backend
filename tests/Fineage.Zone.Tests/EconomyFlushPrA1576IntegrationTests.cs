@@ -120,6 +120,7 @@ public sealed class EconomyFlushPrA1576IntegrationTests : IDisposable
         Assert.True(await flush.WaitAsync(TimeSpan.FromSeconds(15)));
         Assert.True(bench.World.DrainEconomyPersist());
         Assert.Equal(beforeDb + 4, AdenaInDb(_db, player.CharacterId));
+        bench.World.StopEconomyPersist();
     }
 
     [Fact]

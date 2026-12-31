@@ -100,6 +100,11 @@ internal sealed class EconomyPersistService
     /// </summary>
     internal Func<int, bool>? LogoutSavePendingForCharacter { get; set; }
 
+    /// <summary>
+    /// When set, characters registered at evict/logout while economy was in flight commit offline after handoff (#1581).
+    /// </summary>
+    internal Func<int, bool>? EconomyEvictedHandoffCharacter { get; set; }
+
     public Task WaitForCompletionSignalAsync(CancellationToken ct) =>
         _completed.Reader.ReadAsync(ct).AsTask();
 
@@ -484,16 +489,26 @@ internal sealed class EconomyPersistService
         var superseded = new List<int>();
         foreach (EconomyBagWrite bag in bags)
         {
-            bool logoutOfflineWhenStale = logoutCharacterId == bag.CharacterId;
-            if (!logoutOfflineWhenStale && logoutCharacterId == null
-                && (forceOfflineHandoff || LogoutSavePendingForCharacter?.Invoke(bag.CharacterId) == true))
-                logoutOfflineWhenStale = true;
+            bool logoutOfflineWhenStale = logoutCharacterId == bag.CharacterId
+                || EconomyEvictedHandoffCharacter?.Invoke(bag.CharacterId) == true
+                || forceOfflineHandoff
+                || LogoutSavePendingForCharacter?.Invoke(bag.CharacterId) == true;
             var outcome = AccountSessionFenceForPersist.ResolveEconomyOwnerBag(
                 _store,
                 bag.Account,
                 bag.CharacterId,
                 bag.SessionFence,
                 logoutOfflineWhenStale);
+            if (outcome.Status == AccountSessionFencePersistStatus.Superseded
+                && (EconomyEvictedHandoffCharacter?.Invoke(bag.CharacterId) == true
+                    || LogoutSavePendingForCharacter?.Invoke(bag.CharacterId) == true
+                    || forceOfflineHandoff))
+            {
+                // Handoff/relog path: stale fence must land offline, not abandon (#1581).
+                AppendResolvedBag(resolved, bag, default);
+                continue;
+            }
+
             switch (outcome.Status)
             {
                 case AccountSessionFencePersistStatus.Ready:
@@ -559,6 +574,8 @@ internal sealed class EconomyPersistService
                     continue;
                 }
 
+                ReleaseHoldBack(blockedId);
+
                 if (Stopwatch.GetTimestamp() >= holdBackDeadline)
                 {
                     _warn(
@@ -579,19 +596,23 @@ internal sealed class EconomyPersistService
                     // Re-resolve immediately before the store write: a batch may have passed the first check then
                     // blocked (SQL, test gate, slow disk) while another session bumped the lease. One retry handles a
                     // store rejection after the unblock (#1116 relog handoff while a step batch was gated).
-                    bool logoutHandoffRetry = LogoutSavePendingOnBatch(work.BatchId);
-                    for (int attempt = 0; attempt < (logoutHandoffRetry ? 2 : 1); attempt++)
+                    bool logoutHandoffOnBatch = LogoutSavePendingOnBatch(work.BatchId)
+                        || (_pending.TryGetValue(work.BatchId, out PendingBatch? handoffPending)
+                            && handoffPending.CharacterIds.Exists(id =>
+                                EconomyEvictedHandoffCharacter?.Invoke(id) == true
+                                || LogoutSavePendingForCharacter?.Invoke(id) == true));
+                    for (int attempt = 0; attempt < (logoutHandoffOnBatch ? 2 : 1); attempt++)
                     {
                         try
                         {
                             IReadOnlyList<EconomyBagWrite> commitBags = ResolveBagsForApply(
                                 work.BatchId,
                                 work.Batch.Bags,
-                                forceOfflineHandoff: attempt > 0 && logoutHandoffRetry);
+                                forceOfflineHandoff: logoutHandoffOnBatch);
                             _store!.CommitEconomy(entries, commitBags, work.Batch.WorldState);
                             return;
                         }
-                        catch (Exception ex) when (attempt == 0 && logoutHandoffRetry && IsEconomyFenceSuperseded(ex))
+                        catch (Exception ex) when (attempt == 0 && logoutHandoffOnBatch && IsEconomyFenceSuperseded(ex))
                         {
                         }
                     }

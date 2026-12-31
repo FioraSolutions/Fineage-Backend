@@ -424,6 +424,7 @@ public sealed partial class ZoneWorld
         _economyPersist = new EconomyPersistService(_accounts, journal, _affinity, economyQueueCapacity)
         {
             LogoutSavePendingForCharacter = IsLogoutSavePending,
+            EconomyEvictedHandoffCharacter = EconomyEvictedHandoffCharacter,
         };
         _ledger = new EconomyLedger(
             journal, LedgerIdempotencyMilliseconds / _simulationClock.StepMilliseconds, WorldStateAudit.TalliedKinds);

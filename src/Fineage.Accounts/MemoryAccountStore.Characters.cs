@@ -121,13 +121,8 @@ public sealed partial class MemoryAccountStore
             if (!touches)
                 continue;
             if (bag.SessionFence.IsValid)
-            {
                 leaseBags.Add(bag);
-                continue;
-            }
-
-            if (TryGetActiveSessionFence(bag.Account, bag.CharacterId, out AccountSessionFence active) && active.IsValid)
-                superseded.Add(bag.CharacterId);
+            // Invalid fence: offline evict/handoff bag; applied below without lease refresh (#1581).
         }
 
         long leaseRefreshStart = System.Diagnostics.Stopwatch.GetTimestamp();
