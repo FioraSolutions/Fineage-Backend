@@ -28,6 +28,7 @@ from skill_stat_func_core import (  # noqa: E402
     is_passive_skill,
     load_acis_skill_index,
     normalize_effects_for_write,
+    split_combat_and_base_stat_effects,
 )
 
 _TRAIT_VULN_OVERLAP = {
@@ -72,20 +73,26 @@ def sync_passives(check: bool, write: bool) -> int:
             blocked.append((sid, f"aCis operateType={operate_type(skill)!r} is not passive"))
             continue
         try:
-            want = normalize_effects_for_write(collect_stat_funcs(skill))
+            all_effects = normalize_effects_for_write(collect_stat_funcs(skill))
+            want_combat, want_base = split_combat_and_base_stat_effects(all_effects)
         except SkillStatFuncError as e:
             blocked.append((sid, e.message))
             continue
-        have = row.get("effects") or []
-        if effects_equal(have, want):
+        have_combat = row.get("effects") or []
+        have_base = row.get("baseStatEffects") or []
+        if effects_equal(have_combat, want_combat) and effects_equal(have_base, want_base):
             continue
         changed.append(sid)
         if write:
-            if want:
-                row["effects"] = want
-                _strip_trait_overlap(row, want)
+            if want_combat:
+                row["effects"] = want_combat
+                _strip_trait_overlap(row, want_combat)
             elif "effects" in row:
                 row["effects"] = []
+            if want_base:
+                row["baseStatEffects"] = want_base
+            else:
+                row.pop("baseStatEffects", None)
 
     if mobius_only:
         print(

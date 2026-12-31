@@ -2,7 +2,7 @@ namespace Fineage.Game;
 
 /// <summary>
 /// Template base stats + henna deltas, with STR/DEX/… bonus-table multipliers already resolved.
-/// Mobius order: CharTemplate → FuncHenna → BaseStat.calcBonus.
+/// Mobius/aCis order: CharTemplate → FuncHenna → skill/base-stat funcs → BaseStat.calcBonus.
 /// </summary>
 public readonly record struct PlayerEffectiveAttributes(
     int Str,
@@ -26,14 +26,16 @@ public readonly record struct PlayerEffectiveAttributes(
         ClassTemplate template,
         HennaStatBonus henna,
         StatBonusTable bonus,
-        Action<StatSlot, int>? onClamped = null)
+        Action<StatSlot, int>? onClamped = null,
+        PlayerBaseStatMods? skillBase = null)
     {
-        int str = template.Str + henna.Str;
-        int dex = template.Dex + henna.Dex;
-        int con = template.Con + henna.Con;
-        int intel = template.Int + henna.Int;
-        int wit = template.Wit + henna.Wit;
-        int men = template.Men + henna.Men;
+        skillBase ??= PlayerBaseStatMods.None;
+        int str = skillBase.Apply(StatSlot.Str, template.Str + henna.Str);
+        int dex = skillBase.Apply(StatSlot.Dex, template.Dex + henna.Dex);
+        int con = skillBase.Apply(StatSlot.Con, template.Con + henna.Con);
+        int intel = skillBase.Apply(StatSlot.Int, template.Int + henna.Int);
+        int wit = skillBase.Apply(StatSlot.Wit, template.Wit + henna.Wit);
+        int men = skillBase.Apply(StatSlot.Men, template.Men + henna.Men);
         return new PlayerEffectiveAttributes(
             str, dex, con, intel, wit, men,
             Lookup(bonus, StatSlot.Str, str, onClamped),

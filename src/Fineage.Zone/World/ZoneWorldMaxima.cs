@@ -116,10 +116,11 @@ public sealed partial class ZoneWorld
             return false;
 
         int level = Math.Max(1, player.Level);
-        int maxHp = template.ModifiedHp(level);
-        int maxMp = template.ModifiedMp(level);
+        var attrs = EffectiveAttributes(player, template);
+        int maxHp = template.HpForConBonus(level, attrs.ConBonus);
+        int maxMp = template.MpForMenBonus(level, attrs.MenBonus);
         int maxCp;
-        try { maxCp = template.ModifiedCp(level); }
+        try { maxCp = template.CpForConBonus(level, attrs.ConBonus); }
         catch (ArgumentOutOfRangeException) { maxCp = template.MaxCp; }
         if (player.Inventory != null)
         {

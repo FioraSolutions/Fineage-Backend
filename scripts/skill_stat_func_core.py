@@ -11,6 +11,9 @@ import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 from pathlib import Path
 
+# Base attribute keys (SkillStatEffectCatalog.cs BaseStatNames) — separate JSON array baseStatEffects.
+BASE_STAT_NAMES: frozenset[str] = frozenset({"str", "dex", "con", "int", "wit", "men"})
+
 # Canonical Fineage stat keys (SkillStatEffectCatalog.cs StatNames).
 CANONICAL_STAT_NAMES: frozenset[str] = frozenset(
     {
@@ -31,6 +34,12 @@ CANONICAL_STAT_NAMES: frozenset[str] = frozenset(
 
 # aCis XML stat attribute → Fineage catalog key.
 ACIS_STAT_ALIASES: dict[str, str] = {
+    "STR": "str",
+    "DEX": "dex",
+    "CON": "con",
+    "INT": "int",
+    "WIT": "wit",
+    "MEN": "men",
     "cAtk": "critDmg",
     "rCrit": "critRate",
     "cAtkAdd": "critDmgAdd",
@@ -250,7 +259,7 @@ def effect_row(
     if tag not in SUPPORTED_XML_OPS:
         raise SkillStatFuncError(skill_id, f"unsupported op <{fn.tag}>")
     stat = canonical_stat(fn.get("stat"))
-    if stat not in CANONICAL_STAT_NAMES:
+    if stat not in CANONICAL_STAT_NAMES and stat not in BASE_STAT_NAMES:
         raise SkillStatFuncError(skill_id, f"unsupported stat {fn.get('stat')!r} (canonical {stat!r})")
     raw = fn.get("val")
     if is_enchant_ref(raw):
@@ -343,3 +352,14 @@ def effects_equal(a: list[dict], b: list[dict]) -> bool:
 
 def normalize_effects_for_write(effects: list[dict]) -> list[dict]:
     return [dict(e) for e in effects]
+
+
+def split_combat_and_base_stat_effects(effects: list[dict]) -> tuple[list[dict], list[dict]]:
+    combat: list[dict] = []
+    base: list[dict] = []
+    for row in effects:
+        if row.get("stat") in BASE_STAT_NAMES:
+            base.append(row)
+        else:
+            combat.append(row)
+    return combat, base
