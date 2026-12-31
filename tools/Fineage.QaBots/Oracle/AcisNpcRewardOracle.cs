@@ -4,6 +4,7 @@ public readonly record struct AcisKillRewardExpectation(long Exp, int Sp, int Np
 
 /// <summary>
 /// Expected solo kill XP/SP from aCis npc templates + <see cref="PinnedAcisKillRewardFormulas"/> and configured server rates.
+/// Rates are folded into the reward before level-gap math (<c>L2Npc.getExpReward</c>), matching vendored aCis 382.
 /// </summary>
 public sealed class AcisNpcRewardOracle
 {
@@ -21,16 +22,16 @@ public sealed class AcisNpcRewardOracle
     public AcisKillRewardExpectation SoloKill(int npcId, int playerLevel, long damageDealt, long totalDamage)
     {
         var mob = _npcs.Require(npcId);
+        long ratedExp = _rateXp == 1.0d ? mob.Exp : (long)(int)(mob.Exp * _rateXp);
+        int ratedSp = _rateSp == 1.0d ? mob.Sp : (int)(mob.Sp * _rateSp);
         int levelDiff = playerLevel - mob.Level;
         var (baseExp, baseSp) = PinnedAcisKillRewardFormulas.CalculateExpAndSp(
             levelDiff,
             (int)Math.Min(int.MaxValue, damageDealt),
             totalDamage,
-            mob.Exp,
-            mob.Sp);
-        long exp = PinnedAcisKillRewardFormulas.ApplyRate(baseExp, _rateXp);
-        int sp = (int)PinnedAcisKillRewardFormulas.ApplyRate(baseSp, _rateSp);
-        return new AcisKillRewardExpectation(exp, sp, mob.Level, mob.Exp, mob.Sp);
+            ratedExp,
+            ratedSp);
+        return new AcisKillRewardExpectation(baseExp, baseSp, mob.Level, ratedExp, ratedSp);
     }
 
     public bool MatchesObservedKillReward(
@@ -51,7 +52,7 @@ public sealed class AcisNpcRewardOracle
 
         mismatch =
             $"npc {npcId} lvl {expected.NpcLevel}, player {playerLevel}, damage {damageDealt}/{totalDamage}: " +
-            $"expected xp/sp {expected.Exp}/{expected.Sp} (aCis base {expected.BaseExp}/{expected.BaseSp}, rate xp={_rateXp} sp={_rateSp}), " +
+            $"expected xp/sp {expected.Exp}/{expected.Sp} (aCis rated template {expected.BaseExp}/{expected.BaseSp}, rate xp={_rateXp} sp={_rateSp}), " +
             $"observed {observedExp}/{observedSp}";
         return false;
     }
