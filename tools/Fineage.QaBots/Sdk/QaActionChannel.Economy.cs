@@ -115,23 +115,35 @@ public sealed partial class QaActionChannel
 
         int mark = _bot.ObservationLog.FrameCount;
         TrackPending("buy", budget, $"list={wireListId} item={itemId} count={count}");
-        await _bot.BuyItemAsync(merchantObjectId, wireListId, itemId, count, ct);
+        await _bot.SendZoneAsync(
+            NetOpcode.RequestBuyItem,
+            NetCodec.EncodeRequestBuyItem(new RequestBuyItemNetMsg
+            {
+                NpcObjectId = merchantObjectId,
+                ListId = wireListId,
+                Items = [new ShopCountNet { ItemId = itemId, Count = count }]
+            }),
+            ct);
 
         var result = await WaitUntilAsync(
             deadline - DateTimeOffset.UtcNow,
             ct,
             () =>
             {
-                if (_bot.ObservationLog.ContainsRejectAfter(mark, out string? code))
-                    return new QaActionResult.Refused(code ?? "reject", "buy rejected");
+                var outcome = QaShopBuyOutcome.TryAfterFrame(_bot.ObservationLog, mark);
+                if (outcome is QaActionResult.Refused denied)
+                    return denied;
+
                 int bagNow = BagCount(itemId);
                 long adenaNow = _bot.Bag.Adena;
-                if (bagNow >= bagCountBefore + count && adenaNow < adenaBefore)
+                bool bagOk = bagNow >= bagCountBefore + count;
+                bool adenaOk = adenaNow < adenaBefore;
+                if (bagOk && (adenaOk || outcome is QaActionResult.Ok))
                 {
                     ledger.Note(QaInventoryChangeCause.Shop,
                         $"buy list={wireListId} item={itemId} count={count} adena {adenaBefore}->{adenaNow}");
                     return new QaActionResult.Ok(
-                        $"bought {count}x{itemId}; adena {adenaBefore}->{adenaNow} (delta {adenaNow - adenaBefore})");
+                        $"bought {count}x{itemId}; adena {adenaBefore}->{adenaNow}");
                 }
 
                 return null;

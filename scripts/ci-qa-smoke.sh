@@ -20,6 +20,8 @@ export FINEAGE_LOGIN_LOADTEST_ACCOUNT_PREFIX="${FINEAGE_LOGIN_LOADTEST_ACCOUNT_P
 export FINEAGE_LOGIN_METRICS_PORT="${FINEAGE_LOGIN_METRICS_PORT:-9464}"
 export FINEAGE_ZONE_METRICS_PORT="${FINEAGE_ZONE_METRICS_PORT:-9465}"
 export FINEAGE_STARTING_LEVEL=10
+# Retail Mobius create uses 0 adena; smoke-2c buys 200 soulshots (~1.6k+ taxed). QA-only create seed.
+export FINEAGE_STARTING_ADENA=10000
 # QA skill steps need combat skills on SkillList at L10; production Mobius trainer mode grants only autoGet until SP learn.
 export FINEAGE_TRAINER_SP_LEARN=0
 unset FINEAGE_ZONE_LOADTEST_COMBAT FINEAGE_QA_CI_SMOKE
