@@ -55,10 +55,12 @@ jobs:
 
       - name: Scope summary
         run: |
-          echo "### change-scope" >> "$GITHUB_STEP_SUMMARY"
-          echo "- full_ci: \`${{ steps.scope.outputs.full_ci }}\`" >> "$GITHUB_STEP_SUMMARY"
-          echo "- bots_only: \`${{ steps.scope.outputs.bots_only }}\`" >> "$GITHUB_STEP_SUMMARY"
-          echo "- ${{ steps.scope.outputs.scope_reason }}" >> "$GITHUB_STEP_SUMMARY"
+          {
+            echo "### change-scope"
+            echo "- full_ci: \`${{ steps.scope.outputs.full_ci }}\`"
+            echo "- bots_only: \`${{ steps.scope.outputs.bots_only }}\`"
+            echo "- ${{ steps.scope.outputs.scope_reason }}"
+          } >> "$GITHUB_STEP_SUMMARY"
 
   no-committed-postgres-tls:
     name: no-committed-postgres-tls
