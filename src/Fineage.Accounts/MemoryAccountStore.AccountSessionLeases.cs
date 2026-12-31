@@ -148,24 +148,42 @@ public sealed partial class MemoryAccountStore
     /// <summary>
     /// Writes a durable-confirmed fence into the mirror; never downgrades a strictly higher generation (#1586 Batch 47).
     /// </summary>
+    internal bool TryGetAccountSessionLeaseZone(string account, out string zoneId)
+    {
+        string loginAccount = AccountLoginNames.Require(account);
+        using (EnterStore())
+        {
+            if (_accountSessionLeases.TryGetValue(loginAccount, out AccountSessionLeaseRow? row))
+            {
+                zoneId = row.ZoneId;
+                return true;
+            }
+        }
+
+        zoneId = "";
+        return false;
+    }
+
     internal bool TryApplyDurableSessionLeaseMirror(
         string account,
         int characterId,
         AccountSessionFence confirmed,
-        long heartbeatMs)
+        long heartbeatMs,
+        string? zoneId = null)
     {
         if (!confirmed.IsValid)
             return false;
         string loginAccount = AccountLoginNames.Require(account);
         using (EnterStore())
-            return TryApplyDurableSessionLeaseMirrorLocked(loginAccount, characterId, confirmed, heartbeatMs);
+            return TryApplyDurableSessionLeaseMirrorLocked(loginAccount, characterId, confirmed, heartbeatMs, zoneId);
     }
 
     bool TryApplyDurableSessionLeaseMirrorLocked(
         string loginAccount,
         int characterId,
         AccountSessionFence confirmed,
-        long heartbeatMs)
+        long heartbeatMs,
+        string? zoneId)
     {
         if (!confirmed.IsValid)
             return false;
@@ -187,9 +205,12 @@ public sealed partial class MemoryAccountStore
             }
         }
 
-        string zoneId = _accountSessionLeases.TryGetValue(loginAccount, out row)
-            ? row.ZoneId
-            : FindCharacter(loginAccount, characterId)!.SessionOwner ?? ZoneTicketIds.Require("zone-1");
+        string resolvedZone = !string.IsNullOrWhiteSpace(zoneId)
+            ? ZoneTicketIds.Require(zoneId)
+            : _accountSessionLeases.TryGetValue(loginAccount, out row)
+                ? row.ZoneId
+                : FindCharacter(loginAccount, characterId)!.SessionOwner
+                  ?? ZoneTicketIds.Require("zone-1");
         if (row != null && row.CharacterId != characterId)
             ClearCharacterFence(loginAccount, row.CharacterId);
 
@@ -197,12 +218,12 @@ public sealed partial class MemoryAccountStore
         {
             Account = loginAccount,
             CharacterId = characterId,
-            ZoneId = zoneId,
+            ZoneId = resolvedZone,
             SessionId = confirmed.SessionId,
             Generation = confirmed.Generation,
             HeartbeatMs = heartbeatMs,
         };
-        MirrorCharacterFence(loginAccount, characterId, zoneId, confirmed.SessionId, confirmed.Generation, heartbeatMs);
+        MirrorCharacterFence(loginAccount, characterId, resolvedZone, confirmed.SessionId, confirmed.Generation, heartbeatMs);
         Save();
         return true;
     }
@@ -278,7 +299,8 @@ public sealed partial class MemoryAccountStore
                         AccountLoginNames.Require(session.Account),
                         session.CharacterId,
                         session.Fence,
-                        now))
+                        now,
+                        zoneId: null))
                     refused.Add(session);
             }
 

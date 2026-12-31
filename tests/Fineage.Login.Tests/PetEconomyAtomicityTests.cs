@@ -439,4 +439,74 @@ public sealed class PetEconomyAtomicityTests
         Assert.Contains("\"objectId\"", itemsJson, StringComparison.Ordinal);
         Assert.DoesNotContain("\"ObjectId\"", itemsJson, StringComparison.Ordinal);
     }
+
+    /// <summary>#1601: a failing pet economy write for player A does not block a bag save for unrelated player B.</summary>
+    [Fact]
+    public void Issue1601_failing_pet_entry_for_player_A_does_not_block_economy_save_for_player_B()
+    {
+        using var db = PostgresTestSchema.Create();
+        string accountA = "peta1" + db.Suffix;
+        string accountB = "petb1" + db.Suffix;
+        int charA, charB;
+        const int collarOid = 939_001;
+        using (var store = db.OpenStore())
+        {
+            Assert.Equal(AddAccountStatus.Created, store.TryAddAccount(accountA, "h", "s", 10_000, null));
+            Assert.Equal(AddAccountStatus.Created, store.TryAddAccount(accountB, "h", "s", 10_000, null));
+            Assert.Equal(CreateCharacterStatus.Ok, store.TryAddCharacter(
+                accountA, "A", HumanClasses.Fighter, HumanClasses.RaceHuman, HumanClasses.SexMale,
+                out var chA, level: 20,
+                items: [new StoredItem(WolfCollar, 1, -1, ObjectId: collarOid)]));
+            Assert.Equal(CreateCharacterStatus.Ok, store.TryAddCharacter(
+                accountB, "B", HumanClasses.Fighter, HumanClasses.RaceHuman, HumanClasses.SexMale,
+                out var chB, level: 20,
+                items: [new StoredItem(57, 5, -1, ObjectId: 939_010)]));
+            charA = chA!.Id;
+            charB = chB!.Id;
+            CommitPetRow(store, accountA, charA, new StoredPet(collarOid, charA, WolfNpc, "", 20, 0, 100, 100, 500, []));
+        }
+
+        Exception? petFailure = null;
+        var petTask = Task.Run(() =>
+        {
+            try
+            {
+                using var store = db.OpenStore();
+                store.CommitEconomy([], [], null,
+                [
+                    new EconomyPetBagWrite(accountA, charA, collarOid)
+                    {
+                        UpsertRow = new StoredPet(collarOid, charA, WolfNpc, "", 20, 0, 100, 100, 500,
+                            [new StoredItem(WolfFood, 1, -1, 0, 939_099)]),
+                        SessionFence = new AccountSessionFence(Guid.NewGuid(), 99_999),
+                    },
+                ]);
+            }
+            catch (Exception ex)
+            {
+                petFailure = ex;
+            }
+        });
+
+        bool bagSaved = false;
+        var bagTask = Task.Run(() =>
+        {
+            using var store = db.OpenStore();
+            store.CommitEconomy(
+                [],
+                [new EconomyBagWrite(accountB, charB)
+                {
+                    Inventory = [new StoredItem(57, 8, -1, ObjectId: 939_010)],
+                }]);
+            bagSaved = true;
+        });
+
+        Assert.True(Task.WaitAll([petTask, bagTask], TimeSpan.FromSeconds(30)));
+        Assert.NotNull(petFailure);
+        Assert.True(bagSaved);
+        using (var verify = db.OpenStore())
+        {
+            Assert.Equal(8, Assert.Single(verify.FindById(accountB, charB)!.Items!, i => i.ItemId == 57).Count);
+        }
+    }
 }

@@ -12,6 +12,7 @@ namespace Fineage.Zone.World;
 /// </summary>
 internal sealed class OutboxingWorldEventPublisher(IWorldEventPublisher inner, WorldFanoutSequencer sequencer) : IWorldEventPublisher
 {
+    internal IWorldEventPublisher InnerPublisher => inner;
     internal sealed record LaunchedPayload(int[] Targets, SkillHitRow[] Hits);
 
     void Record(FanoutKind kind, int subject, IReadOnlyList<int> watchers, FanoutArgs args, bool replaceable)

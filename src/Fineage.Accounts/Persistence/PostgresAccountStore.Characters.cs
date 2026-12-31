@@ -282,7 +282,7 @@ public sealed partial class PostgresAccountStore
         // thread's economy commit must not sit behind them. Postgres row locks order two writers of one character.
         using var conn = OpenPgConnection();
         using var tx = conn.BeginTransaction();
-        var leaseTouches = new List<(string Account, AccountSessionFence Fence)>(orderedBags.Count);
+        var leaseTouches = new List<(string Account, int CharacterId, AccountSessionFence Fence)>(orderedBags.Count);
         var superseded = new List<int>();
         foreach (var bag in orderedBags)
         {
@@ -307,7 +307,7 @@ public sealed partial class PostgresAccountStore
                 continue;
             }
 
-            leaseTouches.Add((bag.Account, bag.SessionFence));
+            leaseTouches.Add((bag.Account, bag.CharacterId, bag.SessionFence));
         }
 
         if (superseded.Count > 0)
@@ -755,11 +755,12 @@ public sealed partial class PostgresAccountStore
             using var tx = conn.BeginTransaction();
             long nowUnixMs = NormalizedStoreWriter.ReadDatabaseUnixMs(conn, tx);
             bool confirmed = NormalizedStoreWriter.TryConfirmAccountSessionLeaseAtEnter(
-                conn, tx, account, characterId, fence, nowUnixMs);
+                conn, tx, account, characterId, fence, nowUnixMs, out string zoneId);
             if (!confirmed)
                 return new AccountSessionLeaseEnterResult(AccountSessionLeaseEnterStatus.DatabaseRefused);
             tx.Commit();
-            if (!AccountSessionLeaseMirror.TryApplyDurableConfirmation(_inner, account, characterId, fence, nowUnixMs))
+            if (!AccountSessionLeaseMirror.TryApplyDurableConfirmation(
+                    _inner, account, characterId, fence, nowUnixMs, zoneId))
                 return new AccountSessionLeaseEnterResult(AccountSessionLeaseEnterStatus.DatabaseRefused);
             return new AccountSessionLeaseEnterResult(AccountSessionLeaseEnterStatus.Confirmed);
         }
@@ -775,7 +776,7 @@ public sealed partial class PostgresAccountStore
 
         var ordered = sessions.OrderBy(static s => s.CharacterId).ToList();
         var refused = new List<AccountSessionLeaseOnlineSession>();
-        var touches = new List<(string Account, AccountSessionFence Fence)>(ordered.Count);
+        var touches = new List<(string Account, int CharacterId, AccountSessionFence Fence)>(ordered.Count);
         var touchSessions = new List<AccountSessionLeaseOnlineSession>(ordered.Count);
 
         foreach (var session in ordered)
@@ -786,21 +787,23 @@ public sealed partial class PostgresAccountStore
                 continue;
             }
 
-            touches.Add((session.Account, session.Fence));
+            touches.Add((session.Account, session.CharacterId, session.Fence));
             touchSessions.Add(session);
         }
 
         using (EnterPersist())
         {
             HashSet<(string Account, AccountSessionFence Fence)> refreshed;
+            var refreshedZones = new Dictionary<(string Account, AccountSessionFence Fence), string>();
             using (var conn = OpenPgConnection())
             using (var tx = conn.BeginTransaction())
             {
-                refreshed = NormalizedStoreWriter.RefreshAccountSessionLeasesBatchReturning(conn, tx, touches);
+                refreshed = NormalizedStoreWriter.RefreshAccountSessionLeasesBatchReturning(
+                    conn, tx, touches, refreshedZones);
                 tx.Commit();
             }
 
-            var mirrorTouches = new List<(string Account, AccountSessionFence Fence)>(refreshed.Count);
+            var mirrorTouches = new List<(int CharacterId, string Account, AccountSessionFence Fence)>(refreshed.Count);
             long nowUnixMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
             foreach (var session in touchSessions)
             {
@@ -810,26 +813,36 @@ public sealed partial class PostgresAccountStore
                     continue;
                 }
 
+                string? zoneId = refreshedZones.GetValueOrDefault((session.Account, session.Fence));
                 if (!AccountSessionLeaseMirror.TryApplyDurableConfirmation(
                         _inner,
                         session.Account,
                         session.CharacterId,
                         session.Fence,
-                        nowUnixMs))
+                        nowUnixMs,
+                        zoneId))
                 {
                     refused.Add(session);
                     continue;
                 }
 
-                mirrorTouches.Add((session.Account, session.Fence));
+                mirrorTouches.Add((session.CharacterId, session.Account, session.Fence));
             }
 
             if (mirrorTouches.Count > 0)
             {
-                using var conn = OpenPgConnection();
-                using var tx = conn.BeginTransaction();
-                NormalizedStoreWriter.RefreshCharacterSessionHeartbeats(conn, tx, mirrorTouches);
-                tx.Commit();
+                try
+                {
+                    using var conn = OpenPgConnection();
+                    using var tx = conn.BeginTransaction();
+                    NormalizedStoreWriter.RefreshCharacterSessionHeartbeats(conn, tx, mirrorTouches);
+                    tx.Commit();
+                }
+                catch (Exception ex)
+                {
+                    AccountsDiag.Warn(
+                        $"session lease character heartbeat refresh failed: {ex.GetType().Name}: {ex.Message}");
+                }
             }
 
             return refused;

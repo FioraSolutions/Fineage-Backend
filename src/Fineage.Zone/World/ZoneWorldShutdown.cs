@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Fineage.Accounts;
 using Fineage.Zone;
 using Fineage.Zone.Persistence;
 
@@ -28,6 +29,7 @@ public sealed partial class ZoneWorld : IDisposable
     /// </summary>
     internal void StartPersistWorkers()
     {
+        AccountsDiag.Warn = ZoneLog.Warn;
         _snapshots.Start();
         _sessionLeases.Start();
         _economyPersist?.Start();

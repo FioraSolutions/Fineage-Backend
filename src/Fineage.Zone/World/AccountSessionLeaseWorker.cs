@@ -111,28 +111,26 @@ sealed class AccountSessionLeaseWorker : IDisposable
                 "session lease release must not block the simulation thread (#1586)");
         }
 
+        var done = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        bool releaseInline = false;
         lock (_gate)
         {
             if (Volatile.Read(ref _running) == 0)
             {
-                if (TryReleaseWithRetry(account, objectId, fence))
-                    UntrackOnline(objectId, fence);
-                return;
+                releaseInline = true;
+            }
+            else
+            {
+                _releases.Enqueue(new ReleaseWork(account, objectId, fence, done));
+                Monitor.Pulse(_gate);
             }
         }
 
-        var done = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-        lock (_gate)
+        if (releaseInline)
         {
-            if (Volatile.Read(ref _running) == 0)
-            {
-                if (TryReleaseWithRetry(account, objectId, fence))
-                    UntrackOnline(objectId, fence);
-                return;
-            }
-
-            _releases.Enqueue(new ReleaseWork(account, objectId, fence, done));
-            Monitor.Pulse(_gate);
+            TryReleaseWithRetry(account, objectId, fence);
+            UntrackOnline(objectId, fence);
+            return;
         }
 
         if (!done.Task.Wait(budget))
@@ -208,8 +206,8 @@ sealed class AccountSessionLeaseWorker : IDisposable
     {
         try
         {
-            if (_store != null && TryReleaseWithRetry(work.Account, work.ObjectId, work.Fence))
-                UntrackOnline(work.ObjectId, work.Fence);
+            if (_store != null)
+                _ = TryReleaseWithRetry(work.Account, work.ObjectId, work.Fence);
         }
         catch (Exception ex)
         {
@@ -218,6 +216,7 @@ sealed class AccountSessionLeaseWorker : IDisposable
         }
         finally
         {
+            UntrackOnline(work.ObjectId, work.Fence);
             work.Completion.TrySetResult(true);
         }
     }
@@ -302,6 +301,7 @@ sealed class AccountSessionLeaseWorker : IDisposable
             while (_releases.Count > 0)
             {
                 ReleaseWork work = _releases.Dequeue();
+                UntrackOnline(work.ObjectId, work.Fence);
                 work.Completion.TrySetResult(false);
                 _warn(
                     $"session lease release abandoned on shutdown character={work.ObjectId} account={work.Account} generation={work.Fence.Generation}");

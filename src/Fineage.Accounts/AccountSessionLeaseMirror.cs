@@ -24,6 +24,7 @@ public static class AccountSessionLeaseMirror
         string account,
         int characterId,
         AccountSessionFence confirmed,
-        long heartbeatMs) =>
-        inner.TryApplyDurableSessionLeaseMirror(account, characterId, confirmed, heartbeatMs);
+        long heartbeatMs,
+        string? zoneId = null) =>
+        inner.TryApplyDurableSessionLeaseMirror(account, characterId, confirmed, heartbeatMs, zoneId);
 }

@@ -37,8 +37,13 @@ public sealed class PostgresSameSessionReenterTests
         using var store = env.Db.OpenStore();
         var rows = store.FindById(env.Account, env.CharacterId)!.Items!;
         Assert.Equal(17, rows.Where(i => i.ItemId == Adena).Sum(i => i.Count));
-        Assert.Single(rows.Where(i => i.ItemId == Adena));
+        Assert.Single(rows, i => i.ItemId == Adena);
     }
+
+    /// <summary>#1602: after a failed save, re-enter refuses and never loads the old bag from DB.</summary>
+    [Fact]
+    public async Task Issue1602_failed_save_reenter_refuses_and_never_loads_old_bag_from_db() =>
+        await Failed_persist_refuses_reenter_and_keeps_prior_bag();
 
     [Fact]
     public async Task Failed_persist_refuses_reenter_and_keeps_prior_bag()

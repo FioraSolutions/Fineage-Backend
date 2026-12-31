@@ -133,6 +133,7 @@ public sealed partial class NetZoneServer
             _authThrottle,
             WorldStatePunishments.Gate(_accounts));
         _events = new NetWorldEventPublisher(_world, _ids, _presence, _knownlist, PlayerSpawnPAtkSpd, PlayerSpawnMAtkSpd);
+        _events.BindRejectAsync(RejectAsync);
         _world.NetBridge = _events;
         if (!ReferenceEquals(_ids, world.EntityWireGenerations))
             throw new InvalidOperationException(

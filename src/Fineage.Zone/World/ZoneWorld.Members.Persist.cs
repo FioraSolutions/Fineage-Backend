@@ -243,6 +243,15 @@ public sealed partial class ZoneWorld
     bool TryCommitDirtyEconomy(int? discardWithoutPublish) =>
         TryCommitDirtyEconomy(discardWithoutPublish, heldReplies: null, out _, out _, out _);
 
+    bool TryCommitDirtyEconomy(int? discardWithoutPublish, IReadOnlySet<int>? discardWithoutPublishCharacters) =>
+        TryCommitDirtyEconomy(
+            discardWithoutPublish,
+            discardWithoutPublishCharacters,
+            heldReplies: null,
+            out _,
+            out _,
+            out _);
+
     /// <summary>
     /// Queues a durable economy commit without blocking inside a simulation step. The caller waits on
     /// <paramref name="durableCompletion"/> off-step (or uses <see cref="EconomyPersistService.WaitForReservations"/>).
@@ -250,6 +259,7 @@ public sealed partial class ZoneWorld
     internal bool TryEnqueueDirtyEconomy(int? discardWithoutPublish, out Task<bool>? durableCompletion) =>
         TryCommitDirtyEconomy(
             discardWithoutPublish,
+            discardWithoutPublishCharacters: null,
             heldReplies: null,
             waitOffStep: false,
             out durableCompletion,
@@ -279,6 +289,7 @@ public sealed partial class ZoneWorld
         out List<ZoneCommandIngress.Applied>? deferred) =>
         TryCommitDirtyEconomy(
             discardWithoutPublish,
+            discardWithoutPublishCharacters: null,
             heldReplies,
             waitOffStep: !InSimulationStep,
             out _,
@@ -288,6 +299,24 @@ public sealed partial class ZoneWorld
 
     bool TryCommitDirtyEconomy(
         int? discardWithoutPublish,
+        IReadOnlySet<int>? discardWithoutPublishCharacters,
+        IReadOnlyList<ZoneCommandIngress.Applied>? heldReplies,
+        out bool repliesHeld,
+        out IReadOnlyList<ZoneCommandIngress.Applied>? ownReplies,
+        out List<ZoneCommandIngress.Applied>? deferred) =>
+        TryCommitDirtyEconomy(
+            discardWithoutPublish,
+            discardWithoutPublishCharacters,
+            heldReplies,
+            waitOffStep: !InSimulationStep,
+            out _,
+            out repliesHeld,
+            out ownReplies,
+            out deferred);
+
+    bool TryCommitDirtyEconomy(
+        int? discardWithoutPublish,
+        IReadOnlySet<int>? discardWithoutPublishCharacters,
         IReadOnlyList<ZoneCommandIngress.Applied>? heldReplies,
         bool waitOffStep,
         out Task<bool>? durableCompletion,
@@ -333,6 +362,7 @@ public sealed partial class ZoneWorld
         var result = _economyPersist.TryEnqueue(
             stolen,
             discardWithoutPublish,
+            discardWithoutPublishCharacters,
             heldReplies,
             RestoreDirtyEconomy,
             out var finished);
@@ -372,6 +402,7 @@ public sealed partial class ZoneWorld
                 result = _economyPersist.TryEnqueue(
                     stolen,
                     discardWithoutPublish,
+                    discardWithoutPublishCharacters,
                     heldReplies,
                     RestoreDirtyEconomy,
                     out finished);
@@ -407,9 +438,12 @@ public sealed partial class ZoneWorld
         return true;
     }
 
-    internal void PublishStolenEconomyInternal(EconomyPersistBatch stolen, int? discardWithoutPublish)
+    internal void PublishStolenEconomyInternal(
+        EconomyPersistBatch stolen,
+        int? discardWithoutPublish,
+        IReadOnlySet<int>? discardWithoutPublishCharacters = null)
     {
-        PublishStolenEconomy(stolen, discardWithoutPublish);
+        PublishStolenEconomy(stolen, discardWithoutPublish, discardWithoutPublishCharacters);
         _worldState.Committed(stolen.WorldState);
         if (stolen.InFlightIds is { } committed)
         {
@@ -521,13 +555,16 @@ public sealed partial class ZoneWorld
         }
     }
 
-    void PublishStolenEconomy(EconomyPersistBatch stolen, int? discardWithoutPublish)
+    void PublishStolenEconomy(
+        EconomyPersistBatch stolen,
+        int? discardWithoutPublish,
+        IReadOnlySet<int>? discardWithoutPublishCharacters)
     {
         foreach (var (objectId, session, inventory) in stolen.Inventories)
         {
             try
             {
-                if (discardWithoutPublish == objectId)
+                if (discardWithoutPublish == objectId || discardWithoutPublishCharacters?.Contains(objectId) == true)
                     inventory.DiscardChanges();
                 else
                     PublishCommittedInventory(session, inventory);

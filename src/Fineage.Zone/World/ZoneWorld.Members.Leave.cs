@@ -344,10 +344,6 @@ public sealed partial class ZoneWorld
                 SessionOwner));
         ZoneEnterFailure.SetOwnershipLost(session, "session lease stolen; another login holds this character");
         DiscardStolenSessionUnsavedState(session, live);
-        if (session.InWorld)
-            TryDetachPlayer(session, capturePersist: false, out _, out _);
-        session.ClearSessionFenceForEvictFlush();
-        session.DisconnectAfterOwnershipLost = true;
         NetBridge?.FanoutSystemMessage(
             [objectId],
             new Fineage.Protocol.SystemMessageMsg
@@ -356,6 +352,10 @@ public sealed partial class ZoneWorld
                 Text = ZoneEnterFailure.OwnershipLostClientMessage,
                 Params = [],
             });
+        if (session.InWorld)
+            TryDetachPlayer(session, capturePersist: false, out _, out _);
+        session.ClearSessionFenceForEvictFlush();
+        DisconnectOwnershipLostImmediately(objectId);
         _sessionLeases.UntrackOnline(objectId, reportedFence);
         return true;
     }
@@ -363,15 +363,50 @@ public sealed partial class ZoneWorld
     void DiscardStolenSessionUnsavedState(ZoneSession session, ZoneEntity live)
     {
         int objectId = session.ObjectId;
-        using (_economyLock.Enter())
+        var discardIds = new HashSet<int> { objectId };
+        if (_tradeByPlayer.TryGetValue(objectId, out ZoneTradeSession? trade))
         {
-            _dirtyInventories.Remove(objectId);
-            _dirtyWarehouses.Remove(objectId);
-            _dirtyFreight.Remove(objectId);
+            int partnerId = trade.RequestorObjectId == objectId
+                ? trade.PartnerObjectId
+                : trade.RequestorObjectId;
+            discardIds.Add(partnerId);
+            CancelTradeSession(trade);
+            if (_byId.TryGetValue(partnerId, out var partner)
+                && partner.Session is { } partnerSession
+                && partner.Inventory is { } partnerInventory)
+            {
+                using (_economyLock.Enter())
+                    _dirtyInventories[partnerId] = (partnerSession, partnerInventory);
+            }
         }
 
-        TryCommitDirtyEconomy(discardWithoutPublish: objectId);
-        live.Inventory?.DiscardChanges();
+        using (_economyLock.Enter())
+        {
+            foreach (int id in discardIds)
+            {
+                _dirtyInventories.Remove(id);
+                _dirtyWarehouses.Remove(id);
+                _dirtyFreight.Remove(id);
+            }
+        }
+
+        TryCommitDirtyEconomy(discardWithoutPublish: null, discardIds);
+        foreach (int id in discardIds)
+        {
+            if (_byId.TryGetValue(id, out var entity) && entity.Inventory != null)
+                entity.Inventory.DiscardChanges();
+        }
+    }
+
+    void DisconnectOwnershipLostImmediately(int objectId)
+    {
+        if (_netBridge is not OutboxingWorldEventPublisher outbox
+            || outbox.InnerPublisher is not Net.NetWorldEventPublisher net)
+        {
+            return;
+        }
+
+        net.DisconnectOwnershipLost(objectId, ZoneEnterFailure.OwnershipLostClientMessage);
     }
 
     /// <summary>

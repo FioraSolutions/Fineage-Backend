@@ -25,4 +25,7 @@ public static class CharacterSessionLease
 
     /// <summary>After a failed online refresh, retry before the next periodic tick (#1586 Batch 44).</summary>
     public const long RefreshRetryAfterMs = 2_500;
+
+    /// <summary>Row-lock batch size for lease refresh and character heartbeat updates (#1586 Batch 48).</summary>
+    public const int RefreshLockBatchSize = 100;
 }

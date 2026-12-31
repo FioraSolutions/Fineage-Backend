@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Reflection;
 using Fineage.Accounts;
 using Fineage.Game.Economy;
@@ -29,6 +30,7 @@ public sealed class AccountSessionLeaseWorkerTests
         Assert.True(player.Session.InWorld);
     }
 
+    /// <summary>PR #1643 test 2: lease takeover in DB detected on refresh kicks the old session.</summary>
     [Fact]
     public async Task Stolen_lease_refresh_ends_live_session_on_sim_drain()
     {
@@ -55,6 +57,7 @@ public sealed class AccountSessionLeaseWorkerTests
         Assert.False(player.Session.InWorld);
     }
 
+    /// <summary>PR #1643 test 3: new session survives a late stolen-lease report for an earlier fence.</summary>
     [Fact]
     public async Task Late_stolen_fence_report_does_not_kick_newer_session()
     {
@@ -79,11 +82,12 @@ public sealed class AccountSessionLeaseWorkerTests
         Assert.True(player.Session.InWorld);
     }
 
+    /// <summary>PR #1643 test 4: concurrent lease refresh and economy commits for many players avoid deadlock.</summary>
     [Fact]
-    public async Task Concurrent_refresh_and_economy_commits_finish_without_deadlock()
+    public async Task Two_hundred_players_concurrent_refresh_and_item_saves_finish_without_deadlock()
     {
         var store = MemoryAccountStore.InMemory();
-        for (int i = 0; i < 12; i++)
+        for (int i = 0; i < 200; i++)
         {
             string acct = $"p{i}";
             Assert.Equal(AddAccountStatus.Created, store.TryAddAccount(acct, "hash", "salt", 1, null));
@@ -122,10 +126,11 @@ public sealed class AccountSessionLeaseWorkerTests
             done.Set();
         });
 
-        Assert.True(Task.WaitAll([refreshTask, economyTask], TimeSpan.FromSeconds(10)));
+        Assert.True(Task.WaitAll([refreshTask, economyTask], TimeSpan.FromSeconds(60)));
         Assert.True(done.Wait(TimeSpan.FromMilliseconds(100)));
     }
 
+    /// <summary>PR #1643 test 5: hung refresh surfaces a watchdog stall alarm (shutdown drain covered by test 6).</summary>
     [Fact]
     public async Task Hung_refresh_triggers_stall_alarm_from_watchdog_without_db()
     {
@@ -150,6 +155,27 @@ public sealed class AccountSessionLeaseWorkerTests
         worker.Dispose();
     }
 
+    [Fact]
+    public void Release_fails_twice_still_untracks_online_character()
+    {
+        var inner = MemoryAccountStore.InMemory();
+        var failing = FailingReleaseStore.Wrap(inner);
+        Assert.Equal(AddAccountStatus.Created, inner.TryAddAccount("fail", "hash", "salt", 1, null));
+        Assert.Equal(CreateCharacterStatus.Ok, inner.TryAddCharacter("fail", "Fail", 0, 0, 0, out var created));
+        AccountSessionFence fence = AccountSessionLeaseTestKit.AcquireLease(inner, "fail", created!.Id);
+
+        var worker = new AccountSessionLeaseWorker(failing.Proxy);
+        var session = new ZoneSession();
+        session.BindAuth(created.Id, "fail", "Fail", 0, fence, 0, 0);
+        worker.TrackOnline(session);
+        worker.Start();
+        worker.ReleaseAndWait("fail", created.Id, fence, TimeSpan.FromSeconds(5));
+        worker.Dispose();
+        Assert.Equal(2, failing.ReleaseAttempts);
+        Assert.True(OnlineSessionCount(worker) == 0);
+    }
+
+    /// <summary>PR #1643 test 6: shutdown drains pending releases; failed releases still untrack.</summary>
     [Fact]
     public void Shutdown_drains_pending_releases_within_budget()
     {
@@ -188,6 +214,14 @@ public sealed class AccountSessionLeaseWorkerTests
 
     static int DrainStolenSessions(ZoneWorld world) => GetWorker(world).DrainStolenSessions(world);
 
+    static int OnlineSessionCount(AccountSessionLeaseWorker worker)
+    {
+        var online = (ConcurrentDictionary<int, AccountSessionLeaseOnlineSession>)typeof(AccountSessionLeaseWorker)
+            .GetField("_online", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .GetValue(worker)!;
+        return online.Count;
+    }
+
     static void InvokeSetSessionFence(ZoneSession session, AccountSessionFence fence)
     {
         MethodInfo? method = typeof(ZoneSession).GetMethod(
@@ -195,6 +229,34 @@ public sealed class AccountSessionLeaseWorkerTests
             BindingFlags.Instance | BindingFlags.NonPublic);
         Assert.NotNull(method);
         method.Invoke(session, [fence]);
+    }
+
+    class FailingReleaseStore : DispatchProxy
+    {
+        public MemoryAccountStore Inner = null!;
+        public int ReleaseAttempts;
+        public IAccountStore Proxy => (IAccountStore)(object)this;
+
+        public static FailingReleaseStore Wrap(MemoryAccountStore inner)
+        {
+            var proxy = DispatchProxy.Create<IAccountStore, FailingReleaseStore>()!;
+            var self = (FailingReleaseStore)(object)proxy;
+            self.Inner = inner;
+            return self;
+        }
+
+        protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
+        {
+            if (targetMethod!.Name == nameof(IAccountStore.TryReleaseAccountSessionLease))
+            {
+                ReleaseAttempts++;
+                if (ReleaseAttempts == 1)
+                    throw new IOException("simulated release failure");
+                return false;
+            }
+
+            return targetMethod.Invoke(Inner, args);
+        }
     }
 
     class HangingRefreshStore : DispatchProxy

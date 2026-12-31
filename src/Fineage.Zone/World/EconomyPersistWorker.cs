@@ -181,7 +181,7 @@ internal sealed class EconomyPersistService
         int? discardWithoutPublish,
         IReadOnlyList<ZoneCommandIngress.Applied>? heldReplies,
         Action<EconomyPersistBatch> restore) =>
-        TryEnqueue(batch, discardWithoutPublish, heldReplies, restore, out _);
+        TryEnqueue(batch, discardWithoutPublish, null, heldReplies, restore, out _);
 
     /// <summary>
     /// The same hand-off, also returning this batch's own outcome: it completes once <see cref="DrainCompletions"/> has
@@ -191,6 +191,7 @@ internal sealed class EconomyPersistService
     public EconomyFlushResult TryEnqueue(
         EconomyPersistBatch batch,
         int? discardWithoutPublish,
+        IReadOnlySet<int>? discardWithoutPublishCharacters,
         IReadOnlyList<ZoneCommandIngress.Applied>? heldReplies,
         Action<EconomyPersistBatch> restore,
         out Task<bool>? finished)
@@ -210,7 +211,8 @@ internal sealed class EconomyPersistService
                 Batch = batch,
                 EnqueuedAt = Stopwatch.GetTimestamp(),
             };
-            var inlinePending = new PendingBatch(batch, discardWithoutPublish, heldReplies?.ToList(), []);
+            var inlinePending = new PendingBatch(
+                batch, discardWithoutPublish, discardWithoutPublishCharacters, heldReplies?.ToList(), []);
             _pending[inlineId] = inlinePending;
             var outcome = Apply(inline);
             if (outcome.Kind == EconomyPersistCompletionKind.Failed)
@@ -240,7 +242,8 @@ internal sealed class EconomyPersistService
         // commits the batch and enqueues its completion as soon as it reads it; a completion that arrives before its
         // entry exists is dropped by Finish, which strands the held command replies forever (the caller waits on a
         // reply no one will complete).
-        var pendingBatch = new PendingBatch(batch, discardWithoutPublish, heldReplies?.ToList(), charIds);
+        var pendingBatch = new PendingBatch(
+            batch, discardWithoutPublish, discardWithoutPublishCharacters, heldReplies?.ToList(), charIds);
         _pending[batchId] = pendingBatch;
         Interlocked.Increment(ref _queued);
         if (_oldestEnqueueTimestamp == 0)
@@ -515,7 +518,8 @@ internal sealed class EconomyPersistService
         switch (completion.Kind)
         {
             case EconomyPersistCompletionKind.Written:
-                world.PublishStolenEconomyInternal(pending.Batch, pending.DiscardWithoutPublish);
+                world.PublishStolenEconomyInternal(
+                    pending.Batch, pending.DiscardWithoutPublish, pending.DiscardWithoutPublishCharacters);
                 if (pending.HeldReplies is { Count: > 0 })
                     ZoneCommandIngress.Complete(pending.HeldReplies);
                 pending.Finished.TrySetResult(true);
@@ -915,11 +919,13 @@ internal sealed class EconomyPersistService
     sealed class PendingBatch(
         EconomyPersistBatch batch,
         int? discardWithoutPublish,
+        IReadOnlySet<int>? discardWithoutPublishCharacters,
         List<ZoneCommandIngress.Applied>? heldReplies,
         List<int> characterIds)
     {
         public EconomyPersistBatch Batch { get; } = batch;
         public int? DiscardWithoutPublish { get; } = discardWithoutPublish;
+        public IReadOnlySet<int>? DiscardWithoutPublishCharacters { get; } = discardWithoutPublishCharacters;
         public List<ZoneCommandIngress.Applied>? HeldReplies { get; } = heldReplies;
         public List<int> CharacterIds { get; } = characterIds;
 
