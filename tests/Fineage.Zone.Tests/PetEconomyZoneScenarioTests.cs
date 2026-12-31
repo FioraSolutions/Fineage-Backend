@@ -1,5 +1,7 @@
 using Fineage.Accounts;
 using Fineage.Game.Economy;
+using Fineage.Net.Contract;
+using Fineage.Testing;
 using Fineage.Zone.Geo;
 using Fineage.Zone.World;
 using Xunit;
@@ -44,6 +46,28 @@ public sealed class PetEconomyZoneScenarioTests
         Assert.Null(bench.Store.FindPet(collarOid));
         Assert.Equal(0, owner.Inventory.CountOf(WolfCollar));
         Assert.Equal(2, owner.Inventory.CountOf(WolfFood));
+    }
+
+    [Fact]
+    public async Task Pet_economy_commits_through_worker_after_lease_generation_bump()
+    {
+        var (bench, _) = Open();
+        var owner = await bench.EnterAsync("fencew", "FenceW",
+            items: [new StoredItem(WolfCollar, 1, -1), new StoredItem(WolfFood, 3, -1)],
+            x: X, y: Y, z: Z, level: 20);
+        await SummonAsync(bench, owner);
+        int collarOid = owner.Inventory.Items.Single(i => i.ItemId == WolfCollar).ObjectId;
+        int foodObj = owner.Inventory.Items.Single(i => i.ItemId == WolfFood).ObjectId;
+        Assert.Null(await bench.World.TrySummonCommandAsync(owner.Session,
+            new SummonCommandNetMsg { Kind = SummonCommandKind.GiveItem, ItemObjectId = foodObj, Count = 1 },
+            CancellationToken.None));
+
+        AccountSessionLeaseTestKit.AcquireLease(bench.Store, owner.Ticket.Account, owner.Ticket.CharacterId);
+        Assert.True(bench.World.TryFlushLedger());
+        Assert.True(bench.World.DrainEconomyPersist());
+        var pet = bench.Store.FindPet(collarOid);
+        Assert.NotNull(pet);
+        Assert.Equal(1, Assert.Single(pet!.Items, i => i.ItemId == WolfFood).Count);
     }
 
     [Fact]

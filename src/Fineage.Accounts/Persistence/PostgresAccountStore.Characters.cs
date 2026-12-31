@@ -328,7 +328,7 @@ public sealed partial class PostgresAccountStore
                     $"session fence rejected economy pet bag control={pet.ControlObjectId} owner={pet.OwnerCharacterId} account={pet.Account}");
             }
 
-            NormalizedStoreWriter.UpsertPetFromEconomy(conn, tx, row);
+            pet.EconomyInsertedNewRow = NormalizedStoreWriter.UpsertPetFromEconomy(conn, tx, row, pet.ReplaceFullPetRow);
         }
 
         // #996: the world subsystems this batch changed (a lottery ticket, a race bet) commit with the ledger rows.

@@ -159,12 +159,16 @@ public sealed partial class MemoryAccountStore
                 if (petIndex >= 0)
                 {
                     var prior = _data.Pets[petIndex];
-                    _data.Pets[petIndex] = prior with { OwnerCharacterId = petBag.OwnerCharacterId, Items = items };
+                    _data.Pets[petIndex] = petBag.ReplaceFullPetRow
+                        ? row with { Items = items }
+                        : prior with { OwnerCharacterId = petBag.OwnerCharacterId, Items = items };
+                    petBag.EconomyInsertedNewRow = false;
                     undo.Add(() => _data.Pets[petIndex] = prior);
                 }
                 else
                 {
                     _data.Pets.Add(row with { Items = items });
+                    petBag.EconomyInsertedNewRow = true;
                     undo.Add(() => _data.Pets.RemoveAll(p => p.ControlObjectId == petBag.ControlObjectId));
                 }
 

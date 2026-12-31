@@ -109,8 +109,12 @@ static partial class NormalizedStoreWriter
         return reader.Read();
     }
 
-    /// <summary>New row: full insert. Existing row: bag + owner only (#1574).</summary>
-    public static void UpsertPetFromEconomy(NpgsqlConnection conn, NpgsqlTransaction? tx, StoredPet pet)
+    /// <summary>New row: full insert. Existing row: bag + owner only, unless <paramref name="replaceFullRow"/> (#1574).</summary>
+    public static bool UpsertPetFromEconomy(
+        NpgsqlConnection conn,
+        NpgsqlTransaction? tx,
+        StoredPet pet,
+        bool replaceFullRow)
     {
         CharacterInventory.Validate(pet.Items ?? []);
         if (tx == null)
@@ -118,9 +122,12 @@ static partial class NormalizedStoreWriter
         MissingPetVitalsLogged.TryRemove(pet.ControlObjectId, out _);
         if (PetRowExists(conn, tx, pet.ControlObjectId))
         {
-            ReplacePetBagFromEconomy(conn, tx, pet.ControlObjectId, pet.OwnerCharacterId, pet.Items ?? []);
+            if (replaceFullRow)
+                UpsertPet(conn, tx, pet with { Items = pet.Items ?? [] });
+            else
+                ReplacePetBagFromEconomy(conn, tx, pet.ControlObjectId, pet.OwnerCharacterId, pet.Items ?? []);
             BumpPetItemObjectIds(conn, tx, pet.Items ?? []);
-            return;
+            return false;
         }
 
         if (pet.NpcId <= 0 || pet.Level <= 0)
@@ -128,6 +135,7 @@ static partial class NormalizedStoreWriter
                 $"economy pet upsert control={pet.ControlObjectId}: incomplete row npc={pet.NpcId} level={pet.Level}");
         UpsertPet(conn, tx, pet with { Items = pet.Items ?? [] });
         BumpPetItemObjectIds(conn, tx, pet.Items ?? []);
+        return true;
     }
 
     public static void ReplacePetBagFromEconomy(

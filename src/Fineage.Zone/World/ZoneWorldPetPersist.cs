@@ -103,12 +103,18 @@ public sealed partial class ZoneWorld
             AwaitEconomyPersistOffStep();
     }
 
-    void QueuePetUpsert(ZoneSession? session, ZoneEntity owner, StoredPet row, bool touchOwnerInventory = false,
-        PlayerInventory? inventory = null)
+    void QueuePetUpsert(
+        ZoneSession? session,
+        ZoneEntity owner,
+        StoredPet row,
+        bool touchOwnerInventory = false,
+        PlayerInventory? inventory = null,
+        bool replaceFullPetRow = false)
     {
         var write = NewPetBagWrite(session, owner, row.ControlObjectId);
         write.UpsertRow = row;
         write.Items = row.Items;
+        write.ReplaceFullPetRow = replaceFullPetRow;
         TouchPetMemory(row);
         EnqueuePetEconomy(session, owner, write, touchOwnerInventory, inventory);
     }
@@ -223,4 +229,22 @@ public sealed partial class ZoneWorld
 
     /// <summary>Drops cached in-zone pet snapshot only (never pending economy writes).</summary>
     void ClearPetMemoryCache(int controlObjectId) => _petMemory.Remove(controlObjectId);
+
+    /// <summary>After the first economy insert, vitals may have moved on the live pet or in memory — not batch snapshots.</summary>
+    void ResyncPetVitalsAfterFirstEconomyInsert(int controlObjectId)
+    {
+        foreach (var player in _byId.Values)
+        {
+            if (player.Kind != ZoneEntityKind.Player || player.Inventory?.Find(controlObjectId) is not { })
+                continue;
+            var summon = PetEntityOf(player);
+            if (summon is not { } s || PetOf(s)?.ControlObjectId != controlObjectId)
+                continue;
+            SavePetVitals(player, s);
+            return;
+        }
+
+        if (_petMemory.TryGetValue(controlObjectId, out var mem))
+            _persist.SavePet(mem with { Items = [] });
+    }
 }

@@ -78,7 +78,8 @@ public sealed partial class ZoneWorld
         var row = new StoredPet(controlId, player.ObjectId, toTemplate.NpcId, name,
             Math.Max(minLevel, enchant), exp, stored?.CurHp ?? 0, stored?.CurMp ?? 0, fed, items);
         if (_persist.Enabled)
-            QueuePetUpsert(session, player, row, touchOwnerInventory: true, inventory: player.Inventory);
+            QueuePetUpsert(session, player, row, touchOwnerInventory: true, inventory: player.Inventory,
+                replaceFullPetRow: true);
         else
         {
             _petMemory[controlId] = row;

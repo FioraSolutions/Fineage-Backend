@@ -496,15 +496,15 @@ internal sealed class EconomyPersistService
         foreach (EconomyPetBagWrite pet in petBags)
         {
             AccountSessionFence fence = pet.SessionFence;
-            bool logoutOffline = false;
             if (!fence.IsValid
                 || !_store.TryRefreshAccountSessionLease(pet.Account, fence))
             {
                 if (logoutCharacterId == pet.OwnerCharacterId)
-                {
                     fence = default;
-                    logoutOffline = true;
-                }
+                else if (_store.TryGetActiveSessionFence(pet.Account, pet.OwnerCharacterId, out AccountSessionFence active)
+                         && active.IsValid
+                         && _store.TryRefreshAccountSessionLease(pet.Account, active))
+                    fence = active;
                 else if (!_store.TryGetActiveSessionFence(pet.Account, pet.OwnerCharacterId, out _))
                     fence = default;
                 else
@@ -514,29 +514,42 @@ internal sealed class EconomyPersistService
                 }
             }
 
-            if (!fence.Equals(pet.SessionFence) && !logoutOffline)
+            if (fence.Equals(pet.SessionFence))
             {
-                throw new InvalidOperationException(
-                    $"pet economy write fence mismatch control={pet.ControlObjectId} owner={pet.OwnerCharacterId} account={pet.Account}");
-            }
-
-            if (logoutOffline && !pet.SessionFence.Equals(default))
-            {
-                resolved.Add(new EconomyPetBagWrite(pet.Account, pet.OwnerCharacterId, pet.ControlObjectId)
-                {
-                    Items = pet.Items,
-                    UpsertRow = pet.UpsertRow,
-                    DeletePetRow = pet.DeletePetRow,
-                    SessionFence = default,
-                });
+                resolved.Add(pet);
                 continue;
             }
 
-            resolved.Add(pet);
+            resolved.Add(CopyPetWrite(pet, fence));
         }
 
         return resolved;
     }
+
+    static void SyncPetEconomyFlagsToBatch(List<EconomyPetBagWrite> batchPets, IReadOnlyList<EconomyPetBagWrite> appliedPets)
+    {
+        foreach (EconomyPetBagWrite applied in appliedPets)
+        {
+            for (int i = 0; i < batchPets.Count; i++)
+            {
+                if (batchPets[i].ControlObjectId != applied.ControlObjectId)
+                    continue;
+                batchPets[i].EconomyInsertedNewRow = applied.EconomyInsertedNewRow;
+                break;
+            }
+        }
+    }
+
+    static EconomyPetBagWrite CopyPetWrite(EconomyPetBagWrite pet, AccountSessionFence fence) =>
+        new(pet.Account, pet.OwnerCharacterId, pet.ControlObjectId)
+        {
+            Items = pet.Items,
+            UpsertRow = pet.UpsertRow,
+            DeletePetRow = pet.DeletePetRow,
+            ReplaceFullPetRow = pet.ReplaceFullPetRow,
+            EconomyInsertedNewRow = pet.EconomyInsertedNewRow,
+            SessionFence = fence,
+        };
 
     bool Apply(EconomyPersistWork work)
     {
@@ -557,6 +570,7 @@ internal sealed class EconomyPersistService
             _journal.CommitThrough(
                 work.Batch.LedgerThrough,
                 entries => _store.CommitEconomy(entries, bags, work.Batch.WorldState, petBags));
+            SyncPetEconomyFlagsToBatch(work.Batch.PetBags, petBags);
             FineageTelemetry.EconomyPersistBatches.Add(1, new KeyValuePair<string, object?>("result", "written"));
             FineageTelemetry.PersistWriteMilliseconds.Record(
                 Stopwatch.GetElapsedTime(started).TotalMilliseconds,

@@ -317,31 +317,35 @@ public sealed class PetEconomyAtomicityTests
     }
 
     [Fact]
-    public void FindPet_returns_row_with_empty_bag_after_economy_commit()
+    public void ReplaceFullPetRow_commits_npc_and_bag_without_separate_SavePet()
     {
+        const int striderNpc = 12526;
         using var db = PostgresTestSchema.Create();
-        string account = "petempty" + db.Suffix;
+        string account = "petevo" + db.Suffix;
         int charId;
-        const int collarOid = 938_001;
+        const int collarOid = 938_200, bagOid = 938_201;
         using (var store = db.OpenStore())
         {
             Assert.Equal(AddAccountStatus.Created, store.TryAddAccount(account, "h", "s", 10_000, null));
             Assert.Equal(CreateCharacterStatus.Ok, store.TryAddCharacter(
-                account, "E", HumanClasses.Fighter, HumanClasses.RaceHuman, HumanClasses.SexMale,
-                out var ch, level: 20,
+                account, "Evo", HumanClasses.Fighter, HumanClasses.RaceHuman, HumanClasses.SexMale,
+                out var ch, level: 55,
                 items: [new StoredItem(WolfCollar, 1, -1, ObjectId: collarOid)]));
             charId = ch!.Id;
             CommitPetRow(store, account, charId,
-                new StoredPet(collarOid, charId, WolfNpc, "EmptyBag", 20, 0, 100, 100, 500, []));
-        }
-
-        using (var reload = db.OpenStoreAsZoneRole())
-        {
-            var pet = reload.FindPet(collarOid);
-            Assert.NotNull(pet);
-            Assert.Empty(pet!.Items);
-            Assert.Equal("EmptyBag", pet.Name);
-            Assert.Equal(charId, pet.OwnerCharacterId);
+                new StoredPet(collarOid, charId, WolfNpc, "Wolf", 55, 1000, 100, 100, 500, []));
+            store.CommitEconomy([], [], null,
+            [
+                new EconomyPetBagWrite(account, charId, collarOid)
+                {
+                    ReplaceFullPetRow = true,
+                    UpsertRow = new StoredPet(collarOid, charId, striderNpc, "Strider", 55, 1000, 90, 90, 400,
+                        [new StoredItem(WolfFood, 3, -1, 0, bagOid)]),
+                },
+            ]);
+            var pet = store.FindPet(collarOid);
+            Assert.Equal(striderNpc, pet!.NpcId);
+            Assert.Equal(3, Assert.Single(pet.Items, i => i.ItemId == WolfFood).Count);
         }
     }
 

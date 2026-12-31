@@ -303,8 +303,8 @@ public sealed partial class ZoneWorld
                 else if (pet.UpsertRow is { } row)
                 {
                     TouchPetMemory(row);
-                    // Row now exists in SQL; flush any vitals that raced ahead of the first economy insert (#1574).
-                    _persist.SavePet(row with { Items = [] });
+                    if (pet.EconomyInsertedNewRow)
+                        ResyncPetVitalsAfterFirstEconomyInsert(pet.ControlObjectId);
                 }
             }
 
