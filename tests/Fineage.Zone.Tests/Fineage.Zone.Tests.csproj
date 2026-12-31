@@ -31,6 +31,7 @@
     <Content Include="..\..\data\pet-gear-categories.json" Link="data\pet-gear-categories.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\Fineage.Game.Tests\Fixtures\skill-combat-snapshot.json" Link="Fixtures\skill-combat-snapshot.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\Fineage.Game.Tests\Fixtures\acis-cast-usingKinds-mobius-drift.json" Link="Fixtures\acis-cast-usingKinds-mobius-drift.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Fixtures\zone-admin\admin-characters.json" Link="Fixtures\zone-admin\admin-characters.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

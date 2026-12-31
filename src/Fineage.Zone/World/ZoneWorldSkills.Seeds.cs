@@ -76,10 +76,7 @@ public sealed partial class ZoneWorld
         foreach (var cond in template.PlayerConditions)
         {
             if (!PlayerConditionMet(player, cond, now))
-            {
-                SelfLine(session, SysMsgUnsuitableTerms, $"{template.Name} cannot be used due to unsuitable terms.");
                 return false;
-            }
         }
         return true;
     }

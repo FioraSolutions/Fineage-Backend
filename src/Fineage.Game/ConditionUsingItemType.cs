@@ -44,10 +44,13 @@ public static class ConditionUsingItemType
                     if (weapon == null || weapon.Kind != ItemKind.Weapon)
                         break;
                     var wt = weapon.WeaponType;
+                    bool twoHand = weapon.BodySlot == BodySlot.LrHand;
                     if (kind switch
                     {
-                        "SWORD" => wt == WeaponType.Sword,
-                        "BLUNT" => wt == WeaponType.Blunt,
+                        "SWORD" => wt == WeaponType.Sword && !twoHand,
+                        "BLUNT" => wt == WeaponType.Blunt && !twoHand,
+                        "BIGSWORD" => wt == WeaponType.Sword && twoHand,
+                        "BIGBLUNT" => wt == WeaponType.Blunt && twoHand,
                         "DAGGER" or "DUALDAGGER" => wt == WeaponType.Dagger,
                         "BOW" => wt == WeaponType.Bow,
                         "POLE" => wt == WeaponType.Pole,

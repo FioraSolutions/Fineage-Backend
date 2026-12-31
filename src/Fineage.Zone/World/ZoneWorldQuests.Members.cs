@@ -123,7 +123,12 @@ public sealed partial class ZoneWorld
     internal void NetEnterWorldTutorial(ZoneSession session)
     {
         if (TryPlayer(session, out var player))
-            WithDeferredInventoryPersist(() => { NotifyTutorial(player, TutorialScript.EnterWorld); return 0; });
+            WithDeferredInventoryPersist(() =>
+            {
+                NotifyTutorial(player, TutorialScript.EnterWorld);
+                NetEnterWorldShadowSense(session);
+                return 0;
+            });
     }
 
     /// <summary>

@@ -88,12 +88,14 @@ public sealed class ZoneStatPipelineTests
         Assert.Equal(30, protection.Funcs[0].ValueAt(1));
         Assert.True(passives.TryGet(293, out var twoHand));
         Assert.Equal(CombatStat.PAtk, twoHand.Funcs[0].Stat);
-        Assert.Equal(new[] { "SWORD", "BLUNT" }, twoHand.Funcs[0].Using);
-        Assert.Equal(new[] { "lrhand" }, twoHand.Funcs[0].UsingSlot);
+        // aCis 293: <using kind="BIGSWORD,BIGBLUNT"/> (0200-0299.xml:1595–1598), not 1h SWORD/BLUNT.
+        Assert.Equal(new[] { "BIGSWORD", "BIGBLUNT" }, twoHand.Funcs[0].Using);
+        Assert.Null(twoHand.Funcs[0].UsingSlot);
         Assert.Equal(4.5, twoHand.Funcs[0].ValueAt(1));
         Assert.True(passives.TryGet(295, out var ironBody));
-        Assert.Equal(CombatStat.DamageZoneVuln, ironBody.Funcs[0].Stat);
-        Assert.Equal(40, ironBody.Funcs[0].ValueAt(1));
+        // aCis 295 Iron Body: mul stat fall 0.6 (0200-0299.xml:1617–1618), not damage-zone vuln.
+        Assert.Equal(CombatStat.Fall, ironBody.Funcs[0].Stat);
+        Assert.Equal(0.6, ironBody.Funcs[0].ValueAt(1));
         Assert.True(stats.TryGet(423, out var infernal));
         Assert.Equal(CombatStat.FirePower, infernal.Funcs[0].Stat);
         Assert.Equal(10, infernal.Funcs[0].ValueAt(1));
@@ -108,16 +110,20 @@ public sealed class ZoneStatPipelineTests
     {
         var (world, p, bag) = Fighter();
         bag.Equip(bag.Add(1)); // Short Sword, rhand
+        ZoneWorld.InvalidatePlayerStatModsCache(p);
         int oneHand = world.PlayerStats(p).PAtk;
         int oneHandAcc = world.PlayerStats(p).Accuracy;
         p.KnownSkills[293] = 1;
+        ZoneWorld.InvalidatePlayerStatModsCache(p);
         Assert.Equal(oneHand, world.PlayerStats(p).PAtk);
         Assert.Equal(oneHandAcc, world.PlayerStats(p).Accuracy);
 
         p.KnownSkills.Remove(293);
         bag.Equip(bag.Add(70)); // Claymore, lrhand
+        ZoneWorld.InvalidatePlayerStatModsCache(p);
         var twoHand = world.PlayerStats(p);
         p.KnownSkills[293] = 1;
+        ZoneWorld.InvalidatePlayerStatModsCache(p);
         // Skill 293 adds 4.5 P.Atk. Combat keeps the double through Apply, then UserInfo truncates.
         Assert.Equal((int)(twoHand.PAtkPrecise + 4.5), world.PlayerStats(p).PAtk);
         Assert.Equal(twoHand.Accuracy + 3, world.PlayerStats(p).Accuracy);
@@ -129,12 +135,15 @@ public sealed class ZoneStatPipelineTests
         var (world, p, bag) = Fighter();
         int unarmed = world.PlayerStats(p).AttackRange;
         p.KnownSkills[113] = 2;
+        ZoneWorld.InvalidatePlayerStatModsCache(p);
         Assert.Equal(unarmed, world.PlayerStats(p).AttackRange);
 
         bag.Equip(bag.Add(13)); // Short Bow, attackRange 500
+        ZoneWorld.InvalidatePlayerStatModsCache(p);
         Assert.Equal(900, world.PlayerStats(p).AttackRange); // 500 + 400
 
         p.KnownSkills[113] = 1;
+        ZoneWorld.InvalidatePlayerStatModsCache(p);
         Assert.Equal(700, world.PlayerStats(p).AttackRange);
     }
 
@@ -145,6 +154,7 @@ public sealed class ZoneStatPipelineTests
         world.RefreshPlayerMaxima(p, fanout: false);
         int baseHp = p.MaxHp;
         p.KnownSkills[211] = 1;
+        ZoneWorld.InvalidatePlayerStatModsCache(p);
         world.RefreshPlayerMaxima(p, fanout: false);
         Assert.Equal(baseHp + 60, p.MaxHp);
     }

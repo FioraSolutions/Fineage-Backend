@@ -18,6 +18,15 @@ public sealed class NetForceChargeTests
     const int MobId = 9_300_080;
     const int SonicBlaster = 6;
     const int SonicFocus = 8;
+    const int FocusedForce = 50;
+
+    const int LongSword = 2;
+    const int Club = 4;
+    const int WillowStaffBigBlunt = 8;
+    const int Dagger = 10;
+    const int ShortBow = 13;
+    const int ShortSpear = 15;
+    const int GreatSword = 78;
 
     static SpawnCatalog Map() =>
         SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
@@ -54,6 +63,18 @@ public sealed class NetForceChargeTests
     static bool Unsuitable(NetBridgeRecorder rec) =>
         rec.Of(nameof(IWorldEventPublisher.FanoutSystemMessage))
             .Any(m => ((SystemMessageMsg)m[1]!).Id == ZoneWorld.SysMsgUnsuitableTerms);
+
+    static bool SystemMsg(NetBridgeRecorder rec, int id) =>
+        rec.Of(nameof(IWorldEventPublisher.FanoutSystemMessage))
+            .Any(m => ((SystemMessageMsg)m[1]!).Id == id);
+
+    static bool UnsuitableNamesSkill(NetBridgeRecorder rec, string skillName) =>
+        rec.Of(nameof(IWorldEventPublisher.FanoutSystemMessage)).Any(m =>
+        {
+            var msg = (SystemMessageMsg)m[1]!;
+            return msg.Id == ZoneWorld.SysMsgUnsuitableTerms
+                && msg.Params.Any(p => p.Contains(skillName, StringComparison.Ordinal));
+        });
 
     static void ResolveCast(NetTestKit kit, ZoneEntity player)
     {
@@ -111,21 +132,126 @@ public sealed class NetForceChargeTests
     }
 
     [Fact]
-    public async Task Sonic_focus_at_seven_charges_refuses_with_max_capacity_message()
+    public async Task Sonic_focus_at_max_charges_refuses_with_113_before_cast_no_mp_no_reuse()
     {
         var (kit, session, player, rec) = await GladiatorSetupAsync();
         player.ForceCharges = 7;
         int mp = player.CurMp;
         rec.Of(nameof(IWorldEventPublisher.FanoutSystemMessage)).Clear();
 
-        // Mobius checkDoCastConditions: the refusal is SystemMessage + ActionFailed only, so it must
-        // carry a code (not null) — the handler sends it as Reject, the ActionFailed equivalent.
+        // aCis L2Skill.checkCondition: NOT player Charges=max → fail with msgId 113 + addSkillName; no cast start.
         Assert.Equal(SkillProtocol.UnsuitableTerms,
             await kit.World.TrySkillUseAsync(session, SonicFocus, player.ObjectId, CancellationToken.None));
         Assert.Equal(7, player.ForceCharges);
         Assert.Equal(mp, player.CurMp);
-        Assert.Contains(rec.Of(nameof(IWorldEventPublisher.FanoutSystemMessage)),
-            m => ((SystemMessageMsg)m[1]!).Id == ForceChargeRules.SysMsgForceMaxCapacity);
+        Assert.True(SystemMsg(rec, ZoneWorld.SysMsgUnsuitableTerms));
+        Assert.False(SystemMsg(rec, ForceChargeRules.SysMsgForceMaxCapacity));
+        Assert.True(UnsuitableNamesSkill(rec, "Sonic Focus"));
+        Assert.False(player.SkillReuseUntilMs.ContainsKey(SonicFocus));
+    }
+
+    [Fact]
+    public async Task Sonic_focus_six_to_seven_sends_max_capacity_on_hit()
+    {
+        var (kit, session, player, rec) = await GladiatorSetupAsync();
+        player.ForceCharges = 6;
+        rec.Of(nameof(IWorldEventPublisher.FanoutSystemMessage)).Clear();
+
+        Assert.Null(await kit.World.TrySkillUseAsync(session, SonicFocus, player.ObjectId, CancellationToken.None));
+        ResolveCast(kit, player);
+        Assert.Equal(7, player.ForceCharges);
+        Assert.True(SystemMsg(rec, ForceChargeRules.SysMsgForceMaxCapacity));
+    }
+
+    [Theory]
+    [InlineData(LongSword, true)]
+    [InlineData(Club, true)]
+    [InlineData(2523, true)]
+    [InlineData(GreatSword, true)]
+    [InlineData(WillowStaffBigBlunt, true)]
+    [InlineData(Dagger, false)]
+    [InlineData(ShortBow, false)]
+    [InlineData(ShortSpear, false)]
+    public async Task Sonic_focus_weapon_gate_matches_acis_weapons_allowed(int weaponItemId, bool allowed)
+    {
+        var (kit, session, player, rec) = await GladiatorSetupAsync();
+        player.Inventory!.Equip(player.Inventory.Add(weaponItemId));
+        player.ForceCharges = 0;
+        int mp = player.CurMp;
+        rec.Of(nameof(IWorldEventPublisher.FanoutSystemMessage)).Clear();
+
+        var code = await kit.World.TrySkillUseAsync(session, SonicFocus, player.ObjectId, CancellationToken.None);
+        if (allowed)
+        {
+            Assert.Null(code);
+            return;
+        }
+
+        Assert.Equal(SkillProtocol.UnsuitableTerms, code);
+        Assert.Equal(mp, player.CurMp);
+        Assert.True(UnsuitableNamesSkill(rec, "Sonic Focus"));
+    }
+
+    [Theory]
+    [InlineData(1, 0, true)]
+    [InlineData(1, 1, false)]
+    [InlineData(7, 6, true)]
+    [InlineData(7, 7, false)]
+    public async Task Sonic_focus_charge_cap_by_skill_level(int skillLevel, int charges, bool castStarts)
+    {
+        var (kit, session, player, rec) = await GladiatorSetupAsync();
+        player.KnownSkills[SonicFocus] = skillLevel;
+        player.ForceCharges = charges;
+        int mp = player.CurMp;
+        rec.Of(nameof(IWorldEventPublisher.FanoutSystemMessage)).Clear();
+
+        var code = await kit.World.TrySkillUseAsync(session, SonicFocus, player.ObjectId, CancellationToken.None);
+        if (castStarts)
+            Assert.Null(code);
+        else
+        {
+            Assert.Equal(SkillProtocol.UnsuitableTerms, code);
+            Assert.Equal(mp, player.CurMp);
+            Assert.True(SystemMsg(rec, ZoneWorld.SysMsgUnsuitableTerms));
+        }
+    }
+
+    static async Task<(NetTestKit Kit, ZoneSession Session, ZoneEntity Player, NetBridgeRecorder Rec)> TyrantSetupAsync()
+    {
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
+        var (session, player) = await kit.EnterAsync(classId: 48, race: 3, level: 80);
+        player.KnownSkills[FocusedForce] = 7;
+        player.CurMp = player.MaxMp = 2000;
+        var (bridge, rec) = NetBridgeRecorder.Create();
+        kit.World.NetBridge = bridge;
+        return (kit, session, player, rec);
+    }
+
+    [Fact]
+    public async Task Focused_force_without_fist_weapon_is_refused()
+    {
+        var (kit, session, player, rec) = await TyrantSetupAsync();
+        rec.Of(nameof(IWorldEventPublisher.FanoutSystemMessage)).Clear();
+        Assert.Equal(SkillProtocol.UnsuitableTerms,
+            await kit.World.TrySkillUseAsync(session, FocusedForce, player.ObjectId, CancellationToken.None));
+        Assert.True(UnsuitableNamesSkill(rec, "Focused Force"));
+    }
+
+    [Fact]
+    public async Task Focused_force_with_fist_builds_charges_dual_refused()
+    {
+        var (kit, session, player, rec) = await TyrantSetupAsync();
+        player.Inventory!.Equip(player.Inventory.Add(SpikedGloves));
+        rec.Of(nameof(IWorldEventPublisher.FanoutSystemMessage)).Clear();
+        Assert.Null(await kit.World.TrySkillUseAsync(session, FocusedForce, player.ObjectId, CancellationToken.None));
+        ResolveCast(kit, player);
+        Assert.Equal(1, player.ForceCharges);
+
+        player.Inventory!.Equip(player.Inventory.Add(2523));
+        rec.Of(nameof(IWorldEventPublisher.FanoutSystemMessage)).Clear();
+        Assert.Equal(SkillProtocol.UnsuitableTerms,
+            await kit.World.TrySkillUseAsync(session, FocusedForce, player.ObjectId, CancellationToken.None));
+        Assert.True(UnsuitableNamesSkill(rec, "Focused Force"));
     }
 
     [Fact]

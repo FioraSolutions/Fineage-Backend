@@ -45,6 +45,20 @@ public sealed class SkillDefinitionParityTests
 
     static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true };
 
+    /// <summary>
+    /// Skills where Mobius snapshot still lists <c>usingKinds</c> but pinned aCis has no cast <c>weaponsAllowed</c>
+    /// (weapon gates live in buff <c>&lt;for&gt;</c> funcs only). See <c>Fixtures/acis-cast-usingKinds-mobius-drift.json</c>.
+    /// </summary>
+    static HashSet<int> LoadAcisCastUsingKindsMobiusDriftSkillIds()
+    {
+        string path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "acis-cast-usingKinds-mobius-drift.json");
+        using var doc = JsonDocument.Parse(File.ReadAllText(path));
+        var ids = new HashSet<int>();
+        foreach (var row in doc.RootElement.GetProperty("skills").EnumerateArray())
+            ids.Add(row.GetProperty("skillId").GetInt32());
+        return ids;
+    }
+
     static HashSet<int> LoadAcisRollingLandSkillIds()
     {
         string path = Path.Combine(
@@ -76,6 +90,7 @@ public sealed class SkillDefinitionParityTests
         var catalog = GameData.LoadDefault().Skills;
         var mismatches = new List<string>();
         var acisRollingLand = LoadAcisRollingLandSkillIds();
+        var acisUsingKindsDrift = LoadAcisCastUsingKindsMobiusDriftSkillIds();
 
         foreach (var row in snapshot)
         {
@@ -127,9 +142,17 @@ public sealed class SkillDefinitionParityTests
             if (skill.CastCondition == null)
             {
                 var gotKinds = (skill.UsingKinds ?? []).ToArray();
-                var wantKinds = row.UsingKinds ?? [];
-                if (!gotKinds.SequenceEqual(wantKinds))
-                    mismatches.Add($"{row.SkillId} usingKinds [{string.Join(",", gotKinds)}] != [{string.Join(",", wantKinds)}]");
+                if (acisUsingKindsDrift.Contains(row.SkillId))
+                {
+                    if (gotKinds.Length != 0)
+                        mismatches.Add($"{row.SkillId} usingKinds [{string.Join(",", gotKinds)}] != [] (aCis: no weaponsAllowed; see acis-cast-usingKinds-mobius-drift.json)");
+                }
+                else
+                {
+                    var wantKinds = row.UsingKinds ?? [];
+                    if (!gotKinds.SequenceEqual(wantKinds))
+                        mismatches.Add($"{row.SkillId} usingKinds [{string.Join(",", gotKinds)}] != [{string.Join(",", wantKinds)}]");
+                }
             }
 
             if (row.EffectPoint is { Length: > 0 } points)

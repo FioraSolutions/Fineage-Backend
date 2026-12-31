@@ -27,7 +27,7 @@ public sealed partial class ZoneWorld
     /// <summary>
     /// Mobius Interlude player stat pipeline (layered, no Calculator rewrite):
     /// <list type="number">
-    /// <item><see cref="PlayerEffectiveAttributes"/> — template + henna → bonus table</item>
+    /// <item><see cref="PlayerEffectiveAttributes"/> — template + henna + gear/passive base stats → bonus table</item>
     /// <item><see cref="PlayerGearBases"/> — weapon/armor/jewels + <c>FuncEnchant</c></item>
     /// <item><see cref="PlayerFormulaBases"/> — Mobius STR/levelMod/… formulas</item>
     /// <item><see cref="PlayerStatMods"/> — abnormals → passives → sets → weight/grade/death</item>
@@ -138,9 +138,28 @@ public sealed partial class ZoneWorld
         var henna = new HennaStatBonus(
             player.HennaStr, player.HennaCon, player.HennaDex,
             player.HennaInt, player.HennaMen, player.HennaWit);
+        var baseMods = PlayerBaseStatModsFor(player, IsNight);
         return PlayerEffectiveAttributes.From(
             template, henna, PlayerClasses.StatBonuses,
-            static (slot, value) => ZoneLog.Warn($"stat-bonus out of range slot={slot} value={value} — clamped"));
+            static (slot, value) => ZoneLog.Warn($"stat-bonus out of range slot={slot} value={value} — clamped"),
+            baseMods);
+    }
+
+    PlayerBaseStatMods PlayerBaseStatModsFor(ZoneEntity player, bool isNight)
+    {
+        var gate = StatFoldGateContext.For(player, isNight);
+        var passiveLevels = ActivePassiveLevels(player);
+        if (passiveLevels.Count == 0)
+            return PlayerBaseStatMods.None;
+        return _passives.CollectBaseStatPassives(
+            passiveLevels,
+            kinds => ConditionUsingItemType.Matches(player.Inventory, kinds),
+            resting: gate.Resting,
+            hpPercent: gate.HpPercent,
+            moving: gate.Moving,
+            running: gate.Running,
+            isNight: gate.Night,
+            wearingSlot: slots => ConditionUsingItemType.MatchesSlot(player.Inventory, slots));
     }
 
     PlayerGearBases GearBases(ZoneEntity player, ClassTemplate template)

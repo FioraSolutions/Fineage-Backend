@@ -145,6 +145,9 @@ public sealed record SkillStatEffect(int SkillId, string Name, int Levels, IRead
     /// Mobius refuses the cast with SysMsg 113 when the owner does not wear one; null = no gate.
     /// </summary>
     public string[]? Using { get; init; }
+
+    /// <summary>aCis <c>Stats.STR</c> / … folds (armor set 35xx) before bonus-table lookup.</summary>
+    public IReadOnlyList<BaseStatFunc> BaseStatFuncs { get; init; } = [];
 }
 
 /// <summary>
