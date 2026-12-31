@@ -15,6 +15,10 @@ public sealed class ZoneAbnormalEntry
     public long ExpiresAtUnixMs { get; set; }
     /// <summary>Next DamOverTime tick (unix ms). 0 = fire on the first abnormal tick.</summary>
     public long NextDotAtUnixMs { get; set; }
+    /// <summary>Remaining aCis <c>ManaDamOverTime</c> ticks (<c>L2Effect._count</c>); unused when <see cref="MdotInfinite"/>.</summary>
+    public int MdotTicksRemaining { get; set; }
+    /// <summary>aCis <c>count="0x7fffffff"</c> toggle mdots — do not decrement tick budget.</summary>
+    public bool MdotInfinite { get; set; }
     /// <summary>
     /// Mobius <c>BuffInfo.getEffector()</c> object id for the DOT CP gate. 0 when the abnormal came from a
     /// persisted/restored effect or a system source with no attacker; a DOT tick then resolves no attacker and

@@ -70,6 +70,8 @@ public sealed partial class ZoneWorld
             template.AbnormalType,
             effectorObjectId: attacker?.ObjectId ?? 0))
             return true;
+        if (TryFindAbnormal(target, template.SkillId, out var applied))
+            InitMdotOnAbnormal(applied, template.SkillId, levelData.Level, nowUnixMs);
         if (target.Abnormals.Count > 0)
             _byId.Join(target, ActiveSets.WithAbnormals);
         FanoutAbnormal(target);
@@ -484,7 +486,7 @@ public sealed partial class ZoneWorld
     {
         if (string.IsNullOrWhiteSpace(template.Element))
             return 1d;
-        return ZoneCombat.AcisElementalLandSqrtMultiplier(attacker, target, template.Element, StatMods, PlayerStats);
+        return ZoneCombat.AcisElementalLandSqrtMultiplier(attacker, target, template.Element, StatMods, p => PlayerStats(p));
     }
 
     byte RollDebuffShieldDefense(ZoneEntity? attacker, ZoneEntity target, SkillDefinition template)

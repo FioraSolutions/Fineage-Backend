@@ -95,7 +95,7 @@ public sealed class GatekeeperRoutes
         }
     }
 
-    static int ReadFineageAdenaFee(GatekeeperDirectory directory, TeleportDestination dest)
+    public static int ReadFineageAdenaFee(GatekeeperDirectory directory, TeleportDestination dest)
     {
         string teleports = Path.Combine(directory.DataDir, "teleports.json");
         using var doc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(teleports));

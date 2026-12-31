@@ -456,8 +456,13 @@ public sealed class ZoneMysticEffectTests
         session.SelectedTargetId = 0;
         Assert.Null(await kit.World.TrySkillUseAsync(session, ManaStorm, targetObjectId: 0, CancellationToken.None));
         kit.World.ResolvePendingHitNow(player);
-        Assert.Equal(438, mob.CurMp);  // 500 - 62
-        Assert.Equal(438, mate!.CurMp);
+        var storm = kit.Game.Skills.Require(ManaStorm);
+        storm.TryLevelData(1, out var stormLv);
+        int burned = AcisManaDamTestHelpers.ManaDamDrain(
+            kit.World, player, mob, stormLv.Power, player.SpiritshotCharge);
+        Assert.NotEqual((int)stormLv.Power, burned);
+        Assert.Equal(500 - burned, mob.CurMp);
+        Assert.Equal(500 - burned, mate!.CurMp);
     }
 
     [Fact]

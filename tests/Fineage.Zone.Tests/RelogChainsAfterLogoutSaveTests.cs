@@ -31,7 +31,7 @@ public sealed class RelogChainsAfterLogoutSaveTests
             var entering = Task.Run(() => bench.World.TryEnterAsync(relog, CancellationToken.None));
             await Task.Delay(300);
             Assert.False(entering.IsCompleted, "the relog entered while the logout save was still in flight");
-            Assert.Equal(50, player.Saved().Single(item => item.ItemId == Adena).Count);
+            Assert.Equal(49, player.Saved().Single(item => item.ItemId == Adena).Count);
 
             gate.Release.Set();
             await leave.WaitAsync(TimeSpan.FromSeconds(30));
@@ -85,17 +85,35 @@ public sealed class RelogChainsAfterLogoutSaveTests
     /// </summary>
     static Task HoldLogoutSaveInFlight(WorldBench bench, GatedEconomyStore gate, BenchPlayer player)
     {
-        gate.Armed = true;
-        _ = bench.World.ExecuteAsync(player.Session, new DestroyItemCommand(player.Slot(Adena), 1), CancellationToken.None);
-        bench.World.StepSimulationWithoutEconomyWait();
-        Assert.True(gate.Entered.Wait(TimeSpan.FromSeconds(10)), "the economy commit never reached the store");
+        _ = bench.World.ExecuteAsync(
+            player.Session, new DestroyItemCommand(player.Slot(Adena), 1), CancellationToken.None);
+        bench.World.RunOnWorldThread(() => bench.World.StepSimulationWithoutEconomyWait());
+        StepUntilEconomyDurable(bench, player);
+        Assert.Equal(49, player.Saved().Single(item => item.ItemId == Adena).Count);
 
+        gate.Armed = true;
         var leave = Task.Run(() => bench.World.LeaveAsync(player.Session, CancellationToken.None));
         var deadline = DateTime.UtcNow.AddSeconds(10);
         while (!bench.World.IsLogoutSavePending(player.ObjectId) && DateTime.UtcNow < deadline)
             Thread.Sleep(5);
         Assert.True(bench.World.IsLogoutSavePending(player.ObjectId), "the logout save was never registered");
+        Assert.True(gate.Entered.Wait(TimeSpan.FromSeconds(10)), "the logout commit never reached the store");
         return leave;
+    }
+
+    static void StepUntilEconomyDurable(WorldBench bench, BenchPlayer player)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(15);
+        while (DateTime.UtcNow < deadline)
+        {
+            bench.World.StepSimulation();
+            if (!bench.World.IsEconomyInFlight(player.ObjectId)
+                && !bench.World.HasDeferredInventory(player.ObjectId)
+                && player.Saved().Single(item => item.ItemId == Adena).Count == 49)
+                return;
+        }
+
+        throw new Xunit.Sdk.XunitException("economy never went durable before logout");
     }
 
     static ZoneSession Relog(BenchPlayer player) =>

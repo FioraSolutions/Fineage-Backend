@@ -14,7 +14,7 @@ PR **2b** adds party invite/answer (auto-accept **off** unless `FINEAGE_LOADTEST
 
 PR **2a** adds aCis-only class/skill oracles (`ref/acis-382-stable/data/xml/classes/` + skill XML), multi-bot hunting lanes, skill verification (MP + effect + reuse gate), weapon refusal checks, mandatory server log gate, and scenarios **smoke-2a-mini** (3 bots, runs after **smoke-1b** in CI by default) and **smoke-2a-starters** (9 base classes, local/nightly).
 
-PR **2c-2a** adds grind/economy/travel **aCis oracles** (npc kill XP/SP + level-gap penalty, death exp loss, `HuntingGroundCatalog`, `GatekeeperRoutes` vs `teleportLocations.xml`, `AcisShopPriceOracle`) and `QaActionChannel` travel/economy/shot SDK helpers. Scenario brain (**2c-2b**) follows. See `docs/qa/phase-2c-2a-oracles.md`.
+PR **2c-2a** adds grind/economy/travel **aCis oracles** (npc kill XP/SP + level-gap penalty, death exp loss, `HuntingGroundCatalog`, `GatekeeperRoutes` vs `teleportLocations.xml`, `AcisShopPriceOracle`) and `QaActionChannel` travel/economy/shot SDK helpers. PR **2c-2b** wires the scenario brain (`assert_acis_kill_reward`, `grind_hunting_ground`, merchant buy, soulshot verify, optional `gatekeeper_travel`) and **smoke-2c-mini** in CI. See `docs/qa/phase-2c-2a-oracles.md` and `docs/qa/phase-2c-2b-scenario-brain.md`.
 
 PR **2c-1** adds **soak-50-2c** (50 bots, wall-clock soak loop, schema v3 `qa-report.json` with `perf` / `zoneBaseline` / `runnerHealth`). CI: `qa-soak-50` job on `dev` PRs labeled **`perf`** (300 s) and on **`main`** schedule/push (3600 s). See `docs/qa/phase-2c-evidence.md`. Scheduled GitHub workflows only run from the default branch (`main`).
 
@@ -40,7 +40,8 @@ export FINEAGE_LOGIN_LOADTEST_ACCOUNT_PREFIX=qabot
 export FINEAGE_LOGIN_LOADTEST_PASSWORD="$(openssl rand -base64 24 | tr -d '\n')"
 export FINEAGE_STARTING_LEVEL=10
 export FINEAGE_TRAINER_SP_LEARN=0
-# Do not set FINEAGE_ZONE_LOADTEST_COMBAT. For smoke-2b-* only: FINEAGE_ZONE_LOADTEST_TELEPORT=1 (see requireLoadtestSpawnRelocate in YAML).
+# Do not set FINEAGE_ZONE_LOADTEST_COMBAT. Set FINEAGE_ZONE_LOADTEST_TELEPORT=1 for soak/hub scenarios that
+# place bots at scenario spawn, or for smoke-2b-* (requireLoadtestSpawnRelocate in YAML).
 ./scripts/run-local-net.sh start
 dotnet build tools/Fineage.QaBots.Runner -c Release
 dotnet tools/Fineage.QaBots.Runner/bin/Release/net10.0/Fineage.QaBots.Runner.dll run \
@@ -57,8 +58,11 @@ Reports never include passwords, tokens, or handoff secrets.
 ## CI
 
 - `Fineage.QaBots.Tests` runs in the fast unit matrix on every `dev` PR.
-- `qa-smoke` runs `scripts/ci-qa-smoke.sh` (**smoke-1b** → **smoke-2a-mini** → **smoke-2b-party-mini** → **smoke-2b-clan-mini** by default; ≤6 minutes target). Login/Zone logs are scanned (`QaServerLogGate`) on full message bodies from `message="…"` (not truncated templates). Any distinct `Error` fails unless every substring in a `QaServerLogGate.AllowlistedErrors` entry matches (**#918** geo only — see `docs/qa/phase-2a-evidence.md`; zone-type gaps #1580–#1585 fixed on dev per #1603). Failures list all unallowlisted messages. `Fineage.QaBots.Runner scan-server-logs` prints distinct errors for CI diagnostics. Load-test **combat** stays off; **CI sets `FINEAGE_ZONE_LOADTEST_TELEPORT=1`** so 2b bots co-spawn (clan invite AOI). Load-test bots send **`Appearing`** after spawn `TeleportToLocation` (#1598 `ClientTeleportPending`); without it party/clan steps refuse `teleport_pending`. Manual 1b/2a must not set teleport unless running 2b scenarios.
-- Set `FINEAGE_QA_SKIP_2A_MINI=1` / `FINEAGE_QA_SKIP_2B_MINI=1` to skip 2a or 2b only.
+- `qa-smoke` runs `scripts/ci-qa-smoke.sh` (**smoke-1b** → **smoke-2a-mini** → **smoke-2c-mini** → **smoke-2b-party-mini** → **smoke-2b-clan-mini** by default; ≤6 minutes target). Login/Zone logs are scanned (`QaServerLogGate`) on full message bodies from `message="…"` (not truncated templates). Any distinct `Error` fails unless every substring in a `QaServerLogGate.AllowlistedErrors` entry matches (**#918** geo only — see `docs/qa/phase-2a-evidence.md`; zone-type gaps #1580–#1585 fixed on dev per #1603). Failures list all unallowlisted messages. `Fineage.QaBots.Runner scan-server-logs` prints distinct errors for CI diagnostics. Load-test **combat** stays off; **CI exports `FINEAGE_ZONE_LOADTEST_TELEPORT=1`** for the runner and zone so **2b** co-spawn and **smoke-2c** grocer relocate (`requireLoadtestSpawnRelocate`) validate and work. Load-test bots send **`Appearing`** after enter/spawn teleports (#1598 `ClientTeleportPending`). Manual 1b/2a runs must not set teleport unless running 2b/2c relocate scenarios.
+- `qa-soak-50` also sets `FINEAGE_ZONE_LOADTEST_TELEPORT=1` and validates spawn placement after enter.
+- Set `FINEAGE_QA_SKIP_2A_MINI=1`, `FINEAGE_QA_SKIP_2C_MINI=1`, or `FINEAGE_QA_SKIP_2B_MINI=1` to skip those legs.
+- CI sets `FINEAGE_STARTING_ADENA=10000` so **smoke-2c** can buy soulshot stacks (Mobius retail create defaults to 0 adena in `starter-kits.json`).
+- **smoke-2c** starts at the Talking Island grocer (`requireLoadtestSpawnRelocate`), buys soulshots, then `qa_loadtest_relocate` to the gremlin lane (no multi-minute walk). Each step is bounded by `commandTimeoutSeconds`; the scenario wall clock is `min(steps×timeout+45s, durationSeconds)`.
 - **q101-full** is local/nightly only: `FINEAGE_STARTING_LEVEL=1` and `tools/Fineage.QaBots/Scenarios/q101-full.yaml` (long run).
 
 Q101 expected rewards/ids are in `tools/Fineage.QaBots/Oracle/Q101QuestOracle.cs` (Mobius/gen + game tests). Pinned `ref/acis-382-stable` ships npc/skill XML only (no quest datapack).

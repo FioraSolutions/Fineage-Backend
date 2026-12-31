@@ -6,9 +6,14 @@ Combat <for> funcs go into effects[]. DefenceTrait / AttackTrait params (POISON/
 defenceTraits / attackTraits so jewelry resists (Queen Ant, Antharas, Zaken, Orfen, Core) are not dropped.
 """
 import glob, json, sys, xml.etree.ElementTree as ET
-STATS = {"runSpd","pAtk","pDef","mAtk","mDef","pAtkSpd","mAtkSpd","accCombat","rEvas","critRate",
-         "regHp","regMp","regCp","weightLimit","weightPenalty","mCritRate","mCritPower","critDmg","critDmgAdd","blowRate","pSkillEvas"}
-OPS = {"add":"add","sub":"sub","mul":"mul","set":"set"}
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from skill_stat_func_core import CANONICAL_STAT_NAMES, XML_OP_TO_JSON  # noqa: E402
+
+# Mobius-only regen helper; pinned passives are synced from aCis via sync_acis_skill_stat_funcs.py.
+STATS = set(CANONICAL_STAT_NAMES)
+OPS = {k: XML_OP_TO_JSON[k] for k in ("add", "sub", "mul", "set") if k in XML_OP_TO_JSON}
 
 def kinds_of(node):
     """Returns (ok, kinds, resting) where kinds is None for unconditional; ok False for unsupported conditions.

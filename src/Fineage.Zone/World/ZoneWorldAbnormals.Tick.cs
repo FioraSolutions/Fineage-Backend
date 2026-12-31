@@ -23,6 +23,7 @@ public sealed partial class ZoneWorld
         }
 
         TickDotDamage(entity, now);
+        TickMdotDamage(entity, now);
         TickToggleDrain(entity, now);
 
         if (!ZoneAbnormals.TickExpired(entity.Abnormals, now))
@@ -65,6 +66,8 @@ public sealed partial class ZoneWorld
     /// <summary>Mobius effect <c>ticks</c> in ms for a toggle's MP drain (0 when the skill has no ticking drain).</summary>
     internal int ToggleTickPeriodMs(int skillId)
     {
+        if (_skillMdots.TryGet(skillId, out _))
+            return 0;
         if (!_skillEffects.TryGet(skillId, out var effects))
             return 0;
         foreach (var effect in effects)

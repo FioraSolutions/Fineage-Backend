@@ -66,7 +66,8 @@ public sealed partial class ZoneWorld
     /// duel is the same math as PvE with the target's own defence. Mobius applies the same
     /// <c>calcPhysicalDam</c>, only the stats behind it change.
     /// </summary>
-    (int Damage, byte Flags) RollPlayerMelee(ZoneEntity player, PlayerCombatStats ps, ZoneEntity target, bool soulshot)
+    (int Damage, byte Flags) RollPlayerMelee(ZoneEntity player, PlayerCombatStats ps, ZoneEntity target, bool soulshot,
+        double damagePercent = 100d)
     {
         double pDef;
         double evasion;
@@ -93,14 +94,14 @@ public sealed partial class ZoneWorld
         // Mobius calcCrit: crit rate is folded through CRITICAL_RATE_POS while the target is known
         // (Focus Chance 356 → ×0.7 front, ×1.6 behind, ×1.3 side).
         var position = ZoneCombat.PositionOf(player.X, player.Y, target.X, target.Y, target.Heading);
-        var positional = SkillStatEffects.CollectPositional(_statEffects, player.Abnormals, position);
+        var positional = PlayerSwingPositionalMods(player, position);
         int critPermille = positional.IsEmpty
             ? ps.CritRate
             : ZoneCombat.PositionalCritPermille(ps.CritRate, positional.Apply(CombatStat.CritRatePos, 1d));
         double critDamageMod = positional.IsEmpty
             ? ps.CritDmg
             : ps.CritDmg * positional.Apply(CombatStat.CritDmgPos, 1d);
-        return ZoneCombat.RollMelee(Rng(_combatRandom, player), ps.PAtkPrecise, pDef,
+        var rolled = ZoneCombat.RollMelee(Rng(_combatRandom, player), ps.PAtkPrecise, pDef,
             ps.Accuracy, evasion, critPermille, ps.RandomDamage,
             soulshot, (int)ps.WeaponGrade, shieldRate, shieldDef, ps.Weapon == Fineage.Game.WeaponType.Bow,
             ZoneCombat.HitConditionBonus(player.X, player.Y, player.Z, target.X, target.Y, target.Z, target.Heading, IsNight),
@@ -108,6 +109,9 @@ public sealed partial class ZoneWorld
             ZoneCombat.AttackTraitBonus(ps.Weapon, defenceTraits, attackTraits),
             ps.CritDmgAdd,
             ZoneCombat.ProximityBonus(position));
+        if (damagePercent != 100d && (rolled.Flags & ZoneCombat.HitFlagMiss) == 0)
+            rolled = ((int)(rolled.Damage * damagePercent / 100d), rolled.Flags);
+        return rolled;
     }
 
     /// <summary>

@@ -19,6 +19,9 @@ on:
       - 'scripts/sync_acis_debuff_land_meta.py'
       - 'scripts/sync_acis_skill_reflect_meta.py'
       - 'scripts/sync_acis_cubic_land_meta.py'
+      - 'scripts/sync_acis_skill_stat_funcs.py'
+      - 'scripts/skill_stat_func_core.py'
+      - 'data/skill-passives.json'
       - 'data/cubics.json'
       - 'ref/acis-382-stable/**'
       - 'tools/acis-debuff-land-oracle/**'
@@ -87,6 +90,12 @@ jobs:
 
       - name: cubics.json cubic action land meta == pinned aCis XML
         run: python3 scripts/sync_acis_cubic_land_meta.py --check
+
+      - name: skill-passives.json in-scope stat funcs == pinned aCis XML (#1621 PR A)
+        run: python3 scripts/sync_acis_skill_stat_funcs.py --check
+
+      - name: aCis stat-func order vs bucket fold (#1621)
+        run: python3 scripts/check_acis_stat_func_order.py
 
       - name: aCis debuff land oracle slice matches pinned Formulas.java
         run: python3 scripts/sync_acis_debuff_land_oracle_from_pin.py --check

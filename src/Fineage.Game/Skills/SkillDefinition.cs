@@ -164,6 +164,10 @@ public sealed class SkillDefinition
     public bool IsAcisDrain =>
         string.Equals(AcisSkillType, "DRAIN", StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>aCis <c>L2SkillType.MANADAM</c> — instant MP hit uses <c>Formulas.calcManaDam</c>.</summary>
+    public bool IsAcisManaDam =>
+        string.Equals(AcisSkillType, "MANADAM", StringComparison.OrdinalIgnoreCase);
+
     /// <summary>aCis <c>canBeReflected</c> (hero debuffs false; default true).</summary>
     public bool CanBeReflected { get; init; } = true;
 
@@ -260,6 +264,44 @@ public sealed class SkillDefinition
             || targetType.Equals("PARTY", StringComparison.OrdinalIgnoreCase)
             || targetType.Equals("SERVITOR", StringComparison.OrdinalIgnoreCase)
             || targetType.Equals("PET", StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// aCis <c>TARGET_CORPSE_CLAN</c> / <c>TARGET_CORPSE_ALLY</c> / <c>TARGET_AURA_CORPSE_MOB</c>: caster-centered
+    /// radius — no <c>moveToPawn</c> to one selected corpse (<c>L2Skill.java</c> TARGET_CORPSE_ALLY ~1658).
+    /// </summary>
+    public static bool IsCasterCenteredCorpseTarget(string? targetType)
+    {
+        if (string.IsNullOrWhiteSpace(targetType))
+            return false;
+        return targetType.Equals("CORPSE_CLAN", StringComparison.OrdinalIgnoreCase)
+            || targetType.Equals("CORPSE_ALLY", StringComparison.OrdinalIgnoreCase)
+            || targetType.Equals("AURA_CORPSE_MOB", StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// aCis <c>TARGET_AREA_CORPSE_MOB</c>: one selected dead <c>Attackable</c> primary, AoE at <c>_skillRadius</c>
+    /// (<c>L2Skill.java</c> case TARGET_AREA_CORPSE_MOB ~1873–1907).
+    /// </summary>
+    public static bool IsAreaCorpseMobTarget(string? targetType) =>
+        !string.IsNullOrWhiteSpace(targetType)
+        && targetType.Equals("AREA_CORPSE_MOB", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// aCis single-selected corpse: <c>TARGET_CORPSE_MOB</c>, <c>TARGET_AREA_CORPSE_MOB</c>, playable bodies — walk
+    /// with <c>maybeMoveToPawn</c> when out of cast range (<c>L2PcInstance.useMagic</c> → <c>AI_INTENTION_CAST</c>).
+    /// </summary>
+    public static bool IsSingleCorpseApproachTarget(string? targetType)
+    {
+        if (string.IsNullOrWhiteSpace(targetType))
+            return false;
+        if (IsCasterCenteredCorpseTarget(targetType))
+            return false;
+        return targetType.Equals("CORPSE_MOB", StringComparison.OrdinalIgnoreCase)
+            || targetType.Equals("AREA_CORPSE_MOB", StringComparison.OrdinalIgnoreCase)
+            || targetType.Equals("CORPSE_PLAYER", StringComparison.OrdinalIgnoreCase)
+            || targetType.Equals("CORPSE_PET", StringComparison.OrdinalIgnoreCase)
+            || targetType.Equals("PC_BODY", StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>Mobius <c>&lt;player elementSeeds|elementSeed|active_effect_id_lvl&gt;</c> gates (all must pass).</summary>

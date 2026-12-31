@@ -50,7 +50,8 @@ public sealed partial class ZoneWorld
         if (!session.InWorld)
             return Task.FromResult<string?>("world");
 
-        return Task.FromResult<string?>(TryPartyLeave(session.ObjectId, PartyLeaveKind.Voluntary));
+        return OnSimulationAsync(session, "party-leave",
+            () => TryPartyLeave(session.ObjectId, PartyLeaveKind.Voluntary), ct);
     }
 
     public Task<string?> TryPartyKickAsync(ZoneSession session, int targetObjectId, CancellationToken ct)
@@ -58,7 +59,7 @@ public sealed partial class ZoneWorld
         if (!session.InWorld)
             return Task.FromResult<string?>("world");
 
-        return Task.FromResult<string?>(TryPartyKick(session, targetObjectId));
+        return OnSimulationAsync(session, "party-kick", () => TryPartyKick(session, targetObjectId), ct);
     }
 
     public Task<string?> TryPartyChangeLeaderAsync(ZoneSession session, int targetObjectId, CancellationToken ct)
@@ -66,7 +67,8 @@ public sealed partial class ZoneWorld
         if (!session.InWorld)
             return Task.FromResult<string?>("world");
 
-        return Task.FromResult<string?>(TryPartyChangeLeader(session, targetObjectId));
+        return OnSimulationAsync(session, "party-change-leader",
+            () => TryPartyChangeLeader(session, targetObjectId), ct);
     }
 
     /// <summary>

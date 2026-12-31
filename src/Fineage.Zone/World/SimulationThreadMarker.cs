@@ -1,3 +1,5 @@
+using Fineage.Accounts.Persistence;
+
 namespace Fineage.Zone.World;
 
 /// <summary>
@@ -10,11 +12,16 @@ internal static class SimulationThreadMarker
 
     public static bool Active => t_depth > 0;
 
-    public static void Enter() => t_depth++;
+    public static void Enter()
+    {
+        t_depth++;
+        AccountsSimulationThreadGuard.Enter();
+    }
 
     public static void Exit()
     {
         if (t_depth > 0)
             t_depth--;
+        AccountsSimulationThreadGuard.Exit();
     }
 }

@@ -145,32 +145,32 @@ public sealed partial class ZoneWorld
     /// (Mobius <c>addSkill(4270, level)</c>). Levels 1–4 are <c>runSpd</c> ×1/×0.5/×0.5/×0 and every level halves
     /// <c>regHp</c>/<c>regMp</c>; level 4 is a legal 0 speed.
     /// </summary>
-    CombatStatMods FoldWeightPenalty(ZoneEntity player, CombatStatMods? mods) =>
+    CombatStatMods? FoldWeightPenalty(ZoneEntity player, CombatStatMods? mods) =>
         FoldVirtualPassive(mods, WeightPenalty.SkillId, player.WeightPenaltyLevel);
 
     /// <summary>
     /// Folds skill 4267 at <see cref="ZoneEntity.GradePenaltyLevel"/> into <paramref name="mods"/>
     /// (Mobius <c>Player.refreshExpertisePenalty</c> → <c>addSkill(GRADE_PENALTY, max(weapon, armor))</c>).
     /// </summary>
-    CombatStatMods FoldGradePenalty(ZoneEntity player, CombatStatMods? mods) =>
+    CombatStatMods? FoldGradePenalty(ZoneEntity player, CombatStatMods? mods) =>
         FoldVirtualPassive(mods, GradePenalty.SkillId, player.GradePenaltyLevel);
 
     /// <summary>
     /// Folds skill 5076 at <see cref="ZoneEntity.DeathPenaltyLevel"/> into <paramref name="mods"/>
     /// (Mobius <c>Player.increaseDeathPenaltyBuffLevel</c>). Virtual so RefreshKnownSkills cannot wipe it.
     /// </summary>
-    CombatStatMods FoldDeathPenalty(ZoneEntity player, CombatStatMods? mods) =>
+    CombatStatMods? FoldDeathPenalty(ZoneEntity player, CombatStatMods? mods) =>
         FoldVirtualPassive(mods, DeathPenalty.SkillId,
             Math.Clamp(player.DeathPenaltyLevel, 0, DeathRuleCatalog.MaxDeathPenaltyLevel));
 
     /// <summary>
     /// Shared fold for virtual passives (weight / grade / death): never mutate <see cref="CombatStatMods.None"/>.
     /// </summary>
-    CombatStatMods FoldVirtualPassive(CombatStatMods? mods, int skillId, int level)
+    CombatStatMods? FoldVirtualPassive(CombatStatMods? mods, int skillId, int level)
     {
         if (level <= 0 || !_passives.TryGet(skillId, out var effect))
-            return mods ?? CombatStatMods.None;
-        var target = mods == null || ReferenceEquals(mods, CombatStatMods.None) ? new CombatStatMods() : mods;
+            return mods;
+        var target = mods is null || ReferenceEquals(mods, CombatStatMods.None) ? new CombatStatMods() : mods;
         foreach (var func in effect.Funcs)
             target.Add(func, level);
         return target;

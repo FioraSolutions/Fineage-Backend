@@ -374,7 +374,32 @@ public sealed class WorldStateDurabilityTests
     }
 
     [Fact]
-    public async Task Lottery_buy_whose_commit_dies_lands_neither_ledger_rows_nor_ticket_nor_lottery_state()
+    public async Task Lottery_failed_commit_crash_snapshot_has_no_ticket_or_rows_before_retry()
+    {
+        var durable = new List<LedgerEntry>();
+        var store = new DurableStore();
+        var first = OpenLottery(store, durable);
+        var player = await first.Bench.EnterAsync(items: [new StoredItem(57, 10_000, -1)]);
+        Assert.True(first.Bench.World.TryFlushLedger());
+        Assert.True(first.Bench.World.DrainEconomyPersist());
+        int rows = durable.Count;
+        long revision = store.Inner.LoadWorldState(WorldStateSystems.Lottery)?.Revision ?? 0;
+
+        store.FailCommits = true;
+        Buy(first, player);
+        first.Bench.World.TryFlushLedger();
+        first.Bench.World.DrainEconomyPersist();
+
+        Assert.True(store.Failed > 0);
+        Assert.Equal(rows, durable.Count);
+        Assert.Equal(0, StoredTickets(store, player.ObjectId));
+        Assert.Equal(revision, store.Inner.LoadWorldState(WorldStateSystems.Lottery)?.Revision ?? 0);
+        store.FailCommits = false;
+        first.Bench.World.StopEconomyPersist();
+    }
+
+    [Fact]
+    public async Task Lottery_buy_whose_commit_dies_then_retries_on_surviving_world()
     {
         var durable = new List<LedgerEntry>();
         var store = new DurableStore();
@@ -396,19 +421,22 @@ public sealed class WorldStateDurabilityTests
         Assert.Equal(revision, store.Inner.LoadWorldState(WorldStateSystems.Lottery)?.Revision ?? 0);
 
         store.FailCommits = false;
-        var second = OpenLottery(store, durable);
-        Assert.Empty(SavedTickets(store));
-        Assert.Equal(0, second.Bench.World.Ledger.TallyOf(LedgerTxKind.LotteryBuy, second.Board.Number).Moves);
-        Assert.DoesNotContain(second.Bench.World.AuditStoredState().Issues,
-            issue => issue.Code.StartsWith("world-state", StringComparison.Ordinal));
 
-        // The same world retries once the store is back: everything lands together.
+        // Retry on the surviving world before a second boot: lease recovery on another bench in this process
+        // releases this zone's leases and would fence-supersede the pending batch.
         Assert.True(first.Bench.World.DrainEconomyPersist());
         first.Bench.World.TryFlushLedger();
         Assert.True(first.Bench.World.DrainEconomyPersist());
         Assert.Equal(1, StoredTickets(store, player.ObjectId));
         Assert.Contains(durable, entry => entry.Transaction.Kind == LedgerTxKind.LotteryBuy);
         Assert.NotEmpty(SavedTickets(store));
+
+        var second = OpenLottery(store, durable);
+        Assert.Equal(1, StoredTickets(store, player.ObjectId));
+        Assert.Equal(1, second.Bench.World.Ledger.TallyOf(LedgerTxKind.LotteryBuy, second.Board.Number).Moves);
+        Assert.DoesNotContain(second.Bench.World.AuditStoredState().Issues,
+            issue => issue.Code.StartsWith("world-state", StringComparison.Ordinal));
+        second.Bench.World.StopEconomyPersist();
     }
 
     [Fact]

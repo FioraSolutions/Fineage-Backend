@@ -12,7 +12,7 @@ on:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   FAST_TEST_FILTER: 'Category!=Slow&Category!=Integration&Category!=Load&Category!=perf'
@@ -21,8 +21,47 @@ env:
   FINEAGE_SECURITY_LOG_IP_KEY: M0dTZWN1cml0eUxvZ0lwS2V5Rm9yQ0lPdGhlc2VBcmU0NGJ5dGVzTG9uZw==
   FINEAGE_DEVICE_TOKEN_HASH_KEY: M0dTZWN1cml0eUxvZ0lwS2V5Rm9yQ0lPdGhlc2VBcmU0NGJ5dGVzTG9uZw==
   FINEAGE_DEVICE_TOKEN_TTL_DAYS: "30"
+  ZONE_FAST_UNIT_SHARDS: '4'
+  ZONE_INTEGRATION_SHARDS: '8'
 
 jobs:
+  change-scope:
+    name: change-scope
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      full_ci: ${{ steps.scope.outputs.full_ci }}
+      bots_only: ${{ steps.scope.outputs.bots_only }}
+      scope_reason: ${{ steps.scope.outputs.scope_reason }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Classify changed paths (PR fast path vs full suite)
+        id: scope
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          chmod +x scripts/ci-change-scope.sh
+          if [[ "$EVENT_NAME" == pull_request ]]; then
+            ./scripts/ci-change-scope.sh pr "$BASE_REF"
+          elif [[ "$EVENT_NAME" == push ]]; then
+            ./scripts/ci-change-scope.sh push
+          else
+            ./scripts/ci-change-scope.sh other
+          fi
+
+      - name: Scope summary
+        run: |
+          {
+            echo "### change-scope"
+            echo "- full_ci: \`${{ steps.scope.outputs.full_ci }}\`"
+            echo "- bots_only: \`${{ steps.scope.outputs.bots_only }}\`"
+            echo "- ${{ steps.scope.outputs.scope_reason }}"
+          } >> "$GITHUB_STEP_SUMMARY"
+
   no-committed-postgres-tls:
     name: no-committed-postgres-tls
     runs-on: ubuntu-latest
@@ -33,6 +72,10 @@ jobs:
 
   fast-unit-tests:
     name: unit-${{ matrix.id }}
+    needs: [change-scope]
+    if: >-
+      always() && needs.change-scope.result == 'success' &&
+      needs.change-scope.outputs.full_ci == 'true'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -56,8 +99,6 @@ jobs:
             project: tests/Fineage.Login.Tests/Fineage.Login.Tests.csproj
           - id: security-behavior
             project: tests/Fineage.Security.Behavior.Tests/Fineage.Security.Behavior.Tests.csproj
-          - id: zone
-            project: tests/Fineage.Zone.Tests/Fineage.Zone.Tests.csproj
           - id: mobiusdiff
             project: tests/Fineage.MobiusDiff.Tests/Fineage.MobiusDiff.Tests.csproj
           - id: qa-bots
@@ -85,18 +126,177 @@ jobs:
           --verbosity minimal
           --filter "${{ env.FAST_TEST_FILTER }}"
 
+  unit-qa-bots:
+    name: unit-qa-bots
+    needs: [change-scope]
+    if: >-
+      always() && needs.change-scope.result == 'success' &&
+      needs.change-scope.outputs.bots_only == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+          cache: true
+          cache-dependency-path: |
+            **/*.csproj
+            Fineage.Backend.slnx
+
+      - name: Restore and build QaBots tests
+        run: dotnet build tests/Fineage.QaBots.Tests/Fineage.QaBots.Tests.csproj --configuration Release
+
+      - name: QaBots fast unit tests
+        run: >-
+          dotnet test tests/Fineage.QaBots.Tests/Fineage.QaBots.Tests.csproj
+          --configuration Release
+          --no-build
+          --verbosity minimal
+          --filter "${{ env.FAST_TEST_FILTER }}"
+
+  # Fineage.Zone.Tests fast units (~16 min serial as unit-zone). Sharded; discover runs in parallel with shards.
+  zone-fast-unit-discover:
+    name: zone-fast-unit-discover
+    needs: [change-scope]
+    if: >-
+      always() && needs.change-scope.result == 'success' &&
+      needs.change-scope.outputs.full_ci == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+          cache: true
+          cache-dependency-path: |
+            **/*.csproj
+            Fineage.Backend.slnx
+
+      - name: Discover fast unit tests
+        env:
+          FAST_TEST_FILTER: ${{ env.FAST_TEST_FILTER }}
+        run: |
+          chmod +x scripts/ci-zone-test-discover.sh
+          ./scripts/ci-zone-test-discover.sh zone-fast-unit "$FAST_TEST_FILTER" "$ZONE_FAST_UNIT_SHARDS"
+
+      - name: Upload discover artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: zone-fast-unit-discover
+          path: local-logs/zone-fast-unit-discover/
+          retention-days: 7
+
+  unit-zone:
+    name: unit-zone-${{ matrix.shard }}
+    needs: [change-scope]
+    if: >-
+      always() && needs.change-scope.result == 'success' &&
+      needs.change-scope.outputs.full_ci == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+          cache: true
+          cache-dependency-path: |
+            **/*.csproj
+            Fineage.Backend.slnx
+
+      - name: Build Zone tests
+        run: dotnet build tests/Fineage.Zone.Tests/Fineage.Zone.Tests.csproj --configuration Release
+
+      - name: Run fast unit shard
+        env:
+          FAST_TEST_FILTER: ${{ env.FAST_TEST_FILTER }}
+        run: |
+          chmod +x scripts/ci-zone-fast-unit-shard.sh
+          ./scripts/ci-zone-fast-unit-shard.sh ${{ matrix.shard }} "$ZONE_FAST_UNIT_SHARDS"
+
+      - name: Upload shard results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: zone-fast-unit-shard-${{ matrix.shard }}
+          path: local-logs/zone-fast-unit-shard-${{ matrix.shard }}/
+          retention-days: 7
+
+  zone-fast-unit-trx-check:
+    name: zone-fast-unit-trx-check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: [change-scope, zone-fast-unit-discover, unit-zone]
+    if: >-
+      always() && needs.change-scope.result == 'success' &&
+      needs.change-scope.outputs.full_ci == 'true' &&
+      needs.zone-fast-unit-discover.result == 'success'
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Download discover artifacts
+        uses: actions/download-artifact@v7
+        with:
+          name: zone-fast-unit-discover
+          path: aggregate/zone-fast-unit-discover
+
+      # merge-multiple downloads every shard into one directory (flat TRX names); see zone_resolve_shard_trx_path.
+      - name: Download shard TRX artifacts
+        uses: actions/download-artifact@v7
+        with:
+          pattern: zone-fast-unit-shard-*
+          merge-multiple: true
+          path: aggregate/shard-artifacts
+
+      - name: Verify fast unit shard TRX totals
+        run: |
+          chmod +x scripts/ci-zone-shard-trx-aggregate.sh
+          ./scripts/ci-zone-shard-trx-aggregate.sh \
+            zone-fast-unit \
+            "$ZONE_FAST_UNIT_SHARDS" \
+            aggregate/zone-fast-unit-discover \
+            aggregate/shard-artifacts \
+            zone-fast-unit-shard
+          if [ -f aggregate/zone-fast-unit-discover/shard-class-counts.tsv ]; then
+            echo '### zone-fast-unit shard class counts' >> "$GITHUB_STEP_SUMMARY"
+            cat aggregate/zone-fast-unit-discover/shard-class-counts.tsv >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if [ -f aggregate/zone-fast-unit-discover/shard-trx-summary.tsv ]; then
+            echo '### zone-fast-unit shard TRX totals' >> "$GITHUB_STEP_SUMMARY"
+            cat aggregate/zone-fast-unit-discover/shard-trx-summary.tsv >> "$GITHUB_STEP_SUMMARY"
+          fi
+
   integration-handoff-postgres:
     name: integration-handoff-postgres
-    if: ${{ github.event_name == 'pull_request' && github.base_ref == 'dev' }}
+    needs: [change-scope]
+    if: >-
+      ${{ github.event_name == 'pull_request' && github.base_ref == 'dev' &&
+          needs.change-scope.result == 'success' &&
+          needs.change-scope.outputs.full_ci == 'true' }}
     uses: ./.github/workflows/dotnet-test-with-postgres.yml
     with:
       test_filter: Category=Postgres|FullyQualifiedName~NetZoneAuthTests|FullyQualifiedName~RestartHandoffNewSocketTests
       verbosity: minimal
 
-  # Fineage.Zone.Tests Category=Integration (~17 min serial). Sharded + non-blocking until PR2 fixes land (Refs #1487).
+  # Fineage.Zone.Tests Category=Integration. Eight parallel shards; discover runs in parallel with shards.
   zone-integration-discover:
     name: zone-integration-discover
-    if: ${{ github.event_name == 'pull_request' && github.base_ref == 'dev' }}
+    needs: [change-scope]
+    if: >-
+      ${{ github.event_name == 'pull_request' && github.base_ref == 'dev' &&
+          needs.change-scope.result == 'success' &&
+          needs.change-scope.outputs.full_ci == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -111,22 +311,32 @@ jobs:
             **/*.csproj
             Fineage.Backend.slnx
 
-      - name: Verify Zone Integration test count baseline
+      - name: Discover Integration tests
         run: |
-          chmod +x scripts/ci-zone-integration-count-check.sh
-          ./scripts/ci-zone-integration-count-check.sh
+          chmod +x scripts/ci-zone-test-discover.sh
+          ./scripts/ci-zone-test-discover.sh zone-integration 'Category=Integration' "$ZONE_INTEGRATION_SHARDS"
+
+      - name: Upload discover artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: zone-integration-discover
+          path: local-logs/zone-integration-discover/
+          retention-days: 7
 
   zone-integration:
     name: zone-integration-${{ matrix.shard }}
-    if: ${{ github.event_name == 'pull_request' && github.base_ref == 'dev' }}
-    needs: zone-integration-discover
+    needs: [change-scope]
+    if: >-
+      ${{ github.event_name == 'pull_request' && github.base_ref == 'dev' &&
+          needs.change-scope.result == 'success' &&
+          needs.change-scope.outputs.full_ci == 'true' }}
     continue-on-error: true
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1, 2, 3]
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
     steps:
       - uses: actions/checkout@v7
 
@@ -150,7 +360,7 @@ jobs:
           CI: 'true'
         run: |
           chmod +x scripts/ci-zone-integration-shard.sh
-          ./scripts/ci-zone-integration-shard.sh ${{ matrix.shard }} 4
+          ./scripts/ci-zone-integration-shard.sh ${{ matrix.shard }} "$ZONE_INTEGRATION_SHARDS"
 
       - name: Upload shard results
         if: always()
@@ -159,6 +369,51 @@ jobs:
           name: zone-integration-shard-${{ matrix.shard }}
           path: local-logs/zone-integration-shard-${{ matrix.shard }}/
           retention-days: 7
+
+  zone-integration-trx-check:
+    name: zone-integration-trx-check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: [change-scope, zone-integration-discover, zone-integration]
+    if: >-
+      always() && github.event_name == 'pull_request' && github.base_ref == 'dev' &&
+      needs.change-scope.result == 'success' &&
+      needs.change-scope.outputs.full_ci == 'true' &&
+      needs.zone-integration-discover.result == 'success'
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Download discover artifacts
+        uses: actions/download-artifact@v7
+        with:
+          name: zone-integration-discover
+          path: aggregate/zone-integration-discover
+
+      # merge-multiple downloads every shard into one directory (flat TRX names); see zone_resolve_shard_trx_path.
+      - name: Download shard TRX artifacts
+        uses: actions/download-artifact@v7
+        with:
+          pattern: zone-integration-shard-*
+          merge-multiple: true
+          path: aggregate/shard-artifacts
+
+      - name: Verify Integration shard TRX totals
+        run: |
+          chmod +x scripts/ci-zone-shard-trx-aggregate.sh
+          ./scripts/ci-zone-shard-trx-aggregate.sh \
+            zone-integration \
+            "$ZONE_INTEGRATION_SHARDS" \
+            aggregate/zone-integration-discover \
+            aggregate/shard-artifacts \
+            zone-integration-shard
+          if [ -f aggregate/zone-integration-discover/shard-class-counts.tsv ]; then
+            echo '### zone-integration shard class counts' >> "$GITHUB_STEP_SUMMARY"
+            cat aggregate/zone-integration-discover/shard-class-counts.tsv >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if [ -f aggregate/zone-integration-discover/shard-trx-summary.tsv ]; then
+            echo '### zone-integration shard TRX totals' >> "$GITHUB_STEP_SUMMARY"
+            cat aggregate/zone-integration-discover/shard-trx-summary.tsv >> "$GITHUB_STEP_SUMMARY"
+          fi
 
   integration-tests:
     name: integration-postgres
@@ -225,7 +480,10 @@ jobs:
 
   qa-smoke:
     name: qa-smoke
-    if: ${{ github.event_name == 'pull_request' && github.base_ref == 'dev' }}
+    needs: [change-scope]
+    if: >-
+      always() && github.event_name == 'pull_request' && github.base_ref == 'dev' &&
+      needs.change-scope.result == 'success'
     continue-on-error: true
     runs-on: ubuntu-latest
     timeout-minutes: 6
@@ -350,3 +608,46 @@ jobs:
           name: qa-soak-50
           path: local-logs/ci-qa-soak-50/
           retention-days: 14
+
+  ci-gate:
+    name: ci-gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    if: always()
+    needs:
+      - change-scope
+      - no-committed-postgres-tls
+      - fast-unit-tests
+      - unit-qa-bots
+      - zone-fast-unit-discover
+      - unit-zone
+      - zone-fast-unit-trx-check
+      - integration-handoff-postgres
+      - zone-integration-discover
+      - zone-integration
+      - zone-integration-trx-check
+      - qa-smoke
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Aggregate required build-and-test jobs
+        env:
+          CHANGE_SCOPE_RESULT: ${{ needs.change-scope.result }}
+          BOTS_ONLY: ${{ needs.change-scope.outputs.bots_only }}
+          FULL_CI: ${{ needs.change-scope.outputs.full_ci }}
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+          GITHUB_BASE_REF: ${{ github.base_ref }}
+          JOB_NO_COMMITTED_POSTGRES_TLS: ${{ needs.no-committed-postgres-tls.result }}
+          JOB_FAST_UNIT_TESTS: ${{ needs.fast-unit-tests.result }}
+          JOB_UNIT_QA_BOTS: ${{ needs.unit-qa-bots.result }}
+          JOB_ZONE_FAST_UNIT_DISCOVER: ${{ needs.zone-fast-unit-discover.result }}
+          JOB_UNIT_ZONE: ${{ needs.unit-zone.result }}
+          JOB_ZONE_FAST_UNIT_TRX_CHECK: ${{ needs.zone-fast-unit-trx-check.result }}
+          JOB_INTEGRATION_HANDOFF_POSTGRES: ${{ needs.integration-handoff-postgres.result }}
+          JOB_ZONE_INTEGRATION_DISCOVER: ${{ needs.zone-integration-discover.result }}
+          JOB_ZONE_INTEGRATION: ${{ needs.zone-integration.result }}
+          JOB_ZONE_INTEGRATION_TRX_CHECK: ${{ needs.zone-integration-trx-check.result }}
+          JOB_QA_SMOKE: ${{ needs.qa-smoke.result }}
+        run: |
+          chmod +x scripts/ci-gate-build-and-test.sh
+          ./scripts/ci-gate-build-and-test.sh

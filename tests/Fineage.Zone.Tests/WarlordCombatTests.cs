@@ -105,7 +105,7 @@ public sealed class WarlordCombatTests
     public async Task Equipped_pole_grants_multi_attack_from_item_skill()
     {
         var (kit, _, player, _) = await EnterWarlordAsync();
-        Assert.True(kit.World.PlayerStats(player).AtkCountMax >= 5);
+        Assert.Equal(4, kit.World.PlayerAtkCountMax(player)); // aCis 0 + 3599(+4)
     }
 
     [Fact]

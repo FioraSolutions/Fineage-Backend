@@ -71,13 +71,16 @@ public sealed partial class ZoneWorld
     static bool IsAreaTarget(SkillDefinition template) =>
         template.TargetType.Equals("AREA", StringComparison.OrdinalIgnoreCase);
 
+    static bool IsAreaCorpseMobTarget(SkillDefinition template) =>
+        SkillDefinition.IsAreaCorpseMobTarget(template.TargetType);
+
     /// <summary>Mobius <c>FrontArea</c> / <c>FrontAura</c>: arc filter relative to caster heading.</summary>
     static bool RequiresFrontArcFilter(SkillDefinition template) =>
         IsFrontAreaTarget(template) || IsFrontAuraTarget(template);
 
     static bool IsMultiHostileTarget(SkillDefinition template) =>
         IsAuraTarget(template) || IsFrontAuraTarget(template) || IsFrontAreaTarget(template) ||
-        IsAreaTarget(template);
+        IsAreaTarget(template) || IsAreaCorpseMobTarget(template);
 
     /// <summary>
     /// Party, peace, PvP colour, non-combat NPCs, and summons (via their owner) for hostile AoE / pole splash.
@@ -470,18 +473,11 @@ public sealed partial class ZoneWorld
             IncorrectTarget(session);
             return null;
         }
-        if (target.Kind != ZoneEntityKind.Npc || (!target.Dead && target.CurHp > 0))
-        {
-            IncorrectTarget(session);
-            return null;
-        }
-        if (!VisibleTo(player.ObjectId, targetId))
-        {
-            IncorrectTarget(session);
-            return null;
-        }
-        if (template.CastRange > 0 && !InSkillCastRange(player, target, template.CastRange))
-            return SkillProtocol.Range;
+        if (!TryValidateMobCorpseForSkill(session, player, target, template, request.SkillId, sweep: false,
+                requireDrainWindow: true, request.PendingTargetWireGeneration, out var corpseError))
+            return corpseError;
+        if (!TryEnsureSingleCorpseCastRange(session, player, target, request, template, now, out var rangeError))
+            return rangeError;
         if (ConsumeItemBlocked(session, player, levelData))
             return null;
 
@@ -496,9 +492,12 @@ public sealed partial class ZoneWorld
         player.CastingUntilMs = now + Math.Max(0, castMs);
         SetPlayerCombatTarget(session, player, target);
 
+        int corpseId = target.ObjectId;
+        uint corpseWire = RequireWireGeneration(target);
         ScheduleEffect(player, target, template, level, now, hitMs, (t, at) =>
         {
-            if (!_byId.ContainsKey(t.ObjectId))
+            if (t.ObjectId != corpseId || !_byId.ContainsKey(corpseId)
+                || RequireWireGeneration(t) != corpseWire || !IsNpcCorpse(t, at))
                 return;
             if (_skillEffects.TryGet(request.SkillId, out var rows))
             {
@@ -532,6 +531,8 @@ public sealed partial class ZoneWorld
     {
         target = null;
         error = null;
+        if (SkillDefinition.IsAreaCorpseMobTarget(template.TargetType))
+            return TryResolveAreaCorpseMobHostileTarget(session, player, request, template, now, out target, out error);
         int targetId = request.TargetObjectId > 0 ? request.TargetObjectId : session.SelectedTargetId;
         bool selfCentered = IsSelfCenteredHostile(template);
         if (targetId <= 0)
@@ -626,6 +627,7 @@ public sealed partial class ZoneWorld
         int attackerRadius = CollisionRadiusOf(player);
         int attackArc = ps.PowerAttackAngle;
         int queued = 0;
+        double splashDamagePercent = 85d;
         foreach (int id in visible)
         {
             if (queued >= extra)
@@ -676,6 +678,12 @@ public sealed partial class ZoneWorld
                 continue;
             }
 
+            if (Math.Abs(entity.Z - player.Z) > 650)
+            {
+                TracePoleSplashCandidate(player, primary, ps, extra, queued, id, entity, "z_delta");
+                continue;
+            }
+
             double bearing = ZoneCombat.AngleFrom(player.X, player.Y, entity.X, entity.Y);
             double angleDiff = ZoneCombat.FacingAngleDiffDegrees(player.X, player.Y, entity.X, entity.Y, player.Heading);
             if (!ZoneCombat.IsFacing(player.X, player.Y, entity.X, entity.Y, player.Heading, attackArc))
@@ -685,9 +693,10 @@ public sealed partial class ZoneWorld
                 continue;
             }
 
-            var (damage, flags) = RollPlayerMelee(player, ps, entity, soulshot);
+            var (damage, flags) = RollPlayerMelee(player, ps, entity, soulshot, splashDamagePercent);
             hits.Add(new PendingMeleeHit(player.ObjectId, entity.ObjectId, damage, due, flags, AttackerLine: true));
             queued++;
+            splashDamagePercent /= 1.15d;
             TracePoleSplashCandidate(player, primary, ps, extra, queued, id, entity, "hit",
                 dist, reach, bearing, angleDiff, attackArc);
         }

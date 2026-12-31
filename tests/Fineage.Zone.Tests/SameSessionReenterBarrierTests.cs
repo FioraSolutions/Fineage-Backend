@@ -388,7 +388,7 @@ public sealed class SameSessionReenterBarrierTests
         var gate = new GatedEconomyStore();
         var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, accounts: gate.Store, store: gate.Inner);
         var player = await bench.EnterAsync(items: [new StoredItem(Adena, 20, -1)]);
-        bench.World.StartPersistWorkers();
+        bench.World.StartEconomyPersist();
         Task? leave = null;
         try
         {
@@ -418,17 +418,34 @@ public sealed class SameSessionReenterBarrierTests
 
     static Task HoldLogoutSaveInFlight(WorldBench bench, GatedEconomyStore gate, BenchPlayer player)
     {
-        gate.Armed = true;
         _ = bench.World.ExecuteAsync(player.Session, new DestroyItemCommand(player.Slot(Adena), 1), CancellationToken.None);
-        bench.World.StepSimulationWithoutEconomyWait();
-        Assert.True(gate.Entered.Wait(TimeSpan.FromSeconds(10)), "the economy commit never reached the store");
+        bench.World.RunOnWorldThread(() => bench.World.StepSimulationWithoutEconomyWait());
+        StepUntilEconomyDurable(bench, player);
+        Assert.Equal(19, player.Saved().Single(item => item.ItemId == Adena).Count);
 
+        gate.Armed = true;
         var leave = Task.Run(() => bench.World.LeaveAsync(player.Session, CancellationToken.None));
         var deadline = DateTime.UtcNow.AddSeconds(10);
         while (!bench.World.IsLogoutSavePending(player.ObjectId) && DateTime.UtcNow < deadline)
             Thread.Sleep(5);
         Assert.True(bench.World.IsLogoutSavePending(player.ObjectId), "the logout save was never registered");
+        Assert.True(gate.Entered.Wait(TimeSpan.FromSeconds(10)), "the logout commit never reached the store");
         return leave;
+    }
+
+    static void StepUntilEconomyDurable(WorldBench bench, BenchPlayer player)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(15);
+        while (DateTime.UtcNow < deadline)
+        {
+            bench.World.StepSimulation();
+            if (!bench.World.IsEconomyInFlight(player.ObjectId)
+                && !bench.World.HasDeferredInventory(player.ObjectId)
+                && player.Saved().Single(item => item.ItemId == Adena).Count == 19)
+                return;
+        }
+
+        throw new Xunit.Sdk.XunitException("economy never went durable before logout");
     }
 
     sealed class DelayingAccountStore

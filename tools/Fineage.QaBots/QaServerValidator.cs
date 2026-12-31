@@ -34,7 +34,41 @@ public static class QaServerValidator
             return new QaServerValidationResult(
                 false,
                 "loadtest_teleport_required",
-                $"{LoadTestTeleportEnv}=1 required for {scenario.Name} (clan AOI / co-spawn); start zone with load-test teleport enabled.");
+                $"{LoadTestTeleportEnv}=1 required for {scenario.Name} (spawn relocate / clan AOI co-spawn); start zone with load-test teleport enabled.");
+        }
+
+        if (scenario.PlaceBotsAtScenarioSpawn && !EnvEnabled(LoadTestTeleportEnv))
+        {
+            return new QaServerValidationResult(
+                false,
+                "spawn_placement_teleport_required",
+                $"scenario places bots at spawn coordinates; start the zone with {LoadTestTeleportEnv}=1 " +
+                "(harness spawn placement only, not combat teleports).");
+        }
+
+        return new QaServerValidationResult(true, null, null);
+    }
+
+    public static QaServerValidationResult ValidateScenarioSpawn(
+        QaScenario scenario,
+        QaWorldSnapshot snapshot,
+        int expectedX,
+        int expectedY,
+        int arrivalRadius = 350)
+    {
+        if (!scenario.PlaceBotsAtScenarioSpawn)
+            return new QaServerValidationResult(true, null, null);
+
+        long dx = snapshot.X - (long)expectedX;
+        long dy = snapshot.Y - (long)expectedY;
+        double dist = Math.Sqrt(dx * dx + dy * dy);
+        if (dist > arrivalRadius)
+        {
+            return new QaServerValidationResult(
+                false,
+                "spawn_placement_failed",
+                $"expected near {expectedX},{expectedY} (radius {arrivalRadius}), observed {snapshot.X},{snapshot.Y},{snapshot.Z} ({dist:0} units away); " +
+                "check FINEAGE_ZONE_LOADTEST_TELEPORT=1 and FINEAGE_LOGIN_LOADTEST_ACCOUNT_PREFIX");
         }
 
         return new QaServerValidationResult(true, null, null);

@@ -24,6 +24,8 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 # shellcheck source=lib/run-secrets.sh
 source "$ROOT/scripts/lib/run-secrets.sh"
+# shellcheck source=lib/free-ports.sh
+source "$ROOT/scripts/lib/free-ports.sh"
 fineage_ensure_run_secrets
 BACKUP_ROOT="${FINEAGE_DRILL_BACKUP_ROOT:-$ROOT/local-backups/drill}"
 RUN_ROOT="${FINEAGE_DRILL_RUN_ROOT:-$ROOT/local-logs/backup-restore-drill}"
@@ -70,15 +72,6 @@ sha256_stream() {
   if command -v sha256sum >/dev/null 2>&1; then sha256sum | awk '{print $1}';
   else shasum -a 256 | awk '{print $1}'; fi
 }
-free_port() {
-  python3 - <<'PY'
-import socket
-s = socket.socket()
-s.bind(("127.0.0.1", 0))
-print(s.getsockname()[1])
-s.close()
-PY
-}
 port_open() {
   python3 - "$1" <<'PY'
 import socket, sys
@@ -87,12 +80,20 @@ try: raise SystemExit(0 if s.connect_ex(("127.0.0.1", int(sys.argv[1]))) == 0 el
 finally: s.close()
 PY
 }
-wait_tcp() { # port label timeout
-  local port="$1" label="$2" timeout="${3:-120}" n=0
+wait_tcp() { # port label timeout [logfile] [ephemeral_var_name]
+  local port="$1" label="$2" timeout="${3:-120}"
+  local logfile="${4:-}" port_var="${5:-}"
+  local n=0
   while (( n < timeout )); do
     if port_open "$port"; then return 0; fi
     sleep 1; n=$((n + 1))
   done
+  if [[ -n "$logfile" && -n "$port_var" ]]; then
+    fineage_report_ephemeral_bind_failure "$logfile" "$port_var" "$port" "$label"
+  fi
+  if [[ -n "$port_var" ]]; then
+    die "$label did not listen on 127.0.0.1:$port ($port_var=$port) within ${timeout}s"
+  fi
   die "$label did not listen on 127.0.0.1:$port within ${timeout}s"
 }
 psql_exec() { # container [sql]
@@ -255,10 +256,14 @@ SQL
 # shellcheck disable=SC1091
 source "$ROOT/scripts/ensure-dev-net-tls.sh"
 
+log "allocating ephemeral drill ports (9 listeners)"
+DRILL_PORTS_RAW="$(allocate_ephemeral_ports 9)" || die "failed to allocate ephemeral drill ports"
+fineage_assign_ephemeral_ports_from_raw 9 "$DRILL_PORTS_RAW" \
+  SRC_ZONE_PORT SRC_STATUS_PORT SRC_METRICS_PORT \
+  LOGIN_PORT HTTP_PORT ZONE_PORT STATUS_PORT LOGIN_METRICS ZONE_METRICS \
+  || die "failed to parse ephemeral drill ports"
+
 log "starting source Zone once to persist every world_state system"
-SRC_ZONE_PORT="$(free_port)"
-SRC_STATUS_PORT="$(free_port)"
-SRC_METRICS_PORT="$(free_port)"
 export FINEAGE_DATABASE_URL="$SRC_URL"
 export FINEAGE_ZONE_HOST=127.0.0.1
 export FINEAGE_GEODATA_REQUIRED=0
@@ -270,7 +275,7 @@ export FINEAGE_NET_ZONE_PORT FINEAGE_ZONE_STATUS_PORT
 export FINEAGE_ZONE_METRICS_PORT="$SRC_METRICS_PORT"
 start_proc source-zone "$SOURCE_ZONE_LOG" \
     dotnet "$ZONE_DLL" --bind 127.0.0.1 --state-dir "$SOURCE_STATE"
-wait_tcp "$SRC_ZONE_PORT" "source Zone" 180
+wait_tcp "$SRC_ZONE_PORT" "source Zone" 180 "$SOURCE_ZONE_LOG" SRC_ZONE_PORT
 SRC_ZONE_PID="$(cat "$RUN_DIR/source-zone.pid")"
 stop_proc "$SRC_ZONE_PID"
 WORLD_STATE_ROWS="$(psql_exec "$SOURCE_CONTAINER" 'SELECT count(*) FROM world_state;')"
@@ -332,8 +337,6 @@ ITEM_COUNT="$(psql_exec "$TARGET_CONTAINER" 'SELECT count(*) FROM character_item
 source "$ROOT/scripts/ensure-dev-net-tls.sh"
 
 log "starting Login+Zone against the restored database and sidecars"
-LOGIN_PORT="$(free_port)"; HTTP_PORT="$(free_port)"; ZONE_PORT="$(free_port)"
-STATUS_PORT="$(free_port)"; LOGIN_METRICS="$(free_port)"; ZONE_METRICS="$(free_port)"
 export FINEAGE_DATABASE_URL="$DST_URL"
 export FINEAGE_ZONE_HOST=127.0.0.1
 export FINEAGE_ZONE_PORT="$ZONE_PORT"
@@ -356,8 +359,8 @@ export FINEAGE_ZONE_STATUS_PORT="$STATUS_PORT"
 export FINEAGE_ZONE_METRICS_PORT="$ZONE_METRICS"
 export FINEAGE_STATE_DIR="$TARGET_STATE"
 start_proc zone "$ZONE_LOG" dotnet "$ZONE_DLL" --bind 127.0.0.1 --state-dir "$TARGET_STATE"
-wait_tcp "$LOGIN_PORT" "restored Login" 120
-wait_tcp "$ZONE_PORT" "restored Zone" 180
+wait_tcp "$LOGIN_PORT" "restored Login" 120 "$LOGIN_LOG" LOGIN_PORT
+wait_tcp "$ZONE_PORT" "restored Zone" 180 "$ZONE_LOG" ZONE_PORT
 T_SERVICES_READY=$SECONDS
 
 log "reading a restored app-created character through Login"

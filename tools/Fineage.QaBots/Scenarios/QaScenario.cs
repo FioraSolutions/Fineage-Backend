@@ -26,9 +26,16 @@ public sealed class QaScenario
     public int ProgressStallSeconds { get; set; } = 30;
     public int CommandTimeoutSeconds { get; set; } = 12;
     public bool ForbidLoadtestCombat { get; set; } = true;
+
+    /// <summary>
+    /// Town/hub scenarios list spawn coordinates that differ from the class creation template. The harness relocates
+    /// with the load-test <c>TeleportToLocation</c> path (requires <c>FINEAGE_ZONE_LOADTEST_TELEPORT=1</c> in CI).
+    /// </summary>
+    public bool PlaceBotsAtScenarioSpawn { get; set; } = true;
+
     /// <summary>
     /// Bots send load-test <c>TeleportToLocation</c> on enter (zone needs <c>FINEAGE_ZONE_LOADTEST_TELEPORT=1</c>).
-    /// Required for party/clan smokes: clan invite checks AOI visibility; party does not.
+    /// Used for party/clan co-spawn (clan invite AOI) and smoke-2c grocer start (one walk leg to gremlins).
     /// </summary>
     public bool RequireLoadtestSpawnRelocate { get; set; }
     public List<QaWaypoint> Waypoints { get; set; } = [];
@@ -37,6 +44,8 @@ public sealed class QaScenario
     public int? FightNpcTemplateId { get; set; } = 20001;
     /// <summary>Used by <c>grind_level</c> (level 1→N before quests).</summary>
     public int? TargetLevel { get; set; }
+    /// <summary>Optional override for <c>grind_hunting_ground</c> (defaults to level band).</summary>
+    public string? HuntingGroundId { get; set; }
     public string Password { get; set; } = "";
     /// <summary>Wall-clock soak: repeat <see cref="Steps"/> until duration elapses.</summary>
     public bool Soak { get; set; }
@@ -90,6 +99,15 @@ public sealed class QaScenarioStep
     public string? LinkLabelContains { get; set; }
     public bool ExpectCompleted { get; set; }
     public List<QaWaypoint>? Waypoints { get; set; }
+    public string? HuntingGroundId { get; set; }
+    public int? GatekeeperNpcTemplateId { get; set; }
+    public string? TeleportList { get; set; }
+    public int? TeleportDestinationId { get; set; }
+    public int? MerchantNpcTemplateId { get; set; }
+    public int? BuyListId { get; set; }
+    public int? BuyItemId { get; set; }
+    public int? BuyCount { get; set; }
+    public int? ShotItemId { get; set; }
     /// <summary>When set, only this bot runs the step.</summary>
     public int? BotId { get; set; }
     public int? TargetBotId { get; set; }

@@ -11,4 +11,6 @@ public sealed partial class PostgresAccountStore
 
     internal int TestMemoryCharacterCount(string account) =>
         _inner.ListCharacterIdsForAccount(account).Count;
+
+    internal bool TestMemoryAccountExists(string account) => _inner.AccountExists(account);
 }

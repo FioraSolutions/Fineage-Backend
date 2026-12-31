@@ -245,7 +245,7 @@ public sealed partial class ZoneWorld
     }
 
     /// <returns>False when nothing was detached (stale session / object id).</returns>
-    bool TryDetachPlayer(
+    internal bool TryDetachPlayer(
         ZoneSession session,
         bool capturePersist,
         out ZoneEntity? detached,
@@ -338,6 +338,7 @@ public sealed partial class ZoneWorld
         PartyPlayerLeftWorld(session.ObjectId, session.Name);
         ClearPartyMatchOnLeave(session.ObjectId);
         TradePlayerLeftWorld(session.ObjectId);
+        BossZoneOnPlayerLogout(entity);
         ForgetRuleZoneState(session.ObjectId);
         PrivateStorePlayerLeftWorld(session.ObjectId);
         FriendPlayerLeftWorld(session.ObjectId);
@@ -397,15 +398,31 @@ public sealed partial class ZoneWorld
     void PersistUnlinkSnapshot(UnlinkPersistSnapshot snapshot)
     {
         var session = snapshot.Session;
+        var entity = snapshot.Entity;
 
         DropSupersededSessionFenceForLogoutFlush(session);
 
-        // Stage and commit the character's dirty economy on the logout lane. InSimulationStep is false here,
-        // so TryCommitDirtyEconomy will wait for the durable commit (WaitForBatch).
-        StageUnlinkEconomyDirty(snapshot);
+        // Only when a stolen batch is still in flight: wait for it, then load the durable bag so this logout commit
+        // does not restage inventory the batch already wrote (#1581). Skip when nothing is in flight — the snapshot
+        // inventory is authoritative and must not be replaced from a stale store row (weight, shortcuts, leave tests).
+        bool priorInFlight = !InSimulationStep && IsEconomyInFlight(session.ObjectId);
+        if (priorInFlight)
+            ResyncInventoryAfterDurableEconomy(session, entity);
 
-        DropSupersededSessionFenceForLogoutFlush(session);
-        TryCommitDirtyEconomy(discardWithoutPublish: session.ObjectId);
+        // When a step batch for this character is already durable, restaging bags queues a redundant logout batch.
+        // Reconnect storms backed up the logout lane and exceeded EnterChainBudget (#1581 reconnect-storm).
+        bool economyAlreadyDurable = priorInFlight && !EconomyPendingFor(session.ObjectId);
+
+        if (!economyAlreadyDurable)
+        {
+            StageUnlinkEconomyDirty(snapshot);
+            DropSupersededSessionFenceForLogoutFlush(session);
+            TryCommitDirtyEconomy(discardWithoutPublish: session.ObjectId);
+        }
+        else
+        {
+            entity.Inventory?.DiscardChanges();
+        }
 
         StageUnlinkCharacterSnapshots(snapshot);
     }

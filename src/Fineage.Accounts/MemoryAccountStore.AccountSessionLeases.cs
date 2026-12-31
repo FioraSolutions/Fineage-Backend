@@ -1,3 +1,4 @@
+using Fineage.Game.Economy;
 using Fineage.Game.Punishment;
 
 namespace Fineage.Accounts;
@@ -136,24 +137,55 @@ public sealed partial class MemoryAccountStore
             return false;
         string loginAccount = AccountLoginNames.Require(account);
         using (EnterStore())
-        {
-            if (!_accountSessionLeases.TryGetValue(loginAccount, out AccountSessionLeaseRow? row)
-                || row.SessionId != fence.SessionId
-                || row.Generation != fence.Generation)
-                return false;
-            long now = NowUnixMs();
-            row.HeartbeatMs = now;
-            var character = FindCharacter(loginAccount, row.CharacterId);
-            if (character != null)
-            {
-                character.SessionId = fence.SessionId;
-                character.SessionGeneration = fence.Generation;
-                character.SessionHeartbeatMs = now;
-            }
+            return TryRefreshAccountSessionLeaseLocked(loginAccount, fence);
+    }
 
-            Save();
-            return true;
+    /// <summary>Caller holds <see cref="EnterStore"/>; matches Postgres <c>RefreshAccountSessionLeasesBatch</c> inside economy commit.</summary>
+    int RefreshAccountSessionLeasesBatch(IReadOnlyList<EconomyBagWrite> bags)
+    {
+        if (bags.Count == 0)
+            return 0;
+        long now = NowUnixMs();
+        int refreshed = 0;
+        foreach (var bag in bags)
+        {
+            bool touches = bag.Inventory != null || bag.Warehouse != null || bag.Freight != null;
+            if (!touches || !bag.SessionFence.IsValid)
+                continue;
+            string loginAccount = AccountLoginNames.Require(bag.Account);
+            if (!_accountSessionLeases.TryGetValue(loginAccount, out AccountSessionLeaseRow? row)
+                || row.SessionId != bag.SessionFence.SessionId
+                || row.Generation != bag.SessionFence.Generation)
+                continue;
+            row.HeartbeatMs = now;
+            MirrorCharacterFence(loginAccount, bag.CharacterId, row.ZoneId, bag.SessionFence.SessionId, bag.SessionFence.Generation, now);
+            refreshed++;
         }
+
+        if (refreshed > 0)
+            Save();
+        return refreshed;
+    }
+
+    bool TryRefreshAccountSessionLeaseLocked(string loginAccount, AccountSessionFence fence, long? heartbeatMs = null)
+    {
+        if (!fence.IsValid)
+            return false;
+        if (!_accountSessionLeases.TryGetValue(loginAccount, out AccountSessionLeaseRow? row)
+            || row.SessionId != fence.SessionId
+            || row.Generation != fence.Generation)
+            return false;
+        long now = heartbeatMs ?? NowUnixMs();
+        row.HeartbeatMs = now;
+        var character = FindCharacter(loginAccount, row.CharacterId);
+        if (character != null)
+        {
+            character.SessionId = fence.SessionId;
+            character.SessionGeneration = fence.Generation;
+            character.SessionHeartbeatMs = now;
+        }
+
+        return true;
     }
 
     public bool TryReleaseAccountSessionLease(string account, int characterId, AccountSessionFence fence)

@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Fineage.Testing.Postgres;
 using Xunit;
 
@@ -18,7 +19,7 @@ public sealed class PostgresZoneConnectionMonitor : IDisposable
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            System.Diagnostics.Trace.WriteLine($"POSTGRES_TEST_CONNECTIONS report skipped: {ex.Message}");
+            Trace.WriteLine($"POSTGRES_TEST_CONNECTIONS report skipped: {ex.Message}");
         }
     }
 }

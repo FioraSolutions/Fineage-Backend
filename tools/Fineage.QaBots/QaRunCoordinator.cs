@@ -31,6 +31,9 @@ public sealed class QaRunCoordinator
         var collector = new QaAnomalyCollector();
         var inventoryInvariant = new InventoryPersistenceInvariant();
         var invariantRunner = QaInvariantRunner.CreateDefault(inventoryInvariant);
+        using var wallClock = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        wallClock.CancelAfter(TimeSpan.FromSeconds(QaScenarioTiming.WallClockSeconds(scenario)));
+        var runCt = wallClock.Token;
         string? failure = null;
         var accounts = new List<string>();
         var contexts = new List<QaBehaviorContext>();
@@ -47,16 +50,17 @@ public sealed class QaRunCoordinator
             }
 
             var (loadScenario, peers) = QaFleetBootstrap.BuildLoadScenario(scenario, runId);
+            var gatekeepers = QaFleetBootstrap.ResolveGatekeepers(loadScenario);
             for (int i = 0; i < scenario.BotCount; i++)
             {
                 var stats = new BotStats { BotId = i };
-                clients.Add(new FineageBotClient(loadScenario, i, stats, peers));
+                clients.Add(new FineageBotClient(loadScenario, i, stats, peers, gatekeepers));
             }
 
             foreach (var client in clients)
             {
-                await client.ConnectAndEnterAsync(ct);
-                await WaitForSelfTrackedAsync(client, ct);
+                await client.ConnectAndEnterAsync(runCt);
+                await WaitForSelfTrackedAsync(client, runCt);
                 accounts.Add(client.Account);
                 var trace = new QaTraceRingBuffer();
                 var channel = new QaActionChannel(client, trace);
@@ -67,11 +71,19 @@ public sealed class QaRunCoordinator
                 };
                 contexts.Add(ctx);
 
-                var snap = await channel.ObserveAsync(ct);
+                var snap = await channel.ObserveAsync(runCt);
                 var state = QaServerValidator.ValidateCharacterState(scenario, snap);
                 if (!state.Ok)
                 {
                     failure = $"{state.FailureCode}: {state.Detail}";
+                    goto Finish;
+                }
+
+                var (sx, sy, _) = QaScenarioFleet.HuntingSpawn(scenario, client.BotId);
+                var spawn = QaServerValidator.ValidateScenarioSpawn(scenario, snap, sx, sy);
+                if (!spawn.Ok)
+                {
+                    failure = $"{spawn.FailureCode}: {state.Detail}";
                     goto Finish;
                 }
 
@@ -83,7 +95,7 @@ public sealed class QaRunCoordinator
 
             foreach (var step in scenario.Steps)
             {
-                ct.ThrowIfCancellationRequested();
+                runCt.ThrowIfCancellationRequested();
                 var behavior = QaBehaviorCatalog.Resolve(step.Behavior);
                 var stepTargets = contexts.Where(c => StepApplies(step, c)).ToList();
                 if (stepTargets.Count == 0)
@@ -96,12 +108,29 @@ public sealed class QaRunCoordinator
                         QaInventoryChangeCause.UseItem,
                         $"step {step.Id} ({step.Behavior})");
 
-                    return (ctx, await behavior.ExecuteAsync(ctx, ct));
+                    using var stepBudget = CancellationTokenSource.CreateLinkedTokenSource(runCt);
+                    stepBudget.CancelAfter(QaScenarioTiming.StepBudget(scenario));
+                    try
+                    {
+                        return (ctx, await behavior.ExecuteAsync(ctx, stepBudget.Token));
+                    }
+                    catch (OperationCanceledException) when (!runCt.IsCancellationRequested)
+                    {
+                        string diag = QaStepDiagnostics.DescribeFleet(stepTargets);
+                        return (ctx, new QaActionResult.Timeout(
+                            $"step exceeded {scenario.CommandTimeoutSeconds}s command budget; {diag}"));
+                    }
+                    catch (OperationCanceledException) when (runCt.IsCancellationRequested)
+                    {
+                        string diag = QaStepDiagnostics.DescribeFleet(stepTargets);
+                        return (ctx, new QaActionResult.Timeout(
+                            $"scenario wall clock {QaScenarioTiming.WallClockSeconds(scenario)}s exceeded at step {step.Id}; {diag}"));
+                    }
                 });
                 foreach (var finished in await Task.WhenAll(tasks))
                 {
                     var (ctx, result) = finished;
-                    var snap = await ctx.Channel.ObserveAsync(ct);
+                    var snap = await ctx.Channel.ObserveAsync(runCt);
                     foreach (var finding in invariantRunner.CheckAll(ctx, snap))
                         collector.Add(finding, ctx.Channel.Trace, snap);
 
@@ -114,12 +143,19 @@ public sealed class QaRunCoordinator
 
                     if (result is QaActionResult.Timeout(var timeoutDetail))
                     {
-                        failure = $"step {step.Id} timeout: {timeoutDetail}";
-                        RecordStepFailure(collector, ctx, step.Id, "timeout", timeoutDetail, snap, stuck: true);
+                        string enriched = timeoutDetail.Contains("pos=(")
+                            ? timeoutDetail
+                            : $"{timeoutDetail}; {QaStepDiagnostics.DescribeFleet(stepTargets)}";
+                        failure = $"step {step.Id} timeout: {enriched}";
+                        RecordStepFailure(collector, ctx, step.Id, "timeout", enriched, snap, stuck: true);
                         goto Finish;
                     }
                 }
             }
+        }
+        catch (OperationCanceledException) when (wallClock.IsCancellationRequested && !ct.IsCancellationRequested)
+        {
+            failure = $"scenario wall clock {QaScenarioTiming.WallClockSeconds(scenario)}s exceeded";
         }
         catch (Exception ex)
         {

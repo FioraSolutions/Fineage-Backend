@@ -140,11 +140,21 @@ public sealed partial class ZoneWorld
         return aggroRange > 0;
     }
 
-    bool ValidHateTarget(ZoneEntity npc, int targetId) =>
-        _byId.TryGetValue(targetId, out var t) && !t.FakeDeath &&
-        !(t.Kind == ZoneEntityKind.Player && IsPlayerSpawnShielded(t)) &&
-        SameInstance(npc.ObjectId, t.ObjectId) && ZoneCombat.WithinAggroForgetRange(npc.X, npc.Y, t.X, t.Y) &&
-        IsValidMobAttackTarget(npc, t);
+    bool ValidHateTarget(ZoneEntity npc, int targetId)
+    {
+        if (!_byId.TryGetValue(targetId, out var t) || t.FakeDeath)
+            return false;
+        if (t.Kind == ZoneEntityKind.Player && IsPlayerSpawnShielded(t))
+            return false;
+        if (!SameInstance(npc.ObjectId, t.ObjectId) || !ZoneCombat.WithinAggroForgetRange(npc.X, npc.Y, t.X, t.Y))
+            return false;
+        if (!IsValidMobAttackTarget(npc, t))
+            return false;
+        var credit = t.Kind == ZoneEntityKind.Player ? t : CreditOf(t);
+        if (credit.Kind == ZoneEntityKind.Player && !GuardHateStillValid(npc, credit))
+            return false;
+        return true;
+    }
 
     /// <summary>A connected living player, or a living summon (Mobius <c>isPlayable</c>).</summary>
     static bool IsLivePlayable(ZoneEntity p) =>
@@ -223,9 +233,6 @@ public sealed partial class ZoneWorld
         }
         ShotNotice(session, SysMsgCannotSeeTarget, "Cannot see target.");
     }
-
-    static bool IsGuard(ZoneEntity npc) =>
-        string.Equals(npc.NpcType, "Guard", StringComparison.Ordinal);
 
     /// <summary>Mobius clan help: idle same-clan mobs within clanHelpRange of <paramref name="caller"/> attack <paramref name="target"/>.</summary>
     void CallClanHelp(ZoneEntity caller, ZoneEntity target, long now)

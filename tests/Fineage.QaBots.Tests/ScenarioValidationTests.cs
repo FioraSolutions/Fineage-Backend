@@ -85,6 +85,49 @@ public sealed class ScenarioValidationTests
         Assert.DoesNotContain(scenario.Steps, s => s.Behavior == "assert_acis_skills");
     }
 
+    [Fact]
+    public void Smoke_2c_mini_yaml_loads_grind_economy_steps()
+    {
+        string path = RepoScenario("smoke-2c-mini.yaml");
+        var scenario = QaScenarioLoader.Load(path);
+        Assert.Equal("smoke-2c-mini", scenario.Name);
+        Assert.Equal(10, scenario.ExpectedStartingLevel);
+        Assert.Contains(scenario.Steps, s => s.Behavior == "assert_acis_kill_reward");
+        Assert.Contains(scenario.Steps, s => s.Behavior == "buy_merchant_supply");
+        Assert.Contains(scenario.Steps, s => s.Behavior == "verify_soulshot");
+        Assert.True(scenario.RequireLoadtestSpawnRelocate);
+        var toGremlins = scenario.Steps.Single(s => s.Id == "relocate_hunt");
+        Assert.Equal("qa_loadtest_relocate", toGremlins.Behavior);
+        Assert.NotNull(toGremlins.Waypoints);
+        Assert.Single(toGremlins.Waypoints!);
+        Assert.Equal(-71338, toGremlins.Waypoints![0].X);
+    }
+
+    [Fact]
+    public void Grind_2c_ti_yaml_loads_hunting_ground()
+    {
+        string path = RepoScenario("grind-2c-ti.yaml");
+        var scenario = QaScenarioLoader.Load(path);
+        Assert.Equal("ti_gremlins", scenario.HuntingGroundId);
+        Assert.Contains(scenario.Steps, s => s.Behavior == "grind_hunting_ground");
+    }
+
+    const int AcisMoveHopLimit = 9900;
+
+    static void AssertWaypointsUnderAcisMoveLimit(IReadOnlyList<QaWaypoint> path, int startX, int startY)
+    {
+        Assert.True(path.Count >= 1);
+        for (int i = 0; i < path.Count; i++)
+        {
+            int fromX = i == 0 ? startX : path[i - 1].X;
+            int fromY = i == 0 ? startY : path[i - 1].Y;
+            double dist = Math.Sqrt(Math.Pow(path[i].X - fromX, 2) + Math.Pow(path[i].Y - fromY, 2));
+            Assert.True(
+                dist < AcisMoveHopLimit,
+                $"waypoint {i} hop {dist:F0}u exceeds aCis move limit {AcisMoveHopLimit}");
+        }
+    }
+
     internal static string RepoScenario(string file)
     {
         string? dir = AppContext.BaseDirectory;

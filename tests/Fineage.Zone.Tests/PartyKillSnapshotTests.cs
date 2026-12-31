@@ -69,8 +69,8 @@ public sealed class PartyKillSnapshotTests
         kit.World.ApplyNpcDamageOnStep(leader, mob, mob.MaxHp);
         Assert.True(mob.Dead);
 
-        Assert.Equal(7, ExpGain(kit, leader, baseLeader));
-        Assert.Equal(7, ExpGain(kit, mate, baseMate));
+        Assert.Equal(8, ExpGain(kit, leader, baseLeader));
+        Assert.Equal(8, ExpGain(kit, mate, baseMate));
     }
 
     [Fact]
@@ -147,10 +147,24 @@ public sealed class PartyKillSnapshotTests
         if (seed % 7 == 0 && !mateLeftParty)
             Assert.Null(await kit.World.ExecuteAsync(leaderS, new PartyChangeLeaderCommand(mate.ObjectId), default));
 
-        mob = await RefreshMobAsync(kit);
         long baseLeader = leader.Exp;
         long baseMate = mate.Exp;
-        kit.World.ApplyNpcDamageOnStep(leader, mob, mob.MaxHp);
+        await kit.World.OnSimulationAsync(leaderS, "party-stress-kill", () =>
+        {
+            Assert.True(kit.World.TryGetEntityById(GremlinNpcId, out var liveMob));
+            if (liveMob.Dead)
+            {
+                kit.Now = kit.Now.AddMinutes(5);
+                kit.World.AdvanceSpawnSystem();
+                kit.Now = kit.Now.AddSeconds(60);
+                kit.World.AdvanceSpawnSystem();
+                Assert.True(kit.World.TryGetEntityById(GremlinNpcId, out liveMob));
+                Assert.False(liveMob.Dead);
+            }
+
+            kit.World.ApplyNpcDamageOnStep(leader, liveMob, liveMob.MaxHp);
+            return 0;
+        }, default);
 
         Assert.True(ExpGain(kit, leader, baseLeader) > 0);
         if (!mateLeftParty)
@@ -161,20 +175,4 @@ public sealed class PartyKillSnapshotTests
         await shutdown.CancelAsync();
     }
 
-    static async Task<ZoneEntity> RefreshMobAsync(NetTestKit kit)
-    {
-        Assert.True(kit.World.TryGetEntityById(GremlinNpcId, out var mob));
-        if (mob.Dead)
-        {
-            kit.Now = kit.Now.AddMinutes(5);
-            kit.World.AdvanceSpawnSystem();
-            kit.Now = kit.Now.AddSeconds(60);
-            kit.World.AdvanceSpawnSystem();
-            Assert.True(kit.World.TryGetEntityById(GremlinNpcId, out mob));
-            Assert.False(mob.Dead);
-        }
-
-        await Task.CompletedTask;
-        return mob;
-    }
 }

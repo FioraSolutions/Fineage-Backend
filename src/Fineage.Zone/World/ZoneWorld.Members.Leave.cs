@@ -11,10 +11,39 @@ public sealed partial class ZoneWorld
 {
     /// <summary>Characters detached for same-session re-enter are waiting off-step for their own durable barrier.</summary>
     readonly ConcurrentDictionary<int, byte> _sameSessionReenterBarrier = new();
+
     /// <summary>
     /// Shared leave / kick / same-session re-enter barrier: auditable economy ledger flush, then durable inventory rows
     /// for <paramref name="objectId"/>, without leaving stale deferred maps.
     /// </summary>
+    bool TryFlushPlayerPersistBarrier(int objectId, ZoneSession session, ZoneEntity live)
+    {
+        using (_economyLock.Enter())
+        {
+            if (live.Inventory != null)
+                _dirtyInventories[objectId] = (session, live.Inventory);
+        }
+
+        if (!TryCommitDirtyEconomy(discardWithoutPublish: objectId))
+        {
+            ZoneLog.Warn($"player persist blocked object {objectId}: auditable economy commit failed");
+            return false;
+        }
+
+        // Inside a step the batch is queued only; waiting here would block StepSimulation for up to 30s (#990 reconnect).
+        if (InSimulationStep)
+            return true;
+
+        if (!AwaitEconomyPersistOffStepBlocking())
+        {
+            ZoneLog.Warn($"player persist timed out object {objectId}: economy batches still pending");
+            return false;
+        }
+
+        live.Inventory?.DiscardChanges();
+        return true;
+    }
+
     /// <summary>
     /// Off the simulation step: enqueue this character's staged economy, waiting out reservation conflicts until
     /// <paramref name="deadlineTimestamp"/>.

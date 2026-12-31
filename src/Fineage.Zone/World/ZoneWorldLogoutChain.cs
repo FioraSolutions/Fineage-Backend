@@ -19,8 +19,12 @@ namespace Fineage.Zone.World;
 /// </summary>
 public sealed partial class ZoneWorld
 {
-    /// <summary>How long one enter may wait for that character's previous save before it is refused.</summary>
-    internal TimeSpan EnterChainBudget { get; set; } = TimeSpan.FromSeconds(10);
+    /// <summary>
+    /// How long one enter may wait for that character's previous save before it is refused. Matches off-step economy
+    /// persist and logout-lane wait budgets (30 s); a shorter enter cap
+    /// refused valid reconnects while logout persist was still durable (#1581 reconnect-storm).
+    /// </summary>
+    internal TimeSpan EnterChainBudget { get; set; } = TimeSpan.FromSeconds(30);
 
     sealed class LogoutSave(Task combined)
     {
@@ -33,6 +37,8 @@ public sealed partial class ZoneWorld
     /// <summary>Simulation thread, at the detach that captured <paramref name="objectId"/>'s persist snapshot.</summary>
     LogoutSave BeginLogoutSave(int objectId)
     {
+        if (EconomyPendingFor(objectId))
+            RegisterEvictedEconomyHandoff(objectId);
         _logoutSaves.TryGetValue(objectId, out var previous);
         var save = new LogoutSave(Task.CompletedTask);
         // Two saves of one character overlap only if a second session left before the first save landed. The enter
