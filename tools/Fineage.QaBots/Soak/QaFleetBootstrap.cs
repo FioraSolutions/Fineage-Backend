@@ -1,5 +1,6 @@
 using Fineage.LoadTest.Bot;
 using Fineage.LoadTest.Models;
+using Fineage.LoadTest.Travel;
 using Fineage.QaBots.Scenarios;
 using Fineage.QaBots.Sdk;
 
@@ -30,8 +31,10 @@ internal static class QaFleetBootstrap
             LoginHost = scenario.LoginHost,
             LoginPort = scenario.LoginPort,
             ZonePort = scenario.ZonePort,
+            // QA bots use scripted behaviors, not load-test gatekeeper travel (DefaultGatekeeperTravelShare=0.2).
+            GatekeeperTravelShare = 0,
             ActionWeights = new Dictionary<string, double> { ["sit"] = 1 },
-            TeleportToSpawnOnEnter = scenario.RequireLoadtestSpawnRelocate
+            TeleportToSpawnOnEnter = scenario.PlaceBotsAtScenarioSpawn || scenario.RequireLoadtestSpawnRelocate,
         };
 
         for (int i = 0; i < scenario.BotCount; i++)
@@ -50,4 +53,9 @@ internal static class QaFleetBootstrap
 
         return (loadScenario, new BotPeerDirectory());
     }
+
+    public static GatekeeperDirectory? ResolveGatekeepers(LoadScenario scenario) =>
+        scenario.ResolvedGatekeeperTravelShare > 0
+            ? GatekeeperDirectory.Load(GatekeeperDirectory.ResolveDataDir(scenario.DataDir))
+            : null;
 }

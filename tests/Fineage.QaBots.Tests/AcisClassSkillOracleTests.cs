@@ -18,6 +18,18 @@ public sealed class AcisClassSkillOracleTests
         Assert.True(skill.ReuseDelayMs > 0);
     }
 
+    [Theory]
+    [InlineData(0, 10, true)]
+    [InlineData(18, 10, true)]
+    [InlineData(44, 10, false)]
+    public void TryWeaponRefusalSkill_follows_acis_class_grants(int classId, int level, bool expected)
+    {
+        var oracle = new AcisClassSkillOracle(AcisClassSkillOracle.FindRepoRoot());
+        Assert.Equal(expected, oracle.TryWeaponRefusalSkill(classId, level, out var skill));
+        if (expected)
+            Assert.Equal(56, skill.SkillId);
+    }
+
     [Fact]
     public void Power_strike_level1_matches_acis_mp_and_reuse()
     {

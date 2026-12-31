@@ -283,6 +283,7 @@ public sealed partial class FineageBotClient : IAsyncDisposable
                 if (Volatile.Read(ref _zoneTransportEpoch) != transportEpoch)
                     break;
                 _lastRecvOpcode = opcode;
+                NoteSelfTeleportForAppearing(opcode, payload);
                 _observation.Record(opcode, payload, DateTimeOffset.UtcNow);
                 _traveler?.OnFrame(opcode, payload);
                 await MaybeAcceptPartyInviteAsync(opcode, payload, transportEpoch);
@@ -418,7 +419,10 @@ public sealed partial class FineageBotClient : IAsyncDisposable
             // Enter ends at the first 400 ms quiet after the welcome, or EnterSettleCap after it: next to a fighting
             // pack the stream never goes quiet, and the bot must start playing rather than wait for silence.
             if (sawWelcome && enterStarted.Elapsed - welcomeAt >= EnterSettleCap)
+            {
+                await SendClientAppearingAsync(ct).ConfigureAwait(false);
                 return;
+            }
             if (!sawWelcome && enterStarted.Elapsed >= EnterWelcomeTimeout)
                 throw new TimeoutException($"bot {BotId}: no welcome SystemMessage within {EnterWelcomeTimeout.TotalSeconds:0}s of EnterWorld");
             using var quiet = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -432,10 +436,15 @@ public sealed partial class FineageBotClient : IAsyncDisposable
             catch (OperationCanceledException) when (!ct.IsCancellationRequested)
             {
                 if (sawWelcome)
+                {
+                    await SendClientAppearingAsync(ct).ConfigureAwait(false);
                     return;
+                }
+
                 continue; // the welcome timeout check above throws
             }
 
+            NoteSelfTeleportForAppearing(opcode, payload);
             _observation.Record(opcode, payload, DateTimeOffset.UtcNow);
             _traveler?.OnFrame(opcode, payload);
             if (opcode == NetOpcode.Reject)
@@ -601,6 +610,7 @@ public sealed partial class FineageBotClient : IAsyncDisposable
         var sw = Stopwatch.StartNew();
         try
         {
+            await FlushPendingClientAppearingAsync(ct).ConfigureAwait(false);
             var next = _traveler!.Step(DateTimeOffset.UtcNow);
             if (next is { } command)
                 await SendTrackedAsync(command.Opcode, command.Payload, ct);
@@ -697,6 +707,8 @@ public sealed partial class FineageBotClient : IAsyncDisposable
         if (_selfEntity != 0)
             _peers.Register(BotId, SelfObjectId);
         StartZoneReceiveLoop();
+        await SendClientAppearingAsync(ct).ConfigureAwait(false);
+        await FlushPendingClientAppearingAsync(ct).ConfigureAwait(false);
         Interlocked.Increment(ref _stats.RelogsSucceeded);
     }
 

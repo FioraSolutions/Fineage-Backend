@@ -118,6 +118,7 @@ public sealed partial class ZoneWorld
 
                 _valakasHallAllowed.Remove(player.ObjectId);
                 _valakasLairPlayerCount++;
+                BossZoneAllowPlayerEntry(110010, player, durationSeconds: 30);
                 var tp = rules.LairTeleport;
                 Relocate(
                     player,
@@ -232,6 +233,7 @@ public sealed partial class ZoneWorld
 
         if (!NpcScriptConsumeItem(session, player, rules.BloodedFabricItemId, 1, LedgerTxKind.QuestReward))
             return null;
+        BossZoneAllowPlayerEntry(110002, player, durationSeconds: 30);
         var tp = rules.TeleportIn;
         Relocate(player, tp.X, tp.Y, tp.Z);
         return null;
@@ -323,6 +325,7 @@ public sealed partial class ZoneWorld
                 _frintezzaLocCycle++;
                 if (_frintezzaLocCycle >= rules.InvadeLocations.Count)
                     _frintezzaLocCycle = 1;
+                BossZoneAllowPlayerEntry(110012, member, durationSeconds: 30);
                 Relocate(member, loc.X + Random.Shared.Next(50), loc.Y + Random.Shared.Next(50), loc.Z);
                 teleported++;
             }

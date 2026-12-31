@@ -171,6 +171,77 @@ static partial class NormalizedStoreWriter
                 $"character session fence mirror failed for character {characterId} account {account}");
     }
 
+    /// <summary>
+    /// Extends heartbeats for every lease whose account/session/generation exactly matches a captured fence (#1576).
+    /// One round-trip inside the economy commit transaction; players whose inventory is unchanged do not appear here.
+    /// </summary>
+    public static int RefreshAccountSessionLeasesBatch(
+        NpgsqlConnection conn,
+        NpgsqlTransaction tx,
+        IReadOnlyList<(string Account, AccountSessionFence Fence)> leases)
+    {
+        if (leases.Count == 0)
+            return 0;
+        var accounts = new string[leases.Count];
+        var sessionIds = new Guid[leases.Count];
+        var generations = new long[leases.Count];
+        int n = 0;
+        for (int i = 0; i < leases.Count; i++)
+        {
+            var fence = leases[i].Fence;
+            if (!fence.IsValid)
+                continue;
+            accounts[n] = AccountLoginNames.Require(leases[i].Account);
+            sessionIds[n] = fence.SessionId;
+            generations[n] = fence.Generation;
+            n++;
+        }
+
+        if (n == 0)
+            return 0;
+
+        using var cmd = conn.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.CommandText =
+            """
+            WITH wanted AS (
+              SELECT * FROM unnest(@accounts::text[], @session_ids::uuid[], @generations::bigint[])
+                AS t(account_id, session_id, generation)
+            )
+            UPDATE account_session_leases l
+            SET heartbeat_ms = floor(extract(epoch FROM clock_timestamp()) * 1000)::bigint
+            FROM wanted w
+            WHERE lower(l.account_id) = lower(w.account_id)
+              AND l.session_id = w.session_id
+              AND l.generation = w.generation
+            """;
+        cmd.Parameters.AddWithValue("accounts", accounts.AsSpan(0, n).ToArray());
+        cmd.Parameters.AddWithValue("session_ids", sessionIds.AsSpan(0, n).ToArray());
+        cmd.Parameters.AddWithValue("generations", generations.AsSpan(0, n).ToArray());
+        int leaseRows = cmd.ExecuteNonQuery();
+
+        using var character = conn.CreateCommand();
+        character.Transaction = tx;
+        character.CommandText =
+            """
+            WITH wanted AS (
+              SELECT * FROM unnest(@accounts::text[], @session_ids::uuid[], @generations::bigint[])
+                AS t(account_id, session_id, generation)
+            )
+            UPDATE characters c
+            SET session_heartbeat_ms = floor(extract(epoch FROM clock_timestamp()) * 1000)::bigint
+            FROM wanted w
+            WHERE lower(c.account) = lower(w.account_id)
+              AND c.session_id = w.session_id
+              AND c.session_generation = w.generation
+            """;
+        character.Parameters.AddWithValue("accounts", accounts.AsSpan(0, n).ToArray());
+        character.Parameters.AddWithValue("session_ids", sessionIds.AsSpan(0, n).ToArray());
+        character.Parameters.AddWithValue("generations", generations.AsSpan(0, n).ToArray());
+        _ = character.ExecuteNonQuery();
+        return leaseRows;
+    }
+
     public static bool TryRefreshAccountSessionLease(
         NpgsqlConnection conn,
         string account,

@@ -167,17 +167,19 @@ public sealed class AcisClassSkillOracle
         return false;
     }
 
-    /// <summary>Bow shot for fighters without a bow equipped (weapon gate).</summary>
-    public AcisSkillDefinition WeaponRefusalSkill(int classId, int playerLevel)
+    /// <summary>Bow shot (skill 56) for fighters without a bow equipped; only when aCis grants it at this level.</summary>
+    public bool TryWeaponRefusalSkill(int classId, int playerLevel, out AcisSkillDefinition skill)
     {
         foreach (var grant in GrantsAtLevel(classId, playerLevel))
         {
             if (grant.SkillId != 56)
                 continue;
-            return _skills.Load(56, Math.Max(1, grant.SkillLevel));
+            skill = _skills.Load(56, Math.Max(1, grant.SkillLevel));
+            return true;
         }
 
-        return _skills.Load(56, 1);
+        skill = default!;
+        return false;
     }
 
     public IReadOnlyDictionary<int, int> ExpectedKnownSkillLevels(int classId, int playerLevel)

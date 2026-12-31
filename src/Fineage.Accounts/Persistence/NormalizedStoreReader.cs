@@ -88,6 +88,17 @@ static partial class NormalizedStoreReader
             reader.IsDBNull(4) ? null : reader.GetString(4));
     }
 
+    public static IReadOnlyList<string> ListAllAccountNames(NpgsqlConnection conn)
+    {
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "SELECT name FROM accounts";
+        using var reader = cmd.ExecuteReader();
+        var names = new List<string>();
+        while (reader.Read())
+            names.Add(reader.GetString(0));
+        return names;
+    }
+
     public static CharacterRecord? TryLoadById(NpgsqlConnection conn, string account, int characterId)
     {
         using var cmd = conn.CreateCommand();

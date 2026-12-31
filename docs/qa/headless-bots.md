@@ -40,7 +40,8 @@ export FINEAGE_LOGIN_LOADTEST_ACCOUNT_PREFIX=qabot
 export FINEAGE_LOGIN_LOADTEST_PASSWORD="$(openssl rand -base64 24 | tr -d '\n')"
 export FINEAGE_STARTING_LEVEL=10
 export FINEAGE_TRAINER_SP_LEARN=0
-# Do not set FINEAGE_ZONE_LOADTEST_COMBAT. For smoke-2b-* only: FINEAGE_ZONE_LOADTEST_TELEPORT=1 (see requireLoadtestSpawnRelocate in YAML).
+# Do not set FINEAGE_ZONE_LOADTEST_COMBAT. Set FINEAGE_ZONE_LOADTEST_TELEPORT=1 for soak/hub scenarios that
+# place bots at scenario spawn, or for smoke-2b-* (requireLoadtestSpawnRelocate in YAML).
 ./scripts/run-local-net.sh start
 dotnet build tools/Fineage.QaBots.Runner -c Release
 dotnet tools/Fineage.QaBots.Runner/bin/Release/net10.0/Fineage.QaBots.Runner.dll run \
@@ -58,6 +59,7 @@ Reports never include passwords, tokens, or handoff secrets.
 
 - `Fineage.QaBots.Tests` runs in the fast unit matrix on every `dev` PR.
 - `qa-smoke` runs `scripts/ci-qa-smoke.sh` (**smoke-1b** → **smoke-2a-mini** → **smoke-2c-mini** → **smoke-2b-party-mini** → **smoke-2b-clan-mini** by default; ≤6 minutes target). Login/Zone logs are scanned (`QaServerLogGate`) on full message bodies from `message="…"` (not truncated templates). Any distinct `Error` fails unless every substring in a `QaServerLogGate.AllowlistedErrors` entry matches (**#918** geo only — see `docs/qa/phase-2a-evidence.md`; zone-type gaps #1580–#1585 fixed on dev per #1603). Failures list all unallowlisted messages. `Fineage.QaBots.Runner scan-server-logs` prints distinct errors for CI diagnostics. Load-test **combat** stays off; **CI exports `FINEAGE_ZONE_LOADTEST_TELEPORT=1`** for the runner and zone so **2b** co-spawn and **smoke-2c** grocer relocate (`requireLoadtestSpawnRelocate`) validate and work. Load-test bots send **`Appearing`** after enter/spawn teleports (#1598 `ClientTeleportPending`). Manual 1b/2a runs must not set teleport unless running 2b/2c relocate scenarios.
+- `qa-soak-50` also sets `FINEAGE_ZONE_LOADTEST_TELEPORT=1` and validates spawn placement after enter.
 - Set `FINEAGE_QA_SKIP_2A_MINI=1`, `FINEAGE_QA_SKIP_2C_MINI=1`, or `FINEAGE_QA_SKIP_2B_MINI=1` to skip those legs.
 - CI sets `FINEAGE_STARTING_ADENA=10000` so **smoke-2c** can buy soulshot stacks (Mobius retail create defaults to 0 adena in `starter-kits.json`).
 - **smoke-2c** starts at the Talking Island grocer (`requireLoadtestSpawnRelocate`), buys soulshots, then `qa_loadtest_relocate` to the gremlin lane (no multi-minute walk). Each step is bounded by `commandTimeoutSeconds`; the scenario wall clock is `min(steps×timeout+45s, durationSeconds)`.

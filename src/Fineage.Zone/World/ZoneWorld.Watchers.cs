@@ -301,7 +301,7 @@ public sealed partial class ZoneWorld
             SummonFollowTeleport(player);
             foreach (var other in OrderedVisible(player.ObjectId))
                 LinkSeen(player, other.ObjectId);
-            UpdateRuleZoneState(player);
+            UpdateMoveEnvironment(player);
         }
     }
 

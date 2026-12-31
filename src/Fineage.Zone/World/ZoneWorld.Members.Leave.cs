@@ -25,6 +25,10 @@ public sealed partial class ZoneWorld
             return false;
         }
 
+        // Inside a step the batch is queued only; waiting here would block StepSimulation for up to 30s (#990 reconnect).
+        if (InSimulationStep)
+            return true;
+
         if (!AwaitEconomyPersistOffStepBlocking())
         {
             ZoneLog.Warn($"player persist timed out object {objectId}: economy batches still pending");

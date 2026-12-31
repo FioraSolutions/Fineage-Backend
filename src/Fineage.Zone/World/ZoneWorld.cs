@@ -175,6 +175,9 @@ public sealed partial class ZoneWorld
     internal bool InSimulationStep => SimulationThreadMarker.Active;
 
     bool InventoryPersistDeferred => _deferInventoryPersistDepth > 0;
+
+    /// <summary>Tests: nesting depth of <see cref="BeginInventoryPersistDeferScope"/> / ApplyCommands defer.</summary>
+    internal int InventoryPersistDeferDepth => _deferInventoryPersistDepth;
     readonly TrackedLock _economyLock = new("economy");
     readonly Dictionary<int, (ZoneSession Session, PlayerInventory Inventory)> _dirtyInventories = [];
     readonly Dictionary<int, ZoneEntity> _dirtyWarehouses = [];
@@ -419,7 +422,15 @@ public sealed partial class ZoneWorld
                     "accounts.OpenLedgerJournal(); tests must pass new MemoryLedgerJournal().")
                 : new MemoryLedgerJournal());
         _journal = journal;
-        _economyPersist = new EconomyPersistService(_accounts, journal, _affinity);
+        int economyQueueCapacity = EconomyPersistService.DefaultQueueCapacity;
+        if (int.TryParse(Environment.GetEnvironmentVariable("FINEAGE_ECONOMY_PERSIST_QUEUE_CAPACITY"), out int queueCap)
+            && queueCap > 0)
+            economyQueueCapacity = queueCap;
+        _economyPersist = new EconomyPersistService(_accounts, journal, _affinity, economyQueueCapacity)
+        {
+            LogoutSavePendingForCharacter = IsLogoutSavePending,
+            EconomyEvictedHandoffCharacter = EconomyEvictedHandoffCharacter,
+        };
         _ledger = new EconomyLedger(
             journal, LedgerIdempotencyMilliseconds / _simulationClock.StepMilliseconds, WorldStateAudit.TalliedKinds);
         foreach (var entry in journal.ReadAll())

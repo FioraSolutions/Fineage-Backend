@@ -70,10 +70,11 @@ public sealed class QaSoakRunner
             preZoneRss = SampleZoneRss(processSampler, options.ZonePid);
 
             var (loadScenario, peers) = QaFleetBootstrap.BuildLoadScenario(scenario, runId);
+            var gatekeepers = QaFleetBootstrap.ResolveGatekeepers(loadScenario);
             for (int i = 0; i < scenario.BotCount; i++)
             {
                 var stats = new BotStats { BotId = i };
-                clients.Add(new FineageBotClient(loadScenario, i, stats, peers));
+                clients.Add(new FineageBotClient(loadScenario, i, stats, peers, gatekeepers));
             }
 
             double rampDelayMs = scenario.BotCount <= 1
@@ -97,6 +98,14 @@ public sealed class QaSoakRunner
                 if (!state.Ok)
                 {
                     failure = $"{state.FailureCode}: {state.Detail}";
+                    goto Finish;
+                }
+
+                var (sx, sy, _) = QaScenarioFleet.HuntingSpawn(scenario, client.BotId);
+                var spawn = QaServerValidator.ValidateScenarioSpawn(scenario, snap, sx, sy);
+                if (!spawn.Ok)
+                {
+                    failure = $"{spawn.FailureCode}: {spawn.Detail}";
                     goto Finish;
                 }
 

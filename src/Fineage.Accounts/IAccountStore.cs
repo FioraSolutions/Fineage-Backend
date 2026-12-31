@@ -88,7 +88,7 @@ public interface IAccountStore
     /// monster race bet or the championship claim commits with the ledger rows that paid for it, or not at all. A
     /// document older than the stored one (lower revision) is skipped, never written over a newer one.
     /// </remarks>
-    void CommitEconomy(
+    EconomyCommitResult CommitEconomy(
         IReadOnlyList<LedgerEntry> entries,
         IReadOnlyList<EconomyBagWrite> bags,
         IReadOnlyList<WorldStateDocument>? worldState = null);
@@ -305,6 +305,18 @@ public interface IAccountStore
 
     /// <summary>Refreshes the lease while the session lives. False when the fence is stale.</summary>
     bool TryRefreshAccountSessionLease(string account, AccountSessionFence fence);
+
+    /// <summary>
+    /// Classifies a bag's session fence before <see cref="CommitEconomy"/> without per-bag Postgres refresh.
+    /// Postgres uses the in-memory lease mirror; durable enforcement stays in <see cref="CommitEconomy"/>.
+    /// </summary>
+    AccountSessionFencePersistResult ResolveEconomyOwnerBagFence(
+        string account,
+        int characterId,
+        AccountSessionFence captured,
+        bool logoutOfflineWhenStale) =>
+        AccountSessionFenceForPersist.ResolveEconomyOwnerBag(
+            this, account, characterId, captured, logoutOfflineWhenStale);
 
     /// <summary>
     /// The account session fence when a lease exists and is bound to <paramref name="characterId"/>; false when the

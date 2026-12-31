@@ -50,10 +50,11 @@ public sealed class QaRunCoordinator
             }
 
             var (loadScenario, peers) = QaFleetBootstrap.BuildLoadScenario(scenario, runId);
+            var gatekeepers = QaFleetBootstrap.ResolveGatekeepers(loadScenario);
             for (int i = 0; i < scenario.BotCount; i++)
             {
                 var stats = new BotStats { BotId = i };
-                clients.Add(new FineageBotClient(loadScenario, i, stats, peers));
+                clients.Add(new FineageBotClient(loadScenario, i, stats, peers, gatekeepers));
             }
 
             foreach (var client in clients)
@@ -75,6 +76,14 @@ public sealed class QaRunCoordinator
                 if (!state.Ok)
                 {
                     failure = $"{state.FailureCode}: {state.Detail}";
+                    goto Finish;
+                }
+
+                var (sx, sy, _) = QaScenarioFleet.HuntingSpawn(scenario, client.BotId);
+                var spawn = QaServerValidator.ValidateScenarioSpawn(scenario, snap, sx, sy);
+                if (!spawn.Ok)
+                {
+                    failure = $"{spawn.FailureCode}: {state.Detail}";
                     goto Finish;
                 }
 
