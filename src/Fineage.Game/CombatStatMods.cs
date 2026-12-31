@@ -146,8 +146,9 @@ public sealed class CombatStatMods
     readonly double[] _mul = Enumerable.Repeat(1d, Enum.GetValues<CombatStat>().Length).ToArray();
     readonly double[] _add = new double[Enum.GetValues<CombatStat>().Length];
     readonly double?[] _set = new double?[Enum.GetValues<CombatStat>().Length];
-    readonly double[] _elemAcisDefense = Enumerable.Repeat(1d, Enum.GetValues<CombatStat>().Length).ToArray();
-    readonly bool[] _elemAcisUsed = new bool[Enum.GetValues<CombatStat>().Length];
+    /// <summary>aCis <c>FuncSubDiv</c>: product of <c>(1 − val/100)</c> denominators applied after percent folding.</summary>
+    readonly double[] _elemSubDivDenom = Enumerable.Repeat(1d, Enum.GetValues<CombatStat>().Length).ToArray();
+    readonly bool[] _elemSubDivUsed = new bool[Enum.GetValues<CombatStat>().Length];
 
     public static readonly CombatStatMods None = new();
 
@@ -161,18 +162,11 @@ public sealed class CombatStatMods
     {
         int i = (int)func.Stat;
         double v = func.ValueAt(level);
-        if (IsElementalResist(func.Stat))
+        if (IsElementalResist(func.Stat) && func.Op == 'v')
         {
-            _elemAcisUsed[i] = true;
-            switch (func.Op)
-            {
-                case 'm': _elemAcisDefense[i] *= v; break;
-                case 'a': _elemAcisDefense[i] += v; break;
-                case 's': _elemAcisDefense[i] -= v; break;
-                // aCis FuncSubDiv.java: env.divValue(1 - (_lambda.calc(env) / 100));
-                case 'v': _elemAcisDefense[i] /= 1d - v / 100d; break;
-                default: return;
-            }
+            // aCis FuncSubDiv.java: env.divValue(1 - (_lambda.calc(env) / 100)) on the folded resist value.
+            _elemSubDivUsed[i] = true;
+            _elemSubDivDenom[i] *= 1d - v / 100d;
             IsEmpty = false;
             return;
         }
@@ -195,10 +189,10 @@ public sealed class CombatStatMods
     public double AcisElementalDefenseValue(CombatStat resistStat)
     {
         int i = (int)resistStat;
-        if (_elemAcisUsed[i])
-            return _elemAcisDefense[i];
-        double percent = Apply(resistStat, 0d);
-        return 1d - percent / 100d;
+        double defense = 1d - Apply(resistStat, 0d) / 100d;
+        if (_elemSubDivUsed[i])
+            defense /= _elemSubDivDenom[i];
+        return defense;
     }
 
     /// <summary>
