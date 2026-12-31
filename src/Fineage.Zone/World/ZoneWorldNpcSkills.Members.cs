@@ -376,6 +376,7 @@ public sealed partial class ZoneWorld
         int physical = ZoneCombat.PhysicalSkillDamage(
             StatMods(npc).Apply(CombatStat.PAtk, npc.PAtk), pDef, power, ss, crit,
             StatMods(npc).Apply(CombatStat.CritDmg, 1d), proximity: ZoneCombat.ProximityBonus(front, behind));
+        physical = ApplyNpcRacePhysDamageMult(npc, target, physical);
         if (dischargeShots)
             DischargeAndRechargeNpcSkillShots(npc, physical: true);
         return new SkillHitRoll(physical, (byte)((ss ? ZoneCombat.HitFlagSoulshot : 0)

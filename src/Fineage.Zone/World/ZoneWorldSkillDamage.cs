@@ -238,6 +238,7 @@ public sealed partial class ZoneWorld
         int physical = ZoneCombat.PhysicalSkillDamage(ps.PAtkPrecise, pDef, power, ss, crit, critDamageMod,
             ZoneCombat.AttackTraitBonus(ps.Weapon, defenceTraits, attackTraits), ps.CritDmgAdd,
             ZoneCombat.ProximityBonus(position));
+        physical = ApplyNpcRacePhysDamageMult(player, target, physical);
         return new SkillHitRoll(physical, (byte)(ssFlag
             | (crit ? ZoneCombat.HitFlagCrit : 0)
             | (shield == ZoneCombat.ShieldResult.Block ? ZoneCombat.HitFlagShield : 0)),

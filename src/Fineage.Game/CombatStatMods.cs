@@ -148,6 +148,9 @@ public sealed record SkillStatEffect(int SkillId, string Name, int Levels, IRead
 
     /// <summary>aCis <c>Stats.STR</c> / … folds (armor set 35xx) before bonus-table lookup.</summary>
     public IReadOnlyList<BaseStatFunc> BaseStatFuncs { get; init; } = [];
+
+    /// <summary>aCis <c>pAtk-*</c> / <c>pDef-*</c> funcs (#1624 A2).</summary>
+    public IReadOnlyList<NpcRaceStatFunc> NpcRaceFuncs { get; init; } = [];
 }
 
 /// <summary>

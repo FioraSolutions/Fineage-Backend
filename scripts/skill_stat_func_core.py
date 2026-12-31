@@ -33,7 +33,28 @@ CANONICAL_STAT_NAMES: frozenset[str] = frozenset(
 )
 
 # aCis XML stat attribute → Fineage catalog key.
+# #1624 A2: aCis gainHp → HealEffect (mul factor on healed amount, target's stat).
+NPC_RACE_STAT_NAMES: frozenset[str] = frozenset(
+    {
+        "pAtk-insects",
+        "pAtk-animals",
+        "pAtk-plants",
+        "pAtk-monsters",
+        "pAtk-dragons",
+        "pAtk-giants",
+        "pAtk-magicCreature",
+        "pDef-insects",
+        "pDef-animals",
+        "pDef-plants",
+        "pDef-monsters",
+        "pDef-dragons",
+        "pDef-giants",
+        "pDef-magicCreature",
+    }
+)
+
 ACIS_STAT_ALIASES: dict[str, str] = {
+    "gainHp": "healEffect",
     "STR": "str",
     "DEX": "dex",
     "CON": "con",
@@ -258,9 +279,16 @@ def effect_row(
     tag = _func_tag(fn)
     if tag not in SUPPORTED_XML_OPS:
         raise SkillStatFuncError(skill_id, f"unsupported op <{fn.tag}>")
-    stat = canonical_stat(fn.get("stat"))
-    if stat not in CANONICAL_STAT_NAMES and stat not in BASE_STAT_NAMES:
-        raise SkillStatFuncError(skill_id, f"unsupported stat {fn.get('stat')!r} (canonical {stat!r})")
+    raw_stat = fn.get("stat") or ""
+    stat = canonical_stat(raw_stat)
+    if (
+        stat not in CANONICAL_STAT_NAMES
+        and stat not in BASE_STAT_NAMES
+        and raw_stat not in NPC_RACE_STAT_NAMES
+    ):
+        raise SkillStatFuncError(skill_id, f"unsupported stat {raw_stat!r} (canonical {stat!r})")
+    if raw_stat in NPC_RACE_STAT_NAMES:
+        stat = raw_stat
     raw = fn.get("val")
     if is_enchant_ref(raw):
         raise SkillStatFuncError(skill_id, f"enchant table {raw!r} on stat {stat}")
@@ -297,6 +325,9 @@ def effect_row(
     return row
 
 
+A2_HEAL_AND_RACE_STATS: frozenset[str] = frozenset({"healEffect"}) | NPC_RACE_STAT_NAMES
+
+
 def collect_stat_funcs(skill: ET.Element) -> list[dict]:
     """Walk <for> and nested <effect> nodes in document order; skip trait-only effects."""
     skill_id = int(skill.get("id"))
@@ -312,6 +343,32 @@ def collect_stat_funcs(skill: ET.Element) -> list[dict]:
             continue
         for fn in parent:
             if _func_tag(fn) not in FUNC_TAGS:
+                continue
+            out.append(effect_row(skill_id, fn, tables, levels))
+    return out
+
+
+def collect_stat_funcs_for_stats(skill: ET.Element, stats: frozenset[str]) -> list[dict]:
+    """Emit only rows whose stat is in *stats*; does not treat other funcs as errors."""
+    skill_id = int(skill.get("id"))
+    levels = int(skill.get("levels") or 1)
+    tables = skill_tables(skill)
+    fr = skill.find("for")
+    if fr is None:
+        return []
+    out: list[dict] = []
+    for parent in [fr, *list(fr.findall("effect"))]:
+        ename = parent.get("name") if parent is not fr else None
+        if ename in ("DefenceTrait", "AttackTrait"):
+            continue
+        for fn in parent:
+            if _func_tag(fn) not in FUNC_TAGS:
+                continue
+            raw_stat = fn.get("stat") or ""
+            stat = canonical_stat(raw_stat)
+            if raw_stat in NPC_RACE_STAT_NAMES:
+                stat = raw_stat
+            if stat not in stats:
                 continue
             out.append(effect_row(skill_id, fn, tables, levels))
     return out
