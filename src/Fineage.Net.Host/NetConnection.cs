@@ -605,8 +605,11 @@ public sealed class NetConnection : IAsyncDisposable
                     _mailbox.ReleaseInflight(tail.Frames, tail.Bytes);
                 }
             }
-            catch (Exception ex) when (ex is IOException or ObjectDisposedException or InvalidOperationException)
+            catch (Exception ex) when (ex is IOException or SocketException or OperationCanceledException
+                                          or ObjectDisposedException or InvalidOperationException)
             {
+                if (ex is IOException or SocketException)
+                    NetDisconnectDiagnostics.Log("pump-tail", ConnectionId, _endpoint, ex, _mailbox.QueuedFrames);
             }
         }
     }

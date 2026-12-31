@@ -719,7 +719,9 @@
       },
       "usingKinds": [
         "SWORD",
-        "BLUNT"
+        "BLUNT",
+        "BIGBLUNT",
+        "BIGSWORD"
       ],
       "acisSkillType": "PDAM",
       "canBeReflected": true,
@@ -1089,19 +1091,8 @@
         -582
       ],
       "castCondition": {
-        "op": "and",
-        "items": [
-          {
-            "op": "using",
-            "kinds": [
-              "DUAL"
-            ]
-          },
-          {
-            "op": "player",
-            "charges": 3
-          }
-        ]
+        "op": "player",
+        "charges": 3
       },
       "usingKinds": [
         "DUAL"
@@ -1495,26 +1486,15 @@
         -333
       ],
       "castCondition": {
-        "op": "and",
-        "items": [
-          {
-            "op": "using",
-            "kinds": [
-              "DUAL",
-              "SWORD",
-              "BLUNT"
-            ]
-          },
-          {
-            "op": "player",
-            "charges": 2
-          }
-        ]
+        "op": "player",
+        "charges": 2
       },
       "usingKinds": [
-        "DUAL",
         "SWORD",
-        "BLUNT"
+        "BLUNT",
+        "DUAL",
+        "BIGBLUNT",
+        "BIGSWORD"
       ],
       "acisSkillType": "CHARGEDAM",
       "canBeReflected": true,
@@ -1871,26 +1851,15 @@
         -167
       ],
       "castCondition": {
-        "op": "and",
-        "items": [
-          {
-            "op": "using",
-            "kinds": [
-              "DUAL",
-              "SWORD",
-              "BLUNT"
-            ]
-          },
-          {
-            "op": "player",
-            "charges": 2
-          }
-        ]
+        "op": "player",
+        "charges": 2
       },
       "usingKinds": [
-        "DUAL",
         "SWORD",
-        "BLUNT"
+        "BLUNT",
+        "DUAL",
+        "BIGBLUNT",
+        "BIGSWORD"
       ],
       "acisSkillType": "CHARGEDAM",
       "canBeReflected": true,
@@ -1987,17 +1956,26 @@
         200
       ],
       "castCondition": {
-        "op": "using",
-        "kinds": [
-          "DUAL",
-          "SWORD",
-          "BLUNT"
-        ]
+        "op": "not",
+        "item": {
+          "op": "player",
+          "chargesByLevel": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ]
+        }
       },
       "usingKinds": [
-        "DUAL",
         "SWORD",
-        "BLUNT"
+        "BLUNT",
+        "DUAL",
+        "BIGBLUNT",
+        "BIGSWORD"
       ],
       "acisSkillType": "BUFF",
       "canBeReflected": true,
@@ -2426,26 +2404,15 @@
         -167
       ],
       "castCondition": {
-        "op": "and",
-        "items": [
-          {
-            "op": "using",
-            "kinds": [
-              "DUAL",
-              "SWORD",
-              "BLUNT"
-            ]
-          },
-          {
-            "op": "player",
-            "charges": 2
-          }
-        ]
+        "op": "player",
+        "charges": 2
       },
       "usingKinds": [
-        "DUAL",
         "SWORD",
-        "BLUNT"
+        "BLUNT",
+        "DUAL",
+        "BIGBLUNT",
+        "BIGSWORD"
       ],
       "acisSkillType": "CHARGEDAM",
       "canBeReflected": true,
@@ -4149,19 +4116,8 @@
       ],
       "affectRange": 200,
       "castCondition": {
-        "op": "and",
-        "items": [
-          {
-            "op": "using",
-            "kinds": [
-              "DUALFIST"
-            ]
-          },
-          {
-            "op": "player",
-            "charges": 1
-          }
-        ]
+        "op": "player",
+        "charges": 1
       },
       "usingKinds": [
         "DUALFIST"
@@ -7465,19 +7421,8 @@
       ],
       "affectRange": 150,
       "castCondition": {
-        "op": "and",
-        "items": [
-          {
-            "op": "using",
-            "kinds": [
-              "DUALFIST"
-            ]
-          },
-          {
-            "op": "player",
-            "charges": 1
-          }
-        ]
+        "op": "player",
+        "charges": 1
       },
       "usingKinds": [
         "DUALFIST"
@@ -9096,10 +9041,19 @@
         150
       ],
       "castCondition": {
-        "op": "using",
-        "kinds": [
-          "DUALFIST"
-        ]
+        "op": "not",
+        "item": {
+          "op": "player",
+          "chargesByLevel": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ]
+        }
       },
       "usingKinds": [
         "DUALFIST"
@@ -9638,12 +9592,6 @@
         -386,
         -388
       ],
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "DUALFIST"
-        ]
-      },
       "usingKinds": [
         "DUALFIST"
       ],
@@ -12125,6 +12073,7 @@
         ]
       },
       "usingKinds": [
+        "FIST",
         "DUALFIST"
       ],
       "effectPower": 80,
@@ -13065,15 +13014,6 @@
         235,
         523
       ],
-      "usingKinds": [
-        "BOW",
-        "DAGGER",
-        "FIST",
-        "DUALFIST",
-        "SWORD",
-        "BLUNT",
-        "POLE"
-      ],
       "acisSkillType": "BUFF",
       "canBeReflected": true,
       "acisCastRange": -1
@@ -13305,6 +13245,7 @@
         ]
       },
       "usingKinds": [
+        "FIST",
         "DUALFIST"
       ],
       "effectPower": 80,
@@ -13709,9 +13650,6 @@
         303,
         549
       ],
-      "usingKinds": [
-        "BOW"
-      ],
       "acisSkillType": "BUFF",
       "canBeReflected": true,
       "acisCastRange": -1
@@ -13895,7 +13833,8 @@
         ]
       },
       "usingKinds": [
-        "BLUNT"
+        "BLUNT",
+        "BIGBLUNT"
       ],
       "effectPower": 50,
       "effectType": "STUN",
@@ -15495,9 +15434,6 @@
           "hitTimeMs": 0
         }
       ],
-      "usingKinds": [
-        "BOW"
-      ],
       "acisSkillType": "BUFF",
       "canBeReflected": true,
       "acisCastRange": -1
@@ -15923,9 +15859,6 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ],
-      "usingKinds": [
-        "MAGIC"
       ],
       "acisSkillType": "BUFF",
       "canBeReflected": true,
@@ -17041,9 +16974,6 @@
           "hitTimeMs": 0
         }
       ],
-      "usingKinds": [
-        "LIGHT"
-      ],
       "acisSkillType": "BUFF",
       "canBeReflected": true,
       "acisCastRange": -1
@@ -17424,9 +17354,6 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ],
-      "usingKinds": [
-        "DUAL"
       ],
       "acisSkillType": "BUFF",
       "canBeReflected": true,
@@ -18502,9 +18429,6 @@
           "hitTimeMs": 0
         }
       ],
-      "usingKinds": [
-        "SHIELD"
-      ],
       "acisSkillType": "BUFF",
       "canBeReflected": true,
       "acisCastRange": -1
@@ -18528,9 +18452,6 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ],
-      "usingKinds": [
-        "MAGIC"
       ],
       "acisSkillType": "BUFF",
       "canBeReflected": true,
@@ -18918,13 +18839,6 @@
         "op": "player",
         "hp": 30
       },
-      "usingKinds": [
-        "BOW",
-        "DUALFIST",
-        "SWORD",
-        "BLUNT",
-        "POLE"
-      ],
       "acisSkillType": "BUFF",
       "canBeReflected": true,
       "acisCastRange": -1
@@ -19353,7 +19267,9 @@
       },
       "usingKinds": [
         "SWORD",
-        "BLUNT"
+        "BLUNT",
+        "BIGBLUNT",
+        "BIGSWORD"
       ],
       "acisSkillType": "PDAM",
       "canBeReflected": true,
@@ -20070,7 +19986,8 @@
         }
       ],
       "usingKinds": [
-        "BLUNT"
+        "BLUNT",
+        "BIGBLUNT"
       ],
       "acisSkillType": "BUFF",
       "canBeReflected": true,
@@ -20555,9 +20472,6 @@
           "hitTimeMs": 0
         }
       ],
-      "usingKinds": [
-        "BOW"
-      ],
       "acisSkillType": "BUFF",
       "canBeReflected": true,
       "acisCastRange": -1
@@ -20977,9 +20891,6 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ],
-      "usingKinds": [
-        "DAGGER"
       ],
       "acisSkillType": "BUFF",
       "canBeReflected": true,
@@ -21401,10 +21312,6 @@
           "hitTimeMs": 0
         }
       ],
-      "usingKinds": [
-        "FIST",
-        "DUALFIST"
-      ],
       "acisSkillType": "BUFF",
       "canBeReflected": true,
       "acisCastRange": -1
@@ -21707,9 +21614,6 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ],
-      "usingKinds": [
-        "MAGIC"
       ],
       "acisSkillType": "BUFF",
       "canBeReflected": true,
@@ -22131,9 +22035,6 @@
           "hitTimeMs": 0
         }
       ],
-      "usingKinds": [
-        "POLE"
-      ],
       "acisSkillType": "BUFF",
       "canBeReflected": true,
       "acisCastRange": -1
@@ -22553,10 +22454,6 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ],
-      "usingKinds": [
-        "SWORD",
-        "BLUNT"
       ],
       "acisSkillType": "BUFF",
       "canBeReflected": true,
@@ -23134,7 +23031,8 @@
       "usingKinds": [
         "SWORD",
         "DAGGER",
-        "DUAL"
+        "DUAL",
+        "BIGSWORD"
       ],
       "effectPower": 50,
       "effectType": "BLEED",
@@ -23679,9 +23577,6 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ],
-      "usingKinds": [
-        "LIGHT"
       ],
       "acisSkillType": "BUFF",
       "canBeReflected": true,
@@ -24310,9 +24205,6 @@
           "hitTimeMs": 0
         }
       ],
-      "usingKinds": [
-        "HEAVY"
-      ],
       "acisSkillType": "BUFF",
       "canBeReflected": true,
       "acisCastRange": -1
@@ -24796,9 +24688,6 @@
           "hitTimeMs": 0
         }
       ],
-      "usingKinds": [
-        "HEAVY"
-      ],
       "acisSkillType": "BUFF",
       "canBeReflected": true,
       "acisCastRange": -1
@@ -25237,9 +25126,6 @@
           "hitTimeMs": 0
         }
       ],
-      "usingKinds": [
-        "LIGHT"
-      ],
       "acisSkillType": "BUFF",
       "canBeReflected": true,
       "acisCastRange": -1
@@ -25623,9 +25509,6 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ],
-      "usingKinds": [
-        "MAGIC"
       ],
       "acisSkillType": "BUFF",
       "canBeReflected": true,
@@ -26011,9 +25894,6 @@
           "hitTimeMs": 0
         }
       ],
-      "usingKinds": [
-        "MAGIC"
-      ],
       "acisSkillType": "BUFF",
       "canBeReflected": true,
       "acisCastRange": -1
@@ -26397,9 +26277,6 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ],
-      "usingKinds": [
-        "LIGHT"
       ],
       "acisSkillType": "BUFF",
       "canBeReflected": true,
@@ -27197,10 +27074,6 @@
           "hitTimeMs": 0
         }
       ],
-      "usingKinds": [
-        "BOW",
-        "POLE"
-      ],
       "acisSkillType": "BUFF",
       "canBeReflected": true,
       "acisCastRange": -1
@@ -27593,10 +27466,6 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ],
-      "usingKinds": [
-        "BOW",
-        "POLE"
       ],
       "acisSkillType": "BUFF",
       "canBeReflected": true,
@@ -28018,9 +27887,6 @@
           "hitTimeMs": 0
         }
       ],
-      "usingKinds": [
-        "MAGIC"
-      ],
       "acisSkillType": "BUFF",
       "canBeReflected": true,
       "acisCastRange": -1
@@ -28441,9 +28307,6 @@
           "hitTimeMs": 0
         }
       ],
-      "usingKinds": [
-        "LIGHT"
-      ],
       "acisSkillType": "BUFF",
       "canBeReflected": true,
       "acisCastRange": -1
@@ -28846,9 +28709,6 @@
           "hitTimeMs": 0
         }
       ],
-      "usingKinds": [
-        "HEAVY"
-      ],
       "acisSkillType": "BUFF",
       "canBeReflected": true,
       "acisCastRange": -1
@@ -29154,7 +29014,9 @@
       },
       "usingKinds": [
         "SWORD",
-        "BLUNT"
+        "BLUNT",
+        "BIGBLUNT",
+        "BIGSWORD"
       ],
       "acisSkillType": "PDAM",
       "canBeReflected": true,
@@ -29600,10 +29462,6 @@
           "hitTimeMs": 0
         }
       ],
-      "usingKinds": [
-        "SWORD",
-        "BLUNT"
-      ],
       "acisSkillType": "BUFF",
       "canBeReflected": true,
       "acisCastRange": -1
@@ -29916,9 +29774,6 @@
           "hitTimeMs": 0
         }
       ],
-      "usingKinds": [
-        "LIGHT"
-      ],
       "acisSkillType": "BUFF",
       "canBeReflected": true,
       "acisCastRange": -1
@@ -30230,9 +30085,6 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ],
-      "usingKinds": [
-        "HEAVY"
       ],
       "acisSkillType": "BUFF",
       "canBeReflected": true,
@@ -30637,7 +30489,8 @@
         ]
       },
       "usingKinds": [
-        "BLUNT"
+        "BLUNT",
+        "BIGBLUNT"
       ],
       "effectPower": 50,
       "effectType": "STUN",
@@ -30891,19 +30744,8 @@
         -776
       ],
       "castCondition": {
-        "op": "and",
-        "items": [
-          {
-            "op": "using",
-            "kinds": [
-              "DUAL"
-            ]
-          },
-          {
-            "op": "player",
-            "charges": 4
-          }
-        ]
+        "op": "player",
+        "charges": 4
       },
       "usingKinds": [
         "DUAL"
@@ -33749,19 +33591,8 @@
         -582
       ],
       "castCondition": {
-        "op": "and",
-        "items": [
-          {
-            "op": "using",
-            "kinds": [
-              "DUALFIST"
-            ]
-          },
-          {
-            "op": "player",
-            "charges": 2
-          }
-        ]
+        "op": "player",
+        "charges": 2
       },
       "usingKinds": [
         "DUALFIST"
@@ -34863,10 +34694,6 @@
           "hitTimeMs": 0
         }
       ],
-      "usingKinds": [
-        "SWORD",
-        "BLUNT"
-      ],
       "acisSkillType": "BUFF",
       "canBeReflected": true,
       "acisCastRange": -1
@@ -34978,9 +34805,6 @@
       "effectPoint": [
         597,
         646
-      ],
-      "usingKinds": [
-        "DUAL"
       ],
       "acisSkillType": "BUFF",
       "canBeReflected": true,
@@ -36314,8 +36138,8 @@
         ]
       },
       "usingKinds": [
-        "SWORD",
-        "BLUNT"
+        "BIGBLUNT",
+        "BIGSWORD"
       ],
       "acisSkillType": "PDAM",
       "canBeReflected": true,
@@ -36475,9 +36299,6 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ],
-      "usingKinds": [
-        "LIGHT"
       ],
       "acisSkillType": "BUFF",
       "canBeReflected": true,
@@ -37515,12 +37336,6 @@
       "effectPoint": [
         -340
       ],
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "DUAL"
-        ]
-      },
       "usingKinds": [
         "DUAL"
       ],
@@ -37553,12 +37368,6 @@
       "effectPoint": [
         -340
       ],
-      "castCondition": {
-        "op": "using",
-        "kinds": [
-          "DUALFIST"
-        ]
-      },
       "usingKinds": [
         "DUALFIST"
       ],
@@ -37635,7 +37444,8 @@
         ]
       },
       "usingKinds": [
-        "BLUNT"
+        "BLUNT",
+        "BIGBLUNT"
       ],
       "acisSkillType": "PDAM",
       "canBeReflected": true,
@@ -38005,8 +37815,7 @@
         ]
       },
       "usingKinds": [
-        "DAGGER",
-        "DUALDAGGER"
+        "DAGGER"
       ],
       "acisSkillType": "BUFF",
       "canBeReflected": true,
@@ -38045,8 +37854,7 @@
         ]
       },
       "usingKinds": [
-        "DAGGER",
-        "DUALDAGGER"
+        "DAGGER"
       ],
       "acisSkillType": "BUFF",
       "canBeReflected": true,
@@ -38092,8 +37900,7 @@
         ]
       },
       "usingKinds": [
-        "DAGGER",
-        "DUALDAGGER"
+        "DAGGER"
       ],
       "effectPower": 40,
       "effectType": "STUN",
@@ -38292,8 +38099,10 @@
         ]
       },
       "usingKinds": [
+        "SWORD",
         "BLUNT",
-        "SWORD"
+        "BIGBLUNT",
+        "BIGSWORD"
       ],
       "effectPower": 40,
       "effectType": "STUN",
@@ -39622,7 +39431,9 @@
       },
       "usingKinds": [
         "SWORD",
-        "BLUNT"
+        "BLUNT",
+        "BIGBLUNT",
+        "BIGSWORD"
       ],
       "effectPower": 80,
       "effectType": "DEBUFF",
@@ -39778,7 +39589,9 @@
       },
       "usingKinds": [
         "SWORD",
-        "BLUNT"
+        "BLUNT",
+        "BIGBLUNT",
+        "BIGSWORD"
       ],
       "effectPower": 80,
       "effectType": "DEBUFF",
@@ -40362,12 +40175,6 @@
         "op": "player",
         "hp": 30
       },
-      "usingKinds": [
-        "SWORD",
-        "POLE",
-        "DUALFIST",
-        "BLUNT"
-      ],
       "acisSkillType": "BUFF",
       "canBeReflected": true,
       "acisCastRange": -1
@@ -41680,12 +41487,6 @@
         "op": "player",
         "hp": 30
       },
-      "usingKinds": [
-        "SWORD",
-        "BLUNT",
-        "POLE",
-        "DUALFIST"
-      ],
       "acisSkillType": "BUFF",
       "canBeReflected": true,
       "acisCastRange": -1
@@ -41805,9 +41606,6 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ],
-      "usingKinds": [
-        "POLE"
       ],
       "acisSkillType": "CONT",
       "canBeReflected": true,
@@ -41936,8 +41734,7 @@
         ]
       },
       "usingKinds": [
-        "DUALFIST",
-        "FIST"
+        "DUALFIST"
       ],
       "acisSkillType": "BUFF",
       "canBeReflected": true,
@@ -42049,9 +41846,6 @@
           "hitTimeMs": 0
         }
       ],
-      "usingKinds": [
-        "HEAVY"
-      ],
       "acisSkillType": "BUFF",
       "canBeReflected": true,
       "acisCastRange": -1
@@ -42075,13 +41869,6 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ],
-      "usingKinds": [
-        "SWORD",
-        "BLUNT",
-        "POLE",
-        "DUAL",
-        "DUALFIST"
       ],
       "acisSkillType": "BUFF",
       "canBeReflected": true,
@@ -42107,9 +41894,6 @@
           "hitTimeMs": 0
         }
       ],
-      "usingKinds": [
-        "BOW"
-      ],
       "acisSkillType": "BUFF",
       "canBeReflected": true,
       "acisCastRange": -1
@@ -42133,9 +41917,6 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ],
-      "usingKinds": [
-        "DAGGER"
       ],
       "acisSkillType": "BUFF",
       "canBeReflected": true,
@@ -42208,10 +41989,6 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ],
-      "usingKinds": [
-        "LIGHT",
-        "MAGIC"
       ],
       "acisSkillType": "BUFF",
       "canBeReflected": true,
@@ -42442,19 +42219,8 @@
       "basicProperty": "MEN",
       "lvlBonusRate": 2,
       "castCondition": {
-        "op": "and",
-        "items": [
-          {
-            "op": "using",
-            "kinds": [
-              "DUAL"
-            ]
-          },
-          {
-            "op": "player",
-            "charges": 5
-          }
-        ]
+        "op": "player",
+        "charges": 5
       },
       "usingKinds": [
         "DUAL"
@@ -42492,19 +42258,8 @@
       "basicProperty": "MEN",
       "lvlBonusRate": 2,
       "castCondition": {
-        "op": "and",
-        "items": [
-          {
-            "op": "using",
-            "kinds": [
-              "DUALFIST"
-            ]
-          },
-          {
-            "op": "player",
-            "charges": 4
-          }
-        ]
+        "op": "player",
+        "charges": 4
       },
       "usingKinds": [
         "DUALFIST"
@@ -42902,21 +42657,10 @@
         438
       ],
       "castCondition": {
-        "op": "and",
-        "items": [
-          {
-            "op": "using",
-            "kinds": [
-              "DUAL"
-            ]
-          },
-          {
-            "op": "player",
-            "chargesByLevel": [
-              2,
-              3
-            ]
-          }
+        "op": "player",
+        "chargesByLevel": [
+          2,
+          3
         ]
       },
       "usingKinds": [
@@ -69884,9 +69628,6 @@
           "FISHINGROD"
         ]
       },
-      "usingKinds": [
-        "FISHINGROD"
-      ],
       "acisSkillType": "FISHING",
       "canBeReflected": true,
       "acisCastRange": -1
@@ -70153,9 +69894,6 @@
           "FISHINGROD"
         ]
       },
-      "usingKinds": [
-        "FISHINGROD"
-      ],
       "acisSkillType": "PUMPING",
       "canBeReflected": true,
       "acisCastRange": -1
@@ -70422,9 +70160,6 @@
           "FISHINGROD"
         ]
       },
-      "usingKinds": [
-        "FISHINGROD"
-      ],
       "acisSkillType": "REELING",
       "canBeReflected": true,
       "acisCastRange": -1
@@ -81167,9 +80902,6 @@
       "abnormalVisualEffect": "STUN",
       "trait": "SHOCK",
       "abnormalTimeSeconds": 1,
-      "usingKinds": [
-        "BOW"
-      ],
       "effectPoint": [
         -100
       ],
@@ -94092,9 +93824,6 @@
       "basicProperty": "CON",
       "activateRate": 50,
       "abnormalTimeSeconds": 9,
-      "usingKinds": [
-        "BOW"
-      ],
       "effectPoint": [
         -100,
         -100,
@@ -118844,7 +118573,10 @@
       ],
       "acisSkillType": "BLOW",
       "canBeReflected": true,
-      "acisCastRange": 40
+      "acisCastRange": 40,
+      "usingKinds": [
+        "DAGGER"
+      ]
     },
     {
       "skillId": 4730,
@@ -118970,7 +118702,10 @@
       ],
       "acisSkillType": "BLOW",
       "canBeReflected": true,
-      "acisCastRange": 40
+      "acisCastRange": 40,
+      "usingKinds": [
+        "DAGGER"
+      ]
     },
     {
       "skillId": 4731,
@@ -119096,7 +118831,10 @@
       ],
       "acisSkillType": "BLOW",
       "canBeReflected": true,
-      "acisCastRange": 40
+      "acisCastRange": 40,
+      "usingKinds": [
+        "DAGGER"
+      ]
     },
     {
       "skillId": 4732,
@@ -119222,7 +118960,10 @@
       ],
       "acisSkillType": "BLOW",
       "canBeReflected": true,
-      "acisCastRange": 40
+      "acisCastRange": 40,
+      "usingKinds": [
+        "DAGGER"
+      ]
     },
     {
       "skillId": 4733,
@@ -119348,7 +119089,10 @@
       ],
       "acisSkillType": "BLOW",
       "canBeReflected": true,
-      "acisCastRange": 40
+      "acisCastRange": 40,
+      "usingKinds": [
+        "DAGGER"
+      ]
     },
     {
       "skillId": 4734,
@@ -121524,7 +121268,10 @@
       ],
       "acisSkillType": "BLOW",
       "canBeReflected": true,
-      "acisCastRange": 40
+      "acisCastRange": 40,
+      "usingKinds": [
+        "DAGGER"
+      ]
     },
     {
       "skillId": 4750,
@@ -121650,7 +121397,10 @@
       ],
       "acisSkillType": "BLOW",
       "canBeReflected": true,
-      "acisCastRange": 40
+      "acisCastRange": 40,
+      "usingKinds": [
+        "DAGGER"
+      ]
     },
     {
       "skillId": 4751,
@@ -121776,7 +121526,10 @@
       ],
       "acisSkillType": "BLOW",
       "canBeReflected": true,
-      "acisCastRange": 40
+      "acisCastRange": 40,
+      "usingKinds": [
+        "DAGGER"
+      ]
     },
     {
       "skillId": 4752,
@@ -121902,7 +121655,10 @@
       ],
       "acisSkillType": "BLOW",
       "canBeReflected": true,
-      "acisCastRange": 40
+      "acisCastRange": 40,
+      "usingKinds": [
+        "DAGGER"
+      ]
     },
     {
       "skillId": 4753,
@@ -122028,7 +121784,10 @@
       ],
       "acisSkillType": "BLOW",
       "canBeReflected": true,
-      "acisCastRange": 40
+      "acisCastRange": 40,
+      "usingKinds": [
+        "DAGGER"
+      ]
     },
     {
       "skillId": 4754,

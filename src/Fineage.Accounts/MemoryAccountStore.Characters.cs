@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Fineage.Game;
 using Fineage.Game.Economy;
+using Fineage.Game.Punishment;
 using Fineage.Game.Quests;
 
 namespace Fineage.Accounts;
@@ -96,7 +97,7 @@ public sealed partial class MemoryAccountStore
         }
     }
 
-    public void CommitEconomy(
+    public EconomyCommitResult CommitEconomy(
         IReadOnlyList<LedgerEntry> entries,
         IReadOnlyList<EconomyBagWrite> bags,
         IReadOnlyList<WorldStateDocument>? worldState = null,
@@ -111,8 +112,51 @@ public sealed partial class MemoryAccountStore
         foreach (var document in worldState ?? [])
             document.Validate();
         if (bags.Count == 0 && worldState is not { Count: > 0 } && petBags.Count == 0)
-            return;
+            return EconomyCommitResult.Ok;
         using var _ = EnterStore();
+
+        var leaseBags = new List<EconomyBagWrite>(bags.Count);
+        var superseded = new List<int>();
+        foreach (var bag in bags)
+        {
+            bool touches = bag.Inventory != null || bag.Warehouse != null || bag.Freight != null;
+            if (!touches)
+                continue;
+            if (bag.SessionFence.IsValid)
+                leaseBags.Add(bag);
+            // Invalid fence: offline evict/handoff bag; applied below without lease refresh (#1581).
+        }
+
+        long leaseRefreshStart = System.Diagnostics.Stopwatch.GetTimestamp();
+        RefreshAccountSessionLeasesBatch(leaseBags);
+        Fineage.Protocol.Telemetry.FineageTelemetry.StageMilliseconds.Record(
+            System.Diagnostics.Stopwatch.GetElapsedTime(leaseRefreshStart).TotalMilliseconds,
+            new KeyValuePair<string, object?>("stage", "commands.flush_dirty_inventory.lease_refresh"));
+        foreach (var bag in leaseBags)
+        {
+            string loginAccount = AccountLoginNames.Require(bag.Account);
+            if (!_accountSessionLeases.TryGetValue(loginAccount, out AccountSessionLeaseRow? row)
+                || row.SessionId != bag.SessionFence.SessionId
+                || row.Generation != bag.SessionFence.Generation)
+            {
+                superseded.Add(bag.CharacterId);
+                continue;
+            }
+
+            var character = FindCharacter(bag.Account, bag.CharacterId)
+                ?? throw new EconomyCharacterCommitException(
+                    bag.CharacterId,
+                    $"item replace failed character={bag.CharacterId} account={bag.Account}: character missing");
+            if (!CharacterWriteAllowed(character, bag.SessionFence))
+            {
+                throw new EconomyCharacterCommitException(
+                    bag.CharacterId,
+                    $"session fence rejected economy commit character={bag.CharacterId} account={bag.Account}");
+            }
+        }
+
+        if (superseded.Count > 0)
+            throw new EconomyFenceSupersededException(superseded);
 
         // Apply every container, and put the previous rows back if a later write throws.
         var undo = new List<Action>();
@@ -124,9 +168,12 @@ public sealed partial class MemoryAccountStore
                     ?? throw new InvalidOperationException(
                         $"item replace failed character={bag.CharacterId} account={bag.Account}: character missing");
                 AccountSessionFence fence = bag.SessionFence;
-                ReplaceContainer(bag.Account, bag.CharacterId, fence, bag.Inventory, current.Items, TryReplaceItems, undo);
-                ReplaceContainer(bag.Account, bag.CharacterId, fence, bag.Warehouse, current.Warehouse, TryReplaceWarehouse, undo);
-                ReplaceContainer(bag.Account, bag.CharacterId, fence, bag.Freight, current.Freight, TryReplaceFreight, undo);
+                if (!TryApplyBagReplace(bag, fence, current, undo) && fence.IsValid)
+                {
+                    for (int i = undo.Count - 1; i >= 0; i--)
+                        undo[i]();
+                    throw new EconomyFenceSupersededException([bag.CharacterId]);
+                }
             }
 
             foreach (var petBag in petBags)
@@ -192,6 +239,8 @@ public sealed partial class MemoryAccountStore
             }
             Save();
         }
+
+        return EconomyCommitResult.Ok;
     }
 
     void BumpNextItemObjectIdFromItems(IReadOnlyList<StoredItem> items)
@@ -203,7 +252,38 @@ public sealed partial class MemoryAccountStore
         }
     }
 
-    void ReplaceContainer(
+    bool TryApplyBagReplace(
+        EconomyBagWrite bag,
+        AccountSessionFence fence,
+        CharacterRecord current,
+        List<Action> undo)
+    {
+        bool any = false;
+        if (bag.Inventory != null)
+        {
+            if (!ReplaceContainer(bag.Account, bag.CharacterId, fence, bag.Inventory, current.Items, TryReplaceItems, undo))
+                return false;
+            any = true;
+        }
+
+        if (bag.Warehouse != null)
+        {
+            if (!ReplaceContainer(bag.Account, bag.CharacterId, fence, bag.Warehouse, current.Warehouse, TryReplaceWarehouse, undo))
+                return false;
+            any = true;
+        }
+
+        if (bag.Freight != null)
+        {
+            if (!ReplaceContainer(bag.Account, bag.CharacterId, fence, bag.Freight, current.Freight, TryReplaceFreight, undo))
+                return false;
+            any = true;
+        }
+
+        return any || bag.Inventory == null && bag.Warehouse == null && bag.Freight == null;
+    }
+
+    bool ReplaceContainer(
         string account,
         int characterId,
         AccountSessionFence fence,
@@ -213,12 +293,12 @@ public sealed partial class MemoryAccountStore
         List<Action> undo)
     {
         if (next == null)
-            return;
+            return true;
         var prior = previous ?? [];
         if (!replace(account, characterId, fence, next))
-            throw new InvalidOperationException(
-                $"item replace failed character={characterId} account={account} items={next.Count}");
+            return false;
         undo.Add(() => replace(account, characterId, fence, prior));
+        return true;
     }
 
     public bool TrySavePresence(

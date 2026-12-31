@@ -19,6 +19,10 @@ internal sealed record ZoneRequest<T>(string What, Func<TickContext, T> Run, Zon
 
     internal override bool IsCoalesceableMovement => Wrapped?.IsCoalesceableMovement == true;
 
+    internal override bool AllowedWhileClientTeleportPending =>
+        Wrapped?.AllowedWhileClientTeleportPending == true
+        || string.Equals(What, "leave", StringComparison.Ordinal);
+
     /// <summary>Set when <see cref="Apply"/> ran. An ingress refusal leaves it false so the caller can tell coalesce from a result.</summary>
     internal bool WasApplied { get; private set; }
 

@@ -1,0 +1,181 @@
+{
+  "reference": "aCis Interlude C6 ManaDamOverTime from ref/acis-382-stable/data/xml/skills (L2Effect.java startEffectTask: first tick after periodSeconds, then every periodSeconds).",
+  "skills": [
+    {
+      "skillId": 1001,
+      "name": "Soul Cry",
+      "periodSeconds": 3,
+      "mpPerTick": [
+        3.0,
+        6.0,
+        9.0,
+        12.0,
+        15.0,
+        18.0,
+        21.0,
+        24.0,
+        27.0,
+        30.0
+      ],
+      "infinite": true
+    },
+    {
+      "skillId": 1102,
+      "name": "Aura Sink",
+      "periodSeconds": 3,
+      "mpPerTick": [
+        12.0,
+        15.0,
+        21.0,
+        24.0,
+        30.0,
+        33.0
+      ],
+      "counts": [
+        10,
+        10,
+        10,
+        10,
+        10,
+        10
+      ]
+    },
+    {
+      "skillId": 1210,
+      "name": "Seal of Gloom",
+      "periodSeconds": 3,
+      "mpPerTick": [
+        21.0,
+        24.0,
+        30.0,
+        36.0
+      ],
+      "counts": [
+        10,
+        10,
+        10,
+        10
+      ]
+    },
+    {
+      "skillId": 1283,
+      "name": "Soul Guard",
+      "periodSeconds": 3,
+      "mpPerTick": [
+        15.0,
+        18.0,
+        18.0,
+        21.0,
+        24.0,
+        24.0,
+        24.0,
+        24.0,
+        27.0,
+        27.0,
+        27.0,
+        30.0,
+        30.0
+      ],
+      "infinite": true
+    },
+    {
+      "skillId": 1338,
+      "name": "Arcane Chaos",
+      "periodSeconds": 3,
+      "mpPerTick": [
+        72.0
+      ],
+      "counts": [
+        10
+      ]
+    },
+    {
+      "skillId": 1339,
+      "name": "Fire Vortex",
+      "periodSeconds": 2,
+      "mpPerTick": [
+        40.0
+      ],
+      "counts": [
+        5
+      ]
+    },
+    {
+      "skillId": 1340,
+      "name": "Ice Vortex",
+      "periodSeconds": 2,
+      "mpPerTick": [
+        40.0
+      ],
+      "counts": [
+        5
+      ]
+    },
+    {
+      "skillId": 1341,
+      "name": "Wind Vortex",
+      "periodSeconds": 2,
+      "mpPerTick": [
+        40.0
+      ],
+      "counts": [
+        5
+      ]
+    },
+    {
+      "skillId": 1342,
+      "name": "Light Vortex",
+      "periodSeconds": 2,
+      "mpPerTick": [
+        40.0
+      ],
+      "counts": [
+        5
+      ]
+    },
+    {
+      "skillId": 1343,
+      "name": "Dark Vortex",
+      "periodSeconds": 2,
+      "mpPerTick": [
+        40.0
+      ],
+      "counts": [
+        5
+      ]
+    },
+    {
+      "skillId": 4140,
+      "name": "Contract Payment",
+      "periodSeconds": 3,
+      "mpPerTick": [
+        3.0,
+        3.3,
+        3.6,
+        3.9,
+        4.2,
+        4.5,
+        4.8,
+        4.8,
+        5.1,
+        5.1,
+        5.4,
+        5.4
+      ],
+      "counts": [
+        20,
+        20,
+        20,
+        20,
+        20,
+        20,
+        20,
+        20,
+        20,
+        20,
+        20,
+        20
+      ]
+    }
+  ]
+}

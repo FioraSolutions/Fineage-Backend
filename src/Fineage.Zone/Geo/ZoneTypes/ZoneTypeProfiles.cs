@@ -646,7 +646,11 @@ public sealed class TaxZoneProfile : ZoneTypeProfile
 
 public sealed class BossZoneProfile : ZoneTypeProfile
 {
+    readonly List<BossZoneDef> _zones = [];
+
     public override string TypeName => "BossZone";
+
+    public IReadOnlyList<BossZoneDef> Zones => _zones;
 
     public override void Accept(ZoneShape shape, IReadOnlyDictionary<string, string> stats, IReadOnlyList<ZoneRacePoint> races, IReadOnlyList<ZoneSpawn> spawns)
     {
@@ -658,13 +662,58 @@ public sealed class BossZoneProfile : ZoneTypeProfile
         if (anyOust
             && (!TryInt(stats, "oustX", out _) || !TryInt(stats, "oustY", out _) || !TryInt(stats, "oustZ", out _)))
             ZoneLog.Error($"[zone] BossZone '{shape.Name}' incomplete or invalid oustX/oustY/oustZ");
+        _ = TryInt(stats, "InvadeTime", out int invadeMs);
+        int? oustX = null, oustY = null, oustZ = null;
+        if (TryInt(stats, "oustX", out int ox))
+            oustX = ox;
+        if (TryInt(stats, "oustY", out int oy))
+            oustY = oy;
+        if (TryInt(stats, "oustZ", out int oz))
+            oustZ = oz;
+        _zones.Add(new BossZoneDef
+        {
+            Shape = shape,
+            InvadeTimeMs = invadeMs,
+            OustX = oustX,
+            OustY = oustY,
+            OustZ = oustZ,
+        });
         Applied(shape);
+    }
+
+    public BossZoneDef? FindAt(int x, int y, int z)
+    {
+        for (int i = 0; i < _zones.Count; i++)
+        {
+            if (_zones[i].Contains(x, y, z))
+                return _zones[i];
+        }
+
+        return null;
+    }
+
+    public bool TryGet(int zoneId, out BossZoneDef zone)
+    {
+        for (int i = 0; i < _zones.Count; i++)
+        {
+            if (_zones[i].ZoneId == zoneId)
+            {
+                zone = _zones[i];
+                return true;
+            }
+        }
+
+        zone = null!;
+        return false;
     }
 
     public override void Contribute(int x, int y, int z, int race, ZoneFlags flags)
     {
-        if (First(Shapes, x, y, z) != null)
+        if (FindAt(x, y, z) != null)
+        {
             flags.InBoss = true;
+            flags.BlocksSummon = true;
+        }
     }
 }
 

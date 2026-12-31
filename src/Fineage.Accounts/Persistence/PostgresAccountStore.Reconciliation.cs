@@ -11,19 +11,29 @@ public sealed partial class PostgresAccountStore
     void ReconcileInnerAgainstSqlOnOpen()
     {
         using var conn = _dataSource.OpenConnection();
+        var liveAccounts = new HashSet<string>(
+            NormalizedStoreReader.ListAllAccountNames(conn),
+            StringComparer.OrdinalIgnoreCase);
+        var accountGhosts = _inner.ListAllInMemoryAccountNames()
+            .Where(name => !liveAccounts.Contains(name))
+            .ToList();
+        foreach (string account in accountGhosts)
+            _inner.EvictAccountMirror(account);
+
         var liveIds = NormalizedStoreReader.ListAllCharacterStubs(conn).Select(stub => stub.Id).ToHashSet();
         var ghosts = _inner.ListAllInMemoryCharacterRefs().Where(r => !liveIds.Contains(r.CharacterId)).ToList();
-        if (ghosts.Count == 0)
-            return;
-
         foreach (var (account, characterId) in ghosts)
             _inner.EvictCharacter(account, characterId);
+
+        int evicted = accountGhosts.Count + ghosts.Count;
+        if (evicted == 0)
+            return;
 
         FineageLogging.Write(
             "accounts",
             "information",
             "store_snapshot_ghosts_evicted_on_open",
-            ("count", ghosts.Count),
+            ("account_shells", accountGhosts.Count),
             ("character_ids", string.Join(',', ghosts.Select(g => g.CharacterId))));
     }
 

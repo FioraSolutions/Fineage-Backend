@@ -154,10 +154,19 @@ public sealed partial class ZoneWorld
             template.AbnormalType);
         if (player.Abnormals.Count > 0)
             _byId.Join(player, ActiveSets.WithAbnormals);
-        // Mobius schedules the first effect tick one period after the toggle starts, not immediately.
-        int periodMs = ToggleTickPeriodMs(skillId);
-        if (periodMs > 0 && ActiveToggleIndex(player, skillId) is var index && index >= 0)
-            player.Abnormals[index].NextDotAtUnixMs = now + periodMs;
+        if (ActiveToggleIndex(player, skillId) is var index && index >= 0)
+        {
+            // aCis ManaDamOverTime toggles (Soul Cry / Soul Guard): catalog mdot cadence, not Mobius effect ticks.
+            if (_skillMdots.TryGet(skillId, out _))
+                InitMdotOnAbnormal(player.Abnormals[index], skillId, level, now);
+            else
+            {
+                int periodMs = ToggleTickPeriodMs(skillId);
+                if (periodMs > 0)
+                    player.Abnormals[index].NextDotAtUnixMs = now + periodMs;
+            }
+        }
+
         FanoutAbnormal(player);
     }
 
@@ -270,6 +279,9 @@ public sealed partial class ZoneWorld
     void StopFakeDeath(ZoneEntity player, bool wakeNotice)
     {
         player.FakeDeath = false;
+        int protectionMs = ZoneNpcSettings.PlayerFakeDeathUpProtectionMs;
+        if (protectionMs > 0)
+            player.RecentFakeDeathUntilMs = NowUnixMs() + protectionMs;
         FanoutWaitType(player, ActionProtocol.WaitStopFakeDeath);
         FanoutRevive(player);
         if (wakeNotice && player.Session != null)

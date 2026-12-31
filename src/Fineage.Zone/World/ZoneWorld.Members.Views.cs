@@ -121,14 +121,15 @@ public sealed partial class ZoneWorld
         int pAtk = 0, mAtk = 0, pDef = 0, mDef = 0, pAtkSpd = 0, mAtkSpd = 0, accuracy = 0, crit = 0, evasion = 0;
         if (PlayerClasses.TryGet(entity.ClassId, out var template) && template != null)
         {
-            try { maxCp = template.ModifiedCp(level); }
+            var attrs = EffectiveAttributes(entity, template);
+            try { maxCp = template.CpForConBonus(level, attrs.ConBonus); }
             catch (ArgumentOutOfRangeException) { maxCp = template.MaxCp; }
-            str = template.Str + entity.HennaStr;
-            dex = template.Dex + entity.HennaDex;
-            con = template.Con + entity.HennaCon;
-            intel = template.Int + entity.HennaInt;
-            wit = template.Wit + entity.HennaWit;
-            men = template.Men + entity.HennaMen;
+            str = attrs.Str;
+            dex = attrs.Dex;
+            con = attrs.Con;
+            intel = attrs.Int;
+            wit = attrs.Wit;
+            men = attrs.Men;
             // Same pipeline combat uses (Mobius stat funcs), so the client status window matches the server.
             var stats = PlayerStats(entity);
             pAtk = stats.PAtk;

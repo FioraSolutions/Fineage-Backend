@@ -27,6 +27,7 @@ using Fineage.Zone.Punishment;
 using Fineage.Zone.Fishing;
 using Fineage.Zone.Lottery;
 using Fineage.Zone.MonsterRace;
+using Fineage.Game.Skills;
 using Fineage.Game.Wedding;
 using Fineage.Zone.Wedding;
 using System.Reflection;
@@ -122,6 +123,8 @@ public sealed partial class ZoneWorld
     readonly SkillDefenceTraitCatalog _defenceTraits;
     /// <summary>Mobius DamOverTime / DamOverTimePercent (data/skill-dots.json).</summary>
     readonly SkillDotCatalog _skillDots;
+    /// <summary>aCis ManaDamOverTime (data/skill-mdots.json).</summary>
+    readonly SkillMdotCatalog _skillMdots;
     /// <summary>Mobius skill &lt;effect&gt; rows (data/skill-effects.json) — Cancel, ManaBurn, …</summary>
     readonly SkillEffectCatalog _skillEffects;
     /// <summary>Mobius hennaList dyes (data/henna.json). Deltas fold before the STR/DEX bonus table.</summary>
@@ -153,6 +156,7 @@ public sealed partial class ZoneWorld
     readonly LoadTestCombatSettings _loadTestCombat;
     readonly WorldAffinity _affinity = new();
     readonly SimulationSyncIoGuard _syncIo;
+    readonly bool _forbidSyncAccountStoreOnSimulationThread;
     readonly CharacterPersistWorker _snapshots;
     readonly IAppliedCommandReleaseObserver? _appliedCommandReleaseObserver;
     EconomyPersistService? _economyPersist;
@@ -172,6 +176,9 @@ public sealed partial class ZoneWorld
     internal bool InSimulationStep => SimulationThreadMarker.Active;
 
     bool InventoryPersistDeferred => _deferInventoryPersistDepth > 0;
+
+    /// <summary>Tests: nesting depth of <see cref="BeginInventoryPersistDeferScope"/> / ApplyCommands defer.</summary>
+    internal int InventoryPersistDeferDepth => _deferInventoryPersistDepth;
     readonly TrackedLock _economyLock = new("economy");
     readonly Dictionary<int, (ZoneSession Session, PlayerInventory Inventory)> _dirtyInventories = [];
     readonly Dictionary<int, ZoneEntity> _dirtyWarehouses = [];
@@ -264,6 +271,7 @@ public sealed partial class ZoneWorld
         SkillStatEffectCatalog? passives = null,
         SkillDefenceTraitCatalog? defenceTraits = null,
         SkillDotCatalog? skillDots = null,
+        SkillMdotCatalog? skillMdots = null,
         SkillEffectCatalog? skillEffects = null,
         DeathRuleCatalog? deathRules = null,
         KarmaLossCatalog? karmaLoss = null,
@@ -291,13 +299,16 @@ public sealed partial class ZoneWorld
         Fineage.Game.L10n.LocalizationCatalog? localization = null,
         Fineage.Zone.Time.IZoneTime? time = null,
         IAppliedCommandReleaseObserver? appliedCommandReleaseObserver = null,
-        int? playerSpawnProtectionSeconds = null)
+        int? playerSpawnProtectionSeconds = null,
+        bool forbidSyncAccountStoreOnSimulationThread = false,
+        int economyPersistQueueCapacity = EconomyPersistService.DefaultQueueCapacity)
     {
         ArgumentNullException.ThrowIfNull(adminPolicy);
 
         _playerSpawnProtectionSeconds = playerSpawnProtectionSeconds
             ?? ZonePlayerSpawnSettings.DefaultSpawnProtectionSeconds;
         _appliedCommandReleaseObserver = appliedCommandReleaseObserver;
+        _forbidSyncAccountStoreOnSimulationThread = forbidSyncAccountStoreOnSimulationThread;
 
         // A reference, not a lambda: a closure here would be rooted by the fan-out worker thread and keep the whole
         // world alive when a caller drops it without disposing (the full Zone test suite creates hundreds).
@@ -320,6 +331,7 @@ public sealed partial class ZoneWorld
         _passives = passives ?? SkillStatEffectCatalog.LoadPassives();
         _defenceTraits = defenceTraits ?? SkillDefenceTraitCatalog.LoadDefault();
         _skillDots = skillDots ?? SkillDotCatalog.LoadDefault();
+        _skillMdots = skillMdots ?? SkillMdotCatalog.LoadDefault();
         _skillEffects = skillEffects ?? SkillEffectCatalog.LoadDefault();
         _henna = henna ?? HennaCatalog.LoadDefault();
         _augmentation = augmentation ?? Augmentation.AugmentationCatalog.LoadDefault();
@@ -334,7 +346,9 @@ public sealed partial class ZoneWorld
         _spawnRandom = Streams(spawnRandom, RandomPurpose.Spawn);
         _dropRandom = Streams(dropRandom, RandomPurpose.Drop);
         _syncIo = new SimulationSyncIoGuard(_affinity);
-        _accounts = accounts == null ? null : SimulationGuardedAccountStore.Wrap(accounts, _syncIo);
+        _accounts = accounts == null
+            ? null
+            : SimulationGuardedAccountStore.Wrap(accounts, _syncIo, _forbidSyncAccountStoreOnSimulationThread);
         _snapshots = new CharacterPersistWorker(_accounts);
         _persist = new ZoneCharacterPersist(_accounts, _snapshots);
         // Boot-time config supplied explicitly by the composition root; ZoneWorld never reads the environment.
@@ -421,7 +435,15 @@ public sealed partial class ZoneWorld
                     "accounts.OpenLedgerJournal(); tests must pass new MemoryLedgerJournal().")
                 : new MemoryLedgerJournal());
         _journal = journal;
-        _economyPersist = new EconomyPersistService(_accounts, journal, _affinity);
+        int economyQueueCapacity = economyPersistQueueCapacity;
+        if (int.TryParse(Environment.GetEnvironmentVariable("FINEAGE_ECONOMY_PERSIST_QUEUE_CAPACITY"), out int queueCap)
+            && queueCap > 0)
+            economyQueueCapacity = queueCap;
+        _economyPersist = new EconomyPersistService(_accounts, journal, _affinity, economyQueueCapacity)
+        {
+            LogoutSavePendingForCharacter = IsLogoutSavePending,
+            EconomyEvictedHandoffCharacter = EconomyEvictedHandoffCharacter,
+        };
         _ledger = new EconomyLedger(
             journal, LedgerIdempotencyMilliseconds / _simulationClock.StepMilliseconds, WorldStateAudit.TalliedKinds);
         foreach (var entry in journal.ReadAll())

@@ -112,6 +112,13 @@ public enum SkillPosition
 /// Mobius <c>&lt;player hp="30"/&gt;</c> (Final Frenzy / Final Fortress): the func applies only when current HP
 /// is at or below this percent. Null = unconditional.
 /// </param>
+/// <param name="Running">
+/// aCis <c>ConditionPlayerState.RUNNING</c> (Esprit 171): moving and run gait, not walk-only or standing.
+/// </param>
+/// <param name="Night">
+/// aCis <c>ConditionGameTime</c> (Shadow Sense 294): applies only at in-game night when true, or day when false.
+/// </param>
+/// <param name="Order">aCis XML <c>order</c> hex (0x10…0x40); preserved for ordered folds (#1620 AtkCountMax).</param>
 public sealed record SkillStatFunc(
     CombatStat Stat,
     char Op,
@@ -123,7 +130,10 @@ public sealed record SkillStatFunc(
     bool Moving = false,
     bool Standing = false,
     string[]? NotUsing = null,
-    string[]? UsingSlot = null)
+    string[]? UsingSlot = null,
+    bool Running = false,
+    bool? Night = null,
+    int Order = 0)
 {
     public double ValueAt(int level) => Values.Length == 0 ? 0 : Values[Math.Clamp(level, 1, Values.Length) - 1];
 }
@@ -135,45 +145,140 @@ public sealed record SkillStatEffect(int SkillId, string Name, int Levels, IRead
     /// Mobius refuses the cast with SysMsg 113 when the owner does not wear one; null = no gate.
     /// </summary>
     public string[]? Using { get; init; }
+
+    /// <summary>aCis <c>Stats.STR</c> / … folds (armor set 35xx) before bonus-table lookup.</summary>
+    public IReadOnlyList<BaseStatFunc> BaseStatFuncs { get; init; } = [];
 }
 
 /// <summary>
-/// Accumulated stat functions from active abnormals / passives. Mobius order
-/// (<c>StatFunction.java:24-31</c>): <c>SET</c> → <c>MUL</c> → <c>ADD</c>/<c>SUB</c>.
+/// Accumulated stat functions from active abnormals / passives. Stats in <see cref="SkillStatOrderCatalog"/> fold in aCis
+/// <c>order</c> inside <see cref="Apply"/>; all other stats use SET → MUL → ADD buckets.
 /// </summary>
 public sealed class CombatStatMods
 {
+    readonly record struct OrderedEntry(int Order, int Tie, char Op, double Value);
+
     readonly double[] _mul = Enumerable.Repeat(1d, Enum.GetValues<CombatStat>().Length).ToArray();
     readonly double[] _add = new double[Enum.GetValues<CombatStat>().Length];
     readonly double?[] _set = new double?[Enum.GetValues<CombatStat>().Length];
+    readonly double[] _baseMul = new double[Enum.GetValues<CombatStat>().Length];
+    readonly double[] _elemSubDivDenom = Enumerable.Repeat(1d, Enum.GetValues<CombatStat>().Length).ToArray();
+    readonly bool[] _elemSubDivUsed = new bool[Enum.GetValues<CombatStat>().Length];
+
+    List<OrderedEntry>?[]? _ordered;
+    bool[]? _orderedSorted;
+    int _tie;
 
     public static readonly CombatStatMods None = new();
 
     public bool IsEmpty { get; private set; } = true;
 
+    static bool IsElementalResist(CombatStat stat) =>
+        stat is CombatStat.FireRes or CombatStat.WaterRes or CombatStat.WindRes or CombatStat.EarthRes
+            or CombatStat.HolyRes or CombatStat.DarkRes;
+
     public void Add(SkillStatFunc func, int level)
     {
+        if (ReferenceEquals(this, None))
+            throw new InvalidOperationException("CombatStatMods.None is immutable; allocate a new CombatStatMods before Add.");
+        int order = func.Order;
+        if (order == 0)
+            order = SkillStatOrderCatalog.DefaultOrderForOp(func.Op);
         int i = (int)func.Stat;
         double v = func.ValueAt(level);
+        if (IsElementalResist(func.Stat) && func.Op == 'v')
+        {
+            _elemSubDivUsed[i] = true;
+            _elemSubDivDenom[i] *= 1d - v / 100d;
+            IsEmpty = false;
+            return;
+        }
+
+        if (SkillStatOrderCatalog.NeedsOrderedFold(func.Stat))
+        {
+            _ordered ??= new List<OrderedEntry>?[Enum.GetValues<CombatStat>().Length];
+            _orderedSorted ??= new bool[Enum.GetValues<CombatStat>().Length];
+            _ordered[i] ??= new List<OrderedEntry>();
+            _ordered[i]!.Add(new OrderedEntry(order, _tie++, func.Op, v));
+            _orderedSorted[i] = false;
+            IsEmpty = false;
+            return;
+        }
+
         switch (func.Op)
         {
             case 'm': _mul[i] *= v; break;
             case 'a': _add[i] += v; break;
             case 's': _add[i] -= v; break;
             case '=': _set[i] = v; break;
+            case 'b': _baseMul[i] += v; break;
+            case 'p': _mul[i] *= 1d - v / 100d; break;
+            case 'v': return;
             default: return;
         }
         IsEmpty = false;
     }
 
     /// <summary>
-    /// Folds one stat the way Mobius' <c>Calculator</c> does: <c>SET</c> replaces the value, then the product of all
-    /// <c>MUL</c>s, then the sum of signed <c>ADD</c>/<c>SUB</c>s.
+    /// aCis <c>Creature.getDefenseElementValue</c> / <c>calcStat(Stats.*_RES, 1, …)</c> after folding effect funcs.
+    /// When no aCis-style funcs touched the resist, maps legacy Mobius percent adds via <c>1 − resist%/100</c>.
+    /// </summary>
+    public double AcisElementalDefenseValue(CombatStat resistStat)
+    {
+        int i = (int)resistStat;
+        double defense = 1d - Apply(resistStat, 0d) / 100d;
+        if (_elemSubDivUsed[i])
+            defense /= _elemSubDivDenom[i];
+        return defense;
+    }
+
+    /// <summary>
+    /// Folds one stat: ordered stats run funcs sorted by <c>order</c>; others use Mobius SET → MUL → ADD buckets.
     /// </summary>
     public double Apply(CombatStat stat, double value)
     {
         int i = (int)stat;
-        return (_set[i] ?? value) * _mul[i] + _add[i];
+        if (_ordered?[i] is { Count: > 0 } list)
+        {
+            EnsureOrderedSorted(i);
+            return ApplyOrdered(list, value);
+        }
+
+        double baseMulTerm = _baseMul[i] != 0d ? value * _baseMul[i] : 0d;
+        return (_set[i] ?? value) * _mul[i] + _add[i] + baseMulTerm;
+    }
+
+    void EnsureOrderedSorted(int statIndex)
+    {
+        if (_orderedSorted == null || _orderedSorted[statIndex])
+            return;
+        var list = _ordered![statIndex]!;
+        list.Sort(static (a, b) =>
+        {
+            int c = a.Order.CompareTo(b.Order);
+            return c != 0 ? c : a.Tie.CompareTo(b.Tie);
+        });
+        _orderedSorted[statIndex] = true;
+    }
+
+    static double ApplyOrdered(List<OrderedEntry> entries, double init)
+    {
+        double val = init;
+        foreach (var e in entries)
+        {
+            val = e.Op switch
+            {
+                '=' => e.Value,
+                'a' => val + e.Value,
+                's' => val - e.Value,
+                'm' => val * e.Value,
+                'b' => val + init * e.Value,
+                'p' => val * (1d - e.Value / 100d),
+                'v' => val,
+                _ => val
+            };
+        }
+        return val;
     }
 
     public int Apply(CombatStat stat, int value) => (int)Apply(stat, (double)value);

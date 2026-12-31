@@ -14,6 +14,16 @@ public sealed class SkillStatEffectCatalog
     public const string FileName = "skill-stat-effects.json";
     public const string PassivesFileName = "skill-passives.json";
 
+    static readonly Dictionary<string, StatSlot> BaseStatNames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["str"] = StatSlot.Str,
+        ["dex"] = StatSlot.Dex,
+        ["con"] = StatSlot.Con,
+        ["int"] = StatSlot.Int,
+        ["wit"] = StatSlot.Wit,
+        ["men"] = StatSlot.Men,
+    };
+
     static readonly Dictionary<string, CombatStat> StatNames = new(StringComparer.Ordinal)
     {
         ["pAtk"] = CombatStat.PAtk,
@@ -135,15 +145,15 @@ public sealed class SkillStatEffectCatalog
     /// <paramref name="position"/> is the owner's current attack side for Mobius positional funcs
     /// (<c>&lt;player front|behind&gt;</c>, Focus Chance / Focus Power); <see cref="SkillPosition.None"/> keeps them out.
     /// </summary>
-    public CombatStatMods Collect(
+    public CombatStatMods? Collect(
         IEnumerable<SkillStatSource> sources,
         Action<int>? onMissing = null,
         SkillPosition position = SkillPosition.None,
         Func<string[], bool>? wearing = null,
         Func<string[], bool>? wearingSlot = null,
-        double hpPercent = 100d)
+        double hpPercent = 100d,
+        CombatStatMods? mods = null)
     {
-        CombatStatMods? mods = null;
         foreach (var a in sources)
         {
             if (!_byId.TryGetValue(a.SkillId, out var effect))
@@ -155,7 +165,7 @@ public sealed class SkillStatEffectCatalog
             int level = a.SkillLevel > 0
                 ? a.SkillLevel
                 : (effect.Levels <= 1 ? 1 : Math.Clamp(a.AbnormalValue, 1, effect.Levels));
-            mods ??= new CombatStatMods();
+            mods = EnsureMutable(mods);
             foreach (var f in effect.Funcs)
             {
                 if (f.Position != SkillPosition.None && f.Position != position)
@@ -168,8 +178,11 @@ public sealed class SkillStatEffectCatalog
                 mods.Add(f, level);
             }
         }
-        return mods ?? CombatStatMods.None;
+        return mods;
     }
+
+    static CombatStatMods EnsureMutable(CombatStatMods? mods) =>
+        mods is null || ReferenceEquals(mods, CombatStatMods.None) ? new CombatStatMods() : mods;
 
 
     static bool UsingGateFails(SkillStatFunc f, Func<string[], bool>? wearing, Func<string[], bool>? wearingSlot = null)
@@ -194,15 +207,18 @@ public sealed class SkillStatEffectCatalog
     /// <c>hpBelow</c> funcs (Final Frenzy / Final Fortress) apply only when current HP is at or below that percent.
     /// <c>moving</c> / <c>standing</c> funcs (Clear Mind) apply while the owner is moving, or standing still (not seated).
     /// </summary>
-    public CombatStatMods CollectPassives(
+    public CombatStatMods? CollectPassives(
         IReadOnlyDictionary<int, int> known,
         Func<string[], bool> wearing,
         CombatStatMods? mods = null,
         bool resting = false,
         double hpPercent = 100d,
         bool moving = false,
+        bool running = false,
+        bool isNight = false,
         Func<string[], bool>? wearingSlot = null,
-        Action<int>? onMissing = null)
+        Action<int>? onMissing = null,
+        SkillPosition position = SkillPosition.None)
     {
         foreach (var (skillId, level) in known.OrderBy(static p => p.Key))
         {
@@ -214,6 +230,8 @@ public sealed class SkillStatEffectCatalog
             }
             foreach (var f in effect.Funcs)
             {
+                if (f.Position != SkillPosition.None && f.Position != position)
+                    continue;
                 if (UsingGateFails(f, wearing, wearingSlot))
                     continue;
                 if (f.Resting && !resting)
@@ -224,11 +242,96 @@ public sealed class SkillStatEffectCatalog
                     continue;
                 if (f.HpBelowPercent is int maxHpPct && hpPercent > maxHpPct)
                     continue;
-                mods ??= new CombatStatMods();
+                if (PassiveGateFails(f, running, isNight))
+                    continue;
+                mods = EnsureMutable(mods);
                 mods.Add(f, level);
             }
         }
-        return mods ?? CombatStatMods.None;
+        return mods;
+    }
+
+    /// <summary>Folds passive base-stat funcs (armor sets) into <paramref name="mods"/>.</summary>
+    public PlayerBaseStatMods CollectBaseStatPassives(
+        IReadOnlyDictionary<int, int> known,
+        Func<string[], bool> wearing,
+        PlayerBaseStatMods? mods = null,
+        bool resting = false,
+        double hpPercent = 100d,
+        bool moving = false,
+        bool running = false,
+        bool isNight = false,
+        Func<string[], bool>? wearingSlot = null,
+        Action<int>? onMissing = null)
+    {
+        foreach (var (skillId, level) in known.OrderBy(static p => p.Key))
+        {
+            if (!_byId.TryGetValue(skillId, out var effect))
+            {
+                if (onMissing != null && FirstMissing(skillId))
+                    onMissing(skillId);
+                continue;
+            }
+            if (effect.BaseStatFuncs.Count == 0)
+                continue;
+            foreach (var f in effect.BaseStatFuncs)
+            {
+                if (UsingGateFails(f, wearing, wearingSlot))
+                    continue;
+                if (f.Resting && !resting)
+                    continue;
+                if (f.Moving && !moving)
+                    continue;
+                if (f.Standing && (moving || resting))
+                    continue;
+                if (f.HpBelowPercent is int maxHpPct && hpPercent > maxHpPct)
+                    continue;
+                if (PassiveBaseGateFails(f, running, isNight))
+                    continue;
+                mods = EnsureBaseMutable(mods);
+                mods.Add(f, level);
+            }
+        }
+
+        return mods ?? PlayerBaseStatMods.None;
+    }
+
+    static PlayerBaseStatMods EnsureBaseMutable(PlayerBaseStatMods? mods) =>
+        mods is null || ReferenceEquals(mods, PlayerBaseStatMods.None) ? new PlayerBaseStatMods() : mods;
+
+    static bool UsingGateFails(BaseStatFunc f, Func<string[], bool>? wearing, Func<string[], bool>? wearingSlot)
+    {
+        if (wearing == null && wearingSlot == null)
+            return false;
+        if (f.Using != null && (wearing == null || !wearing(f.Using)))
+            return true;
+        if (f.NotUsing != null && wearing != null && wearing(f.NotUsing))
+            return true;
+        if (f.UsingSlot != null && (wearingSlot == null || !wearingSlot(f.UsingSlot)))
+            return true;
+        return false;
+    }
+
+    static bool PassiveBaseGateFails(BaseStatFunc f, bool running, bool isNight)
+    {
+        if (f.Running && !running)
+            return true;
+        if (f.Night is bool requiredNight && isNight != requiredNight)
+            return true;
+        return false;
+    }
+
+    /// <summary>
+    /// aCis <c>ConditionPlayerState.RUNNING</c> (vortex pin): moving and run gait.
+    /// <c>ConditionGameTime</c> (Shadow Sense): <paramref name="isNight"/> must match <see cref="SkillStatFunc.Night"/> when set.
+    /// </summary>
+    internal static bool PassiveGateFails(SkillStatFunc f, bool running, bool isNight)
+    {
+        if (f.Running && !running)
+            return true;
+        if (f.Night is bool requiredNight && isNight != requiredNight)
+            return true;
+        return false;
     }
 
     /// <summary>
@@ -236,15 +339,15 @@ public sealed class SkillStatEffectCatalog
     /// <c>calcStat(stat, …, target, skill)</c>, so they must not sit on the cached player stat line — they are folded per
     /// swing. Returns <see cref="CombatStatMods.None"/> when no active abnormal has positional funcs.
     /// </summary>
-    public CombatStatMods CollectPositional(
+    public CombatStatMods? CollectPositional(
         IEnumerable<SkillStatSource> sources,
         SkillPosition position,
         Func<string[], bool>? wearing = null,
-        Func<string[], bool>? wearingSlot = null)
+        Func<string[], bool>? wearingSlot = null,
+        CombatStatMods? mods = null)
     {
         if (position == SkillPosition.None)
-            return CombatStatMods.None;
-        CombatStatMods? mods = null;
+            return mods;
         foreach (var a in sources)
         {
             if (!_byId.TryGetValue(a.SkillId, out var effect))
@@ -258,24 +361,55 @@ public sealed class SkillStatEffectCatalog
                     continue;
                 if (UsingGateFails(f, wearing, wearingSlot))
                     continue;
-                mods ??= new CombatStatMods();
+                mods = EnsureMutable(mods);
                 mods.Add(f, level);
             }
         }
-        return mods ?? CombatStatMods.None;
+        return mods;
     }
 
-    public static SkillStatEffectCatalog LoadPassives() => LoadFile(PassivesFileName);
+    /// <summary>Passive weapon SA / set rows with <c>&lt;player front|behind&gt;</c> (not folded on the cached stat line).</summary>
+    public CombatStatMods? CollectPositionalPassives(
+        IReadOnlyDictionary<int, int> known,
+        SkillPosition position,
+        Func<string[], bool> wearing,
+        CombatStatMods? mods = null,
+        bool running = false,
+        bool isNight = false,
+        Func<string[], bool>? wearingSlot = null)
+    {
+        if (position == SkillPosition.None)
+            return mods;
+        foreach (var (skillId, level) in known.OrderBy(static p => p.Key))
+        {
+            if (!_byId.TryGetValue(skillId, out var effect))
+                continue;
+            foreach (var f in effect.Funcs)
+            {
+                if (f.Position == SkillPosition.None || f.Position != position)
+                    continue;
+                if (UsingGateFails(f, wearing, wearingSlot))
+                    continue;
+                if (PassiveGateFails(f, running, isNight))
+                    continue;
+                mods = EnsureMutable(mods);
+                mods.Add(f, level);
+            }
+        }
+        return mods;
+    }
 
-    public static SkillStatEffectCatalog LoadDefault() => LoadFile(FileName);
+    public static SkillStatEffectCatalog LoadPassives() => LoadFile(PassivesFileName, strictPassives: true);
 
-    static SkillStatEffectCatalog LoadFile(string fileName)
+    public static SkillStatEffectCatalog LoadDefault() => LoadFile(FileName, strictPassives: false);
+
+    static SkillStatEffectCatalog LoadFile(string fileName, bool strictPassives)
     {
         var path = TeleportCatalog.FindFile(fileName);
-        return path == null ? Empty : Parse(File.ReadAllText(path), path);
+        return path == null ? Empty : Parse(File.ReadAllText(path), path, strictPassives);
     }
 
-    public static SkillStatEffectCatalog Parse(string json, string source = FileName)
+    public static SkillStatEffectCatalog Parse(string json, string source = FileName, bool strictPassives = false)
     {
         using var doc = JsonDocument.Parse(json);
         var byId = new Dictionary<int, SkillStatEffect>();
@@ -287,20 +421,40 @@ public sealed class SkillStatEffectCatalog
             int levels = row.TryGetProperty("levels", out var lv) ? lv.GetInt32() : 1;
             string name = row.TryGetProperty("name", out var n) ? n.GetString() ?? "" : "";
             var funcs = new List<SkillStatFunc>();
-            foreach (var e in row.GetProperty("effects").EnumerateArray())
+            var baseFuncs = new List<BaseStatFunc>();
+            if (row.TryGetProperty("baseStatEffects", out var baseArr))
             {
-                if (!StatNames.TryGetValue(e.GetProperty("stat").GetString() ?? "", out var stat))
+                foreach (var e in baseArr.EnumerateArray())
+                    baseFuncs.Add(ParseBaseStatFunc(id, e, source, strictPassives));
+            }
+            foreach (var e in row.TryGetProperty("effects", out var eff)
+                         ? eff.EnumerateArray()
+                         : Enumerable.Empty<JsonElement>())
+            {
+                string statKey = e.GetProperty("stat").GetString() ?? "";
+                if (!StatNames.TryGetValue(statKey, out var stat))
+                {
+                    if (strictPassives)
+                        throw new InvalidDataException($"{source} skillId={id} unknown stat '{statKey}'");
                     continue;
+                }
                 char op = (e.GetProperty("op").GetString() ?? "") switch
                 {
                     "mul" => 'm',
                     "add" => 'a',
                     "sub" => 's',
                     "set" => '=',
+                    "subDiv" => 'v',
+                    "basemul" => 'b',
+                    "addMul" => 'p',
                     _ => '?'
                 };
                 if (op == '?')
+                {
+                    if (strictPassives)
+                        throw new InvalidDataException($"{source} skillId={id} unknown op");
                     continue;
+                }
                 var values = e.GetProperty("values").EnumerateArray().Select(v => v.GetDouble()).ToArray();
                 string[]? usingKinds = e.TryGetProperty("using", out var u)
                     ? u.EnumerateArray().Select(k => (k.GetString() ?? "").ToUpperInvariant()).ToArray()
@@ -319,7 +473,14 @@ public sealed class SkillStatEffectCatalog
                 string[]? usingSlot = e.TryGetProperty("usingSlot", out var us)
                     ? us.EnumerateArray().Select(k => (k.GetString() ?? "").ToLowerInvariant()).ToArray()
                     : null;
-                funcs.Add(new SkillStatFunc(stat, op, values, usingKinds, resting, position, hpBelow, moving, standing, notUsing, usingSlot));
+                bool runningGate = e.TryGetProperty("running", out var rg) && rg.GetBoolean();
+                bool? nightGate = e.TryGetProperty("night", out var ng) ? ng.GetBoolean() : null;
+                int order = e.TryGetProperty("order", out var ord)
+                    ? ord.GetInt32()
+                    : strictPassives && SkillStatOrderCatalog.NeedsOrderedFold(stat)
+                        ? throw new InvalidDataException($"{source} skillId={id} effect stat={statKey} missing order")
+                        : SkillStatOrderCatalog.DefaultOrderForOp(op);
+                funcs.Add(new SkillStatFunc(stat, op, values, usingKinds, resting, position, hpBelow, moving, standing, notUsing, usingSlot, runningGate, nightGate, order));
             }
             // A passive row with no effects is a real passive that grants no combat stat mod (Lucky 194,
             // Expertise D 239, Create Item 172, Divine Inspiration 1405, Equip Set Items 3006). Keep it in the
@@ -327,8 +488,56 @@ public sealed class SkillStatEffectCatalog
             string[]? skillUsing = row.TryGetProperty("using", out var su)
                 ? su.EnumerateArray().Select(k => (k.GetString() ?? "").ToUpperInvariant()).ToArray()
                 : null;
-            byId[id] = new SkillStatEffect(id, name, Math.Max(1, levels), funcs) { Using = skillUsing };
+            byId[id] = new SkillStatEffect(id, name, Math.Max(1, levels), funcs)
+            {
+                Using = skillUsing,
+                BaseStatFuncs = baseFuncs,
+            };
         }
         return new SkillStatEffectCatalog(byId);
+    }
+
+    static BaseStatFunc ParseBaseStatFunc(int id, JsonElement e, string source, bool strictPassives)
+    {
+        string statKey = e.GetProperty("stat").GetString() ?? "";
+        if (!BaseStatNames.TryGetValue(statKey, out var slot))
+        {
+            if (strictPassives)
+                throw new InvalidDataException($"{source} skillId={id} unknown base stat '{statKey}'");
+            throw new InvalidDataException($"{source} skillId={id} unknown base stat '{statKey}'");
+        }
+        char op = (e.GetProperty("op").GetString() ?? "") switch
+        {
+            "mul" => 'm',
+            "add" => 'a',
+            "sub" => 's',
+            "set" => '=',
+            _ => '?'
+        };
+        if (op == '?')
+            throw new InvalidDataException($"{source} skillId={id} unknown base-stat op");
+        var values = e.GetProperty("values").EnumerateArray().Select(v => v.GetDouble()).ToArray();
+        string[]? usingKinds = e.TryGetProperty("using", out var u)
+            ? u.EnumerateArray().Select(k => (k.GetString() ?? "").ToUpperInvariant()).ToArray()
+            : null;
+        bool resting = e.TryGetProperty("resting", out var r) && r.GetBoolean();
+        int? hpBelow = e.TryGetProperty("hpBelow", out var hp) ? hp.GetInt32() : null;
+        bool moving = e.TryGetProperty("moving", out var mv) && mv.GetBoolean();
+        bool standing = e.TryGetProperty("standing", out var st) && st.GetBoolean();
+        string[]? notUsing = e.TryGetProperty("notUsing", out var nu)
+            ? nu.EnumerateArray().Select(k => (k.GetString() ?? "").ToUpperInvariant()).ToArray()
+            : null;
+        string[]? usingSlot = e.TryGetProperty("usingSlot", out var us)
+            ? us.EnumerateArray().Select(k => (k.GetString() ?? "").ToLowerInvariant()).ToArray()
+            : null;
+        bool runningGate = e.TryGetProperty("running", out var rg) && rg.GetBoolean();
+        bool? nightGate = e.TryGetProperty("night", out var ng) ? ng.GetBoolean() : null;
+        int order = e.TryGetProperty("order", out var ord)
+            ? ord.GetInt32()
+            : strictPassives
+                ? throw new InvalidDataException($"{source} skillId={id} base stat={statKey} missing order")
+                : 64;
+        return new BaseStatFunc(slot, op, values, usingKinds, resting, hpBelow, moving, standing, notUsing, usingSlot,
+            runningGate, nightGate, order);
     }
 }

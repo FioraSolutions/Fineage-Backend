@@ -36,6 +36,7 @@ public sealed partial class ZoneWorld
                         continue;
                     if (!victim.InWorld)
                         continue;
+                    FlushLiveEconomyBeforeEvict(victim, entity);
                     if (!TryDetachPlayer(victim, capturePersist: true, out _, out UnlinkPersistSnapshot? snapshot)
                         || snapshot == null)
                     {

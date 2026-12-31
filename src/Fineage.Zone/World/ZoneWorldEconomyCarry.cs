@@ -32,6 +32,20 @@ public sealed partial class ZoneWorld
 
     internal int EconomyCarriedReplyCount => _economyCarried.Count;
 
+    /// <summary>
+    /// A batch queued behind a fence-superseded one restores dirty without writing; its replies wait for a later commit
+    /// instead of hearing <c>economy_commit_failed</c> (#1581 reconnect-storm).
+    /// </summary>
+    internal void CarryRepliesForSupersededHoldBack(IReadOnlyList<ZoneCommandIngress.Applied> replies)
+    {
+        if (replies.Count == 0)
+            return;
+        var uncommitted = new HashSet<int>(replies.Count);
+        foreach (var row in replies)
+            uncommitted.Add(row.Submission.Session.ObjectId);
+        AnswerOrCarryUncommitted(replies, uncommitted);
+    }
+
     /// <summary>Replies that ever waited for a later step's commit (shutdown summary and tests).</summary>
     internal long EconomyCarriedReplyTotal => _economyCarriedTotal;
 

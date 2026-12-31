@@ -869,8 +869,6 @@ public sealed partial class ZoneWorld
     string? TrySkillUseResurrectPet(ZoneSession session, ZoneEntity player, ZoneEntity target, int skillId,
         SkillDefinition template, SkillLevelData levelData, int level, long now, double power)
     {
-        if (template.CastRange > 0 && !ZoneCombat.InCastRange(player.X, player.Y, target.X, target.Y, template.CastRange))
-            return SkillProtocol.Range;
         var casterStatus = PaySkillCost(player, template, levelData);
         var (hitMs, reuseMs, castMs) = ScaledSkillTimes(player, template, level);
         if (reuseMs > 0)
@@ -879,11 +877,15 @@ public sealed partial class ZoneWorld
         StopForCast(player, target, now);
         FanoutSkill(player, target, cast, targetStatus: null, casterStatus);
         player.CastingUntilMs = now + Math.Max(0, castMs);
+        int petOwnerId = target.ObjectId;
+        uint petWire = RequireWireGeneration(target);
         ScheduleEffect(player, player, template, level, now, hitMs, (_, _) =>
         {
-            if (_byId.ContainsKey(target.ObjectId))
-                RevivePet(target, power);
-        });
+            if (!_byId.TryGetValue(petOwnerId, out var ownerAtHit) || !ownerAtHit.Dead
+                || RequireWireGeneration(ownerAtHit) != petWire || PetOf(ownerAtHit) == null)
+                return;
+            RevivePet(ownerAtHit, power);
+        }, allowDeadTarget: true);
         return null;
     }
 

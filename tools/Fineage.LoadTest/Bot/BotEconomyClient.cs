@@ -10,6 +10,27 @@ public sealed partial class FineageBotClient
         await ZoneWriteAsync(NetOpcode.TeleportToLocation,
             NetCodec.EncodeTeleportToLocation(new TeleportToLocationNetMsg { X = x, Y = y, Z = z }), ct);
 
+    /// <summary>Retail post-teleport ack so <c>ClientTeleportPending</c> clears and movement/actions are allowed.</summary>
+    public async Task CompleteClientTeleportAppearingAsync(CancellationToken ct, string phase)
+    {
+        int appearMark = _observation.FrameCount;
+        await ZoneWriteAsync(NetOpcode.Appearing, NetCodec.EncodeAppearing(), ct).ConfigureAwait(false);
+        var appearDeadline = DateTimeOffset.UtcNow.AddSeconds(4);
+        while (DateTimeOffset.UtcNow < appearDeadline)
+        {
+            ct.ThrowIfCancellationRequested();
+            if (_observation.ContainsRejectAfter(appearMark, out string? appearReject))
+            {
+                throw new InvalidOperationException(
+                    $"Appearing after {phase} rejected: {appearReject}");
+            }
+
+            if (_observation.ContainsOpcodeAfter(appearMark, NetOpcode.UserInfo))
+                return;
+            await Task.Delay(25, ct).ConfigureAwait(false);
+        }
+    }
+
     public async Task BypassAsync(int npcObjectId, string command, CancellationToken ct)
     {
         int mark = _observation.FrameCount;

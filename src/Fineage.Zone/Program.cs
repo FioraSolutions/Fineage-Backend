@@ -206,6 +206,8 @@ try
     _ = GeoEngine.LoadDefault();
     // Composition root: the only place the environment is read for these two boot-time world flags; ZoneWorld
     // receives them explicitly and never consults the environment itself.
+    Fineage.Accounts.Persistence.AccountsSimulationThreadGuard.OnPostgresAccessWhileSimulationActive = operation =>
+        ZoneLog.Error($"simulation thread opened Postgres ({operation}); file an issue if this is not a regression test (#1576)");
     world = ZoneAoiSettings.CreateWorld(
         LoadTestCombatSettings.FromEnvironment(),
         ZoneGearSettings.ExpertisePenalty,

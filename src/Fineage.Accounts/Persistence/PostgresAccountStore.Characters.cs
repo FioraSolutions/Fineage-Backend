@@ -1,5 +1,7 @@
+using System.Linq;
 using System.Text;
 using System.Text.Json;
+using Fineage.Accounts.Persistence;
 using Fineage.Game.Economy;
 using Fineage.Game.Quests;
 using Npgsql;
@@ -36,10 +38,17 @@ public sealed partial class PostgresAccountStore
         }
     }
 
-    public bool AccountExists(string account) => _inner.AccountExists(account);
+    public bool AccountExists(string account)
+    {
+        using var conn = OpenReadConnection();
+        return NormalizedStoreReader.TryLoadAccount(conn, account) != null;
+    }
 
     public AddAccountStatus TryAddAccount(string name, string passwordHash, string passwordSalt, int iterations, string? email)
     {
+        if (AccountExists(name))
+            return AddAccountStatus.NameTaken;
+
         var status = _inner.TryAddAccount(name, passwordHash, passwordSalt, iterations, email);
         if (status != AddAccountStatus.Created)
             return status;
@@ -247,7 +256,7 @@ public sealed partial class PostgresAccountStore
         IReadOnlyList<StoredItem> items,
         out MemoryAccountStore.PreparedItemContainerReplace prepared);
 
-    public void CommitEconomy(
+    public EconomyCommitResult CommitEconomy(
         IReadOnlyList<LedgerEntry> entries,
         IReadOnlyList<EconomyBagWrite> bags,
         IReadOnlyList<WorldStateDocument>? worldState = null,
@@ -260,26 +269,64 @@ public sealed partial class PostgresAccountStore
         foreach (var document in worldState)
             document.Validate();
         if (entries.Count == 0 && bags.Count == 0 && worldState.Count == 0 && petBags.Count == 0)
-            return;
+            return EconomyCommitResult.Ok;
+
+        // Lock characters in a stable order so parallel economy commits cannot deadlock on row locks (#1581).
+        IReadOnlyList<EconomyBagWrite> orderedBags = bags.Count <= 1
+            ? bags
+            : bags.OrderBy(static b => b.CharacterId, Comparer<int>.Default).ToList();
 
         // One connection and one transaction: the ledger insert and every item replace commit together.
         // The in-memory store is not touched here. FindById reads character_items, so a rollback leaves both views.
         // This write does not take _persistGate. Logout snapshot writers queue on that gate; the simulation
         // thread's economy commit must not sit behind them. Postgres row locks order two writers of one character.
+        AccountsSimulationThreadGuard.ReportPostgresAccess(nameof(CommitEconomy));
         using var conn = _dataSource.OpenConnection();
         using var tx = conn.BeginTransaction();
-        if (entries.Count > 0)
-            PostgresLedgerJournal.Write(conn, tx, entries);
-        foreach (var bag in bags)
+        var leaseTouches = new List<(string Account, AccountSessionFence Fence)>(orderedBags.Count);
+        var superseded = new List<int>();
+        foreach (var bag in orderedBags)
         {
             bool touches = bag.Inventory != null || bag.Warehouse != null || bag.Freight != null;
-            if (touches
-                && !NormalizedStoreWriter.TryBeginCharacterWrite(conn, tx, bag.CharacterId, bag.SessionFence))
+            if (!touches)
+                continue;
+            if (!bag.SessionFence.IsValid)
             {
-                throw new InvalidOperationException(
-                    $"session fence rejected economy commit character={bag.CharacterId} account={bag.Account}");
+                // Evicted-session economy (#1581): write without a fence even when a new handoff lease is already active.
+                if (!NormalizedStoreWriter.TryBeginCharacterWrite(conn, tx, bag.CharacterId, bag.SessionFence))
+                {
+                    superseded.Add(bag.CharacterId);
+                    continue;
+                }
+
+                continue;
             }
 
+            if (!NormalizedStoreWriter.TryBeginCharacterWrite(conn, tx, bag.CharacterId, bag.SessionFence))
+            {
+                superseded.Add(bag.CharacterId);
+                continue;
+            }
+
+            leaseTouches.Add((bag.Account, bag.SessionFence));
+        }
+
+        if (superseded.Count > 0)
+        {
+            tx.Rollback();
+            throw new EconomyFenceSupersededException(superseded);
+        }
+
+        long leaseRefreshStart = System.Diagnostics.Stopwatch.GetTimestamp();
+        _ = NormalizedStoreWriter.RefreshAccountSessionLeasesBatch(conn, tx, leaseTouches);
+        Fineage.Protocol.Telemetry.FineageTelemetry.PersistWriteMilliseconds.Record(
+            System.Diagnostics.Stopwatch.GetElapsedTime(leaseRefreshStart).TotalMilliseconds,
+            new KeyValuePair<string, object?>("kind", "economy_lease_refresh"));
+
+        if (entries.Count > 0)
+            PostgresLedgerJournal.Write(conn, tx, entries);
+        foreach (var bag in orderedBags)
+        {
             if (bag.Inventory != null)
             {
                 CharacterInventory.Validate(bag.Inventory);
@@ -335,6 +382,7 @@ public sealed partial class PostgresAccountStore
         if (worldState.Count > 0)
             WriteWorldState(conn, tx, worldState);
         tx.Commit();
+        return EconomyCommitResult.Ok;
     }
 
     public bool TrySavePresence(
@@ -666,6 +714,15 @@ public sealed partial class PostgresAccountStore
             return refreshed;
         }
     }
+
+    /// <inheritdoc />
+    public AccountSessionFencePersistResult ResolveEconomyOwnerBagFence(
+        string account,
+        int characterId,
+        AccountSessionFence captured,
+        bool logoutOfflineWhenStale) =>
+        AccountSessionFenceForPersist.ResolveEconomyOwnerBag(
+            _inner, account, characterId, captured, logoutOfflineWhenStale);
 
     /// <inheritdoc />
     public bool TryReleaseAccountSessionLease(string account, int characterId, AccountSessionFence fence)

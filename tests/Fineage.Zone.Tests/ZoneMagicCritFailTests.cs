@@ -16,11 +16,17 @@ public sealed class ZoneMagicCritFailTests
     static readonly double Base = 91d * Math.Sqrt(100) / 50 * 20;
 
     [Fact]
-    public void Mcrit_rate_is_floor_wit_bonus_times_ten_and_unarmed_is_ten()
+    public void Mcrit_rate_is_base_times_ten_before_cap_and_unarmed_is_ten()
     {
         Assert.Equal(10, ZoneCombat.PlayerMCritRate(false, 1.39));
-        Assert.Equal(10, ZoneCombat.PlayerMCritRate(true, 1.39));
+        Assert.Equal(13, ZoneCombat.PlayerMCritRate(true, 1.39));
         Assert.Equal(20, ZoneCombat.PlayerMCritRate(true, 2.05));
+    }
+
+    [Fact]
+    public void Mcrit_permille_multiplies_before_truncating_fractional_wit_base()
+    {
+        Assert.Equal(89, ZoneCombat.PlayerMCritRate(true, 8.9));
     }
 
     [Fact]
@@ -33,8 +39,8 @@ public sealed class ZoneMagicCritFailTests
 
         var add = new CombatStatMods();
         add.Add(new SkillStatFunc(CombatStat.MCritRate, 'a', [2]), 1);
-        // Wild Magic-style add: (int)(1.39+2)=3 → 30 ‰
-        Assert.Equal(30, ZoneCombat.PlayerMCritRate(true, 1.39, add));
+        // Wild Magic-style add: (int)((1.39+2)·10)=33 ‰ (multiply by 10 before truncating the rate)
+        Assert.Equal(33, ZoneCombat.PlayerMCritRate(true, 1.39, add));
         // unarmed stays base 1 + add
         Assert.Equal(30, ZoneCombat.PlayerMCritRate(false, 1.39, add));
     }

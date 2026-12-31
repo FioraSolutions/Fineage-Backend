@@ -49,7 +49,7 @@ public sealed class PetEconomyZoneScenarioTests
     }
 
     [Fact]
-    public async Task Pet_economy_commits_through_worker_after_lease_generation_bump()
+    public async Task Pet_economy_stale_owner_fence_is_superseded_without_durable_pet_bag()
     {
         var (bench, _) = Open();
         var owner = await bench.EnterAsync("fencew", "FenceW",
@@ -62,12 +62,12 @@ public sealed class PetEconomyZoneScenarioTests
             new SummonCommandNetMsg { Kind = SummonCommandKind.GiveItem, ItemObjectId = foodObj, Count = 1 },
             CancellationToken.None));
 
+        // New lease generation: batch fence is stale; #1581 fail-closed refuses to adopt the active lease.
         AccountSessionLeaseTestKit.AcquireLease(bench.Store, owner.Ticket.Account, owner.Ticket.CharacterId);
         Assert.True(bench.World.TryFlushLedger());
-        Assert.True(bench.World.DrainEconomyPersist());
+        bench.World.DrainEconomyPersist();
         var pet = bench.Store.FindPet(collarOid);
-        Assert.NotNull(pet);
-        Assert.Equal(1, Assert.Single(pet!.Items, i => i.ItemId == WolfFood).Count);
+        Assert.True(pet == null || pet.Items.All(i => i.ItemId != WolfFood || i.Count == 0));
     }
 
     [Fact]

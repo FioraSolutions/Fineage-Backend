@@ -84,11 +84,11 @@ public sealed class ZonePositionalCritAndMirageTests
         var catalog = SkillStatEffectCatalog.LoadDefault();
         var sources = new[] { new SkillStatSource(FocusChance, SkillLevel: 1, AbnormalValue: 1) };
 
-        Assert.Equal(0.7, catalog.Collect(sources, position: SkillPosition.Front).Apply(CombatStat.CritRatePos, 1d), 6);
-        Assert.Equal(1.3, catalog.Collect(sources, position: SkillPosition.Side).Apply(CombatStat.CritRatePos, 1d), 6);
-        Assert.Equal(1.6, catalog.Collect(sources, position: SkillPosition.Behind).Apply(CombatStat.CritRatePos, 1d), 6);
+        Assert.Equal(0.7, catalog.Collect(sources, position: SkillPosition.Front)!.Apply(CombatStat.CritRatePos, 1d), 6);
+        Assert.Equal(1.3, catalog.Collect(sources, position: SkillPosition.Side)!.Apply(CombatStat.CritRatePos, 1d), 6);
+        Assert.Equal(1.6, catalog.Collect(sources, position: SkillPosition.Behind)!.Apply(CombatStat.CritRatePos, 1d), 6);
         // No target → positional funcs never sit on the cached stat line.
-        Assert.Equal(1d, catalog.Collect(sources).Apply(CombatStat.CritRatePos, 1d), 6);
+        Assert.Equal(1d, (catalog.Collect(sources) ?? CombatStatMods.None).Apply(CombatStat.CritRatePos, 1d), 6);
     }
 
     [Fact]
@@ -97,9 +97,9 @@ public sealed class ZonePositionalCritAndMirageTests
         var catalog = SkillStatEffectCatalog.LoadDefault();
         var sources = new[] { new SkillStatSource(FocusChance, SkillLevel: 1, AbnormalValue: 1) };
 
-        Assert.Equal(1.6, catalog.Collect(sources, position: SkillPosition.Behind, wearing: _ => true)
+        Assert.Equal(1.6, catalog.Collect(sources, position: SkillPosition.Behind, wearing: _ => true)!
             .Apply(CombatStat.CritRatePos, 1d), 6);
-        Assert.Equal(1d, catalog.Collect(sources, position: SkillPosition.Behind, wearing: _ => false)
+        Assert.Equal(1d, (catalog.Collect(sources, position: SkillPosition.Behind, wearing: _ => false) ?? CombatStatMods.None)
             .Apply(CombatStat.CritRatePos, 1d), 6);
     }
 

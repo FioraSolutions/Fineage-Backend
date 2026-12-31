@@ -22,6 +22,9 @@ sealed class SimulationSyncIoGuard
 
     public IDisposable CommandScope() => new Scope(this);
 
+    /// <summary>True while a command or enter scope is recording synchronous store I/O on the simulation step.</summary>
+    internal bool IsRecording => Volatile.Read(ref _depth) > 0;
+
     public void Record(string operation, double milliseconds)
     {
         if (!_affinity.OnStep)

@@ -61,6 +61,31 @@ public sealed class PostgresStoreSnapshotGhostTests
     }
 
     [Fact]
+    public void Open_drops_snapshot_account_shell_when_sql_row_was_purged_and_allows_reregister()
+    {
+        using var db = PostgresTestSchema.Create();
+        string account = "purge" + db.Suffix;
+        string name = CharName('P', 0, db.Suffix);
+        SeedImportedSnapshot(db, account, [name], [T0], sqlNames: [name]);
+
+        using (var store = db.OpenStore())
+        {
+            Assert.True(store.AccountExists(account));
+            Assert.True(store.TestMemoryAccountExists(account));
+        }
+
+        db.Execute($"DELETE FROM characters WHERE lower(account) = lower('{account}')");
+        db.Execute($"DELETE FROM accounts WHERE lower(name) = lower('{account}')");
+
+        using (var store = db.OpenStore())
+        {
+            Assert.False(store.AccountExists(account));
+            Assert.False(store.TestMemoryAccountExists(account));
+            Assert.Equal(AddAccountStatus.Created, store.TryAddAccount(account, "hash", "salt", 1, null));
+        }
+    }
+
+    [Fact]
     public void Evicted_ghost_name_and_slot_are_available_for_a_new_character()
     {
         using var db = PostgresTestSchema.Create();

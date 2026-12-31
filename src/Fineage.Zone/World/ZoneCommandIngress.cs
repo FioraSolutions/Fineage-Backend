@@ -533,6 +533,17 @@ internal sealed class ZoneCommandIngress
         Answer(applied, committed, uncommitted, error);
     }
 
+    /// <summary>
+    /// Held replies for sessions whose economy fence was superseded: apply already succeeded; the client hears
+    /// disconnect, not <see cref="ZoneWorld.EconomyCommitFailed"/>.
+    /// </summary>
+    public static void AnswerAfterFenceSuperseded(IReadOnlyList<Applied> applied, IReadOnlySet<int> supersededCharacterIds)
+    {
+        ArgumentNullException.ThrowIfNull(applied);
+        ArgumentNullException.ThrowIfNull(supersededCharacterIds);
+        Answer(applied, committed: false, supersededCharacterIds, error: null);
+    }
+
     static void Answer(IReadOnlyList<Applied> applied, bool committed, IReadOnlySet<int>? uncommitted, string? error)
     {
         foreach (var (submission, rowError, failure) in applied)

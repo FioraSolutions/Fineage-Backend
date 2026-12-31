@@ -57,9 +57,9 @@ public sealed class ZoneArmorSetStatsTests
     }
 
     [Fact]
-    public void Major_Arcana_set_raises_mAtk_not_mAtkSpd()
+    public void Major_Arcana_set_raises_mAtk_and_WIT_base_stat()
     {
-        // chest 6383 + head 6386 + gloves 6384 + feet 6385 → skill 3556 (mAtk ×1.17, no cast)
+        // chest 6383 + head 6386 + gloves 6384 + feet 6385 → skill 3556 (mAtk ×1.17, WIT/INT/MEN base stats per aCis)
         var game = GameData.LoadDefault();
         var bag = new PlayerInventory(game.Items);
         var player = new ZoneEntity
@@ -75,12 +75,12 @@ public sealed class ZoneArmorSetStatsTests
         bag.Equip(bag.Add(6384));
         bag.Equip(bag.Add(6385));
         world.RefreshGearSkills(player);
-        int castWithout = world.PlayerStats(player).MAtkSpd;
+        int witWithout = world.EffectiveAttributes(player).Wit;
         int matkWithout = world.PlayerStats(player).MAtk;
 
         bag.Equip(bag.Add(6386));
         world.RefreshGearSkills(player);
-        Assert.Equal(castWithout, world.PlayerStats(player).MAtkSpd);
+        Assert.Equal(witWithout + 1, world.EffectiveAttributes(player).Wit);
         Assert.True(world.PlayerStats(player).MAtk > matkWithout);
 
         bag.Unequip(bag.GetEquipped(PaperdollSlot.Head)!);

@@ -28,13 +28,17 @@ public sealed partial class ZoneWorld
     /// Attackables normally only swing at playables. Distrust / Confuse is the generic exception:
     /// the victim may keep a monster (or any attackable) as <c>AggroTargetId</c> while the slot is up.
     /// </summary>
-    static bool IsValidMobAttackTarget(ZoneEntity npc, ZoneEntity target)
+    bool IsValidMobAttackTarget(ZoneEntity npc, ZoneEntity target)
     {
         if (IsGuard(npc) && target.Kind == ZoneEntityKind.Npc && target.Aggressive && target.Attackable &&
             target.CurHp > 0 && !IsGuard(target) && ZoneCombat.IsCombatNpcType(target.NpcType))
             return true;
         if (IsLivePlayable(target))
+        {
+            if (IsGuard(npc) && target.Kind == ZoneEntityKind.Player && !GuardHateStillValid(npc, target))
+                return false;
             return true;
+        }
         if (target.Dead || target.CurHp <= 0 || ReferenceEquals(npc, target))
             return false;
         if (!HasAbnormalSlot(npc, "DISTRUST") && !HasAbnormalSlot(npc, "CONFUSED"))

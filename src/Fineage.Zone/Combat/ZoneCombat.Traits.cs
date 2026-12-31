@@ -289,7 +289,7 @@ public static partial class ZoneCombat
         double rate = PlayerCombatFormulas.MagicCriticalBase(armed, witBonus);
         if (mods != null && !ReferenceEquals(mods, CombatStatMods.None))
             rate = mods.Apply(CombatStat.MCritRate, rate);
-        return Math.Min((int)rate * 10, MaxMCritRate);
+        return Math.Min((int)(rate * 10), MaxMCritRate);
     }
 
     /// <summary>Mobius <c>calcMCrit</c>: rate ‰ &gt; Rnd(1000).</summary>

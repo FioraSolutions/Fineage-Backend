@@ -198,6 +198,10 @@ public sealed partial class ZoneWorld
                         ApplyDispelByCategory(caster, target, effect.Slot, effect.Rate, Math.Max(1, effect.Max), ml);
                     }
                     break;
+                case "MagicalAttackMp":
+                    if (template != null)
+                        ApplyMagicalAttackMpDrain(caster, target, template, level);
+                    break;
             }
         }
     }

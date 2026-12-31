@@ -126,6 +126,8 @@ public sealed partial class MemoryAccountStore
         public long ReuseDelayMs { get; set; }
         public long SystimeMs { get; set; }
         public int RestoreType { get; set; }
+        public int MdotTicksRemaining { get; set; }
+        public long MdotNextTickAtUnixMs { get; set; }
     }
 
     sealed class StoredShortcutDto

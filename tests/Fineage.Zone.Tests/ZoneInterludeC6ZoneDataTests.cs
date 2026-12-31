@@ -1,4 +1,7 @@
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
+using System.Xml.Linq;
 using Fineage.Zone.Geo.ZoneTypes;
 using Xunit;
 
@@ -6,6 +9,10 @@ namespace Fineage.Zone.Tests;
 
 public sealed class ZoneInterludeC6ZoneDataTests
 {
+    /// <summary>SHA-256 of sorted non–godad_swamp_pc zones on dev before #1606 PR A (tools/import_acis_zones.py adds 26 rows only).</summary>
+    const string PreGodadSwampPcZoneTypesSha256 =
+        "f000eab7121e292a23f375a51a5806ec634bf446544aeda749ac68b8aa37b6ee";
+
     static readonly string[] ExcludedNames =
     [
         ..Enumerable.Range(1, 11).Select(i => $"Den of Evil {i}"),
@@ -73,9 +80,188 @@ public sealed class ZoneInterludeC6ZoneDataTests
         var registry = ZoneTypeRegistry.Parse("""
             {"zones":[{"type":"BossZone","name":"Valakas Boss","shape":"NPoly","minZ":-2572,"maxZ":5428,
             "nodes":[[196866,-130845],[229289,-130860],[229176,-98508],[196880,-98498]],
-            "stats":{"InvadeTime":"1800000"},"id":12010}]}
+            "stats":{"InvadeTime":"1800000"},"id":110010}]}
             """);
         Assert.Equal(1, registry.CountOf("BossZone"));
+    }
+
+    [Fact]
+    public void Production_zone_types_adds_only_godad_swamp_pc_rows()
+    {
+        string path = Path.Combine(RepoRoot(), "data", "zone-types.json");
+        using var doc = JsonDocument.Parse(File.ReadAllText(path));
+        var zones = doc.RootElement.GetProperty("zones").EnumerateArray().ToList();
+        var godad = zones
+            .Where(z => z.GetProperty("type").GetString() == "EffectZone"
+                && (z.GetProperty("name").GetString() ?? "").StartsWith("godad_swamp_pc", StringComparison.Ordinal))
+            .ToList();
+        Assert.Equal(26, godad.Count);
+        static int GodadPcIndex(string name) => int.Parse(name["godad_swamp_pc".Length..], System.Globalization.CultureInfo.InvariantCulture);
+        Assert.Equal(
+            Enumerable.Range(1, 26).Select(i => $"godad_swamp_pc{i}").ToArray(),
+            godad.Select(z => z.GetProperty("name").GetString()!).OrderBy(GodadPcIndex).ToArray());
+
+        Assert.Equal(PreGodadSwampPcZoneTypesSha256, Sha256NonGodadSwampPcZones(zones));
+        Assert.DoesNotContain(godad, z => z.GetProperty("name").GetString() == "godad_swamp_pcr21");
+        Assert.Contains(godad, z => z.GetProperty("name").GetString() == "godad_swamp_pc21");
+    }
+
+    [Fact]
+    public void Production_godad_swamp_pc_zones_match_pinned_acis_effect_zone_xml()
+    {
+        string root = RepoRoot();
+        string jsonPath = Path.Combine(root, "data", "zone-types.json");
+        string xmlPath = Path.Combine(root, "ref", "acis-382-stable", "data", "xml", "zones", "EffectZone.xml");
+        using var doc = JsonDocument.Parse(File.ReadAllText(jsonPath));
+        var fineage = doc.RootElement.GetProperty("zones").EnumerateArray()
+            .Where(z => z.GetProperty("type").GetString() == "EffectZone"
+                && (z.GetProperty("name").GetString() ?? "").StartsWith("godad_swamp_pc", StringComparison.Ordinal))
+            .ToDictionary(z => z.GetProperty("name").GetString()!, z => z);
+
+        Assert.Equal(26, fineage.Count);
+        string xmlText = File.ReadAllText(xmlPath);
+        var acisByName = AcisGodadSwampPcZonesFromXml(xmlText);
+        Assert.Equal(Enumerable.Range(1, 26).Select(i => $"godad_swamp_pc{i}").ToHashSet(StringComparer.Ordinal), acisByName.Keys.ToHashSet(StringComparer.Ordinal));
+
+        foreach (string name in Enumerable.Range(1, 26).Select(i => $"godad_swamp_pc{i}"))
+        {
+            var row = fineage[name];
+            var zone = acisByName[name];
+            Assert.Equal("EffectZone", row.GetProperty("type").GetString());
+            Assert.Equal(zone.Shape, row.GetProperty("shape").GetString());
+            Assert.Equal(zone.MinZ, row.GetProperty("minZ").GetInt32());
+            Assert.Equal(zone.MaxZ, row.GetProperty("maxZ").GetInt32());
+            Assert.Equal(zone.Nodes, JsonNodes(row));
+            var jsonStats = row.GetProperty("stats");
+            Assert.Equal($"{zone.Skill};", jsonStats.GetProperty("skillIdLvl").GetString());
+            Assert.Equal(zone.Chance, jsonStats.GetProperty("chance").GetString());
+            Assert.Equal(zone.InitialDelay, jsonStats.GetProperty("initialDelay").GetString());
+            Assert.Equal(zone.ReuseDelay, jsonStats.GetProperty("reuse").GetString());
+        }
+    }
+
+    [Fact]
+    public void Production_boss_zones_match_pinned_acis_boss_zone_xml()
+    {
+        string root = RepoRoot();
+        string jsonPath = Path.Combine(root, "data", "zone-types.json");
+        string xmlPath = Path.Combine(root, "ref", "acis-382-stable", "data", "xml", "zones", "BossZone.xml");
+        using var doc = JsonDocument.Parse(File.ReadAllText(jsonPath));
+        var fineage = doc.RootElement.GetProperty("zones").EnumerateArray()
+            .Where(z => z.GetProperty("type").GetString() == "BossZone")
+            .ToDictionary(z => z.GetProperty("id").GetInt32());
+
+        Assert.Equal(18, fineage.Count);
+        for (int id = 110_000; id <= 110_017; id++)
+            Assert.True(fineage.ContainsKey(id), $"missing BossZone id={id}");
+
+        string xmlText = File.ReadAllText(xmlPath);
+        var acis = XDocument.Parse(xmlText).Root!.Elements("zone").ToDictionary(z => (int)z.Attribute("id")!);
+
+        foreach (var (id, row) in fineage.OrderBy(kv => kv.Key))
+        {
+            Assert.True(acis.TryGetValue(id, out var zone), $"aCis xml missing id={id}");
+            Assert.Equal("BossZone", row.GetProperty("type").GetString());
+            Assert.Equal(zone.Attribute("shape")!.Value, row.GetProperty("shape").GetString());
+            Assert.Equal(int.Parse(zone.Attribute("minZ")!.Value), row.GetProperty("minZ").GetInt32());
+            Assert.Equal(int.Parse(zone.Attribute("maxZ")!.Value), row.GetProperty("maxZ").GetInt32());
+
+            string expectedName = AcisBossZoneCommentName(xmlText, id);
+            Assert.Equal(expectedName, row.GetProperty("name").GetString());
+
+            var jsonNodes = row.GetProperty("nodes").EnumerateArray()
+                .Select(n => (n[0].GetInt32(), n[1].GetInt32())).ToArray();
+            var xmlNodes = zone.Elements("node")
+                .Select(n => (int.Parse(n.Attribute("x")!.Value), int.Parse(n.Attribute("y")!.Value))).ToArray();
+            Assert.Equal(xmlNodes, jsonNodes);
+
+            var xmlStats = zone.Elements("stat").ToDictionary(s => s.Attribute("name")!.Value, s => s.Attribute("val")!.Value);
+            var jsonStats = row.GetProperty("stats").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString() ?? "");
+
+            foreach (var key in new[] { "InvadeTime", "oustX", "oustY", "oustZ" })
+            {
+                if (xmlStats.TryGetValue(key, out var xmlVal))
+                    Assert.True(jsonStats.TryGetValue(key, out var jsonVal) && jsonVal == xmlVal, $"id={id} stat {key}");
+                else
+                    Assert.False(jsonStats.ContainsKey(key), $"id={id} unexpected stat {key}");
+            }
+
+            bool oustAny = jsonStats.ContainsKey("oustX") || jsonStats.ContainsKey("oustY") || jsonStats.ContainsKey("oustZ");
+            if (oustAny)
+            {
+                Assert.True(jsonStats.ContainsKey("oustX") && jsonStats.ContainsKey("oustY") && jsonStats.ContainsKey("oustZ"),
+                    $"id={id} partial oust stats");
+            }
+
+            bool enabled = id is 110_002 or 110_006 or 110_007 or 110_008 or 110_009 or 110_010 or 110_012 or 110_017;
+            if (enabled)
+                Assert.False(jsonStats.ContainsKey("default_enabled"));
+            else
+                Assert.Equal("false", jsonStats.GetValueOrDefault("default_enabled"));
+        }
+    }
+
+    static string Sha256NonGodadSwampPcZones(IReadOnlyList<JsonElement> zones)
+    {
+        var kept = zones
+            .Where(z =>
+            {
+                if (z.GetProperty("type").GetString() != "EffectZone")
+                    return true;
+                string name = z.GetProperty("name").GetString() ?? "";
+                return !name.StartsWith("godad_swamp_pc", StringComparison.Ordinal);
+            })
+            .OrderBy(z => z.GetProperty("type").GetString(), StringComparer.Ordinal)
+            .ThenBy(z => z.GetProperty("name").GetString(), StringComparer.Ordinal)
+            .ThenBy(z => z.TryGetProperty("id", out var id) ? id.GetInt32() : 0)
+            .Select(z => z.GetRawText())
+            .ToArray();
+        string payload = "[" + string.Join(",", kept) + "]";
+        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(payload))).ToLowerInvariant();
+    }
+
+    static (int, int)[] JsonNodes(JsonElement row) =>
+        row.GetProperty("nodes").EnumerateArray()
+            .Select(n => (n[0].GetInt32(), n[1].GetInt32())).ToArray();
+
+    sealed record AcisGodadRow(string Shape, int MinZ, int MaxZ, (int, int)[] Nodes, string Skill, string Chance, string InitialDelay, string ReuseDelay);
+
+    static Dictionary<string, AcisGodadRow> AcisGodadSwampPcZonesFromXml(string xmlText)
+    {
+        var doc = XDocument.Parse(xmlText);
+        var map = new Dictionary<string, AcisGodadRow>(StringComparer.Ordinal);
+        foreach (var zone in doc.Root!.Elements("zone"))
+        {
+            string? prior = zone.Nodes().OfType<XComment>().Select(c => c.Value.Trim()).FirstOrDefault();
+            if (prior is null || !prior.StartsWith("godad_swamp_pc", StringComparison.Ordinal))
+                continue;
+            string name = prior == "godad_swamp_pcr21" ? "godad_swamp_pc21" : prior;
+            var stats = zone.Elements("stat").ToDictionary(s => (string)s.Attribute("name")!, s => (string)s.Attribute("val")!);
+            var nodes = zone.Elements("node")
+                .Select(n => (int.Parse((string)n.Attribute("x")!), int.Parse((string)n.Attribute("y")!))).ToArray();
+            map[name] = new AcisGodadRow(
+                (string)zone.Attribute("shape")!,
+                int.Parse((string)zone.Attribute("minZ")!),
+                int.Parse((string)zone.Attribute("maxZ")!),
+                nodes,
+                stats["skill"],
+                stats["chance"],
+                stats["initialDelay"],
+                stats["reuseDelay"]);
+        }
+
+        return map;
+    }
+
+    static string AcisBossZoneCommentName(string xmlText, int zoneId)
+    {
+        string marker = $"""id="{zoneId}" """;
+        int i = xmlText.IndexOf(marker, StringComparison.Ordinal);
+        Assert.True(i >= 0, $"zone id={zoneId} not in aCis xml");
+        int commentStart = xmlText.IndexOf("<!--", i, StringComparison.Ordinal);
+        Assert.True(commentStart >= 0 && commentStart < i + 200, $"name comment for id={zoneId}");
+        int commentEnd = xmlText.IndexOf("-->", commentStart, StringComparison.Ordinal);
+        return xmlText[(commentStart + 4)..commentEnd].Trim();
     }
 
     [Fact]

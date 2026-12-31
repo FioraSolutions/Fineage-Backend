@@ -147,9 +147,16 @@ public sealed class ClassTemplate
 
     public int ModifiedHp(int level) => Truncate(HpGain(Clamp(level)) * _conBonus);
 
+    /// <summary>Level table × live CON bonus (armor sets / buffs), single truncate at end.</summary>
+    public int HpForConBonus(int level, double conBonus) => Truncate(HpGain(Clamp(level)) * conBonus);
+
     public int ModifiedMp(int level) => Truncate(MpGain(Clamp(level)) * _menBonus);
 
+    public int MpForMenBonus(int level, double menBonus) => Truncate(MpGain(Clamp(level)) * menBonus);
+
     public int ModifiedCp(int level) => Truncate(CpGain(Clamp(level)) * _conBonus);
+
+    public int CpForConBonus(int level, double conBonus) => Truncate(CpGain(Clamp(level)) * conBonus);
 
     public CollisionBox Collision(int sex) => sex == 1 ? CollisionFemale : CollisionMale;
 
