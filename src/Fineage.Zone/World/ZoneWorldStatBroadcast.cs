@@ -66,9 +66,17 @@ public sealed partial class ZoneWorld
     {
         if (player.Kind != ZoneEntityKind.Player)
             return;
+        InvalidatePlayerStatModsCache(player);
         if (player.Session is not { InWorld: true })
             return;
         _statDirty.Add(player.ObjectId);
+    }
+
+    /// <summary>Drop cached passive/abnormal stat folds (called from <see cref="MarkStatsDirty"/> and equip paths).</summary>
+    internal static void InvalidatePlayerStatModsCache(ZoneEntity player)
+    {
+        if (player.Skills is { } skills)
+            skills.StatModsCacheGeneration++;
     }
 
     /// <summary>

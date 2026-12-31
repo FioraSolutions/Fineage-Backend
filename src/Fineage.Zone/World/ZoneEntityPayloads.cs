@@ -309,6 +309,73 @@ sealed class ZonePlayerSkillsPayload
     internal HashSet<(int ItemId, int SkillId)> ReportedMissingEquipSkills { get; } = [];
     public Dictionary<int, long> SkillReuseUntilMs { get; } = [];
     public Dictionary<int, long> ItemReuseUntilMs { get; } = [];
+    /// <summary>Bumped when <see cref="ZoneWorld.InvalidatePlayerStatModsCache"/> runs; invalidates cached folds.</summary>
+    internal int StatModsCacheGeneration { get; set; }
+    internal int StatModsCachedGeneration { get; set; } = -1;
+    internal StatFoldGateContext StatModsCacheGate { get; set; }
+    internal bool StatModsCachedEmpty { get; set; }
+    internal CombatStatMods? StatModsCached { get; set; }
+    internal int CombatStatsCachedGeneration { get; set; } = -1;
+    internal StatFoldGateContext CombatStatsCacheGate { get; set; }
+    internal PlayerCombatStats? CachedCombatStats { get; set; }
+    internal int ActivePassiveLevelsGeneration { get; set; } = -1;
+    internal Dictionary<int, int>? CachedActivePassiveLevels { get; set; }
+}
+
+/// <summary>Inputs to the passive / penalty fold that are not stored inside <see cref="CombatStatMods"/>.</summary>
+internal readonly record struct StatFoldGateContext(
+    bool Night,
+    bool Running,
+    bool Moving,
+    bool Resting,
+    int HpPercent,
+    int AbnormalFingerprint,
+    int PassiveSourcesFingerprint,
+    int WeightPenaltyLevel,
+    int WeaponGradePenalty,
+    int ArmorGradePenalty,
+    int DeathPenaltyLevel)
+{
+    public static StatFoldGateContext For(ZoneEntity player, bool isNight)
+    {
+        double hpPercent = player.MaxHp <= 0 ? 100d : 100d * player.CurHp / player.MaxHp;
+        return new(
+            isNight,
+            player.MoveActive && player.Running,
+            player.MoveActive,
+            player.Sitting,
+            (int)Math.Round(hpPercent),
+            AbnormalFingerprintOf(player),
+            PassiveSourcesFingerprintOf(player),
+            player.WeightPenaltyLevel,
+            player.WeaponGradePenalty,
+            player.ArmorGradePenalty,
+            player.DeathPenaltyLevel);
+    }
+
+    static int AbnormalFingerprintOf(ZoneEntity player)
+    {
+        int mix = player.Abnormals.Count;
+        foreach (var a in player.Abnormals)
+            mix ^= (a.Id * 397) ^ (a.SkillLevel * 31) ^ a.Value;
+        return mix;
+    }
+
+    static int PassiveSourcesFingerprintOf(ZoneEntity player)
+    {
+        int mix = 0;
+        Mix(player.KnownSkills);
+        Mix(player.GearSkills);
+        Mix(player.ClanSkills);
+        Mix(player.CursedSkills);
+        return mix;
+
+        void Mix(IReadOnlyDictionary<int, int> map)
+        {
+            foreach (var (id, level) in map)
+                mix ^= (id * 397) ^ (level * 31);
+        }
+    }
 }
 
 /// <summary>Player penalty / shot / regen-carry fields composed off <see cref="ZoneEntity"/> (#353).</summary>

@@ -11,11 +11,13 @@ Conditions we can honour on a function:
 Everything else is skipped, so a conditional function never leaks into an unconditional fold.
 """
 import glob, json, sys, xml.etree.ElementTree as ET
+from pathlib import Path
 
-STATS = {"pAtk", "pDef", "mAtk", "mDef", "pAtkSpd", "mAtkSpd", "accCombat", "rEvas", "critRate", "runSpd",
-         "mCritRate", "mCritPower", "critDmg", "critDmgAdd", "critRatePos", "critDmgPos", "blowRate", "pSkillEvas",
-         "pvpPhysDmg", "pvpPhysSkillsDmg", "pvpPhysSkillsDef"}
-OPS = {"add": "add", "sub": "sub", "mul": "mul", "set": "set"}
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from skill_stat_func_core import CANONICAL_STAT_NAMES, XML_OP_TO_JSON  # noqa: E402
+
+STATS = set(CANONICAL_STAT_NAMES)
+OPS = {k: XML_OP_TO_JSON[k] for k in ("add", "sub", "mul", "set") if k in XML_OP_TO_JSON}
 
 
 def kinds_of(node, tables):
