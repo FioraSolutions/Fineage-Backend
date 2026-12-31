@@ -128,47 +128,47 @@ public sealed class MeleeCadenceTimingTests
         Console.SetOut(logCap);
         try
         {
-        for (int step = 0; step < maxSteps; step++)
-        {
-            kit.AdvanceToTickCovering(kit.Now.ToUnixTimeMilliseconds() + StepMs);
-            await kit.World.RunPlayerCombatTickAsync(CancellationToken.None);
-            Assert.True(attacker.Attack.SwingSeq - seq <= 1, "two swings by one attacker inside one 200 ms step");
-            if (attacker.Attack.SwingSeq != seq)
+            for (int step = 0; step < maxSteps; step++)
             {
-                seq = attacker.Attack.SwingSeq;
-                long start = attacker.Attack.SwingStartUnixMs;
-                swingStarts.Add(start);
-                // Measure this swing's hit instant now, before the next step can drain past its due ms:
-                // nothing on the wire at due-1, exactly one new resolution at due.
-                long dueMs = start + atkMs / 2;
-                kit.World.WaitForFanoutIdle();
-                int resolutionsBefore = ResolutionCount(rec, kit.World, attacker);
-                kit.World.RunCombatTimersUntil(dueMs - 1);
-                kit.World.WaitForFanoutIdle();
-                Assert.Equal(resolutionsBefore, ResolutionCount(rec, kit.World, attacker));
-                kit.World.RunCombatTimersUntil(dueMs);
-                kit.World.WaitForFanoutIdle();
-                Assert.Equal(resolutionsBefore + 1, ResolutionCount(rec, kit.World, attacker));
-                applied[start] = dueMs;
-                resolutionsSeen = resolutionsBefore + 1;
-            }
-
-            // Attribute any resolution that arrived without a fresh swing observation (the opening swing):
-            // in swing order, one resolution per swing.
-            {
-                int resolutionsNow = ResolutionCount(rec, kit.World, attacker);
-                for (int si = 0; si < swingStarts.Count && si < resolutionsNow; si++)
+                kit.AdvanceToTickCovering(kit.Now.ToUnixTimeMilliseconds() + StepMs);
+                await kit.World.RunPlayerCombatTickAsync(CancellationToken.None);
+                Assert.True(attacker.Attack.SwingSeq - seq <= 1, "two swings by one attacker inside one 200 ms step");
+                if (attacker.Attack.SwingSeq != seq)
                 {
-                    long start = swingStarts[si];
-                    if (!applied.ContainsKey(start))
-                        applied[start] = start + atkMs / 2;
+                    seq = attacker.Attack.SwingSeq;
+                    long start = attacker.Attack.SwingStartUnixMs;
+                    swingStarts.Add(start);
+                    // Measure this swing's hit instant now, before the next step can drain past its due ms:
+                    // nothing on the wire at due-1, exactly one new resolution at due.
+                    long dueMs = start + atkMs / 2;
+                    kit.World.WaitForFanoutIdle();
+                    int resolutionsBefore = ResolutionCount(rec, kit.World, attacker);
+                    kit.World.RunCombatTimersUntil(dueMs - 1);
+                    kit.World.WaitForFanoutIdle();
+                    Assert.Equal(resolutionsBefore, ResolutionCount(rec, kit.World, attacker));
+                    kit.World.RunCombatTimersUntil(dueMs);
+                    kit.World.WaitForFanoutIdle();
+                    Assert.Equal(resolutionsBefore + 1, ResolutionCount(rec, kit.World, attacker));
+                    applied[start] = dueMs;
+                    resolutionsSeen = resolutionsBefore + 1;
                 }
-                resolutionsSeen = Math.Max(resolutionsSeen, resolutionsNow);
-            }
 
-            if (swingStarts.Count >= wanted && swingStarts.Take(wanted).All(applied.ContainsKey))
-                break;
-        }
+                // Attribute any resolution that arrived without a fresh swing observation (the opening swing):
+                // in swing order, one resolution per swing.
+                {
+                    int resolutionsNow = ResolutionCount(rec, kit.World, attacker);
+                    for (int si = 0; si < swingStarts.Count && si < resolutionsNow; si++)
+                    {
+                        long start = swingStarts[si];
+                        if (!applied.ContainsKey(start))
+                            applied[start] = start + atkMs / 2;
+                    }
+                    resolutionsSeen = Math.Max(resolutionsSeen, resolutionsNow);
+                }
+
+                if (swingStarts.Count >= wanted && swingStarts.Take(wanted).All(applied.ContainsKey))
+                    break;
+            }
         }
         finally
         {
