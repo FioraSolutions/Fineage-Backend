@@ -113,6 +113,7 @@ public sealed class InventoryPersistenceInvariantTests
             string teleportList,
             int destinationId,
             TeleportDestination expected,
+            int expectedAdenaFee,
             TimeSpan budget,
             CancellationToken ct) =>
             throw new NotSupportedException();
