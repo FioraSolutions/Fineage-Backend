@@ -11,6 +11,11 @@ public sealed partial class ZoneWorld
     /// Mobius <c>storeEffect</c>: persist restorable abnormals (remaining seconds frozen offline)
     /// and skill reuse timestamps (systime, which continues while logged out).
     /// </summary>
+    internal void TestPersistEffects(ZoneSession session, ZoneEntity entity) => SaveEffects(session, entity);
+
+    internal void TestRestoreEffects(ZoneEntity entity, IReadOnlyList<StoredEffect> effects) =>
+        RestoreStoredEffects(entity, new CharacterRecord(0, "", "", 0, 0, 0, 0, Effects: effects));
+
     void SaveEffects(ZoneSession session, ZoneEntity entity)
     {
         if (entity.Kind != ZoneEntityKind.Player)
@@ -36,7 +41,9 @@ public sealed partial class ZoneWorld
                 systime = until;
             }
 
-            rows.Add(new StoredEffect(ab.Id, level, rem, reuseDelay, systime, RestoreType: 0));
+            int mdotTicks = ab.MdotTicksRemaining;
+            long mdotNext = _skillMdots.TryGet(ab.Id, out _) ? ab.NextDotAtUnixMs : 0;
+            rows.Add(new StoredEffect(ab.Id, level, rem, reuseDelay, systime, RestoreType: 0, mdotTicks, mdotNext));
             storedSkillIds.Add(ab.Id);
         }
 
@@ -87,8 +94,20 @@ public sealed partial class ZoneWorld
                 nowUnixMs: now,
                 skillLevel: e.Level,
                 slot: slot);
+            if (TryFindAbnormal(entity, e.SkillId, out var restored))
+            {
+                if (e.MdotTicksRemaining > 0)
+                {
+                    restored.MdotTicksRemaining = e.MdotTicksRemaining;
+                    restored.NextDotAtUnixMs = e.MdotNextTickAtUnixMs > 0 ? e.MdotNextTickAtUnixMs : now;
+                }
+                else if (_skillMdots.TryGet(e.SkillId, out _))
+                    InitMdotOnAbnormal(restored, e.SkillId, e.Level, now);
+            }
         }
 
+        if (entity.Abnormals.Count > 0)
+            _byId.Join(entity, ActiveSets.WithAbnormals);
         RefreshRunSpeed(entity);
     }
 }

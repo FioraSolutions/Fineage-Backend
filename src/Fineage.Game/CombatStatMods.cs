@@ -146,24 +146,59 @@ public sealed class CombatStatMods
     readonly double[] _mul = Enumerable.Repeat(1d, Enum.GetValues<CombatStat>().Length).ToArray();
     readonly double[] _add = new double[Enum.GetValues<CombatStat>().Length];
     readonly double?[] _set = new double?[Enum.GetValues<CombatStat>().Length];
+    readonly double[] _elemAcisDefense = Enumerable.Repeat(1d, Enum.GetValues<CombatStat>().Length).ToArray();
+    readonly bool[] _elemAcisUsed = new bool[Enum.GetValues<CombatStat>().Length];
 
     public static readonly CombatStatMods None = new();
 
     public bool IsEmpty { get; private set; } = true;
 
+    static bool IsElementalResist(CombatStat stat) =>
+        stat is CombatStat.FireRes or CombatStat.WaterRes or CombatStat.WindRes or CombatStat.EarthRes
+            or CombatStat.HolyRes or CombatStat.DarkRes;
+
     public void Add(SkillStatFunc func, int level)
     {
         int i = (int)func.Stat;
         double v = func.ValueAt(level);
+        if (IsElementalResist(func.Stat))
+        {
+            _elemAcisUsed[i] = true;
+            switch (func.Op)
+            {
+                case 'm': _elemAcisDefense[i] *= v; break;
+                case 'a': _elemAcisDefense[i] += v; break;
+                case 's': _elemAcisDefense[i] -= v; break;
+                // aCis FuncSubDiv.java: env.divValue(1 - (_lambda.calc(env) / 100));
+                case 'v': _elemAcisDefense[i] /= 1d - v / 100d; break;
+                default: return;
+            }
+            IsEmpty = false;
+            return;
+        }
         switch (func.Op)
         {
             case 'm': _mul[i] *= v; break;
             case 'a': _add[i] += v; break;
             case 's': _add[i] -= v; break;
             case '=': _set[i] = v; break;
+            case 'v': return;
             default: return;
         }
         IsEmpty = false;
+    }
+
+    /// <summary>
+    /// aCis <c>Creature.getDefenseElementValue</c> / <c>calcStat(Stats.*_RES, 1, …)</c> after folding effect funcs.
+    /// When no aCis-style funcs touched the resist, maps legacy Mobius percent adds via <c>1 − resist%/100</c>.
+    /// </summary>
+    public double AcisElementalDefenseValue(CombatStat resistStat)
+    {
+        int i = (int)resistStat;
+        if (_elemAcisUsed[i])
+            return _elemAcisDefense[i];
+        double percent = Apply(resistStat, 0d);
+        return 1d - percent / 100d;
     }
 
     /// <summary>

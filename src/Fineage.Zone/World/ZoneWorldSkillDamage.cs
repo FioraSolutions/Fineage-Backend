@@ -183,6 +183,12 @@ public sealed partial class ZoneWorld
                 player.Level, magicLevel, target.Level, ps.MCritRate,
                 targetIsPlayer: target.Kind == ZoneEntityKind.Player, magicCritDmg: ps.MagicCritDmg,
                 randomPercent: randomPercent);
+            if (_game.Skills.Find(combat.SkillId) is { Element: { Length: > 0 } elementName } &&
+                ZoneCombat.TryParseAcisElement(elementName, out byte combatElement))
+            {
+                double elemFactor = ZoneCombat.AcisElementalFactor(player, target, combatElement, StatMods, PlayerStats);
+                damage = Math.Max(0, (int)Math.Round(damage * Math.Max(0, elemFactor)));
+            }
             if (player.Session != null)
                 MagicOutcomeNotice(player.Session, target, combat, outcome);
             return new SkillHitRoll(damage, (byte)(
@@ -235,6 +241,14 @@ public sealed partial class ZoneWorld
             | (crit ? ZoneCombat.HitFlagCrit : 0)
             | (shield == ZoneCombat.ShieldResult.Block ? ZoneCombat.HitFlagShield : 0)),
             AcisShieldDefense: acisShield);
+    }
+
+    /// <summary>Test hook: magic skill damage roll with elemental folding (no MP/spiritshot consumption).</summary>
+    internal int TestRollSkillCombatDamage(ZoneEntity attacker, ZoneEntity target, int skillId, int level)
+    {
+        if (!_skillCombat.TryGet(skillId, out var combat))
+            throw new InvalidOperationException($"skill-combat.json missing skill {skillId}.");
+        return RollSkillDamage(attacker, target, combat, level, consumeResources: false).Damage;
     }
 
     public const int SysMsgCriticalHit = 44;
