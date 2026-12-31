@@ -73,7 +73,10 @@ public sealed class SkillCastConditionTests
         public override bool Running => false;
         public override bool Standing => true;
         public override bool Chaotic => false;
-        public override int ClanHallId => 0;
+        public override bool InClan => InClanValue;
+        public bool InClanValue { get; set; }
+        public int ClanHallIdValue { get; set; }
+        public override int ClanHallId => ClanHallIdValue;
         public override bool BehindTarget => false;
         public override bool FrontOfTarget => false;
         public override string TargetRace => TargetRaceName;
@@ -112,6 +115,19 @@ public sealed class SkillCastConditionTests
         var ctx = new TestCtx { TargetRaceName = "UNDEAD" };
         Assert.True(SkillCastConditionEvaluator.Met(cond, ctx));
         ctx.TargetRaceName = "HUMANOID";
+        Assert.False(SkillCastConditionEvaluator.Met(cond, ctx));
+    }
+
+    [Fact]
+    public void Player_clanhall_minus_one_means_any_owned_hideout()
+    {
+        var json = """{"op":"player","clanhall":-1}""";
+        var cond = SkillCastCondition.Parse(JsonDocument.Parse(json).RootElement);
+        var ctx = new TestCtx { InClanValue = true, ClanHallIdValue = 28 };
+        Assert.True(SkillCastConditionEvaluator.Met(cond, ctx));
+        ctx.ClanHallIdValue = 0;
+        Assert.False(SkillCastConditionEvaluator.Met(cond, ctx));
+        ctx.InClanValue = false;
         Assert.False(SkillCastConditionEvaluator.Met(cond, ctx));
     }
 
@@ -315,6 +331,7 @@ public sealed class SkillCastConditionTests
         public override bool Running => false;
         public override bool Standing => true;
         public override bool Chaotic => false;
+        public override bool InClan => false;
         public override int ClanHallId => 0;
         public override bool BehindTarget => true;
         public override bool FrontOfTarget => true;
