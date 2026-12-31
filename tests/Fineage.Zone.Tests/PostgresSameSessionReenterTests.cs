@@ -54,8 +54,9 @@ public sealed class PostgresSameSessionReenterTests
             env.World.StageDeferredInventory(env.Session, live.Inventory);
         });
         journal.ArmFailures(1);
-        // Undriven re-enter: a command pump can drain the economy barrier concurrently and mask the flush failure.
-        Assert.False(await env.World.TryEnterAsync(env.Session, CancellationToken.None));
+        // After DrainEconomyPersist the world is driven; re-enter needs PumpCommandsAsync. Do not run a pump before
+        // arm/stage — an concurrent step could commit deferred inventory and let re-enter succeed without hitting Flush.
+        Assert.False(await env.ReenterWithPumpAsync(shouldSucceed: false));
         using (var store = env.Db.OpenStore())
             Assert.Equal(11, store.FindById(env.Account, env.CharacterId)!.Items!.Single(i => i.ItemId == Adena).Count);
         Assert.False(env.Session.InWorld);
