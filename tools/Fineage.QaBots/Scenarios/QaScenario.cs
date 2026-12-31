@@ -27,10 +27,10 @@ public sealed class QaScenario
     public int CommandTimeoutSeconds { get; set; } = 12;
     public bool ForbidLoadtestCombat { get; set; } = true;
     /// <summary>
-    /// CI smoke only: load-test teleport to <see cref="SpawnX"/>/<see cref="SpawnY"/>/<see cref="SpawnZ"/> after enter
-    /// (requires zone <c>FINEAGE_ZONE_LOADTEST_TELEPORT=1</c>). Retail QA paths must still walk; this is not a gameplay shortcut.
+    /// Bots send load-test <c>TeleportToLocation</c> on enter (zone needs <c>FINEAGE_ZONE_LOADTEST_TELEPORT=1</c>).
+    /// Used for party/clan co-spawn (clan invite AOI) and smoke-2c grocer start (one walk leg to gremlins).
     /// </summary>
-    public bool RelocateToSpawnOnEnter { get; set; }
+    public bool RequireLoadtestSpawnRelocate { get; set; }
     public List<QaWaypoint> Waypoints { get; set; } = [];
     public List<QaScenarioStep> Steps { get; set; } = [];
     /// <summary>TI gremlin template (Cedric hall / village road, npc 20001).</summary>
@@ -101,4 +101,14 @@ public sealed class QaScenarioStep
     public int? BuyItemId { get; set; }
     public int? BuyCount { get; set; }
     public int? ShotItemId { get; set; }
+    /// <summary>When set, only this bot runs the step.</summary>
+    public int? BotId { get; set; }
+    public int? TargetBotId { get; set; }
+    public int? InviterBotId { get; set; }
+    /// <summary>party_answer: accept | decline | expire</summary>
+    public string? PartyResponse { get; set; }
+    public string? ClanName { get; set; }
+    /// <summary>clan_create_expect: level | member | ok</summary>
+    public string? ClanExpect { get; set; }
+    public int? MoveAwayUnits { get; set; }
 }

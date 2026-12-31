@@ -18,7 +18,7 @@
 
 | YAML | Use |
 |------|-----|
-| `smoke-2c-mini.yaml` | CI after **2a-mini** (1 bot **L6**, Refs **#1609**): `relocateToSpawnOnEnter` at TI grocer (**`FINEAGE_ZONE_LOADTEST_TELEPORT=1`** for that leg only), buy, one hop-walk to gremlins, kill oracle, soulshot verify |
+| `smoke-2c-mini.yaml` | CI after **2a-mini** (1 bot **L10**): `requireLoadtestSpawnRelocate` at TI grocer (**`FINEAGE_ZONE_LOADTEST_TELEPORT=1`** in CI), buy, one hop-walk to gremlins, kill oracle (**13/0** vs L1 gremlin), soulshot verify |
 | `grind-2c-ti.yaml` | Local/nightly L1→6 on `ti_gremlins` |
 
 Gatekeeper travel is **not** in CI smoke: Mobius-transcribed `teleports.json` can diverge from aCis coords (see `GatekeeperRoutesTests`). Use `gatekeeper_travel` in local scenarios once datapack rows align.
@@ -29,12 +29,4 @@ Gatekeeper travel is **not** in CI smoke: Mobius-transcribed `teleports.json` ca
 
 ## aCis parity
 
-All expected rewards/fees/prices come from `ref/acis-382-stable` via the **2c-2a** oracle layer — not Fineage `data/` alone.
-
-## Known server gap (kill XP/SP level-diff)
-
-`assert_acis_kill_reward` compares live drops to **aCis** `L2Attackable.calculateExpAndSp` (`PinnedAcisKillRewardFormulas`: when `levelDiff > 5`, multiply by `(5/6)^(levelDiff-5)`).
-
-Fineage zone kill payouts use `src/Fineage.Zone/Rewards/KillRewardFormula.cs` (`CalculateExpAndSp`), ported from **Mobius** `Attackable.calculateExpAndSp` — it applies damage share and the level-85+ grey-mob table only, **not** the aCis killer-above-mob penalty. Example: L10 vs L1 gremlin (18342) yields **29/2** on the server vs **13/0** in the aCis oracle (diff 9).
-
-**CI** runs `smoke-2c-mini` at **starting level 6** (restart before that leg, **Refs #1609**) so diff is 5 and both stacks agree until backend parity lands. Fix belongs in `KillRewardFormula` + `DistributeKillReward` wiring (**#1609**).
+All expected rewards/fees/prices come from `ref/acis-382-stable` via the **2c-2a** oracle layer — not Fineage `data/` alone. Kill XP/SP level-gap penalty is enforced in zone code (**#1609** / PR **#1610** on `dev`).

@@ -54,7 +54,7 @@ public sealed class PartyKillSnapshotTests
     static long ExpGain(NetTestKit kit, ZoneEntity player, long baseline) => player.Exp - baseline;
 
     [Fact]
-    public async Task Invite_formed_party_at_L10_splits_gremlin_exp_16_16_under_parallel_executor()
+    public async Task Invite_formed_party_at_L10_splits_penalized_gremlin_exp_7_7_under_parallel_executor()
     {
         var (kit, mob) = await SetupParallelAsync();
         var (leaderS, leader) = await kit.EnterAsync();
@@ -69,8 +69,8 @@ public sealed class PartyKillSnapshotTests
         kit.World.ApplyNpcDamageOnStep(leader, mob, mob.MaxHp);
         Assert.True(mob.Dead);
 
-        Assert.Equal(16, ExpGain(kit, leader, baseLeader));
-        Assert.Equal(16, ExpGain(kit, mate, baseMate));
+        Assert.Equal(7, ExpGain(kit, leader, baseLeader));
+        Assert.Equal(7, ExpGain(kit, mate, baseMate));
     }
 
     [Fact]

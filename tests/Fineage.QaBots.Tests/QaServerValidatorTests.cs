@@ -7,79 +7,67 @@ namespace Fineage.QaBots.Tests;
 public sealed class QaServerValidatorTests
 {
     [Fact]
-    public void Loadtest_teleport_rejected_when_scenario_forbids_relocate()
+    public void Ambient_loadtest_teleport_env_does_not_fail_smoke_1b()
     {
-        string? prev = Environment.GetEnvironmentVariable(QaServerValidator.LoadTestTeleportEnv);
-        Environment.SetEnvironmentVariable(QaServerValidator.LoadTestTeleportEnv, "1");
+        string? previous = Environment.GetEnvironmentVariable(QaServerValidator.LoadTestTeleportEnv);
         try
         {
+            Environment.SetEnvironmentVariable(QaServerValidator.LoadTestTeleportEnv, "1");
             var scenario = new QaScenario
             {
-                Name = "retail",
+                Name = "smoke-1b",
                 ForbidLoadtestCombat = true,
-                RelocateToSpawnOnEnter = false,
-                LoginHost = "127.0.0.1",
-                Waypoints = [new QaWaypoint { X = 1, Y = 2, Z = 3 }],
-                Steps = [new QaScenarioStep { Id = "x", Behavior = "sit" }]
+                RequireLoadtestSpawnRelocate = false
             };
             var result = QaServerValidator.ValidateEnvironment(scenario);
-            Assert.False(result.Ok);
-            Assert.Equal("loadtest_teleport_enabled", result.FailureCode);
+            Assert.True(result.Ok, result.Detail);
         }
         finally
         {
-            Environment.SetEnvironmentVariable(QaServerValidator.LoadTestTeleportEnv, prev);
+            Environment.SetEnvironmentVariable(QaServerValidator.LoadTestTeleportEnv, previous);
         }
     }
 
     [Fact]
-    public void Relocate_scenario_requires_loadtest_teleport_env()
+    public void Require_relocate_without_teleport_env_fails()
     {
-        string? prev = Environment.GetEnvironmentVariable(QaServerValidator.LoadTestTeleportEnv);
-        Environment.SetEnvironmentVariable(QaServerValidator.LoadTestTeleportEnv, null);
+        string? previous = Environment.GetEnvironmentVariable(QaServerValidator.LoadTestTeleportEnv);
         try
         {
+            Environment.SetEnvironmentVariable(QaServerValidator.LoadTestTeleportEnv, null);
             var scenario = new QaScenario
             {
-                Name = "relocate",
-                ForbidLoadtestCombat = true,
-                RelocateToSpawnOnEnter = true,
-                LoginHost = "127.0.0.1",
-                Waypoints = [new QaWaypoint { X = 1, Y = 2, Z = 3 }],
-                Steps = [new QaScenarioStep { Id = "x", Behavior = "sit" }]
+                Name = "smoke-2c-mini",
+                RequireLoadtestSpawnRelocate = true
             };
             var result = QaServerValidator.ValidateEnvironment(scenario);
             Assert.False(result.Ok);
-            Assert.Equal("spawn_relocate_requires_loadtest_teleport", result.FailureCode);
+            Assert.Equal("loadtest_teleport_required", result.FailureCode);
         }
         finally
         {
-            Environment.SetEnvironmentVariable(QaServerValidator.LoadTestTeleportEnv, prev);
+            Environment.SetEnvironmentVariable(QaServerValidator.LoadTestTeleportEnv, previous);
         }
     }
 
     [Fact]
-    public void Relocate_scenario_allows_loadtest_teleport_env()
+    public void Require_relocate_with_teleport_env_passes()
     {
-        string? prev = Environment.GetEnvironmentVariable(QaServerValidator.LoadTestTeleportEnv);
-        Environment.SetEnvironmentVariable(QaServerValidator.LoadTestTeleportEnv, "1");
+        string? previous = Environment.GetEnvironmentVariable(QaServerValidator.LoadTestTeleportEnv);
         try
         {
+            Environment.SetEnvironmentVariable(QaServerValidator.LoadTestTeleportEnv, "1");
             var scenario = new QaScenario
             {
-                Name = "relocate",
-                ForbidLoadtestCombat = true,
-                RelocateToSpawnOnEnter = true,
-                LoginHost = "127.0.0.1",
-                Waypoints = [new QaWaypoint { X = 1, Y = 2, Z = 3 }],
-                Steps = [new QaScenarioStep { Id = "x", Behavior = "sit" }]
+                Name = "smoke-2c-mini",
+                RequireLoadtestSpawnRelocate = true
             };
             var result = QaServerValidator.ValidateEnvironment(scenario);
-            Assert.True(result.Ok);
+            Assert.True(result.Ok, result.Detail);
         }
         finally
         {
-            Environment.SetEnvironmentVariable(QaServerValidator.LoadTestTeleportEnv, prev);
+            Environment.SetEnvironmentVariable(QaServerValidator.LoadTestTeleportEnv, previous);
         }
     }
 }

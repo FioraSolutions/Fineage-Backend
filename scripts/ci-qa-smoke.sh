@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# CI: smoke-1b, smoke-2a-mini, smoke-2c-mini. Requires Postgres on 5432. FINEAGE_QA_SKIP_2A_MINI=1 / FINEAGE_QA_SKIP_2C_MINI=1 skip legs.
+# CI: smoke-1b, smoke-2a-mini, smoke-2c-mini, smoke-2b-party/clan. Requires Postgres on 5432.
+# FINEAGE_QA_SKIP_2A_MINI=1 / FINEAGE_QA_SKIP_2C_MINI=1 / FINEAGE_QA_SKIP_2B_MINI=1 skip legs.
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
@@ -21,11 +22,15 @@ export FINEAGE_ZONE_METRICS_PORT="${FINEAGE_ZONE_METRICS_PORT:-9465}"
 export FINEAGE_STARTING_LEVEL=10
 # QA skill steps need combat skills on SkillList at L10; production Mobius trainer mode grants only autoGet until SP learn.
 export FINEAGE_TRAINER_SP_LEARN=0
-unset FINEAGE_ZONE_LOADTEST_COMBAT FINEAGE_ZONE_LOADTEST_TELEPORT FINEAGE_QA_CI_SMOKE
+unset FINEAGE_ZONE_LOADTEST_COMBAT FINEAGE_QA_CI_SMOKE
+# Runner validates spawn-relocate scenarios; zone must accept load-test teleports for the same session.
+export FINEAGE_ZONE_LOADTEST_TELEPORT=1
 
 SCENARIO="${ROOT}/tools/Fineage.QaBots/Scenarios/smoke-1b.yaml"
 SCENARIO_2A_MINI="${ROOT}/tools/Fineage.QaBots/Scenarios/smoke-2a-mini.yaml"
 SCENARIO_2C_MINI="${ROOT}/tools/Fineage.QaBots/Scenarios/smoke-2c-mini.yaml"
+SCENARIO_2B_PARTY="${ROOT}/tools/Fineage.QaBots/Scenarios/smoke-2b-party-mini.yaml"
+SCENARIO_2B_CLAN="${ROOT}/tools/Fineage.QaBots/Scenarios/smoke-2b-clan-mini.yaml"
 RUNNER_DLL="${ROOT}/tools/Fineage.QaBots.Runner/bin/Release/net10.0/Fineage.QaBots.Runner.dll"
 LOGIN_LOG="${ROOT}/local-logs/login-net.log"
 ZONE_LOG="${ROOT}/local-logs/zone-net.log"
@@ -78,10 +83,7 @@ if [[ "${FINEAGE_QA_SKIP_2A_MINI:-0}" != "1" && "$SMOKE_OK" -eq 1 ]]; then
 fi
 
 if [[ "${FINEAGE_QA_SKIP_2C_MINI:-0}" != "1" && "$SMOKE_OK" -eq 1 ]]; then
-  # smoke-2c-mini: L6 killer vs L1 TI gremlin (aCis diff<=5). L10 would penalize in the aCis oracle
-  # but the zone still awards Mobius full share — see KillRewardFormula.cs vs pinned aCis Java.
-  ./scripts/run-local-net.sh stop >/dev/null 2>&1 || true
-  FINEAGE_STARTING_LEVEL=6 FINEAGE_ZONE_LOADTEST_TELEPORT=1 FINEAGE_GEODATA_REQUIRED=0 ./scripts/run-local-net.sh start
+  # smoke-2c-mini: L10 vs L1 gremlin → aCis penalized 13/0 (KillRewardFormula parity #1609).
   RUN_ID_2C="ci-2c-$(date +%s)"
   OUT_2C="${REPORT_ROOT}/${RUN_ID_2C}"
   mkdir -p "$OUT_2C"
@@ -89,6 +91,37 @@ if [[ "${FINEAGE_QA_SKIP_2C_MINI:-0}" != "1" && "$SMOKE_OK" -eq 1 ]]; then
     --scenario "$SCENARIO_2C_MINI" \
     --report-dir "$OUT_2C" \
     --run-id "$RUN_ID_2C" \
+    --login-log "$LOGIN_LOG" \
+    --zone-log "$ZONE_LOG"; then
+    SMOKE_OK=0
+    print_qa_log_gate_diagnostics
+  fi
+fi
+
+BASE_SMOKE_OK=$SMOKE_OK
+if [[ "${FINEAGE_QA_SKIP_2B_MINI:-0}" != "1" && "$BASE_SMOKE_OK" -eq 1 ]]; then
+  RUN_ID_2B_P="ci-2bp-$(date +%s)"
+  OUT_2B_P="${REPORT_ROOT}/${RUN_ID_2B_P}"
+  mkdir -p "$OUT_2B_P"
+  if ! dotnet "$RUNNER_DLL" run \
+    --scenario "$SCENARIO_2B_PARTY" \
+    --report-dir "$OUT_2B_P" \
+    --run-id "$RUN_ID_2B_P" \
+    --login-log "$LOGIN_LOG" \
+    --zone-log "$ZONE_LOG"; then
+    SMOKE_OK=0
+    print_qa_log_gate_diagnostics
+  fi
+fi
+
+if [[ "${FINEAGE_QA_SKIP_2B_MINI:-0}" != "1" && "$BASE_SMOKE_OK" -eq 1 ]]; then
+  RUN_ID_2B_C="ci-2bc-$(date +%s)"
+  OUT_2B_C="${REPORT_ROOT}/${RUN_ID_2B_C}"
+  mkdir -p "$OUT_2B_C"
+  if ! dotnet "$RUNNER_DLL" run \
+    --scenario "$SCENARIO_2B_CLAN" \
+    --report-dir "$OUT_2B_C" \
+    --run-id "$RUN_ID_2B_C" \
     --login-log "$LOGIN_LOG" \
     --zone-log "$ZONE_LOG"; then
     SMOKE_OK=0

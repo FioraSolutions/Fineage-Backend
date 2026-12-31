@@ -8,6 +8,15 @@ public sealed class AcisNpcRewardOracleTests
     static readonly string Root = AcisClassSkillOracle.FindRepoRoot();
 
     [Fact]
+    public void Gremlin_level_10_deep_blue_gap_pays_penalized_13_0()
+    {
+        var oracle = new AcisNpcRewardOracle(Root);
+        var exp = oracle.SoloKill(20001, playerLevel: 10, damageDealt: 100, totalDamage: 100);
+        Assert.Equal(13, exp.Exp);
+        Assert.Equal(0, exp.Sp);
+    }
+
+    [Fact]
     public void Gremlin_solo_kill_uses_acis_template_and_full_damage_share()
     {
         var oracle = new AcisNpcRewardOracle(Root);
@@ -51,11 +60,14 @@ public sealed class AcisNpcRewardOracleTests
     }
 
     [Fact]
-    public void Server_rate_xp_multiplies_after_penalty()
+    public void Server_rate_xp_applies_before_level_gap_penalty()
     {
         var oracle = new AcisNpcRewardOracle(Root, rateXp: 2.0d);
         var exp = oracle.SoloKill(20001, 5, 100, 100);
         Assert.Equal(58, exp.Exp);
+        var penalized = oracle.SoloKill(20001, 10, 100, 100);
+        Assert.Equal(27, penalized.Exp);
+        Assert.Equal(0, penalized.Sp);
     }
 
     [Fact]

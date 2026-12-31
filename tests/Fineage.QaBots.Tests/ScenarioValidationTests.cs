@@ -39,6 +39,23 @@ public sealed class ScenarioValidationTests
     }
 
     [Fact]
+    public void Smoke_2b_party_mini_loads()
+    {
+        var scenario = QaScenarioLoader.Load(RepoScenario("smoke-2b-party-mini.yaml"));
+        Assert.Equal(2, scenario.BotCount);
+        Assert.True(scenario.RequireLoadtestSpawnRelocate);
+        Assert.Contains(scenario.Steps, s => s.Behavior == "party_shared_kill");
+    }
+
+    [Fact]
+    public void Smoke_2b_clan_mini_loads()
+    {
+        var scenario = QaScenarioLoader.Load(RepoScenario("smoke-2b-clan-mini.yaml"));
+        Assert.True(scenario.RequireLoadtestSpawnRelocate);
+        Assert.Contains(scenario.Steps, s => s.Behavior == "clan_invite_expect_join_penalty");
+    }
+
+    [Fact]
     public void Soak_50_2c_yaml_loads_soak_profile()
     {
         string? prev = Environment.GetEnvironmentVariable("FINEAGE_QA_SOAK_SECONDS");
@@ -74,11 +91,11 @@ public sealed class ScenarioValidationTests
         string path = RepoScenario("smoke-2c-mini.yaml");
         var scenario = QaScenarioLoader.Load(path);
         Assert.Equal("smoke-2c-mini", scenario.Name);
-        Assert.Equal(6, scenario.ExpectedStartingLevel);
+        Assert.Equal(10, scenario.ExpectedStartingLevel);
         Assert.Contains(scenario.Steps, s => s.Behavior == "assert_acis_kill_reward");
         Assert.Contains(scenario.Steps, s => s.Behavior == "buy_merchant_supply");
         Assert.Contains(scenario.Steps, s => s.Behavior == "verify_soulshot");
-        Assert.True(scenario.RelocateToSpawnOnEnter);
+        Assert.True(scenario.RequireLoadtestSpawnRelocate);
         var toGremlins = scenario.Steps.Single(s => s.Id == "walk_hunt_lane");
         AssertWaypointsUnderAcisMoveLimit(toGremlins.Waypoints!, -84204, 240403);
     }

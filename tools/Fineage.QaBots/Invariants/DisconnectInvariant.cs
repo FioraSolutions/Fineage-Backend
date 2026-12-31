@@ -44,6 +44,10 @@ public sealed class DisconnectInvariant : IQaInvariant
             0,
             0,
             0,
+            0L,
+            0,
+            false,
+            null,
             new QaEquippedSnapshot([], [], 0, 0),
             [],
             DateTimeOffset.UtcNow);

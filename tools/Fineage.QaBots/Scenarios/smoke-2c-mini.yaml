@@ -6,14 +6,14 @@ rampUpSeconds: 5
 classId: 0
 race: 0
 # CI: load-test relocate to grocer (zone FINEAGE_ZONE_LOADTEST_TELEPORT=1); one walk back to gremlins.
-relocateToSpawnOnEnter: true
+requireLoadtestSpawnRelocate: true
 spawnX: -84204
 spawnY: 240403
 spawnZ: -3720
 accountPrefix: qabot2c
 appendRunIdToAccountPrefix: true
-# L6 vs L1 gremlin (npc 18342): aCis level-diff = 5 → full base XP/SP. Refs #1609 until KillRewardFormula aCis gap ships.
-expectedStartingLevel: 6
+# L10 vs L1 gremlin (npc 18342): aCis level-diff penalty → 13 XP / 0 SP.
+expectedStartingLevel: 10
 progressStallSeconds: 60
 commandTimeoutSeconds: 120
 forbidLoadtestCombat: true
