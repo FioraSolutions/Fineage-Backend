@@ -158,6 +158,8 @@ public sealed class SkillStatEffectCatalog
             mods ??= new CombatStatMods();
             foreach (var f in effect.Funcs)
             {
+                if (!SkillStatOrderCatalog.IncludeInBuckets(f))
+                    continue;
                 if (f.Position != SkillPosition.None && f.Position != position)
                     continue;
                 // Mobius skill-level <cond><using kind> (Focus Chance / Focus Power require a dagger in hand).
@@ -216,6 +218,8 @@ public sealed class SkillStatEffectCatalog
             }
             foreach (var f in effect.Funcs)
             {
+                if (!SkillStatOrderCatalog.IncludeInBuckets(f))
+                    continue;
                 if (UsingGateFails(f, wearing, wearingSlot))
                     continue;
                 if (f.Resting && !resting)
@@ -226,7 +230,7 @@ public sealed class SkillStatEffectCatalog
                     continue;
                 if (f.HpBelowPercent is int maxHpPct && hpPercent > maxHpPct)
                     continue;
-                if (PassiveGateFails(f, resting, moving, running, isNight))
+                if (PassiveGateFails(f, running, isNight))
                     continue;
                 mods ??= new CombatStatMods();
                 mods.Add(f, level);
@@ -239,12 +243,7 @@ public sealed class SkillStatEffectCatalog
     /// aCis <c>ConditionPlayerState.RUNNING</c> (vortex pin): moving and run gait.
     /// <c>ConditionGameTime</c> (Shadow Sense): <paramref name="isNight"/> must match <see cref="SkillStatFunc.Night"/> when set.
     /// </summary>
-    internal static bool PassiveGateFails(
-        SkillStatFunc f,
-        bool resting,
-        bool moving,
-        bool running,
-        bool isNight)
+    internal static bool PassiveGateFails(SkillStatFunc f, bool running, bool isNight)
     {
         if (f.Running && !running)
             return true;
@@ -292,7 +291,7 @@ public sealed class SkillStatEffectCatalog
     /// <c>FuncAdd</c> accumulates. Used for <see cref="CombatStat.AtkCountMax"/> so Focus Attack (317) SET after Mastery/Fell Swoop ADDs.
     /// Passives fold before abnormal buff funcs; each skill keeps XML effect order.
     /// </summary>
-    public static int FoldOrderedStat(
+    public static double FoldOrderedStat(
         CombatStat stat,
         SkillStatEffectCatalog passives,
         SkillStatEffectCatalog actives,
@@ -308,49 +307,35 @@ public sealed class SkillStatEffectCatalog
         Func<string[], bool>? wearingSlot = null,
         IEnumerable<SkillStatFunc>? extraFuncs = null)
     {
-        double value = init;
-        void ApplyFuncs(SkillStatEffect effect, int level)
+        var entries = new List<(int Order, int Tie, SkillStatFunc Func, int Level)>();
+        int tie = 0;
+
+        void TryAdd(SkillStatFunc f, int level)
         {
-            var hits = new List<(int XmlIndex, SkillStatFunc Func)>();
-            for (int fi = 0; fi < effect.Funcs.Count; fi++)
-            {
-                var f = effect.Funcs[fi];
-                if (f.Stat != stat)
-                    continue;
-                if (UsingGateFails(f, wearing, wearingSlot))
-                    continue;
-                if (f.Resting && !resting)
-                    continue;
-                if (f.Moving && !moving)
-                    continue;
-                if (f.Standing && (moving || resting))
-                    continue;
-                if (f.HpBelowPercent is int maxHpPct && hpPercent > maxHpPct)
-                    continue;
-                if (PassiveGateFails(f, resting, moving, running, isNight))
-                    continue;
-                hits.Add((fi, f));
-            }
-            foreach (var (_, f) in hits.OrderBy(h => h.Func.Order).ThenBy(h => h.XmlIndex))
-            {
-                double v = f.ValueAt(level);
-                value = f.Op switch
-                {
-                    '=' => v,
-                    'a' => value + v,
-                    's' => value - v,
-                    'm' => value * v,
-                    'b' => value + init * v,
-                    'p' => value * (1d - v / 100d),
-                    _ => value
-                };
-            }
+            if (f.Stat != stat)
+                return;
+            if (UsingGateFails(f, wearing, wearingSlot))
+                return;
+            if (f.Resting && !resting)
+                return;
+            if (f.Moving && !moving)
+                return;
+            if (f.Standing && (moving || resting))
+                return;
+            if (f.HpBelowPercent is int maxHpPct && hpPercent > maxHpPct)
+                return;
+            if (PassiveGateFails(f, running, isNight))
+                return;
+            entries.Add((f.Order, tie++, f, level));
         }
 
         foreach (var (skillId, level) in passiveLevels.OrderBy(static p => p.Key))
         {
             if (passives.TryGet(skillId, out var passive))
-                ApplyFuncs(passive, level);
+            {
+                foreach (var f in passive.Funcs)
+                    TryAdd(f, level);
+            }
         }
 
         foreach (var a in abnormalSources)
@@ -360,45 +345,48 @@ public sealed class SkillStatEffectCatalog
             int level = a.SkillLevel > 0
                 ? a.SkillLevel
                 : (active.Levels <= 1 ? 1 : Math.Clamp(a.AbnormalValue, 1, active.Levels));
-            ApplyFuncs(active, level);
+            foreach (var f in active.Funcs)
+                TryAdd(f, level);
         }
 
         if (extraFuncs != null)
         {
             foreach (var f in extraFuncs)
-            {
-                if (f.Stat != stat)
-                    continue;
-                double v = f.ValueAt(1);
-                value = f.Op switch
-                {
-                    '=' => v,
-                    'a' => value + v,
-                    's' => value - v,
-                    'm' => value * v,
-                    'b' => value + init * v,
-                    'p' => value * (1d - v / 100d),
-                    _ => value
-                };
-            }
+                TryAdd(f, 1);
         }
 
-        return (int)Math.Max(0, Math.Floor(value));
+        double value = init;
+        foreach (var (_, _, f, level) in entries.OrderBy(e => e.Order).ThenBy(e => e.Tie))
+        {
+            double v = f.ValueAt(level);
+            value = f.Op switch
+            {
+                '=' => v,
+                'a' => value + v,
+                's' => value - v,
+                'm' => value * v,
+                'b' => value + init * v,
+                'p' => value * (1d - v / 100d),
+                'v' => value,
+                _ => value
+            };
+        }
+
+        return value;
     }
 
-    public static SkillStatEffectCatalog LoadPassives() => LoadFile(PassivesFileName);
+    public static SkillStatEffectCatalog LoadPassives() => LoadFile(PassivesFileName, strictPassives: true);
 
-    public static SkillStatEffectCatalog LoadDefault() => LoadFile(FileName);
+    public static SkillStatEffectCatalog LoadDefault() => LoadFile(FileName, strictPassives: false);
 
-    static SkillStatEffectCatalog LoadFile(string fileName)
+    static SkillStatEffectCatalog LoadFile(string fileName, bool strictPassives)
     {
         var path = TeleportCatalog.FindFile(fileName);
-        return path == null ? Empty : Parse(File.ReadAllText(path), path);
+        return path == null ? Empty : Parse(File.ReadAllText(path), path, strictPassives);
     }
 
-    public static SkillStatEffectCatalog Parse(string json, string source = FileName)
+    public static SkillStatEffectCatalog Parse(string json, string source = FileName, bool strictPassives = false)
     {
-        bool strictPassives = source.Contains(PassivesFileName, StringComparison.Ordinal);
         using var doc = JsonDocument.Parse(json);
         var byId = new Dictionary<int, SkillStatEffect>();
         if (!doc.RootElement.TryGetProperty("skills", out var skills))

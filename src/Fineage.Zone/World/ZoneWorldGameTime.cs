@@ -24,7 +24,7 @@ public sealed partial class ZoneWorld
         int minutes = _gameTime.ClientGameMinutes(wallUnixMs);
         bool night = _gameTime.IsNight(wallUnixMs);
         bool minuteAdvanced = minutes != _lastClientSetTimeFanoutMinutes;
-        bool nightFlipped = _lastGameTimeIsNight is bool was && was != night;
+        bool nightFlipped = _lastGameTimeIsNight is bool priorNight && priorNight != night;
         if (!minuteAdvanced && !nightFlipped)
             return;
         _lastClientSetTimeFanoutMinutes = minutes;
@@ -34,10 +34,10 @@ public sealed partial class ZoneWorld
         {
             foreach (var player in Players())
             {
-                if (player.Session is not { InWorld: true })
+                if (player.Kind != ZoneEntityKind.Player || !PlayerHasNightGatedPassive(player))
                     continue;
-                MarkStatsDirty(player);
-                SelfUserInfo(player);
+                var visBefore = VisibleUserInfoSlice(player, priorNight);
+                OnNightGateContextChanged(player, visBefore);
             }
         }
 

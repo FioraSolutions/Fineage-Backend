@@ -47,16 +47,17 @@ public sealed partial class ZoneWorld
             _byId.Leave(entity, set);
     }
 
+    /// <summary>aCis move flag; runs on the simulation thread (movement stages / commands), never region workers.</summary>
     internal void SetMoveActive(ZoneEntity entity, bool active)
     {
         bool was = entity.MoveActive;
+        (int, int, int, int, int)? visBefore = was != active && entity.Kind == ZoneEntityKind.Player && entity.Session is { InWorld: true }
+            ? VisibleUserInfoSlice(entity)
+            : null;
         entity.MoveActive = active;
         Track(entity, ActiveSets.Moving, active);
-        if (was != active && entity.Kind == ZoneEntityKind.Player && entity.Session is { InWorld: true })
-        {
-            MarkStatsDirty(entity);
-            SelfUserInfo(entity);
-        }
+        if (was != active)
+            OnMovementGateContextChanged(entity, visBefore);
     }
 
     internal void SetReturningHome(ZoneEntity npc, bool returning)

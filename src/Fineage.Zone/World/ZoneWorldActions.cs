@@ -205,10 +205,10 @@ public sealed partial class ZoneWorld
         long now = NowUnixMs();
         AdvanceMove(player, now);
         ReconcileKnownlistAfterCommandAdvance(player);
+        var visBefore = VisibleUserInfoSlice(player);
         player.Running = !player.Running;
         ZoneLog.Info($"[move] obj={player.ObjectId} {(player.Running ? "run" : "walk")} speed={MoveSpeedOf(player)}");
-        MarkStatsDirty(player);
-        SelfUserInfo(player);
+        OnMovementGateContextChanged(player, visBefore);
         FanoutMoveType(player);
         if (player.MoveActive && NetBridge != null)
         {

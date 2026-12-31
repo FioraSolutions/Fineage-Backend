@@ -10,6 +10,16 @@ public sealed class AcisSkillStatFuncGoldenTests
     static readonly string Root = AcisNpcImportTestsHelpers.RepoRoot();
     static readonly string SkillsDir = Path.Combine(Root, "ref", "acis-382-stable", "data", "xml", "skills");
 
+    [Fact]
+    public void Weapon_mastery_141_keeps_BIGSWORD_and_BIGBLUNT_using_kinds_from_acis()
+    {
+        var catalog = SkillStatEffectCatalog.LoadPassives();
+        Assert.True(catalog.TryGet(141, out var row));
+        var func = row.Funcs.First(f => f.Stat == CombatStat.PAtk);
+        Assert.Contains("BIGSWORD", func.Using!);
+        Assert.Contains("BIGBLUNT", func.Using!);
+    }
+
     [Theory]
     [InlineData(137, "rCrit", "basemul", 0.2, 3)]
     [InlineData(171, "regHp", "add", 2.5, 8)]

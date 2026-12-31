@@ -76,9 +76,9 @@ def canonical_stat(raw: str | None) -> str:
     return ACIS_STAT_ALIASES.get(raw, raw)
 
 
-def parse_order(raw: str | None) -> int:
+def parse_order(raw: str | None, *, skill_id: int, context: str) -> int:
     if not raw:
-        return 0
+        raise SkillStatFuncError(skill_id, f"missing order on {context}")
     raw = raw.strip().lower()
     if raw.startswith("0x"):
         return int(raw, 16)
@@ -263,7 +263,7 @@ def effect_row(
         "stat": stat,
         "op": XML_OP_TO_JSON[tag],
         "values": values,
-        "order": parse_order(fn.get("order")),
+        "order": parse_order(fn.get("order"), skill_id=skill_id, context=f"<{fn.tag}>"),
     }
     if cond.using:
         row["using"] = cond.using
