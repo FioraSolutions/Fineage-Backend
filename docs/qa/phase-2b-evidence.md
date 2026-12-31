@@ -40,7 +40,7 @@ CI `eafd4437`: invite chain OK; party failed `far_no_xp` because bot 1 (moved aw
 
 CI commit `b1fdf1ee` / `5096ea56` failed **before** 2b: `smoke-2a-mini` tripped `InventoryPersistenceInvariant` on three-bot parallel steps. **Root cause:** one shared `InventoryPersistenceInvariant` reused a single baseline across bots (bot 1’s adena compared to bot 0’s baseline). Fixed per-bot baseline tracking (`InventoryPersistenceInvariantTests`). Coordinator also notes the ledger at every step start.
 
-Log gate unchanged: #918, #1580, #1582–#1585.
+Log gate allowlist: **#918** only (#1580–#1585 removed after #1603 on dev).
 
 ## Nightly #1568
 
