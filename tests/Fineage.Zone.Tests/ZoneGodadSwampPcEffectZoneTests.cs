@@ -5,7 +5,7 @@ using Xunit;
 
 namespace Fineage.Zone.Tests;
 
-/// <summary>Runtime behavior of production <c>godad_swamp_pc*</c> rows (#1606 PR A data). PR B tracks aCis checkCondition gaps in GAP-REPORT.md.</summary>
+/// <summary>Runtime behavior of production <c>godad_swamp_pc*</c> rows (aCis EffectZone parity).</summary>
 public sealed class ZoneGodadSwampPcEffectZoneTests
 {
     const int Pc1X = 70299, Pc1Y = -59984, Pc1Z = -3175;
@@ -19,8 +19,7 @@ public sealed class ZoneGodadSwampPcEffectZoneTests
     static NetTestKit OpenKit() => new(
         loadTestCombat: LoadTestCombatSettings.Disabled,
         combatRandom: new AlwaysLandCombatRandom(),
-        serviceRandom: new AlwaysLowServiceRandom(),
-        game: GodadSwampPcTestSkills.GameWithGodadAreaSkills());
+        serviceRandom: new AlwaysLowServiceRandom());
 
     static void AdvanceEffects(NetTestKit kit, long unixMs) => kit.World.AdvanceRuleZones(unixMs);
 
