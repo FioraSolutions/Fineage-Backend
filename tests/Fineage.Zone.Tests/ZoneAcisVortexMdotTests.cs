@@ -14,6 +14,8 @@ public sealed class ZoneAcisVortexMdotTests
 {
     const int GremlinNpcId = 20_001;
     const int MobId = 9_402_001;
+    /// <summary>Gremlin template MP is 40; five Fire Vortex ticks need headroom above 5×40.</summary>
+    const int SufficientMdotMp = 500;
     const int DarkVortex = 1343;
     const int FireVortex = 1339;
     const int ArcaneChaos = 1338;
@@ -56,19 +58,24 @@ public sealed class ZoneAcisVortexMdotTests
     [Fact]
     public async Task Fire_vortex_drains_five_ticks_of_40_when_target_has_sufficient_mp()
     {
+        Assert.True(SufficientMdotMp > 5 * 40);
         var clock = new MutableClock();
         var bench = Bench(clock);
         var caster = await EnterCasterAsync(bench, FireVortex);
-        var mob = Mob(bench, mp: 500);
+        var mob = Mob(bench, mp: SufficientMdotMp);
+        Assert.True(mob.MaxMp > 200);
         await CastVortexDebuffAsync(bench, clock, caster, mob.ObjectId, FireVortex);
 
-        for (int i = 0; i < 5; i++)
+        int expectedMp = SufficientMdotMp;
+        for (int tick = 0; tick < 5; tick++)
         {
             Advance(clock, 2_000);
             await bench.World.RunAbnormalTickAsync(CancellationToken.None);
+            expectedMp -= 40;
+            Assert.Equal(expectedMp, mob.CurMp);
+            Assert.Equal(4 - tick, FindAbnormal(mob, FireVortex).MdotTicksRemaining);
         }
 
-        Assert.Equal(500 - 5 * 40, mob.CurMp);
         Assert.Equal(0, FindAbnormal(mob, FireVortex).MdotTicksRemaining);
     }
 
