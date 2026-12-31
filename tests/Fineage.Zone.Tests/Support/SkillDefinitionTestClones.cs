@@ -43,7 +43,7 @@ static class SkillDefinitionTestClones
             BasicProperty = basicProperty ?? skill.BasicProperty,
             EffectPoints = skill.EffectPoints,
             UsingKinds = skill.UsingKinds,
-            CastCondition = skill.CastCondition,
+            CastConditionBlocks = skill.CastConditionBlocks.ToArray(),
             PlayerConditions = skill.PlayerConditions,
             ChannelingTickMs = skill.ChannelingTickMs,
             MpPerChanneling = skill.MpPerChanneling,

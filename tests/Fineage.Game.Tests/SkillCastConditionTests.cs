@@ -35,6 +35,22 @@ public sealed class SkillCastConditionTests
         public override int ElementSeedTotal => ElementSeedTotalValue;
         public override int ElementSeedCount(string element) =>
             ElementSeeds.TryGetValue(element, out int n) ? n : 0;
+        public override int ElementSeedPower(int seedIndex) =>
+            seedIndex switch
+            {
+                0 => ElementSeeds.GetValueOrDefault("FIRE"),
+                1 => ElementSeeds.GetValueOrDefault("WATER"),
+                2 => ElementSeeds.GetValueOrDefault("WIND"),
+                _ => 0
+            };
+        public int SpellForce { get; set; }
+        public int BattleForce { get; set; }
+        public override int SpellForceLevel => SpellForce;
+        public override int BattleForceLevel => BattleForce;
+        public bool Olympiad { get; set; }
+        public override bool InOlympiadMode => Olympiad;
+        public bool RidingValue { get; set; }
+        public override bool Riding => RidingValue;
         public override bool HasActiveEffect(int skillId, int level) => false;
         public override bool HasActiveSkill(int skillId, int level) => false;
         public HashSet<int> InsideZones = [];
@@ -61,6 +77,10 @@ public sealed class SkillCastConditionTests
         public override bool BehindTarget => false;
         public override bool FrontOfTarget => false;
         public override string TargetRace => TargetRaceName;
+        public int TargetRaceIdValue { get; set; } = -1;
+        public override int TargetRaceId => TargetRaceIdValue;
+        public int TargetHpPercentValue { get; set; } = 100;
+        public override int TargetHpPercent => TargetHpPercentValue;
         public override int TargetNpcId => 0;
         public override string TargetNpcType => "";
         public override bool TargetIsPartyMateExceptSelf => false;
@@ -213,6 +233,27 @@ public sealed class SkillCastConditionTests
     }
 
     [Fact]
+    public void Element_seed_require_matches_acis_various_and_any()
+    {
+        var json = """{"op":"player","elementSeedRequire":[0,0,0,2,0]}""";
+        var cond = SkillCastCondition.Parse(JsonDocument.Parse(json).RootElement);
+        var ctx = new TestCtx();
+        ctx.ElementSeeds["FIRE"] = 1;
+        ctx.ElementSeeds["WATER"] = 1;
+        Assert.True(SkillCastConditionEvaluator.Met(cond, ctx));
+        ctx.ElementSeeds.Clear();
+        ctx.ElementSeeds["WATER"] = 2;
+        Assert.False(SkillCastConditionEvaluator.Met(cond, ctx));
+        var anyJson = """{"op":"player","elementSeedRequire":[0,0,0,0,4]}""";
+        var anyCond = SkillCastCondition.Parse(JsonDocument.Parse(anyJson).RootElement);
+        ctx.ElementSeeds.Clear();
+        ctx.ElementSeeds["WATER"] = 4;
+        Assert.True(SkillCastConditionEvaluator.Met(anyCond, ctx));
+        ctx.ElementSeeds["WATER"] = 3;
+        Assert.False(SkillCastConditionEvaluator.Met(anyCond, ctx));
+    }
+
+    [Fact]
     public void And_element_seed_pair_requires_both_elements()
     {
         var json = """
@@ -249,6 +290,11 @@ public sealed class SkillCastConditionTests
         public override string RaceName => "HUMAN";
         public override int ElementSeedTotal => 99;
         public override int ElementSeedCount(string element) => 99;
+        public override int ElementSeedPower(int seedIndex) => 99;
+        public override int SpellForceLevel => 99;
+        public override int BattleForceLevel => 99;
+        public override bool InOlympiadMode => false;
+        public override bool Riding => false;
         public override bool HasActiveEffect(int skillId, int level) => true;
         public override bool HasActiveSkill(int skillId, int level) => true;
         public override bool InsideZone(int zoneId) => true;
@@ -273,6 +319,8 @@ public sealed class SkillCastConditionTests
         public override bool BehindTarget => true;
         public override bool FrontOfTarget => true;
         public override string TargetRace => "UNDEAD";
+        public override int TargetRaceId => 8;
+        public override int TargetHpPercent => 50;
         public override int TargetNpcId => 1;
         public override string TargetNpcType => "Monster";
         public override bool TargetIsPartyMateExceptSelf => false;
@@ -290,19 +338,30 @@ public sealed class SkillCastConditionTests
 
         foreach (var skill in doc.RootElement.GetProperty("skills").EnumerateArray())
         {
-            if (!skill.TryGetProperty("castCondition", out var cc) || cc.ValueKind != JsonValueKind.Object)
-                continue;
             int sid = skill.GetProperty("skillId").GetInt32();
-            if (SkillCastCondition.Parse(cc) is not { } cond)
+            IEnumerable<JsonElement> conds = [];
+            if (skill.TryGetProperty("castConditionBlocks", out var blocks) && blocks.ValueKind == JsonValueKind.Array)
             {
-                failures.Add($"skillId={sid} castCondition failed to parse");
-                continue;
+                conds = blocks.EnumerateArray()
+                    .Select(b => b.TryGetProperty("condition", out var c) ? c : default)
+                    .Where(c => c.ValueKind == JsonValueKind.Object);
             }
+            else if (skill.TryGetProperty("castCondition", out var legacy) && legacy.ValueKind == JsonValueKind.Object)
+                conds = [legacy];
 
-            var ctx = new CatalogScanCtx();
-            _ = SkillCastConditionEvaluator.Met(cond, ctx);
-            foreach (var msg in ctx.UnsupportedLog)
-                failures.Add($"skillId={sid}: {msg}");
+            foreach (var cc in conds)
+            {
+                if (SkillCastCondition.Parse(cc) is not { } cond)
+                {
+                    failures.Add($"skillId={sid} castCondition failed to parse");
+                    continue;
+                }
+
+                var ctx = new CatalogScanCtx();
+                _ = SkillCastConditionEvaluator.Met(cond, ctx);
+                foreach (var msg in ctx.UnsupportedLog)
+                    failures.Add($"skillId={sid}: {msg}");
+            }
         }
 
         Assert.True(failures.Count == 0,
@@ -317,7 +376,7 @@ public sealed class SkillCastConditionTests
         var cat = SkillCatalog.Load(path);
         var focus = cat.Find(8);
         Assert.NotNull(focus);
-        Assert.NotNull(focus!.CastCondition);
-        Assert.Equal("not", focus.CastCondition!.Op);
+        Assert.NotEmpty(focus!.CastConditionBlocks);
+        Assert.Equal("not", focus.CastConditionBlocks[0].Condition.Op);
     }
 }

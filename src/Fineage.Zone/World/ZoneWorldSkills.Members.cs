@@ -104,7 +104,8 @@ public sealed partial class ZoneWorld
                 if (t.Kind == ZoneEntityKind.Npc && ApplyOwnedSkillSee(player, t))
                     return;
                 ApplyElementSeedsFromSkill(template, t, at);
-                ApplyAbnormalFromSkill(template, levelData, t, at, attacker: player);
+                if (!TryIncreaseSeedEffect(t, template, levelData, at))
+                    ApplyAbnormalFromSkill(template, levelData, t, at, attacker: player);
                 if (ReferenceEquals(t, player))
                     ApplyFocusEnergyAfterCombatHit(player, request.SkillId, level);
             });

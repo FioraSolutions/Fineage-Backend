@@ -93,6 +93,34 @@ public sealed class ZoneMysticEffectTests
         return (kit, session, player, mob, mate);
     }
 
+    /// <summary>aCis <c>EffectSeed</c> power (cast gates), distinct from Mobius element-window counters.</summary>
+    static void SetAcisSeedPower(ZoneEntity player, string element, int power, long nowUnixMs)
+    {
+        int id = element.ToUpperInvariant() switch
+        {
+            "FIRE" => SeedOfFire,
+            "WATER" => SeedOfWater,
+            "WIND" => SeedOfWind,
+            _ => throw new ArgumentOutOfRangeException(nameof(element), element, null)
+        };
+        for (int i = 0; i < player.Abnormals.Count; i++)
+        {
+            if (player.Abnormals[i].Id != id)
+                continue;
+            player.Abnormals[i].Value = power;
+            player.Abnormals[i].ExpiresAtUnixMs = nowUnixMs + 60_000;
+            return;
+        }
+
+        player.Abnormals.Add(new ZoneAbnormalEntry
+        {
+            Id = id,
+            Value = power,
+            SkillLevel = 1,
+            ExpiresAtUnixMs = nowUnixMs + 60_000
+        });
+    }
+
     [Theory]
     [InlineData(100, 100, 0d)]
     [InlineData(50, 100, 1d)]
@@ -118,9 +146,9 @@ public sealed class ZoneMysticEffectTests
     {
         var (kit, session, player, mob, _) = await EnterAsync();
         player.KnownSkills[AuraSymphony] = 1;
-        kit.World.AddElementSeed(player, "FIRE");
-        kit.World.AddElementSeed(player, "WATER");
-        Assert.Equal(1, kit.World.ElementSeedCount(player, "FIRE"));
+        long now = kit.Now.ToUnixTimeMilliseconds();
+        SetAcisSeedPower(player, "FIRE", 1, now);
+        SetAcisSeedPower(player, "WATER", 1, now);
         Assert.Null(await kit.World.TrySkillUseAsync(session, AuraSymphony, MobId, CancellationToken.None));
         Assert.True(player.CastingUntilMs > 0 || player.SkillReuseUntilMs.ContainsKey(AuraSymphony));
     }
@@ -308,12 +336,25 @@ public sealed class ZoneMysticEffectTests
     {
         var (kit, session, player, mob, _) = await EnterAsync();
         player.KnownSkills[ElementalSymphony] = 1;
-        kit.World.AddElementSeed(player, "FIRE");
+        long now = kit.Now.ToUnixTimeMilliseconds();
+        player.Abnormals.Add(new ZoneAbnormalEntry
+        {
+            Id = SeedOfFire,
+            Value = 1,
+            SkillLevel = 1,
+            ExpiresAtUnixMs = now + 60_000
+        });
 
         Assert.Equal(SkillProtocol.UnsuitableTerms,
             await kit.World.TrySkillUseAsync(session, ElementalSymphony, MobId, CancellationToken.None));
 
-        kit.World.AddElementSeed(player, "WIND");
+        player.Abnormals.Add(new ZoneAbnormalEntry
+        {
+            Id = SeedOfWind,
+            Value = 1,
+            SkillLevel = 1,
+            ExpiresAtUnixMs = now + 60_000
+        });
         int before = mob.CurHp;
         Assert.Null(await kit.World.TrySkillUseAsync(session, ElementalSymphony, MobId, CancellationToken.None));
         kit.World.ResolvePendingHitNow(player);
@@ -327,8 +368,8 @@ public sealed class ZoneMysticEffectTests
     {
         var (kit, session, player, mob, _) = await EnterAsync();
         player.KnownSkills[skillId] = 1;
-        for (int i = 0; i < have; i++)
-            kit.World.AddElementSeed(player, element);
+        long now = kit.Now.ToUnixTimeMilliseconds();
+        SetAcisSeedPower(player, element, have, now);
 
         Assert.Equal(SkillProtocol.UnsuitableTerms,
             await kit.World.TrySkillUseAsync(session, skillId, MobId, CancellationToken.None));
@@ -363,7 +404,7 @@ public sealed class ZoneMysticEffectTests
     {
         var (kit, session, player, mob, _) = await EnterAsync();
         player.KnownSkills[skillId] = 1;
-        kit.World.AddElementSeed(player, only);
+        SetAcisSeedPower(player, only, 1, kit.Now.ToUnixTimeMilliseconds());
 
         Assert.Equal(SkillProtocol.UnsuitableTerms,
             await kit.World.TrySkillUseAsync(session, skillId, MobId, CancellationToken.None));
@@ -385,13 +426,10 @@ public sealed class ZoneMysticEffectTests
     {
         var (kit, session, player, mob, _) = await EnterAsync();
         player.KnownSkills[skillId] = 1;
-        for (int i = 0; i < n1; i++)
-            kit.World.AddElementSeed(player, e1);
+        long now = kit.Now.ToUnixTimeMilliseconds();
+        SetAcisSeedPower(player, e1, n1, now);
         if (e2 != null)
-        {
-            for (int i = 0; i < n2; i++)
-                kit.World.AddElementSeed(player, e2);
-        }
+            SetAcisSeedPower(player, e2, n2, now);
 
         Assert.Null(await kit.World.TrySkillUseAsync(session, skillId, MobId, CancellationToken.None));
         Assert.True(player.CastingUntilMs > 0 || player.SkillReuseUntilMs.ContainsKey(skillId));
@@ -533,7 +571,7 @@ public sealed class ZoneMysticEffectTests
             BasicProperty = skill.BasicProperty,
             EffectPoints = skill.EffectPoints,
             UsingKinds = skill.UsingKinds,
-            CastCondition = skill.CastCondition,
+            CastConditionBlocks = skill.CastConditionBlocks.ToArray(),
             PlayerConditions = skill.PlayerConditions,
             ChannelingTickMs = skill.ChannelingTickMs,
             MpPerChanneling = skill.MpPerChanneling,

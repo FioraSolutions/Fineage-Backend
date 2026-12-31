@@ -129,14 +129,20 @@ public sealed class AcisWeaponCastGateTests
             targetType: "SELF", castRange: 0, reuseDelayMs: 0, abnormalTimeSeconds: 0, isDebuff: false,
             levels: [new SkillLevelData(1, mpConsume: 0, power: 0)])
         {
-            CastCondition = SkillCastCondition.Parse(
-                JsonDocument.Parse("""{"op":"player","hp":1}""").RootElement)!,
+            CastConditionBlocks =
+            [
+                new SkillCastConditionBlock
+                {
+                    Condition = SkillCastCondition.Parse(
+                        JsonDocument.Parse("""{"op":"player","hp":1}""").RootElement)!
+                }
+            ],
             UsingKinds = ["BOW"],
         };
         player.MaxHp = 4000;
         player.CurHp = 4000;
         Assert.True(kit.World.SkillCastConditionsMet(session, player, null, fake, FishingProtocol.PumpingSkillId,
-            out int? refusal));
+            out int? refusal, out bool _));
         Assert.Null(refusal);
     }
 

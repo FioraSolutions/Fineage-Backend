@@ -223,8 +223,12 @@ public sealed class SkillDefinition
     /// </summary>
     public string[] UsingKinds { get; init; } = [];
 
-    /// <summary>Mobius <c>&lt;conditions&gt;</c> tree from datapack (shared <see cref="SkillCastConditionEvaluator"/>).</summary>
-    public SkillCastCondition? CastCondition { get; init; }
+    /// <summary>aCis <c>&lt;cond&gt;</c> blocks in XML order (shared <see cref="SkillCastConditionEvaluator"/>).</summary>
+    public IReadOnlyList<SkillCastConditionBlock> CastConditionBlocks { get; init; } = [];
+
+    /// <summary>First block's condition when exactly one block exists; otherwise null (legacy callers).</summary>
+    public SkillCastCondition? CastCondition =>
+        CastConditionBlocks.Count == 1 ? CastConditionBlocks[0].Condition : null;
 
     public bool AppliesAbnormal => AbnormalTimeSeconds > 0;
 

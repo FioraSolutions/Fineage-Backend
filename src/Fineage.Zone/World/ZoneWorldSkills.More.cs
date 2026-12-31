@@ -241,19 +241,13 @@ public sealed partial class ZoneWorld
 
         // Mobius Skill.checkCondition (single <see cref="SkillCastConditionEvaluator"/> path).
         var condTarget = ResolveSkillConditionTarget(session, player, request, liveTemplate);
-        if (!SkillCastConditionsMet(session, player, condTarget, liveTemplate, request.SkillId, out int? refuseMsg))
+        if (!SkillCastConditionsMet(session, player, condTarget, liveTemplate, request.SkillId,
+                out int? refuseMsg, out bool refuseAddSkillName))
         {
             if (refuseMsg is int msgId)
-            {
-                if (msgId == SkillCastConditionRefusal.MultiplePetsOrServitors)
-                    SelfLine(session, msgId, "You may not use multiple pets or servitors at the same time.");
-                else
-                    SelfLine(session, msgId, $"{liveTemplate.Name} cannot be used due to unsuitable terms.",
-                        liveTemplate.Name);
-            }
+                SendCastConditionRefusal(this, session, msgId, refuseAddSkillName, liveTemplate.Name);
             else
-                SelfLine(session, SysMsgUnsuitableTerms, $"{liveTemplate.Name} cannot be used due to unsuitable terms.",
-                    liveTemplate.Name);
+                SendCastConditionRefusal(this, session, SysMsgUnsuitableTerms, addSkillName: true, liveTemplate.Name);
             return SkillProtocol.UnsuitableTerms;
         }
 

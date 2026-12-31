@@ -1,7 +1,7 @@
-"""aCis Interlude C6 skill XML → Fineage castCondition / usingKinds (separate from Mobius parser).
+"""aCis Interlude C6 skill XML → Fineage castConditionBlocks / usingKinds (separate from Mobius parser).
 
 Reads pinned ``ref/acis-382-stable/data/xml/skills/``: ``weaponsAllowed`` → usingKinds;
-each ``<cond>`` block → JSON (multiple conds AND-combined). ``<using kind>`` inside cond is allowed.
+each ``<cond msgId=…>`` block → ordered JSON (first failing block wins at runtime).
 """
 from __future__ import annotations
 
@@ -37,21 +37,6 @@ ACIS_WEAPON_KINDS = frozenset(
         "CROSSBOW",
         "RAPIER",
         "SHIELD",
-    }
-)
-
-# Deferred to PR B (#1622): do not import or overwrite castCondition when present in aCis XML.
-PR_B_PLAYER_ATTRS = frozenset(
-    {
-        "olympiad",
-        "seed_fire",
-        "seed_water",
-        "seed_wind",
-        "seed_any",
-        "seed_various",
-        "spell_force",
-        "battle_force",
-        "riding",
     }
 )
 
@@ -129,78 +114,59 @@ def iter_cond_elements(skill: ET.Element):
             yield ch
 
 
-def has_pr_b_cond_attrs(skill: ET.Element) -> bool:
-    """True when aCis XML uses PR B condition attributes (import deferred)."""
-    for cond_el in iter_cond_elements(skill):
-        for el in cond_el.iter():
-            t = tag(el)
-            if t == "player":
-                for key in el.attrib:
-                    if key.lower() in PR_B_PLAYER_ATTRS:
-                        return True
-            if t == "target":
-                return True
-    return False
+def _cond_block(cond_el: ET.Element, skill: ET.Element) -> dict | None:
+    roots = [
+        ch
+        for ch in cond_el
+        if tag(ch) in ("and", "or", "not", "player", "target", "using", "game")
+    ]
+    if len(roots) != 1:
+        raise ValueError(
+            f"aCis skill {skill.get('id')}: expected one root in <cond>, got {len(roots)}"
+        )
+    tree = _parse_condition_el(roots[0], skill)
+    if not tree:
+        return None
+    msg_raw = cond_el.get("msgId")
+    msg_id = int(msg_raw) if msg_raw and str(msg_raw).strip().isdigit() else 113
+    add_name_attr = cond_el.get("addName")
+    if add_name_attr is not None:
+        add_skill_name = parse_bool(add_name_attr)
+    else:
+        add_skill_name = msg_id == 113
+    return {
+        "msgId": msg_id,
+        "addSkillName": add_skill_name,
+        "condition": tree,
+    }
 
 
-def is_deferred_item_cond(skill: ET.Element) -> bool:
-    """True when every ``<cond>`` block is only inv/weight or flying (PR B item/potion scope)."""
-    saw = False
+def cast_condition_blocks_from_skill(skill: ET.Element) -> list[dict]:
+    blocks: list[dict] = []
     for cond_el in iter_cond_elements(skill):
-        saw = True
-        player_attrs: set[str] = set()
-        has_using = False
-        for el in cond_el.iter():
-            t = tag(el)
-            if t == "player":
-                player_attrs.update(k.lower() for k in el.attrib)
-            if t == "using":
-                has_using = True
-        if has_using:
-            return False
-        if player_attrs and player_attrs not in ({"invsize", "weight"}, {"flying"}):
-            if player_attrs <= {"invsize", "weight"} or player_attrs == {"flying"}:
-                continue
-            return False
-        if not player_attrs:
-            return False
-    return saw
+        block = _cond_block(cond_el, skill)
+        if block:
+            blocks.append(block)
+    return blocks
 
 
 def should_regen_cast_condition(skill: ET.Element) -> bool:
-    """Whether PR A may set/clear castCondition for this skill id."""
+    """Whether generator may set/clear cast conditions for this skill id."""
     sid = int(skill.get("id"))
     conds = list(iter_cond_elements(skill))
     if not conds:
         return sid < 2000
-    if has_pr_b_cond_attrs(skill):
-        return False
-    if sid >= 2000 and is_deferred_item_cond(skill):
-        return False
     return True
 
 
 def cast_condition_from_skill(skill: ET.Element) -> dict | None:
-    """Parse all ``<cond>`` blocks; multiple roots are AND-combined."""
-    parts: list[dict] = []
-    for cond_el in iter_cond_elements(skill):
-        roots = [
-            ch
-            for ch in cond_el
-            if tag(ch) in ("and", "or", "not", "player", "target", "using", "game")
-        ]
-        if len(roots) != 1:
-            raise ValueError(
-                f"aCis skill {skill.get('id')}: expected one root in <cond>, got {len(roots)}"
-            )
-        tree = _parse_condition_el(roots[0], skill)
-        if tree:
-            parts.append(tree)
-    if not parts:
+    """Legacy single-tree AND (PR A goldens). Prefer :func:`cast_condition_blocks_from_skill`."""
+    blocks = cast_condition_blocks_from_skill(skill)
+    if not blocks:
         return None
-    if len(parts) == 1:
-        return parts[0]
-    return {"op": "and", "items": parts}
+    if len(blocks) == 1:
+        return blocks[0]["condition"]
+    return {"op": "and", "items": [b["condition"] for b in blocks]}
 
 
 def is_charge_family_skill(skill: ET.Element) -> bool:

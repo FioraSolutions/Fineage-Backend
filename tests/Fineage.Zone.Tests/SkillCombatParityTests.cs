@@ -87,7 +87,7 @@ public sealed class SkillCombatParityTests
             if (row.EffectRange is int effect && got.EffectRange != effect)
                 mismatches.Add($"{row.SkillId} effectRange {got.EffectRange} != {effect}");
 
-            if (defs.Find(row.SkillId) is not { CastCondition: not null })
+            if (defs.Find(row.SkillId) is not { CastConditionBlocks.Count: > 0 })
             {
                 var gotKinds = got.UsingKinds;
                 if (acisUsingKindsDrift.Contains(row.SkillId))

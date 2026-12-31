@@ -45,12 +45,18 @@ public sealed class AcisCastConditionPrATests
                             && expectCcEl.ValueKind != JsonValueKind.Null;
             if (expectCc)
             {
-                Assert.True(row.TryGetProperty("castCondition", out var gotCc), $"skill {sid} expected castCondition");
-                AssertJsonEqual(expectCcEl, gotCc, $"skill {sid} castCondition");
+                Assert.True(row.TryGetProperty("castConditionBlocks", out var gotBlocks)
+                            && gotBlocks.ValueKind == JsonValueKind.Array
+                            && gotBlocks.GetArrayLength() > 0,
+                    $"skill {sid} expected castConditionBlocks");
+                var gotCond = gotBlocks[0].GetProperty("condition");
+                AssertJsonEqual(expectCcEl, gotCond, $"skill {sid} castCondition");
             }
-            else if (row.TryGetProperty("castCondition", out var stray))
+            else if (row.TryGetProperty("castConditionBlocks", out var strayBlocks)
+                     && strayBlocks.ValueKind == JsonValueKind.Array
+                     && strayBlocks.GetArrayLength() > 0)
             {
-                Assert.Fail($"skill {sid} must not have castCondition (got {stray})");
+                Assert.Fail($"skill {sid} must not have castConditionBlocks");
             }
         }
     }
