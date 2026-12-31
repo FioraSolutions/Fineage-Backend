@@ -169,6 +169,7 @@ jobs:
           name: zone-fast-unit-discover
           path: aggregate/zone-fast-unit-discover
 
+      # merge-multiple downloads every shard into one directory (flat TRX names); see zone_resolve_shard_trx_path.
       - name: Download shard TRX artifacts
         uses: actions/download-artifact@v7
         with:
@@ -290,6 +291,7 @@ jobs:
           name: zone-integration-discover
           path: aggregate/zone-integration-discover
 
+      # merge-multiple downloads every shard into one directory (flat TRX names); see zone_resolve_shard_trx_path.
       - name: Download shard TRX artifacts
         uses: actions/download-artifact@v7
         with:
