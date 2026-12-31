@@ -279,6 +279,7 @@ public sealed class NetPetTests
         var owner = await OwnerAsync(bench, "Feeder", new StoredItem(WolfFood, 5, -1));
         var wolf = await SummonAsync(bench, owner);
         var pet = wolf.Summon!.Pet!;
+        int collarId = pet.ControlObjectId;
 
         bench.World.AdvancePetFeed(owner.Player);
         Assert.Equal(1158, pet.Fed); // −2 out of battle
@@ -303,14 +304,16 @@ public sealed class NetPetTests
         if (bench.World.SummonOfOnStep(owner.Player) != null)
         {
             Assert.Equal(0, pet.Fed);
-            Assert.Equal(ZoneWorld.SysMsgPetUnresponsive, Lines(bench).Last().Id);
+            Assert.Equal(ZoneWorld.SysMsgPetVeryHungry, Lines(bench).Last().Id);
             Assert.Null(await Order(bench, owner, SummonCommandKind.Stay));
             Assert.Equal(ZoneWorld.SysMsgPetUnresponsive, Lines(bench).Last().Id);
-            for (int i = 0; i < 200 && bench.World.SummonOfOnStep(owner.Player) != null; i++)
+            for (int i = 0; i < 500 && bench.World.SummonOfOnStep(owner.Player) != null; i++)
                 bench.World.AdvancePetFeed(owner.Player);
         }
         Assert.Null(bench.World.SummonOfOnStep(owner.Player));
-        Assert.Equal(ZoneWorld.SysMsgPetLeftStarving, Lines(bench).Last().Id);
+        Assert.Contains(Lines(bench), l => l.Id == ZoneWorld.SysMsgPetLeftStarving);
+        Assert.Equal(0, owner.Inventory.CountOf(WolfCollar));
+        Assert.Null(bench.Store.FindPet(collarId));
     }
 
     [Fact]

@@ -31,8 +31,11 @@ public sealed partial class ZoneWorld
     public const int SysMsgPetInBattle = 579;
     public const int SysMsgHungryPetNoReturn = 594;
     public const int SysMsgPetLeftStarving = 593;
-    public const int SysMsgPetVeryHungry = 597;
+    /// <summary>aCis <c>SystemMessageId.YOUR_PET_IS_VERY_HUNGRY</c> (595): warning at 0 feed before loss roll.</summary>
+    public const int SysMsgPetVeryHungry = 595;
     public const int SysMsgPetAteStillHungry = 596;
+    /// <summary>aCis <c>SystemMessageId.YOUR_PET_IS_VERY_HUNGRY_PLEASE_BE_CAREFUL</c> (597): fed &lt; 10 % of max.</summary>
+    public const int SysMsgPetVeryHungryCareful = 597;
     public const int SysMsgPetCannotUseItem = 972;
     public const int SysMsgPetGainedExp = 1014;
     public const int SysMsgPetPickedUp = 1020;
@@ -64,10 +67,14 @@ public sealed partial class ZoneWorld
     public const int PetCorpseMs = 20 * 60 * 1000;
     /// <summary>Mobius <c>INVENTORY_MAXIMUM_PET</c>.</summary>
     public const int PetInventorySlots = 12;
-    /// <summary>Mobius <c>RequestActionUse</c> 19: a pet under 40 % meal cannot be sent back.</summary>
+    /// <summary>aCis petdata <c>unsummonLimit</c> 0.4 / <c>RequestActionUse</c>: meal under 40 % cannot return.</summary>
     public const int PetReturnMinFedPercent = 40;
-    /// <summary>Mobius <c>FeedTask</c>: a starving pet leaves with this % chance per tick.</summary>
-    public const int PetLeaveChance = 30;
+    /// <summary>aCis <c>L2PetInstance.FeedTask</c>: <c>Rnd.get(100) &lt; 30</c> when <c>getCurrentFed() == 0</c>.</summary>
+    public const int PetStarvationLeaveChanceAtZero = 30;
+    /// <summary>aCis <c>L2PetInstance.FeedTask</c>: <c>Rnd.get(100) &lt; 3</c> when fed &lt; 10 % of max.</summary>
+    public const int PetStarvationLeaveChanceBelowTenPercent = 3;
+    /// <summary>aCis <c>L2PetInstance.FeedTask</c>: loss warning threshold <c>0.10 * getPetMaxFeed()</c>.</summary>
+    public const double PetStarvationLowFedFraction = 0.10;
     /// <summary>Mobius <c>SummonPet</c>: <c>spawnMe(owner + 50, owner + 100)</c>.</summary>
     const int PetSpawnDx = 50, PetSpawnDy = 100;
     /// <summary>Collar summon skill (Mobius 2046 "Summon Pet", static, hitTime 5000).</summary>
@@ -380,50 +387,69 @@ public sealed partial class ZoneWorld
     bool PetHungry(ZoneEntity s, PetState pet) =>
         pet.Fed < pet.Template.HungryLimit / 100d * pet.Template.At(s.Level).MaxMeal;
 
-    /// <summary>Mobius <c>Pet.FeedTask.run</c>: eat, starve (30 % to leave), auto-eat from the bag when hungry.</summary>
+    /// <summary>aCis <c>L2PetInstance.FeedTask.run</c>: consume feed, auto-eat below 55 %, warnings then permanent loss.</summary>
     bool TickPetFeed(ZoneEntity owner, ZoneEntity s, PetState pet, long now)
     {
         var session = owner.Session!;
         var row = pet.Template.At(s.Level);
+        int maxFeed = row.MaxMeal;
         int use = owner.CombatUntilUnixMs > now ? row.MealBattle : row.MealNormal;
         pet.Fed = pet.Fed > use ? pet.Fed - use : 0;
-        if (pet.Fed <= 0)
+
+        if (pet.Template.Food.Count == 0)
         {
-            if (_petRandom.Next(100) < PetLeaveChance)
+            if (pet.Fed <= 0)
             {
                 SelfLine(session, SysMsgPetLeftStarving, "Starving, grumpy and fed up, your pet has left.");
-                UnsummonPet(owner, s, 0);
+                PetStarvationLost(owner, s, pet);
                 return false;
             }
-            SelfLine(session, SysMsgPetUnresponsive, "Your pet/servitor is unresponsive and will not obey any orders.");
+
+            if (PetHungry(s, pet))
+                SelfLine(session, SysMsgPetVeryHungry, "Your pet is very hungry.");
             SendSummonInfo(s);
             return true;
         }
 
-        if (PetHungry(s, pet))
+        ItemInstance? food = null;
+        foreach (var f in pet.Template.Food)
         {
-            ItemInstance? food = null;
-            foreach (var f in pet.Template.Food)
-            {
-                food = pet.Inventory.FindByItemId(f.ItemId);
-                if (food != null)
-                    break;
-            }
+            food = pet.Inventory.FindByItemId(f.ItemId);
             if (food != null)
+                break;
+        }
+
+        if (food != null && PetHungry(s, pet))
+        {
+            string name = ItemName(session.Language, food.ItemId);
+            SelfLine(session, SysMsgPetAteFood, $"Your pet was hungry so it ate {name}.", name);
+            if (PetEat(owner, s, pet, food))
             {
-                string name = ItemName(session.Language, food.ItemId);
-                SelfLine(session, SysMsgPetAteFood, $"Your pet was hungry so it ate {name}.", name);
-                if (PetEat(owner, s, pet, food))
-                {
-                    SavePetVitals(owner, s);
-                    CommitPetBag(session, owner, s);
-                }
-            }
-            else if (pet.Template.Food.Count == 0)
-            {
-                SelfLine(session, SysMsgPetVeryHungry, "Your pet is very hungry. Please be careful.");
+                SavePetVitals(owner, s);
+                CommitPetBag(session, owner, s);
             }
         }
+        else if (pet.Fed <= 0)
+        {
+            SelfLine(session, SysMsgPetVeryHungry, "Your pet is very hungry.");
+            if (_petRandom.Next(100) < PetStarvationLeaveChanceAtZero)
+            {
+                SelfLine(session, SysMsgPetLeftStarving, "Starving, grumpy and fed up, your pet has left.");
+                PetStarvationLost(owner, s, pet);
+                return false;
+            }
+        }
+        else if (pet.Fed < PetStarvationLowFedFraction * maxFeed)
+        {
+            SelfLine(session, SysMsgPetVeryHungryCareful, "Your pet is very hungry. Please be careful.");
+            if (_petRandom.Next(100) < PetStarvationLeaveChanceBelowTenPercent)
+            {
+                SelfLine(session, SysMsgPetLeftStarving, "Starving, grumpy and fed up, your pet has left.");
+                PetStarvationLost(owner, s, pet);
+                return false;
+            }
+        }
+
         SendSummonInfo(s);
         return true;
     }
@@ -617,7 +643,13 @@ public sealed partial class ZoneWorld
         SendSummonInfo(s);
     }
 
-    /// <summary>Mobius <c>Pet.deleteMe</c> after the corpse decayed: bag to the owner, collar destroyed, row deleted.</summary>
+    /// <summary>
+    /// aCis <c>L2PetInstance.deleteMe</c>: pet inventory teardown, <c>destroyControlItem</c>, pets row removed. Uses
+    /// <see cref="TryReturnPetBagOnDecay"/> so bag and collar share one <see cref="LedgerTxKind.PetBagReturn"/>.
+    /// </summary>
+    void PetStarvationLost(ZoneEntity owner, ZoneEntity s, PetState pet) => PetDecayed(owner, s, pet);
+
+    /// <summary>Corpse decay after the 20-minute window — same permanent-loss path as starvation.</summary>
     void PetDecayed(ZoneEntity owner, ZoneEntity s, PetState pet)
     {
         var session = owner.Session;

@@ -446,7 +446,7 @@ public sealed partial class ZoneWorld
                         continue;
                 }
                 if (fedPet.Fed <= 0)
-                    continue; // Mobius: a starving pet does not obey (no attack / follow)
+                    continue; // aCis: PET_REFUSING_ORDER (1864) on commands; no follow / attack while at 0 feed
                 if (ThinkPetPickup(owner, s, fedPet, now))
                     continue;
             }
