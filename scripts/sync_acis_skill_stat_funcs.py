@@ -82,6 +82,9 @@ def sync_passives(check: bool, write: bool) -> int:
         have_base = row.get("baseStatEffects") or []
         if effects_equal(have_combat, want_combat) and effects_equal(have_base, want_base):
             continue
+        # aCis has no stat funcs (e.g. virtual Grade Penalty 4267) — keep Mobius/Fineage row as-is.
+        if not want_combat and not want_base:
+            continue
         changed.append(sid)
         if write:
             if want_combat:

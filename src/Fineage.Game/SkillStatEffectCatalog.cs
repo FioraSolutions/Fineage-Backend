@@ -40,6 +40,7 @@ public sealed class SkillStatEffectCatalog
         ["regMp"] = CombatStat.RegMp,
         ["regCp"] = CombatStat.RegCp,
         ["weightLimit"] = CombatStat.WeightLimit,
+        // maxLoad is resolved per-op in Parse (aCis: mul → weight limit, add → weight-penalty bonus).
         ["weightPenalty"] = CombatStat.WeightPenalty,
         ["mCritRate"] = CombatStat.MCritRate,
         ["mCritPower"] = CombatStat.MagicCritDmg,
@@ -432,12 +433,6 @@ public sealed class SkillStatEffectCatalog
                          : Enumerable.Empty<JsonElement>())
             {
                 string statKey = e.GetProperty("stat").GetString() ?? "";
-                if (!StatNames.TryGetValue(statKey, out var stat))
-                {
-                    if (strictPassives)
-                        throw new InvalidDataException($"{source} skillId={id} unknown stat '{statKey}'");
-                    continue;
-                }
                 char op = (e.GetProperty("op").GetString() ?? "") switch
                 {
                     "mul" => 'm',
@@ -455,6 +450,20 @@ public sealed class SkillStatEffectCatalog
                         throw new InvalidDataException($"{source} skillId={id} unknown op");
                     continue;
                 }
+
+                CombatStat stat;
+                if (statKey == "maxLoad")
+                {
+                    // aCis Stat.maxLoad: Weight Limit 150 uses mul on carry cap; armor sets add penalty threshold.
+                    stat = op == 'a' ? CombatStat.WeightPenalty : CombatStat.WeightLimit;
+                }
+                else if (!StatNames.TryGetValue(statKey, out stat))
+                {
+                    if (strictPassives)
+                        throw new InvalidDataException($"{source} skillId={id} unknown stat '{statKey}'");
+                    continue;
+                }
+
                 var values = e.GetProperty("values").EnumerateArray().Select(v => v.GetDouble()).ToArray();
                 string[]? usingKinds = e.TryGetProperty("using", out var u)
                     ? u.EnumerateArray().Select(k => (k.GetString() ?? "").ToUpperInvariant()).ToArray()

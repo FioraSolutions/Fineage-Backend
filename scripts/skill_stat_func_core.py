@@ -18,7 +18,7 @@ BASE_STAT_NAMES: frozenset[str] = frozenset({"str", "dex", "con", "int", "wit", 
 CANONICAL_STAT_NAMES: frozenset[str] = frozenset(
     {
         "pAtk", "pDef", "mAtk", "mDef", "pAtkSpd", "mAtkSpd", "accCombat", "rEvas", "critRate",
-        "runSpd", "regHp", "regMp", "regCp", "weightLimit", "weightPenalty", "mCritRate", "mCritPower",
+        "runSpd", "regHp", "regMp", "regCp", "weightLimit", "maxLoad", "weightPenalty", "mCritRate", "mCritPower",
         "critDmg", "critDmgAdd", "blowRate", "pSkillEvas", "pvpPhysDmg", "pvpPhysSkillsDmg", "pvpPhysSkillsDef",
         "defCritDamage", "defCritRate", "defCritRateAdd", "defCritDamageAdd", "critRatePos", "critDmgPos",
         "maxHp", "maxMp", "maxCp", "healEffect", "pReuse", "mReuse", "dReuse", "sDef", "rShld",
@@ -44,7 +44,7 @@ ACIS_STAT_ALIASES: dict[str, str] = {
     "rCrit": "critRate",
     "cAtkAdd": "critDmgAdd",
     "cAtkPos": "critDmgPos",
-    "maxLoad": "weightLimit",
+    "maxLoad": "maxLoad",
     "PhysicalMpConsumeRate": "physicalMpConsumeRate",
     "MagicalMpConsumeRate": "magicalMpConsumeRate",
     "DanceMpConsumeRate": "danceMpConsumeRate",

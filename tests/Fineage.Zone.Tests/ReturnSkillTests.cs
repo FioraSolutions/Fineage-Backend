@@ -242,6 +242,7 @@ public sealed class ReturnSkillTests
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (session, player) = await kit.EnterAsync(classId: 18);
         GrantReturn(player);
+        kit.World.BossZoneAllowPlayerEntry(110010, player, durationSeconds: 30);
         kit.World.TeleportPlayer(session, GrandBossX, GrandBossY, GrandBossZ);
         Assert.True(PlayerZoneChecks.IsInGrandBossZone(kit.World, player.ObjectId));
 

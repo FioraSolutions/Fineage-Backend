@@ -15,8 +15,11 @@ public sealed partial class ZoneWorld
 
     bool PlayerKnowsAnyPassive(ZoneEntity player, Func<SkillStatFunc, bool> pred)
     {
-        foreach (var (skillId, _) in ActivePassiveLevels(player))
+        foreach (var (skillId, _) in PassiveSkillLevels(player))
         {
+            var template = _game.Skills.Find(skillId);
+            if (template != null && !template.Passive)
+                continue;
             if (!_passives.TryGet(skillId, out var row))
                 continue;
             foreach (var f in row.Funcs)
@@ -43,8 +46,11 @@ public sealed partial class ZoneWorld
 
     bool MovementGateAffectsUserInfo(ZoneEntity player)
     {
-        foreach (var (skillId, _) in ActivePassiveLevels(player))
+        foreach (var (skillId, _) in PassiveSkillLevels(player))
         {
+            var template = _game.Skills.Find(skillId);
+            if (template != null && !template.Passive)
+                continue;
             if (!_passives.TryGet(skillId, out var row))
                 continue;
             foreach (var f in row.Funcs)
@@ -72,14 +78,16 @@ public sealed partial class ZoneWorld
         SelfUserInfo(player);
     }
 
-    internal void OnNightGateContextChanged(ZoneEntity player, UserInfoCombatSlice? visibleBefore = null)
+    internal void OnNightGateContextChanged(ZoneEntity player, bool priorWasNight)
     {
         if (player.Kind != ZoneEntityKind.Player || player.Session is not { InWorld: true })
             return;
         if (!PlayerHasNightGatedPassive(player))
             return;
+        InvalidatePlayerStatModsCache(player);
+        var before = VisibleUserInfoSlice(player, priorWasNight);
         var after = VisibleUserInfoSlice(player);
-        if (visibleBefore is { } b && b == after)
+        if (before == after)
             return;
         MarkStatsDirty(player);
         SelfUserInfo(player);

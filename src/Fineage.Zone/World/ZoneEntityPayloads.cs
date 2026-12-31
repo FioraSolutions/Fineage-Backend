@@ -321,6 +321,7 @@ sealed class ZonePlayerSkillsPayload
     internal StatFoldGateContext CombatStatsCacheGate { get; set; }
     internal PlayerCombatStats? CachedCombatStats { get; set; }
     internal int ActivePassiveLevelsGeneration { get; set; } = -1;
+    internal int ActivePassiveLevelsFingerprint { get; set; }
     internal Dictionary<int, int>? CachedActivePassiveLevels { get; set; }
 }
 
@@ -336,7 +337,10 @@ internal readonly record struct StatFoldGateContext(
     int WeightPenaltyLevel,
     int WeaponGradePenalty,
     int ArmorGradePenalty,
-    int DeathPenaltyLevel)
+    int DeathPenaltyLevel,
+    int GradePenaltyLevel,
+    int HennaFingerprint,
+    int GearPaperdollFingerprint)
 {
     public static StatFoldGateContext For(ZoneEntity player, bool isNight)
     {
@@ -352,7 +356,10 @@ internal readonly record struct StatFoldGateContext(
             player.WeightPenaltyLevel,
             player.WeaponGradePenalty,
             player.ArmorGradePenalty,
-            player.DeathPenaltyLevel);
+            player.DeathPenaltyLevel,
+            player.GradePenaltyLevel,
+            HennaFingerprintOf(player),
+            GearPaperdollFingerprintOf(player));
     }
 
     static int AbnormalFingerprintOf(ZoneEntity player)
@@ -377,6 +384,28 @@ internal readonly record struct StatFoldGateContext(
             foreach (var (id, level) in map)
                 mix ^= (id * 397) ^ (level * 31);
         }
+    }
+
+    static int HennaFingerprintOf(ZoneEntity player) =>
+        (player.HennaDye1 * 397) ^ (player.HennaDye2 * 31) ^ (player.HennaDye3 * 17)
+        ^ (player.HennaStr * 13) ^ (player.HennaCon * 11) ^ (player.HennaDex * 7)
+        ^ (player.HennaInt * 5) ^ (player.HennaMen * 3) ^ (player.HennaWit * 2);
+
+    /// <summary>Paperdoll item ids and enchant levels — gear bases sit outside <see cref="CombatStatMods"/>.</summary>
+    static int GearPaperdollFingerprintOf(ZoneEntity player)
+    {
+        if (player.Inventory == null)
+            return 0;
+        int mix = 0;
+        foreach (PaperdollSlot slot in Enum.GetValues<PaperdollSlot>())
+        {
+            var item = player.Inventory.GetEquipped(slot);
+            if (item == null)
+                continue;
+            mix ^= ((int)slot * 397) ^ (item.ItemId * 31) ^ (item.EnchantLevel * 17);
+        }
+
+        return mix;
     }
 }
 

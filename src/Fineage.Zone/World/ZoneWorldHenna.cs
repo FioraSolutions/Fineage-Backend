@@ -210,6 +210,7 @@ public sealed partial class ZoneWorld
         RefreshHenna(player);
         if (player.Session != null && _persist.Enabled)
             _persist.SaveHenna(player.Session, player.HennaDye1, player.HennaDye2, player.HennaDye3);
+        MarkStatsDirty(player);
         RefreshRunSpeed(player);
     }
 

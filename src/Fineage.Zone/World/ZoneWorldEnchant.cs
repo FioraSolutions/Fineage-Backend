@@ -250,6 +250,7 @@ public sealed partial class ZoneWorld
                 var slotChanges = PaperdollChanges(inventory, before);
                 if (levelChangedWhileWorn || destroyedWhileWorn || slotChanges.Count > 0)
                 {
+                    MarkStatsDirty(player);
                     RefreshGradePenalty(player);
                     RefreshPlayerMaxima(player, fanout: true);
                     // Mobius broadcastUserInfo: peers must see the new paperdoll after an equip change.

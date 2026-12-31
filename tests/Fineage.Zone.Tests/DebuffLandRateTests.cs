@@ -55,9 +55,11 @@ public sealed class DebuffLandRateTests
 
         bag.Equip(bag.Add(RingOfQueenAnt));
         world.RefreshGearSkills(player);
+        // aCis 3562: poison resist is poisonVuln addMul, not DefenceTrait poison (see NetJewelryEquipSkillTests).
+        Assert.Equal(40d, world.PlayerStatMods(player).Apply(CombatStat.PoisonVuln, 100d), 0);
         var traits = world.PlayerDefenceTraits(player);
         Assert.NotNull(traits);
-        Assert.Equal(1.30, traits!["poison"], 3);
+        Assert.False(traits!.ContainsKey("poison"));
         Assert.Equal(1.20, traits["hold"], 3);
     }
 

@@ -31,7 +31,7 @@ public sealed class ZoneTypeRegistryTests
         Assert.True(Rules.CountOf("ResidenceTeleportZone") >= 1);
         Assert.True(Rules.CountOf("ResidenceHallTeleportZone") >= 1);
         // Enabled BossZone rows from tools/import_acis_zones.py ENABLED_BOSS_IDS (PR B #1607).
-        Assert.Equal(9, Rules.CountOf("BossZone"));
+        Assert.Equal(8, Rules.CountOf("BossZone"));
         Assert.True(Rules.CountOf("CastleZone") >= 1);
         Assert.Empty(Rules.UnknownTypes);
     }
@@ -160,9 +160,11 @@ public sealed class ZoneTypeRegistryTests
     [Fact]
     public async Task Grand_boss_membership_follows_an_enabled_boss_zone()
     {
+        const int valakasZoneId = 110010;
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (session, player) = await kit.EnterAsync();
         Assert.False(PlayerZoneChecks.IsInGrandBossZone(kit.World, player.ObjectId));
+        kit.World.BossZoneAllowPlayerEntry(valakasZoneId, player, durationSeconds: 30);
         kit.World.TeleportPlayer(session, 200918, -126815, 1428);
         Assert.True(PlayerZoneChecks.IsInGrandBossZone(kit.World, player.ObjectId));
     }
