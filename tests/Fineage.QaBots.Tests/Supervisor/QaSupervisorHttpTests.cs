@@ -8,6 +8,22 @@ using Xunit;
 
 namespace Fineage.QaBots.Tests.Supervisor;
 
+public sealed class QaSupervisorHttpSettingsTests
+{
+    [Fact]
+    public void Default_per_call_timeout_is_five_seconds_for_drain_budget_headroom()
+    {
+        Assert.Equal(TimeSpan.FromSeconds(5), QaSupervisorHttpSettings.DefaultRequestTimeout);
+        Assert.Equal(
+            TimeSpan.FromSeconds(5),
+            new QaSupervisorHttpSettings
+            {
+                Endpoint = new Uri("http://127.0.0.1:9/evaluate"),
+                BearerToken = string.Concat("aaaaaaaa", "bbbbbbbb", "cccccccc", "dddddddd")
+            }.RequestTimeout);
+    }
+}
+
 public sealed class QaSupervisorHttpUrlPolicyTests
 {
     [Fact]

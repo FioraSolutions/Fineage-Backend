@@ -3,7 +3,7 @@ namespace Fineage.QaBots.Supervisor;
 public sealed class QaSupervisorHttpSettings
 {
     public const int DefaultMaxResponseBytes = 256 * 1024;
-    public static readonly TimeSpan DefaultRequestTimeout = TimeSpan.FromSeconds(8);
+    public static readonly TimeSpan DefaultRequestTimeout = TimeSpan.FromSeconds(5);
 
     public required Uri Endpoint { get; init; }
     public required string BearerToken { get; init; }
