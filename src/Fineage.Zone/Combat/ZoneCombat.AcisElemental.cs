@@ -53,12 +53,9 @@ public static partial class ZoneCombat
             _ => CombatStat.FireRes,
         };
 
-    /// <summary>aCis <c>getDefenseElementValue</c>: 1.0 with no resist; resist % lowers the value.</summary>
-    static double DefenseElementValue(ZoneEntity target, byte element, Func<ZoneEntity, CombatStatMods> statMods)
-    {
-        double resistPercent = statMods(target).Apply(DefenseElementStat(element), 0d);
-        return 1d - resistPercent / 100d;
-    }
+    /// <summary>aCis <c>getDefenseElementValue</c> after skill effect funcs (base 1 before debuffs).</summary>
+    static double DefenseElementValue(ZoneEntity target, byte element, Func<ZoneEntity, CombatStatMods> statMods) =>
+        statMods(target).AcisElementalDefenseValue(DefenseElementStat(element));
 
     /// <summary>aCis <c>Formulas.calcElemental(attacker, target, skill)</c> for skill resist checks.</summary>
     internal static double AcisElementalFactor(

@@ -1,7 +1,6 @@
 using Fineage.Accounts;
 using Fineage.Game.Skills;
 using Fineage.Zone.Combat;
-using Fineage.Zone.Simulation;
 
 namespace Fineage.Zone.World;
 
@@ -36,7 +35,9 @@ public sealed partial class ZoneWorld
                 systime = until;
             }
 
-            rows.Add(new StoredEffect(ab.Id, level, rem, reuseDelay, systime, RestoreType: 0));
+            int mdotTicks = ab.MdotTicksRemaining;
+            long mdotNext = _skillMdots.TryGet(ab.Id, out _) ? ab.NextDotAtUnixMs : 0;
+            rows.Add(new StoredEffect(ab.Id, level, rem, reuseDelay, systime, RestoreType: 0, mdotTicks, mdotNext));
             storedSkillIds.Add(ab.Id);
         }
 
@@ -87,6 +88,16 @@ public sealed partial class ZoneWorld
                 nowUnixMs: now,
                 skillLevel: e.Level,
                 slot: slot);
+            if (TryFindAbnormal(entity, e.SkillId, out var restored))
+            {
+                if (e.MdotTicksRemaining > 0)
+                {
+                    restored.MdotTicksRemaining = e.MdotTicksRemaining;
+                    restored.NextDotAtUnixMs = e.MdotNextTickAtUnixMs > 0 ? e.MdotNextTickAtUnixMs : now;
+                }
+                else if (_skillMdots.TryGet(e.SkillId, out _))
+                    InitMdotOnAbnormal(restored, e.SkillId, e.Level, now);
+            }
         }
 
         RefreshRunSpeed(entity);

@@ -545,6 +545,7 @@ public sealed partial class ZoneWorld
     /// <summary>The budgeted search finished. Replace the MoveCheck clip with the first waypoint.</summary>
     void ApplyResolvedPlayerPath(ZoneEntity player, int destX, int destY, int destZ)
     {
+        long stamped = MoveStampTime(NowUnixMs(), player);
         // Same safety net as CommitNpcMoveStart: the search ran against the door table captured at its start, so a
         // door that closed while the route was queued must still clip the first leg instead of being run through.
         if (ClipDoors(player, ref destX, ref destY, ref destZ))
@@ -554,14 +555,14 @@ public sealed partial class ZoneWorld
         player.MoveDestY = destY;
         player.MoveDestZ = destZ;
         player.MoveCarryX = player.MoveCarryY = 0;
-        player.MoveLastTickMs = NowUnixMs();
+        player.MoveLastTickMs = stamped;
         SetMoveActive(player, player.X != destX || player.Y != destY);
         if (player.Session != null)
             SyncSession(player, player.Session);
         if (player.Intent.ApproachTargetId > 0)
         {
             float speed = MoveSpeedOf(player);
-            player.Intent.ApproachArriveUnixMs = NowUnixMs() + RemainingPathTravelMs(player, speed);
+            player.Intent.ApproachArriveUnixMs = stamped + RemainingPathTravelMs(player, speed);
         }
         if (NetBridge is { } bridge)
         {
@@ -665,6 +666,7 @@ public sealed partial class ZoneWorld
 
     void CommitNpcMoveStart(ZoneEntity npc, int destX, int destY, int destZ, long now)
     {
+        now = MoveStampTime(now, npc);
         if (ClipDoors(npc, ref destX, ref destY, ref destZ))
             npc.MovePath.Clear();
 
