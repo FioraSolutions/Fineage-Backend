@@ -51,10 +51,15 @@ public sealed class NetJewelryEquipSkillTests
         Assert.True(with.Accuracy > accWithout, $"acc {with.Accuracy} should exceed bare {accWithout}");
         Assert.True(with.CritDmg > critWithout, $"critDmg {with.CritDmg} should exceed bare {critWithout}");
         Assert.Equal(mpWithout + 21, player.MaxMp);
+        // aCis 3562 (3500-3599.xml): poisonVuln/rootVuln addMul — no DefenceTrait POISON row; sync strips overlapping Mobius trait.
+        Assert.Equal(
+            40d,
+            world.PlayerStatMods(player).Apply(CombatStat.PoisonVuln, 100d),
+            0);
         var traits = world.PlayerDefenceTraits(player);
         Assert.NotNull(traits);
-        Assert.True(traits!.ContainsKey("poison"), "Queen Ant should import POISON DefenceTrait");
-        Assert.True(traits.ContainsKey("hold"), "Queen Ant should import HOLD DefenceTrait");
+        Assert.False(traits!.ContainsKey("poison"), "poison resist is poisonVuln addMul on aCis, not DefenceTrait");
+        Assert.True(traits.ContainsKey("hold"), "Mobius defenceTraits.hold kept where aCis has no overlapping vuln stat");
 
         // both_fingers fills LFinger first
         bag.Unequip(bag.GetEquipped(PaperdollSlot.LFinger)!);

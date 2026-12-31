@@ -45,6 +45,12 @@ public sealed class LocalDevScriptTests
         RunShellTest("tests/scripts/postgres-wait-tcp.test.sh");
     }
 
+    [Fact]
+    public void Free_ports_test_allocates_six_distinct_ephemeral_ports()
+    {
+        RunShellTest("tests/scripts/free-ports.test.sh");
+    }
+
     static void RunShellTest(string relativePath)
     {
         string script = Path.Combine(RepoRoot(), relativePath);

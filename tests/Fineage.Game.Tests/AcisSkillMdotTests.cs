@@ -13,6 +13,8 @@ public sealed class AcisSkillMdotTests
     [InlineData(1283, true, 0, 3, 15, 1)]
     [InlineData(4140, false, 20, 3, 3.0, 1)]
     [InlineData(4140, false, 20, 3, 3.3, 2)]
+    [InlineData(1102, false, 10, 3, 12, 1)]
+    [InlineData(1210, false, 10, 3, 21, 1)]
     public void Mdot_rows_match_acis_xml(
         int skillId,
         bool infinite,

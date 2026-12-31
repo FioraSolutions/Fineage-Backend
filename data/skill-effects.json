@@ -4634,12 +4634,6 @@
         {
           "name": "MagicalAttackMp",
           "scope": "GENERAL"
-        },
-        {
-          "name": "ManaDamOverTime",
-          "power": "#mdot",
-          "ticks": "5",
-          "scope": "GENERAL"
         }
       ]
     },
@@ -5246,12 +5240,6 @@
       "effects": [
         {
           "name": "MagicalAttackMp",
-          "scope": "GENERAL"
-        },
-        {
-          "name": "ManaDamOverTime",
-          "power": "#mdot",
-          "ticks": "5",
           "scope": "GENERAL"
         }
       ]
