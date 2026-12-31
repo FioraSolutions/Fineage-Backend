@@ -369,7 +369,12 @@ public sealed partial class ZoneWorld
             return;
         }
 
-        if (npc.NpcType == "Guard" || npc.SiegeNpc != null)
+        if (IsTownGuard(npc))
+        {
+            ThinkActiveTownGuardReturnHome(npc, now);
+            return;
+        }
+        if (npc.SiegeNpc != null)
             return;
         if (TryFollowLeader(npc, now))
             return;

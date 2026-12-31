@@ -1,0 +1,42 @@
+name: smoke-2c-mini
+seed: 1565
+botCount: 1
+durationSeconds: 300
+rampUpSeconds: 5
+classId: 0
+race: 0
+# CI: load-test relocate to grocer on enter; qa_loadtest_relocate step jumps to gremlins (no long walk).
+requireLoadtestSpawnRelocate: true
+spawnX: -84204
+spawnY: 240403
+spawnZ: -3720
+accountPrefix: qabot2c
+appendRunIdToAccountPrefix: true
+# L10 vs L1 gremlin (npc 18342): aCis level-diff penalty → 13 XP / 0 SP.
+expectedStartingLevel: 10
+progressStallSeconds: 60
+commandTimeoutSeconds: 90
+forbidLoadtestCombat: true
+fightNpcTemplateId: 18342
+huntingLaneSpacingX: 0
+huntingLaneSpacingY: 0
+waypoints:
+  - { x: -84204, y: 240403, z: -3720 }
+steps:
+  - id: buy_soulshot
+    behavior: buy_merchant_supply
+    merchantNpcTemplateId: 30004
+    buyListId: 14
+    buyItemId: 1835
+    buyCount: 200
+  - id: relocate_hunt
+    behavior: qa_loadtest_relocate
+    waypoints:
+      - { x: -71338, y: 258271, z: -3104 }
+  - id: assert_kill_reward
+    behavior: assert_acis_kill_reward
+    fightNpcTemplateId: 18342
+  - id: verify_soulshot
+    behavior: verify_soulshot
+    shotItemId: 1835
+    fightNpcTemplateId: 18342

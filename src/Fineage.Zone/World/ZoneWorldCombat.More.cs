@@ -94,7 +94,7 @@ public sealed partial class ZoneWorld
         // Mobius calcCrit: crit rate is folded through CRITICAL_RATE_POS while the target is known
         // (Focus Chance 356 → ×0.7 front, ×1.6 behind, ×1.3 side).
         var position = ZoneCombat.PositionOf(player.X, player.Y, target.X, target.Y, target.Heading);
-        var positional = SkillStatEffects.CollectPositional(_statEffects, player.Abnormals, position);
+        var positional = PlayerSwingPositionalMods(player, position);
         int critPermille = positional.IsEmpty
             ? ps.CritRate
             : ZoneCombat.PositionalCritPermille(ps.CritRate, positional.Apply(CombatStat.CritRatePos, 1d));

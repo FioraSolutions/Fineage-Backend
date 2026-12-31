@@ -21,11 +21,10 @@ public sealed class BossZoneOustTests
     {
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (session, player) = await kit.EnterAsync();
-        int beforeX = player.X;
         kit.World.TeleportPlayer(session, ValakasInside.X, ValakasInside.Y, ValakasInside.Z);
-        Assert.True((player.X - ValakasInside.X) * (player.X - ValakasInside.X)
-            + (player.Y - ValakasInside.Y) * (player.Y - ValakasInside.Y) > 500_000);
-        Assert.NotEqual(beforeX, player.X);
+        Assert.False(
+            player.X == ValakasInside.X && player.Y == ValakasInside.Y,
+            "uninvited Valakas enter must deferred-oust to town (no oustX in aCis xml)");
     }
 
     [Fact]

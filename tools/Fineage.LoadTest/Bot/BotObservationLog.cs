@@ -308,6 +308,9 @@ public sealed class BotObservationLog
         int _selfCurMp;
         int _selfMaxMp;
         int _selfLevel = 1;
+        long _selfExp;
+        int _selfSp;
+        bool _selfVitalsFromServer;
         readonly List<(DateTimeOffset At, string Code)> _rejectLog = [];
         readonly List<int> _selfAbnormalSkillIds = [];
         int _skillEffectsObserved;
@@ -324,6 +327,10 @@ public sealed class BotObservationLog
         public int SelfCurMp => _selfCurMp;
         public int SelfMaxMp => _selfMaxMp;
         public int SelfLevel => _selfLevel;
+        public long SelfExp => _selfExp;
+        public int SelfSp => _selfSp;
+        /// <summary>True after UserInfo or owner Exp/Sp StatusUpdate populated self vitals.</summary>
+        public bool SelfVitalsFromServer => _selfVitalsFromServer;
         public IReadOnlyList<(DateTimeOffset At, string Code)> RejectLog => _rejectLog;
         public IReadOnlyList<int> SelfAbnormalSkillIds => _selfAbnormalSkillIds;
         public int SkillEffectsObserved => _skillEffectsObserved;
@@ -431,6 +438,9 @@ public sealed class BotObservationLog
             t._selfCurMp = _selfCurMp;
             t._selfMaxMp = _selfMaxMp;
             t._selfLevel = _selfLevel;
+            t._selfExp = _selfExp;
+            t._selfSp = _selfSp;
+            t._selfVitalsFromServer = _selfVitalsFromServer;
             t._rejectLog.AddRange(_rejectLog);
             t._selfAbnormalSkillIds.AddRange(_selfAbnormalSkillIds);
             t._skillEffectsObserved = _skillEffectsObserved;
@@ -461,6 +471,9 @@ public sealed class BotObservationLog
                             _selfCurMp = u.CurMp;
                             _selfMaxMp = u.MaxMp;
                             _selfLevel = Math.Max(1, u.Level);
+                            _selfExp = u.Exp;
+                            _selfSp = u.Sp;
+                            _selfVitalsFromServer = true;
                         }
 
                         break;
@@ -725,7 +738,21 @@ public sealed class BotObservationLog
                                         selfOnly = true;
                                         break;
                                     case InterludeStatus.Exp:
+                                        if (_selfEntityValue == key)
+                                        {
+                                            _selfExp = st.Values[i];
+                                            _selfVitalsFromServer = true;
+                                        }
+
+                                        selfOnly = true;
+                                        break;
                                     case InterludeStatus.Sp:
+                                        if (_selfEntityValue == key)
+                                        {
+                                            _selfSp = st.Values[i];
+                                            _selfVitalsFromServer = true;
+                                        }
+
                                         selfOnly = true;
                                         break;
                                 }

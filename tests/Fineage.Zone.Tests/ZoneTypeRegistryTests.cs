@@ -30,7 +30,7 @@ public sealed class ZoneTypeRegistryTests
         Assert.True(Rules.CountOf("ScriptZone") >= 1);
         Assert.True(Rules.CountOf("ResidenceTeleportZone") >= 1);
         Assert.True(Rules.CountOf("ResidenceHallTeleportZone") >= 1);
-        // Enabled BossZone rows from tools/import_boss_zones_acis.py ENABLED_IDS (PR B #1607).
+        // Enabled BossZone rows from tools/import_acis_zones.py ENABLED_BOSS_IDS (PR B #1607).
         Assert.Equal(9, Rules.CountOf("BossZone"));
         Assert.True(Rules.CountOf("CastleZone") >= 1);
         Assert.Empty(Rules.UnknownTypes);

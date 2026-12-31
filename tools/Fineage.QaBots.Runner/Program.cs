@@ -2,6 +2,7 @@ using System.Diagnostics;
 using Fineage.QaBots;
 using Fineage.QaBots.Reporting;
 using Fineage.QaBots.Scenarios;
+using Fineage.QaBots.Sdk;
 
 if (args.Length > 0 && string.Equals(args[0], "scan-server-logs", StringComparison.OrdinalIgnoreCase))
 {
@@ -66,6 +67,8 @@ var scenario = QaScenarioLoader.Load(scenarioPath);
 string commit = ResolveCommit();
 
 using var cts = new CancellationTokenSource();
+int scenarioWallSeconds = QaScenarioTiming.WallClockSeconds(scenario) + 45;
+cts.CancelAfter(TimeSpan.FromSeconds(scenarioWallSeconds));
 Console.CancelKeyPress += (_, e) =>
 {
     e.Cancel = true;
@@ -77,6 +80,22 @@ try
 {
     var coordinator = new QaRunCoordinator();
     report = await coordinator.RunAsync(scenario, runId, commit, cts.Token, runOptions);
+}
+catch (OperationCanceledException)
+{
+    report = new QaReport
+    {
+        Scenario = scenario.Name,
+        Seed = scenario.Seed,
+        RunId = runId,
+        Commit = commit,
+        StartedAt = DateTimeOffset.UtcNow,
+        EndedAt = DateTimeOffset.UtcNow,
+        BotAccounts = [],
+        Passed = false,
+        FailureSummary = $"runner canceled after {scenarioWallSeconds}s wall clock",
+        InvariantSummary = new QaInvariantSummary(0, 1)
+    };
 }
 catch (Exception ex)
 {
