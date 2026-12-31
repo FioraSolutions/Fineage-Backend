@@ -6935,7 +6935,26 @@
      "op": "add",
      "values": [
       7.0
-     ]
+     ],
+     "order": 64
+    }
+   ],
+   "baseStatEffects": [
+    {
+     "stat": "wit",
+     "op": "add",
+     "values": [
+      1.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "int",
+     "op": "sub",
+     "values": [
+      1.0
+     ],
+     "order": 64
     }
    ]
   },
@@ -6995,7 +7014,25 @@
    "skillId": 3511,
    "name": "Plated Leather Set",
    "levels": 1,
-   "effects": []
+   "effects": [],
+   "baseStatEffects": [
+    {
+     "stat": "str",
+     "op": "add",
+     "values": [
+      4.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "con",
+     "op": "sub",
+     "values": [
+      1.0
+     ],
+     "order": 64
+    }
+   ]
   },
   {
    "skillId": 3512,
@@ -7021,8 +7058,27 @@
      "stat": "maxHp",
      "op": "sub",
      "values": [
-      269.65
-     ]
+      270.0
+     ],
+     "order": 64
+    }
+   ],
+   "baseStatEffects": [
+    {
+     "stat": "int",
+     "op": "add",
+     "values": [
+      4.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "wit",
+     "op": "sub",
+     "values": [
+      1.0
+     ],
+     "order": 64
     }
    ]
   },
@@ -7080,9 +7136,35 @@
      "stat": "pDef",
      "op": "mul",
      "values": [
-      1.0526
+      1.0524
      ],
      "order": 48
+    },
+    {
+     "stat": "maxMp",
+     "op": "add",
+     "values": [
+      171.0
+     ],
+     "order": 64
+    }
+   ],
+   "baseStatEffects": [
+    {
+     "stat": "int",
+     "op": "sub",
+     "values": [
+      1.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "wit",
+     "op": "add",
+     "values": [
+      1.0
+     ],
+     "order": 64
     }
    ]
   },
@@ -7218,14 +7300,42 @@
      "op": "add",
      "values": [
       7.0
-     ]
+     ],
+     "order": 64
     },
     {
      "stat": "regHp",
      "op": "mul",
      "values": [
-      1.0526
-     ]
+      1.0524
+     ],
+     "order": 48
+    }
+   ],
+   "baseStatEffects": [
+    {
+     "stat": "str",
+     "op": "add",
+     "values": [
+      3.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "con",
+     "op": "sub",
+     "values": [
+      1.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "dex",
+     "op": "sub",
+     "values": [
+      2.0
+     ],
+     "order": 64
     }
    ]
   },
@@ -7239,14 +7349,34 @@
      "op": "add",
      "values": [
       320.0
-     ]
+     ],
+     "order": 64
     },
     {
      "stat": "breath",
      "op": "add",
      "values": [
       200.0
-     ]
+     ],
+     "order": 64
+    }
+   ],
+   "baseStatEffects": [
+    {
+     "stat": "str",
+     "op": "sub",
+     "values": [
+      3.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "con",
+     "op": "add",
+     "values": [
+      3.0
+     ],
+     "order": 64
     }
    ]
   },
@@ -7259,7 +7389,7 @@
      "stat": "pDef",
      "op": "mul",
      "values": [
-      1.0526
+      1.0524
      ],
      "order": 48
     },
@@ -7268,7 +7398,34 @@
      "op": "mul",
      "values": [
       1.15
-     ]
+     ],
+     "order": 48
+    }
+   ],
+   "baseStatEffects": [
+    {
+     "stat": "int",
+     "op": "sub",
+     "values": [
+      2.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "men",
+     "op": "add",
+     "values": [
+      3.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "wit",
+     "op": "sub",
+     "values": [
+      1.0
+     ],
+     "order": 64
     }
    ]
   },
@@ -7277,6 +7434,14 @@
    "name": "Doom Light Armor Set",
    "levels": 1,
    "effects": [
+    {
+     "stat": "breath",
+     "op": "add",
+     "values": [
+      200.0
+     ],
+     "order": 64
+    },
     {
      "stat": "pAtk",
      "op": "mul",
@@ -7290,14 +7455,44 @@
      "op": "mul",
      "values": [
       1.025
-     ]
+     ],
+     "order": 48
+    },
+    {
+     "stat": "poisonVuln",
+     "op": "addMul",
+     "values": [
+      20.0
+     ],
+     "order": 64
     }
    ],
-   "defenceTraits": {
-    "poison": [
-     20.0
-    ]
-   }
+   "baseStatEffects": [
+    {
+     "stat": "str",
+     "op": "sub",
+     "values": [
+      1.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "con",
+     "op": "sub",
+     "values": [
+      2.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "dex",
+     "op": "add",
+     "values": [
+      3.0
+     ],
+     "order": 64
+    }
+   ]
   },
   {
    "skillId": 3528,
@@ -7305,11 +7500,46 @@
    "levels": 1,
    "effects": [
     {
+     "stat": "maxMp",
+     "op": "add",
+     "values": [
+      206.0
+     ],
+     "order": 64
+    },
+    {
      "stat": "regMp",
      "op": "mul",
      "values": [
       1.0524
-     ]
+     ],
+     "order": 48
+    }
+   ],
+   "baseStatEffects": [
+    {
+     "stat": "int",
+     "op": "sub",
+     "values": [
+      2.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "men",
+     "op": "sub",
+     "values": [
+      1.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "wit",
+     "op": "add",
+     "values": [
+      3.0
+     ],
+     "order": 64
     }
    ]
   },
@@ -7323,14 +7553,50 @@
      "op": "add",
      "values": [
       7.0
-     ]
+     ],
+     "order": 64
+    },
+    {
+     "stat": "breath",
+     "op": "add",
+     "values": [
+      200.0
+     ],
+     "order": 64
     },
     {
      "stat": "regMp",
      "op": "mul",
      "values": [
-      1.0526
-     ]
+      1.0524
+     ],
+     "order": 48
+    }
+   ],
+   "baseStatEffects": [
+    {
+     "stat": "int",
+     "op": "add",
+     "values": [
+      2.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "men",
+     "op": "add",
+     "values": [
+      1.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "wit",
+     "op": "sub",
+     "values": [
+      3.0
+     ],
+     "order": 64
     }
    ]
   },
@@ -7355,24 +7621,52 @@
      "op": "mul",
      "values": [
       1.08
-     ]
+     ],
+     "order": 48
     },
     {
-     "stat": "weightPenalty",
+     "stat": "weightLimit",
      "op": "add",
      "values": [
       5759.0
-     ]
+     ],
+     "order": 64
+    },
+    {
+     "stat": "poisonVuln",
+     "op": "addMul",
+     "values": [
+      80.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "bleedVuln",
+     "op": "addMul",
+     "values": [
+      80.0
+     ],
+     "order": 64
     }
    ],
-   "defenceTraits": {
-    "poison": [
-     80.0
-    ],
-    "bleed": [
-     80.0
-    ]
-   }
+   "baseStatEffects": [
+    {
+     "stat": "str",
+     "op": "add",
+     "values": [
+      2.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "con",
+     "op": "sub",
+     "values": [
+      2.0
+     ],
+     "order": 64
+    }
+   ]
   },
   {
    "skillId": 3532,
@@ -7384,7 +7678,8 @@
      "op": "mul",
      "values": [
       1.04
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pAtk",
@@ -7393,13 +7688,34 @@
       1.04
      ],
      "order": 48
+    },
+    {
+     "stat": "paralyzeVuln",
+     "op": "addMul",
+     "values": [
+      50.0
+     ],
+     "order": 64
     }
    ],
-   "defenceTraits": {
-    "paralyze": [
-     50.0
-    ]
-   }
+   "baseStatEffects": [
+    {
+     "stat": "str",
+     "op": "add",
+     "values": [
+      1.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "con",
+     "op": "sub",
+     "values": [
+      1.0
+     ],
+     "order": 64
+    }
+   ]
   },
   {
    "skillId": 3533,
@@ -7411,17 +7727,52 @@
      "op": "mul",
      "values": [
       1.08
-     ]
+     ],
+     "order": 48
+    },
+    {
+     "stat": "maxMp",
+     "op": "add",
+     "values": [
+      222.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "poisonVuln",
+     "op": "addMul",
+     "values": [
+      80.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "bleedVuln",
+     "op": "addMul",
+     "values": [
+      80.0
+     ],
+     "order": 64
     }
    ],
-   "defenceTraits": {
-    "poison": [
-     80.0
-    ],
-    "bleed": [
-     80.0
-    ]
-   }
+   "baseStatEffects": [
+    {
+     "stat": "men",
+     "op": "add",
+     "values": [
+      2.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "wit",
+     "op": "sub",
+     "values": [
+      2.0
+     ],
+     "order": 64
+    }
+   ]
   },
   {
    "skillId": 3534,
@@ -7433,7 +7784,8 @@
      "op": "mul",
      "values": [
       1.15
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "mDef",
@@ -7442,16 +7794,42 @@
       1.08
      ],
      "order": 48
+    },
+    {
+     "stat": "poisonVuln",
+     "op": "addMul",
+     "values": [
+      80.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "bleedVuln",
+     "op": "addMul",
+     "values": [
+      80.0
+     ],
+     "order": 64
     }
    ],
-   "defenceTraits": {
-    "poison": [
-     80.0
-    ],
-    "bleed": [
-     80.0
-    ]
-   }
+   "baseStatEffects": [
+    {
+     "stat": "int",
+     "op": "sub",
+     "values": [
+      2.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "wit",
+     "op": "add",
+     "values": [
+      2.0
+     ],
+     "order": 64
+    }
+   ]
   },
   {
    "skillId": 3535,
@@ -7471,21 +7849,52 @@
      "op": "mul",
      "values": [
       1.15
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "runSpd",
      "op": "add",
      "values": [
       7.0
-     ]
+     ],
+     "order": 64
+    },
+    {
+     "stat": "cancel",
+     "op": "sub",
+     "values": [
+      18.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "paralyzeVuln",
+     "op": "addMul",
+     "values": [
+      50.0
+     ],
+     "order": 64
     }
    ],
-   "defenceTraits": {
-    "paralyze": [
-     50.0
-    ]
-   }
+   "baseStatEffects": [
+    {
+     "stat": "wit",
+     "op": "add",
+     "values": [
+      2.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "men",
+     "op": "sub",
+     "values": [
+      2.0
+     ],
+     "order": 64
+    }
+   ]
   },
   {
    "skillId": 3536,
@@ -7499,16 +7908,47 @@
       1.04
      ],
      "order": 48
+    },
+    {
+     "stat": "sleepVuln",
+     "op": "addMul",
+     "values": [
+      70.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "rootVuln",
+     "op": "addMul",
+     "values": [
+      70.0
+     ],
+     "order": 64
     }
    ],
    "defenceTraits": {
-    "sleep": [
-     70.0
-    ],
     "hold": [
      70.0
     ]
-   }
+   },
+   "baseStatEffects": [
+    {
+     "stat": "con",
+     "op": "add",
+     "values": [
+      2.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "dex",
+     "op": "sub",
+     "values": [
+      2.0
+     ],
+     "order": 64
+    }
+   ]
   },
   {
    "skillId": 3537,
@@ -7527,7 +7967,15 @@
      "stat": "accCombat",
      "op": "add",
      "values": [
-      3.1
+      3.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "stunVuln",
+     "op": "addMul",
+     "values": [
+      50.0
      ],
      "order": 64
     }
@@ -7536,7 +7984,25 @@
     "shock": [
      50.0
     ]
-   }
+   },
+   "baseStatEffects": [
+    {
+     "stat": "str",
+     "op": "add",
+     "values": [
+      2.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "con",
+     "op": "sub",
+     "values": [
+      2.0
+     ],
+     "order": 64
+    }
+   ]
   },
   {
    "skillId": 3538,
@@ -7550,16 +8016,55 @@
       1.04
      ],
      "order": 48
+    },
+    {
+     "stat": "sleepVuln",
+     "op": "addMul",
+     "values": [
+      70.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "rootVuln",
+     "op": "addMul",
+     "values": [
+      70.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "absorbDam",
+     "op": "add",
+     "values": [
+      3.0
+     ],
+     "order": 64
     }
    ],
    "defenceTraits": {
-    "sleep": [
-     70.0
-    ],
     "hold": [
      70.0
     ]
-   }
+   },
+   "baseStatEffects": [
+    {
+     "stat": "dex",
+     "op": "add",
+     "values": [
+      1.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "con",
+     "op": "sub",
+     "values": [
+      1.0
+     ],
+     "order": 64
+    }
+   ]
   },
   {
    "skillId": 3539,
@@ -7572,24 +8077,59 @@
      "values": [
       1.08
      ],
+     "order": 48,
      "using": [
       "BOW"
-     ],
-     "order": 48
+     ]
     },
     {
-     "stat": "weightPenalty",
+     "stat": "maxMp",
+     "op": "add",
+     "values": [
+      240.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "weightLimit",
      "op": "add",
      "values": [
       5759.0
-     ]
+     ],
+     "order": 64
+    },
+    {
+     "stat": "stunVuln",
+     "op": "addMul",
+     "values": [
+      50.0
+     ],
+     "order": 64
     }
    ],
    "defenceTraits": {
     "shock": [
      50.0
     ]
-   }
+   },
+   "baseStatEffects": [
+    {
+     "stat": "dex",
+     "op": "add",
+     "values": [
+      1.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "con",
+     "op": "sub",
+     "values": [
+      1.0
+     ],
+     "order": 64
+    }
+   ]
   },
   {
    "skillId": 3540,
@@ -7601,24 +8141,57 @@
      "op": "mul",
      "values": [
       1.04
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "mAtk",
      "op": "mul",
      "values": [
       1.08
-     ]
+     ],
+     "order": 48
+    },
+    {
+     "stat": "sleepVuln",
+     "op": "addMul",
+     "values": [
+      70.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "rootVuln",
+     "op": "addMul",
+     "values": [
+      70.0
+     ],
+     "order": 64
     }
    ],
    "defenceTraits": {
-    "sleep": [
-     70.0
-    ],
     "hold": [
      70.0
     ]
-   }
+   },
+   "baseStatEffects": [
+    {
+     "stat": "int",
+     "op": "add",
+     "values": [
+      2.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "wit",
+     "op": "sub",
+     "values": [
+      2.0
+     ],
+     "order": 64
+    }
+   ]
   },
   {
    "skillId": 3541,
@@ -7626,25 +8199,61 @@
    "levels": 1,
    "effects": [
     {
+     "stat": "maxMp",
+     "op": "add",
+     "values": [
+      240.0
+     ],
+     "order": 64
+    },
+    {
      "stat": "mAtkSpd",
      "op": "mul",
      "values": [
       1.15
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "regMp",
      "op": "mul",
      "values": [
       1.08
-     ]
+     ],
+     "order": 48
+    },
+    {
+     "stat": "stunVuln",
+     "op": "addMul",
+     "values": [
+      50.0
+     ],
+     "order": 64
     }
    ],
    "defenceTraits": {
     "shock": [
      50.0
     ]
-   }
+   },
+   "baseStatEffects": [
+    {
+     "stat": "men",
+     "op": "add",
+     "values": [
+      1.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "int",
+     "op": "sub",
+     "values": [
+      1.0
+     ],
+     "order": 64
+    }
+   ]
   },
   {
    "skillId": 3542,
@@ -7849,16 +8458,55 @@
       1.08
      ],
      "order": 48
+    },
+    {
+     "stat": "maxHp",
+     "op": "add",
+     "values": [
+      445.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "sleepVuln",
+     "op": "addMul",
+     "values": [
+      70.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "rootVuln",
+     "op": "addMul",
+     "values": [
+      70.0
+     ],
+     "order": 64
     }
    ],
    "defenceTraits": {
-    "sleep": [
-     70.0
-    ],
     "hold": [
      70.0
     ]
-   }
+   },
+   "baseStatEffects": [
+    {
+     "stat": "dex",
+     "op": "sub",
+     "values": [
+      2.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "str",
+     "op": "add",
+     "values": [
+      2.0
+     ],
+     "order": 64
+    }
+   ]
   },
   {
    "skillId": 3554,
@@ -7893,7 +8541,8 @@
      "op": "mul",
      "values": [
       1.04
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pAtk",
@@ -7904,11 +8553,46 @@
      "order": 48
     },
     {
-     "stat": "weightPenalty",
+     "stat": "maxMp",
+     "op": "add",
+     "values": [
+      289.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "weightLimit",
      "op": "add",
      "values": [
       5759.0
-     ]
+     ],
+     "order": 64
+    }
+   ],
+   "baseStatEffects": [
+    {
+     "stat": "dex",
+     "op": "add",
+     "values": [
+      1.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "str",
+     "op": "add",
+     "values": [
+      1.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "con",
+     "op": "sub",
+     "values": [
+      2.0
+     ],
+     "order": 64
     }
    ]
   },
@@ -7922,28 +8606,73 @@
      "op": "mul",
      "values": [
       1.17
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "runSpd",
      "op": "add",
      "values": [
       7.0
-     ]
+     ],
+     "order": 64
     },
     {
-     "stat": "weightPenalty",
+     "stat": "cancel",
+     "op": "sub",
+     "values": [
+      50.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "weightLimit",
      "op": "add",
      "values": [
       5759.0
-     ]
+     ],
+     "order": 64
+    },
+    {
+     "stat": "stunVuln",
+     "op": "addMul",
+     "values": [
+      50.0
+     ],
+     "order": 64
     }
    ],
    "defenceTraits": {
     "shock": [
      50.0
     ]
-   }
+   },
+   "baseStatEffects": [
+    {
+     "stat": "wit",
+     "op": "add",
+     "values": [
+      1.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "int",
+     "op": "add",
+     "values": [
+      1.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "men",
+     "op": "sub",
+     "values": [
+      2.0
+     ],
+     "order": 64
+    }
+   ]
   },
   {
    "skillId": 3557,
