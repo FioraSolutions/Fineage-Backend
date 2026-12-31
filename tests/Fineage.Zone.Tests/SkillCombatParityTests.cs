@@ -5,6 +5,8 @@ using Fineage.Zone.Combat;
 using Fineage.Zone.Npcs;
 using Xunit;
 
+// Mobius-vs-aCis cast usingKinds drift: Fixtures/acis-cast-usingKinds-mobius-drift.json (shared with Game parity tests).
+
 namespace Fineage.Zone.Tests;
 
 /// <summary>
@@ -40,6 +42,16 @@ public sealed class SkillCombatParityTests
 
     static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true };
 
+    static HashSet<int> LoadAcisCastUsingKindsMobiusDriftSkillIds()
+    {
+        string path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "acis-cast-usingKinds-mobius-drift.json");
+        using var doc = JsonDocument.Parse(File.ReadAllText(path));
+        var ids = new HashSet<int>();
+        foreach (var row in doc.RootElement.GetProperty("skills").EnumerateArray())
+            ids.Add(row.GetProperty("skillId").GetInt32());
+        return ids;
+    }
+
     [Fact]
     public void Skill_combat_catalog_matches_generated_mobius_snapshot()
     {
@@ -54,6 +66,7 @@ public sealed class SkillCombatParityTests
             ?? throw new InvalidOperationException("skills.json");
         var defs = SkillCatalog.Load(skillsPath);
         var mismatches = new List<string>();
+        var acisUsingKindsDrift = LoadAcisCastUsingKindsMobiusDriftSkillIds();
 
         foreach (var row in snapshot)
         {
@@ -76,9 +89,18 @@ public sealed class SkillCombatParityTests
 
             if (defs.Find(row.SkillId) is not { CastCondition: not null })
             {
-                var wantKinds = row.UsingKinds ?? [];
-                if (!got.UsingKinds.SequenceEqual(wantKinds))
-                    mismatches.Add($"{row.SkillId} usingKinds [{string.Join(",", got.UsingKinds)}] != [{string.Join(",", wantKinds)}]");
+                var gotKinds = got.UsingKinds;
+                if (acisUsingKindsDrift.Contains(row.SkillId))
+                {
+                    if (gotKinds.Length != 0)
+                        mismatches.Add($"{row.SkillId} usingKinds [{string.Join(",", gotKinds)}] != [] (aCis: no weaponsAllowed)");
+                }
+                else
+                {
+                    var wantKinds = row.UsingKinds ?? [];
+                    if (!gotKinds.SequenceEqual(wantKinds))
+                        mismatches.Add($"{row.SkillId} usingKinds [{string.Join(",", gotKinds)}] != [{string.Join(",", wantKinds)}]");
+                }
             }
 
             CompareDoubles(mismatches, row.SkillId, "power", got.Power, row.Power);

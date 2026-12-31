@@ -88,7 +88,8 @@ public sealed class ZoneStatPipelineTests
         Assert.Equal(30, protection.Funcs[0].ValueAt(1));
         Assert.True(passives.TryGet(293, out var twoHand));
         Assert.Equal(CombatStat.PAtk, twoHand.Funcs[0].Stat);
-        Assert.Equal(new[] { "SWORD", "BLUNT" }, twoHand.Funcs[0].Using);
+        // aCis 293: <using kind="BIGSWORD,BIGBLUNT"/> (0200-0299.xml:1595–1598), not 1h SWORD/BLUNT.
+        Assert.Equal(new[] { "BIGSWORD", "BIGBLUNT" }, twoHand.Funcs[0].Using);
         Assert.Equal(new[] { "lrhand" }, twoHand.Funcs[0].UsingSlot);
         Assert.Equal(4.5, twoHand.Funcs[0].ValueAt(1));
         Assert.True(passives.TryGet(295, out var ironBody));

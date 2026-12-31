@@ -121,6 +121,12 @@ public sealed class PlayerIntent
     public bool PendingCastCtrlPressed { get; set; }
     public long PendingCastAtUnixMs { get; set; }
 
+    /// <summary>
+    /// <see cref="ZoneEntity.WireGeneration"/> of <see cref="PendingCastTargetId"/> when the pending cast was queued,
+    /// so a respawned NPC reusing the object id is rejected on arrival (aCis corpse identity).
+    /// </summary>
+    public uint PendingCastTargetWireGeneration { get; set; }
+
     /// <summary>Mobius saveNextIntention(MOVE_TO): move order received mid-cast, run when the cast ends.</summary>
     public Fineage.Protocol.MoveToMsg? QueuedMove { get; set; }
 
