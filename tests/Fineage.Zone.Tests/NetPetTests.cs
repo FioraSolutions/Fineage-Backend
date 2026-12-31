@@ -1,4 +1,5 @@
 using Fineage.Accounts;
+using Fineage.Game.Economy;
 using Fineage.Net.Contract;
 using Fineage.Protocol;
 using System.Linq;
@@ -149,8 +150,12 @@ public sealed class NetPetTests
         const int oid = 880_001;
         var (bench, _) = Open();
         var owner = await OwnerAsync(bench, "Evolve", new StoredItem(StriderBugle, 1, -1, 56, oid));
-        bench.Store.SavePet(new StoredPet(oid, owner.ObjectId, WindHatchling, "", 56, 500_000, 400, 200, 800,
-            [new StoredItem(HatchlingFood, 2, -1, 0, 880_002)]));
+        bench.Store.CommitEconomy([], [], null,
+            [new EconomyPetBagWrite(owner.Session.Account, owner.ObjectId, oid)
+            {
+                UpsertRow = new StoredPet(oid, owner.ObjectId, WindHatchling, "", 56, 500_000, 400, 200, 800,
+                    [new StoredItem(HatchlingFood, 2, -1, 0, 880_002)]),
+            }]);
         var strider = await SummonAsync(bench, owner, StriderBugle);
         Assert.Equal(WindStrider, strider.NpcId);
         Assert.Equal(56, strider.Level);
@@ -401,8 +406,12 @@ public sealed class NetPetTests
     public void Memory_store_keeps_pets_across_a_snapshot_reload()
     {
         var store = MemoryAccountStore.InMemory();
-        Assert.True(store.SavePet(new StoredPet(700_001, 5, Wolf, "Rex", 20, 12345, 300, 100, 900,
-            [new StoredItem(WolfFood, 4, -1, 0, 700_002)])));
+        store.CommitEconomy([], [], null,
+            [new EconomyPetBagWrite("snap", 5, 700_001)
+            {
+                UpsertRow = new StoredPet(700_001, 5, Wolf, "Rex", 20, 12345, 300, 100, 900,
+                    [new StoredItem(WolfFood, 4, -1, 0, 700_002)]),
+            }]);
         var reloaded = MemoryAccountStore.FromSnapshot(store.ExportSnapshot());
         var pet = reloaded.FindPet(700_001);
         Assert.NotNull(pet);

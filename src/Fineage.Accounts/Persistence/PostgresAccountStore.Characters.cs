@@ -259,14 +259,16 @@ public sealed partial class PostgresAccountStore
     public EconomyCommitResult CommitEconomy(
         IReadOnlyList<LedgerEntry> entries,
         IReadOnlyList<EconomyBagWrite> bags,
-        IReadOnlyList<WorldStateDocument>? worldState = null)
+        IReadOnlyList<WorldStateDocument>? worldState = null,
+        IReadOnlyList<EconomyPetBagWrite>? petBags = null)
     {
         ArgumentNullException.ThrowIfNull(entries);
         ArgumentNullException.ThrowIfNull(bags);
         worldState ??= [];
+        petBags ??= [];
         foreach (var document in worldState)
             document.Validate();
-        if (entries.Count == 0 && bags.Count == 0 && worldState.Count == 0)
+        if (entries.Count == 0 && bags.Count == 0 && worldState.Count == 0 && petBags.Count == 0)
             return EconomyCommitResult.Ok;
 
         // Lock characters in a stable order so parallel economy commits cannot deadlock on row locks (#1581).
@@ -342,6 +344,38 @@ public sealed partial class PostgresAccountStore
                 CharacterInventory.Validate(bag.Freight);
                 NormalizedStoreWriter.ReplaceFreight(conn, tx, bag.CharacterId, bag.Freight);
             }
+        }
+
+        foreach (var pet in petBags)
+        {
+            if (pet.DeletePetRow)
+            {
+                if (!NormalizedStoreWriter.TryBeginCharacterWrite(conn, tx, pet.OwnerCharacterId, pet.SessionFence))
+                {
+                    throw new InvalidOperationException(
+                        $"session fence rejected economy pet delete control={pet.ControlObjectId} owner={pet.OwnerCharacterId} account={pet.Account}");
+                }
+
+                NormalizedStoreWriter.DeletePetRow(conn, tx, pet.ControlObjectId);
+                continue;
+            }
+
+            StoredPet? row = pet.UpsertRow;
+            if (row == null && pet.Items != null)
+            {
+                throw new InvalidOperationException(
+                    $"economy pet bag control={pet.ControlObjectId} missing {nameof(EconomyPetBagWrite.UpsertRow)}");
+            }
+
+            if (row == null)
+                continue;
+            if (!NormalizedStoreWriter.TryBeginCharacterWrite(conn, tx, pet.OwnerCharacterId, pet.SessionFence))
+            {
+                throw new InvalidOperationException(
+                    $"session fence rejected economy pet bag control={pet.ControlObjectId} owner={pet.OwnerCharacterId} account={pet.Account}");
+            }
+
+            pet.EconomyInsertedNewRow = NormalizedStoreWriter.UpsertPetFromEconomy(conn, tx, row, pet.ReplaceFullPetRow);
         }
 
         // #996: the world subsystems this batch changed (a lottery ticket, a race bet) commit with the ledger rows.

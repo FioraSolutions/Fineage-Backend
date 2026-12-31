@@ -34,12 +34,18 @@ public sealed class PostgresPetGearPersistenceTests
 
         using (var zone = db.OpenStoreAsZoneRole())
         {
-            Assert.True(zone.SavePet(new StoredPet(
-                collarOid, charId, WolfNpc, "Rex", 15, 0, 390, 149, 500,
-                [
-                    new StoredItem(IronCanine, 1, (int)PaperdollSlot.RHand, 0, weaponOid),
-                    new StoredItem(WolfArmor, 1, (int)PaperdollSlot.Chest, 0, armorOid)
-                ])));
+            zone.CommitEconomy(
+                [],
+                [],
+                null,
+                [new EconomyPetBagWrite(account, charId, collarOid)
+                {
+                    UpsertRow = new StoredPet(collarOid, charId, WolfNpc, "Rex", 15, 0, 390, 149, 500,
+                    [
+                        new StoredItem(IronCanine, 1, (int)PaperdollSlot.RHand, 0, weaponOid),
+                        new StoredItem(WolfArmor, 1, (int)PaperdollSlot.Chest, 0, armorOid),
+                    ]),
+                }]);
         }
 
         using (var reload = db.OpenStoreAsZoneRole())

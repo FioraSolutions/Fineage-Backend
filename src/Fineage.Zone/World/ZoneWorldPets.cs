@@ -90,39 +90,6 @@ public sealed partial class ZoneWorld
     /// <summary>Object id of the collar of the pet the player has out, 0 when none (quests 421).</summary>
     internal int PetControlObjectIdOf(ZoneEntity player) => PetEntityOf(player)?.Summon?.Pet?.ControlObjectId ?? 0;
 
-    StoredPet? LoadPet(int controlObjectId) =>
-        _persist.Enabled ? _persist.FindPet(controlObjectId) : _petMemory.GetValueOrDefault(controlObjectId);
-
-    void StorePet(ZoneEntity owner, ZoneEntity summon)
-    {
-        if (PetOf(summon) is not { } pet)
-            return;
-        var row = new StoredPet(
-            pet.ControlObjectId,
-            owner.ObjectId,
-            summon.NpcId,
-            pet.Name,
-            summon.Level,
-            pet.Exp,
-            Math.Max(0, summon.CurHp),
-            Math.Max(0, summon.CurMp),
-            pet.Fed,
-            pet.Inventory.Items.Select(static i => new StoredItem(i.ItemId, i.Count,
-                i.EquippedSlot is { } slot ? (int)slot : -1, i.EnchantLevel, i.ObjectId)).ToArray());
-        if (_persist.Enabled)
-            _persist.SavePet(row);
-        else
-            _petMemory[row.ControlObjectId] = row;
-    }
-
-    void ForgetPet(int controlObjectId)
-    {
-        if (_persist.Enabled)
-            _persist.DeletePet(controlObjectId);
-        else
-            _petMemory.Remove(controlObjectId);
-    }
-
     // ---------------------------------------------------------------- collar use
 
     /// <summary>Mobius <c>SummonItems.onItemUse</c> refusals, then the 5 s static cast; the pet appears at hit time.</summary>
@@ -289,8 +256,8 @@ public sealed partial class ZoneWorld
         }
 
         SetCollarLevel(owner, pet, entity.Level);
-        if (stored == null)
-            StorePet(owner, entity);
+        if (stored == null && owner.Session is { } spawnSession)
+            QueuePetUpsert(spawnSession, owner, BuildStoredPetRow(owner, entity, pet));
         SendSummonInfo(entity);
         SendPetInventory(owner, entity);
         SendPlayerActionState(owner);
@@ -446,7 +413,11 @@ public sealed partial class ZoneWorld
             {
                 string name = ItemName(session.Language, food.ItemId);
                 SelfLine(session, SysMsgPetAteFood, $"Your pet was hungry so it ate {name}.", name);
-                PetEat(owner, s, pet, food);
+                if (PetEat(owner, s, pet, food))
+                {
+                    SavePetVitals(owner, s);
+                    CommitPetBag(session, owner, s);
+                }
             }
             else if (pet.Template.Food.Count == 0)
             {
@@ -581,7 +552,7 @@ public sealed partial class ZoneWorld
                 NetBridge.FanoutSocialAction(watchers, s.ObjectId, RequireWireGeneration(s), SocialActionId.LevelUp);
             FanoutVitals(s, StatusFor(s));
             SetCollarLevel(owner, pet, level);
-            StorePet(owner, s);
+            SavePetVitals(owner, s);
         }
         SendSummonInfo(s);
     }
@@ -622,7 +593,7 @@ public sealed partial class ZoneWorld
         pet.PickupTargetId = 0;
         if (owner.Session is { } session)
             SelfLine(session, SysMsgPetKilled, PetKilledText);
-        StorePet(owner, s);
+        SavePetVitals(owner, s);
     }
 
     /// <summary>Mobius <c>Pet.doRevive(power)</c>: back to life, <paramref name="power"/> % of the lost exp restored.</summary>
@@ -642,7 +613,7 @@ public sealed partial class ZoneWorld
         FanoutRevive(s);
         FanoutVitals(s, StatusFor(s));
         SyncNeedRegen(s);
-        StorePet(owner, s);
+        SavePetVitals(owner, s);
         SendSummonInfo(s);
     }
 
@@ -664,12 +635,16 @@ public sealed partial class ZoneWorld
                 SelfLine(session, SysMsgItemDisappeared, $"{name} has disappeared.", name);
             }
             if (changes.Count > 0)
-            {
                 FanInventory(session, Collapse(changes));
-                SaveInventory(session, inventory);
-            }
+            QueuePetBagDelete(session, owner, pet.ControlObjectId, touchOwnerInventory: true, inventory: inventory);
         }
-        ForgetPet(pet.ControlObjectId);
+        else if (TryAccountForOfflineEconomy(owner.ObjectId, owner.Session, out _))
+            QueuePetBagDelete(owner.Session, owner, pet.ControlObjectId);
+        else
+            ZoneLog.Warn(
+                $"pet decay economy skipped: no account for owner={owner.ObjectId} control={pet.ControlObjectId}");
+
+        ClearPetMemoryCache(pet.ControlObjectId);
         RemoveSummon(s, 3);
     }
 
@@ -678,7 +653,7 @@ public sealed partial class ZoneWorld
     /// <summary>Mobius <c>Pet.unSummon</c>: stop feeding, store the pet, leave the world.</summary>
     void UnsummonPet(ZoneEntity owner, ZoneEntity s, int reason)
     {
-        StorePet(owner, s);
+        StorePet(owner, s, commitBag: true);
         RemoveSummon(s, reason);
     }
 
@@ -760,8 +735,7 @@ public sealed partial class ZoneWorld
                 FanInventory(session, Collapse(changes));
             }))
             return;
-        SaveInventory(session, owner.Inventory);
-        StorePet(owner, s);
+        CommitOwnerInventoryAndPetBag(session, owner, s);
         SendPetInventory(owner, s);
         SendSummonInfo(s);
     }
@@ -781,8 +755,7 @@ public sealed partial class ZoneWorld
             return;
         if (hadGear)
             ReapplyPetCombatStats(s, pet);
-        SaveInventory(session, owner.Inventory);
-        StorePet(owner, s);
+        CommitOwnerInventoryAndPetBag(session, owner, s);
         SendPetInventory(owner, s);
         SendSummonInfo(s);
     }
@@ -801,13 +774,16 @@ public sealed partial class ZoneWorld
         if (pet.Template.FoodFor(item.ItemId) is not null)
         {
             if (PetEat(owner, s, pet, item))
-                StorePet(owner, s);
+            {
+                SavePetVitals(owner, s);
+                CommitPetBag(session, owner, s);
+            }
             return;
         }
         if (TryTogglePetGear(session, s, pet, item, out bool gearChanged))
         {
             if (gearChanged)
-                StorePet(owner, s);
+                CommitPetBag(session, owner, s);
             SendPetInventory(owner, s);
             SendSummonInfo(s);
             return;
@@ -854,7 +830,7 @@ public sealed partial class ZoneWorld
             SelfLine(session, SysMsgPetPickedUpCount, $"Your pet picked up {count} {name}(s).", name, count.ToString());
         else
             SelfLine(session, SysMsgPetPickedUp, $"Your pet picked up {name}.", name);
-        StorePet(owner, s);
+        CommitPetBag(session, owner, s);
         SendPetInventory(owner, s);
         SendSummonInfo(s);
     }
@@ -1036,7 +1012,7 @@ public sealed partial class ZoneWorld
 
         pet.Name = name;
         summon.Name = name;
-        StorePet(owner, summon);
+        SavePetVitals(owner, summon);
         SendSummonInfo(summon);
         BroadcastPetName(summon, owner.ObjectId);
         ZoneLog.Info($"pet rename object={owner.ObjectId} collar={pet.ControlObjectId} name={name}");

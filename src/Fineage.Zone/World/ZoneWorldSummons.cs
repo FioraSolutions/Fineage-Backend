@@ -356,7 +356,7 @@ public sealed partial class ZoneWorld
         if (SummonOf(player) is { } summon)
         {
             if (summon.Summon?.Pet != null)
-                StorePet(player, summon);
+                StorePet(player, summon, commitBag: true);
             RemoveSummon(summon, 4);
         }
         player.SummonObjectId = 0;

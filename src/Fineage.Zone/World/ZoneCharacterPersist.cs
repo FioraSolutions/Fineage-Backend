@@ -110,8 +110,8 @@ sealed class ZoneCharacterPersist
 
     public void SavePet(StoredPet pet)
     {
-        var items = Copy(pet.Items);
-        var snapshot = pet with { Items = items };
+        // Bag rows commit with the economy ledger; vitals-only snapshots must not clobber items (#1574).
+        var snapshot = pet with { Items = [] };
         Write(nameof(SavePet), Pet, snapshot.ControlObjectId, "", economic: false, default,
             (store, _) => store.SavePet(snapshot));
     }

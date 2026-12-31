@@ -100,16 +100,18 @@ public sealed partial class MemoryAccountStore
     public EconomyCommitResult CommitEconomy(
         IReadOnlyList<LedgerEntry> entries,
         IReadOnlyList<EconomyBagWrite> bags,
-        IReadOnlyList<WorldStateDocument>? worldState = null)
+        IReadOnlyList<WorldStateDocument>? worldState = null,
+        IReadOnlyList<EconomyPetBagWrite>? petBags = null)
     {
         ArgumentNullException.ThrowIfNull(entries);
         ArgumentNullException.ThrowIfNull(bags);
+        petBags ??= [];
         if (entries.Count > 0)
             throw new InvalidOperationException(
                 $"memory account store cannot commit {entries.Count} ledger entries; those entries stay in the memory journal until a database commit writes them with the bags");
         foreach (var document in worldState ?? [])
             document.Validate();
-        if (bags.Count == 0 && worldState is not { Count: > 0 })
+        if (bags.Count == 0 && worldState is not { Count: > 0 } && petBags.Count == 0)
             return EconomyCommitResult.Ok;
         using var _ = EnterStore();
 
@@ -173,6 +175,52 @@ public sealed partial class MemoryAccountStore
                     throw new EconomyFenceSupersededException([bag.CharacterId]);
                 }
             }
+
+            foreach (var petBag in petBags)
+            {
+                if (petBag.DeletePetRow)
+                {
+                    int index = _data.Pets.FindIndex(p => p.ControlObjectId == petBag.ControlObjectId);
+                    StoredPet? prior = index >= 0 ? _data.Pets[index] : null;
+                    if (index >= 0)
+                        _data.Pets.RemoveAt(index);
+                    undo.Add(() =>
+                    {
+                        if (prior != null)
+                            _data.Pets.Add(prior);
+                    });
+                    continue;
+                }
+
+                StoredPet? row = petBag.UpsertRow;
+                if (row == null && petBag.Items != null)
+                {
+                    throw new InvalidOperationException(
+                        $"economy pet bag control={petBag.ControlObjectId} missing {nameof(EconomyPetBagWrite.UpsertRow)}");
+                }
+
+                if (row == null)
+                    continue;
+                int petIndex = _data.Pets.FindIndex(p => p.ControlObjectId == petBag.ControlObjectId);
+                var items = (row.Items ?? []).ToArray();
+                if (petIndex >= 0)
+                {
+                    var prior = _data.Pets[petIndex];
+                    _data.Pets[petIndex] = petBag.ReplaceFullPetRow
+                        ? row with { Items = items }
+                        : prior with { OwnerCharacterId = petBag.OwnerCharacterId, Items = items };
+                    petBag.EconomyInsertedNewRow = false;
+                    undo.Add(() => _data.Pets[petIndex] = prior);
+                }
+                else
+                {
+                    _data.Pets.Add(row with { Items = items });
+                    petBag.EconomyInsertedNewRow = true;
+                    undo.Add(() => _data.Pets.RemoveAll(p => p.ControlObjectId == petBag.ControlObjectId));
+                }
+
+                BumpNextItemObjectIdFromItems(items);
+            }
         }
         catch
         {
@@ -182,14 +230,26 @@ public sealed partial class MemoryAccountStore
         }
 
         // Validated above and nothing below can fail: the documents land with the bags or, when a bag threw, not at all.
-        if (worldState is { Count: > 0 })
+        if (worldState is { Count: > 0 } || petBags.Count > 0)
         {
-            foreach (var document in worldState)
-                ApplyWorldStateLocked(document);
+            if (worldState is { Count: > 0 })
+            {
+                foreach (var document in worldState)
+                    ApplyWorldStateLocked(document);
+            }
             Save();
         }
 
         return EconomyCommitResult.Ok;
+    }
+
+    void BumpNextItemObjectIdFromItems(IReadOnlyList<StoredItem> items)
+    {
+        foreach (var item in items)
+        {
+            if (item.ObjectId >= _data.NextItemObjectId)
+                _data.NextItemObjectId = checked(item.ObjectId + 1);
+        }
     }
 
     bool TryApplyBagReplace(

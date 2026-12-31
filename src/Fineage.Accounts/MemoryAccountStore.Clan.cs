@@ -217,17 +217,16 @@ public sealed partial class MemoryAccountStore
             return false;
         using (EnterStore())
         {
-            var copy = pet with { Name = pet.Name ?? "", Items = (pet.Items ?? []).ToArray() };
             int index = _data.Pets.FindIndex(p => p.ControlObjectId == pet.ControlObjectId);
-            if (index >= 0)
-                _data.Pets[index] = copy;
-            else
-                _data.Pets.Add(copy);
-            foreach (var item in copy.Items)
+            var priorItems = index >= 0 ? _data.Pets[index].Items : [];
+            var copy = pet with
             {
-                if (item.ObjectId >= _data.NextItemObjectId)
-                    _data.NextItemObjectId = item.ObjectId + 1;
-            }
+                Name = pet.Name ?? "",
+                Items = (priorItems ?? []).ToArray(),
+            };
+            if (index < 0)
+                return true;
+            _data.Pets[index] = copy;
             Save();
             return true;
         }

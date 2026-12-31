@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Text.Json;
 using Npgsql;
 
@@ -29,7 +30,9 @@ public sealed partial class PostgresAccountStore
             () => _inner.SavePet(pet),
             conn =>
             {
-                NormalizedStoreWriter.UpsertPet(conn, null, pet);
+                if (NormalizedStoreWriter.UpdatePetVitals(conn, null, pet))
+                    return true;
+                NormalizedStoreWriter.LogMissingPetVitalsOnce(pet.ControlObjectId);
                 return true;
             });
 
@@ -59,7 +62,9 @@ public sealed partial class PostgresAccountStore
 static partial class NormalizedStoreWriter
 {
     static readonly JsonSerializerOptions PetJson = new(JsonSerializerDefaults.Web);
+    static readonly ConcurrentDictionary<int, byte> MissingPetVitalsLogged = new();
 
+    /// <summary>Full row (bootstrap / snapshot sync). Normal gameplay uses vitals + economy bag writes separately.</summary>
     public static void UpsertPet(NpgsqlConnection conn, NpgsqlTransaction? tx, StoredPet pet)
     {
         using var cmd = conn.CreateCommand();
@@ -70,6 +75,114 @@ static partial class NormalizedStoreWriter
             "ON CONFLICT (control_object_id) DO UPDATE SET owner_character_id = excluded.owner_character_id, " +
             "npc_id = excluded.npc_id, name = excluded.name, level = excluded.level, exp = excluded.exp, " +
             "cur_hp = excluded.cur_hp, cur_mp = excluded.cur_mp, fed = excluded.fed, items = excluded.items, updated_at = now()";
+        BindPetRow(cmd, pet);
+        cmd.Parameters.AddWithValue("items", JsonSerializer.Serialize(pet.Items ?? [], PetJson));
+        cmd.ExecuteNonQuery();
+    }
+
+    /// <summary>Vitals and metadata only on an existing row; never inserts or touches <c>items</c> (#1574).</summary>
+    public static bool UpdatePetVitals(NpgsqlConnection conn, NpgsqlTransaction? tx, StoredPet pet)
+    {
+        using var cmd = conn.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.CommandText =
+            "UPDATE pets SET owner_character_id = @owner, npc_id = @npc, name = @name, level = @level, exp = @exp, " +
+            "cur_hp = @hp, cur_mp = @mp, fed = @fed, updated_at = now() WHERE control_object_id = @id";
+        BindPetRow(cmd, pet);
+        return cmd.ExecuteNonQuery() > 0;
+    }
+
+    public static void LogMissingPetVitalsOnce(int controlObjectId)
+    {
+        if (MissingPetVitalsLogged.TryAdd(controlObjectId, 0))
+            Console.Error.WriteLine(
+                $"SavePet skipped: pets row missing for control_object_id={controlObjectId} (deleted, not created yet, or stale worker entry)");
+    }
+
+    static bool PetRowExists(NpgsqlConnection conn, NpgsqlTransaction tx, int controlObjectId)
+    {
+        using var cmd = conn.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.CommandText = "SELECT 1 FROM pets WHERE control_object_id = @id";
+        cmd.Parameters.AddWithValue("id", controlObjectId);
+        using var reader = cmd.ExecuteReader();
+        return reader.Read();
+    }
+
+    /// <summary>New row: full insert. Existing row: bag + owner only, unless <paramref name="replaceFullRow"/> (#1574).</summary>
+    public static bool UpsertPetFromEconomy(
+        NpgsqlConnection conn,
+        NpgsqlTransaction? tx,
+        StoredPet pet,
+        bool replaceFullRow)
+    {
+        CharacterInventory.Validate(pet.Items ?? []);
+        if (tx == null)
+            throw new ArgumentNullException(nameof(tx));
+        MissingPetVitalsLogged.TryRemove(pet.ControlObjectId, out _);
+        if (PetRowExists(conn, tx, pet.ControlObjectId))
+        {
+            if (replaceFullRow)
+                UpsertPet(conn, tx, pet with { Items = pet.Items ?? [] });
+            else
+                ReplacePetBagFromEconomy(conn, tx, pet.ControlObjectId, pet.OwnerCharacterId, pet.Items ?? []);
+            BumpPetItemObjectIds(conn, tx, pet.Items ?? []);
+            return false;
+        }
+
+        if (pet.NpcId <= 0 || pet.Level <= 0)
+            throw new InvalidOperationException(
+                $"economy pet upsert control={pet.ControlObjectId}: incomplete row npc={pet.NpcId} level={pet.Level}");
+        UpsertPet(conn, tx, pet with { Items = pet.Items ?? [] });
+        BumpPetItemObjectIds(conn, tx, pet.Items ?? []);
+        return true;
+    }
+
+    public static void ReplacePetBagFromEconomy(
+        NpgsqlConnection conn,
+        NpgsqlTransaction tx,
+        int controlObjectId,
+        int ownerCharacterId,
+        IReadOnlyList<StoredItem> items)
+    {
+        using var cmd = conn.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.CommandText =
+            "UPDATE pets SET owner_character_id = @owner, items = @items::jsonb, updated_at = now() WHERE control_object_id = @id";
+        cmd.Parameters.AddWithValue("id", controlObjectId);
+        cmd.Parameters.AddWithValue("owner", ownerCharacterId);
+        cmd.Parameters.AddWithValue("items", JsonSerializer.Serialize(items, PetJson));
+        if (cmd.ExecuteNonQuery() == 0)
+            throw new InvalidOperationException(
+                $"economy pet bag replace control={controlObjectId}: pets row missing");
+    }
+
+    static void BumpPetItemObjectIds(NpgsqlConnection conn, NpgsqlTransaction tx, IReadOnlyList<StoredItem> items)
+    {
+        long max = 0;
+        foreach (var item in items)
+        {
+            if (item.ObjectId > max)
+                max = item.ObjectId;
+        }
+
+        if (max <= 0)
+            return;
+        NormalizedStoreMeta.ReserveItemObjectIds(conn, tx, max, 1);
+    }
+
+    public static void DeletePetRow(NpgsqlConnection conn, NpgsqlTransaction? tx, int controlObjectId)
+    {
+        using var cmd = conn.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.CommandText = "DELETE FROM pets WHERE control_object_id = @id";
+        cmd.Parameters.AddWithValue("id", controlObjectId);
+        cmd.ExecuteNonQuery();
+        MissingPetVitalsLogged.TryRemove(controlObjectId, out _);
+    }
+
+    static void BindPetRow(NpgsqlCommand cmd, StoredPet pet)
+    {
         cmd.Parameters.AddWithValue("id", pet.ControlObjectId);
         cmd.Parameters.AddWithValue("owner", pet.OwnerCharacterId);
         cmd.Parameters.AddWithValue("npc", pet.NpcId);
@@ -79,8 +192,6 @@ static partial class NormalizedStoreWriter
         cmd.Parameters.AddWithValue("hp", pet.CurHp);
         cmd.Parameters.AddWithValue("mp", pet.CurMp);
         cmd.Parameters.AddWithValue("fed", pet.Fed);
-        cmd.Parameters.AddWithValue("items", JsonSerializer.Serialize(pet.Items ?? [], PetJson));
-        cmd.ExecuteNonQuery();
     }
 
     public static StoredPet? LoadPet(NpgsqlConnection conn, int controlObjectId)

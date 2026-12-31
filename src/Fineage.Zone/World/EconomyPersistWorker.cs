@@ -556,6 +556,8 @@ internal sealed class EconomyPersistService
             ids.Add(bag.CharacterId);
         foreach (var bag in batch.Bags)
             ids.Add(bag.CharacterId);
+        foreach (var pet in batch.PetBags)
+            ids.Add(pet.OwnerCharacterId);
         return ids.ToList();
     }
 
@@ -658,6 +660,73 @@ internal sealed class EconomyPersistService
         return resolved;
     }
 
+    List<EconomyPetBagWrite> ResolvePetBagsForApply(
+        ulong batchId,
+        IReadOnlyList<EconomyPetBagWrite> petBags,
+        bool forceOfflineHandoff = false)
+    {
+        if (_store == null || petBags.Count == 0)
+            return petBags.ToList();
+        if (!_pending.TryGetValue(batchId, out PendingBatch? pending))
+            return petBags.ToList();
+
+        int? logoutCharacterId = pending.DiscardWithoutPublish;
+        var resolved = new List<EconomyPetBagWrite>(petBags.Count);
+        var superseded = new List<int>();
+        foreach (EconomyPetBagWrite pet in petBags)
+        {
+            bool logoutOfflineWhenStale = logoutCharacterId == pet.OwnerCharacterId
+                || EconomyEvictedHandoffCharacter?.Invoke(pet.OwnerCharacterId) == true
+                || forceOfflineHandoff
+                || LogoutSavePendingForCharacter?.Invoke(pet.OwnerCharacterId) == true;
+            var outcome = _store.ResolveEconomyOwnerBagFence(
+                pet.Account,
+                pet.OwnerCharacterId,
+                pet.SessionFence,
+                logoutOfflineWhenStale);
+            if (outcome.Status == AccountSessionFencePersistStatus.Superseded
+                && (EconomyEvictedHandoffCharacter?.Invoke(pet.OwnerCharacterId) == true
+                    || LogoutSavePendingForCharacter?.Invoke(pet.OwnerCharacterId) == true
+                    || forceOfflineHandoff))
+            {
+                AppendResolvedPet(resolved, pet, default);
+                continue;
+            }
+
+            switch (outcome.Status)
+            {
+                case AccountSessionFencePersistStatus.Ready:
+                    AppendResolvedPet(resolved, pet, outcome.Fence);
+                    break;
+                case AccountSessionFencePersistStatus.Offline:
+                    AppendResolvedPet(resolved, pet, default);
+                    break;
+                case AccountSessionFencePersistStatus.Superseded:
+                    superseded.Add(pet.OwnerCharacterId);
+                    break;
+            }
+        }
+
+        if (superseded.Count > 0)
+            throw new EconomyFenceSupersededException(superseded);
+
+        return resolved;
+    }
+
+    static void SyncPetEconomyFlagsToBatch(List<EconomyPetBagWrite> batchPets, IReadOnlyList<EconomyPetBagWrite> appliedPets)
+    {
+        foreach (EconomyPetBagWrite applied in appliedPets)
+        {
+            for (int i = 0; i < batchPets.Count; i++)
+            {
+                if (batchPets[i].ControlObjectId != applied.ControlObjectId)
+                    continue;
+                batchPets[i].EconomyInsertedNewRow = applied.EconomyInsertedNewRow;
+                break;
+            }
+        }
+    }
+
     static void AppendResolvedBag(List<EconomyBagWrite> resolved, EconomyBagWrite bag, AccountSessionFence fence)
     {
         if (fence.Equals(bag.SessionFence))
@@ -674,6 +743,28 @@ internal sealed class EconomyPersistService
             SessionFence = fence,
         });
     }
+
+    static void AppendResolvedPet(List<EconomyPetBagWrite> resolved, EconomyPetBagWrite pet, AccountSessionFence fence)
+    {
+        if (fence.Equals(pet.SessionFence))
+        {
+            resolved.Add(pet);
+            return;
+        }
+
+        resolved.Add(CopyPetWrite(pet, fence));
+    }
+
+    static EconomyPetBagWrite CopyPetWrite(EconomyPetBagWrite pet, AccountSessionFence fence) =>
+        new(pet.Account, pet.OwnerCharacterId, pet.ControlObjectId)
+        {
+            Items = pet.Items,
+            UpsertRow = pet.UpsertRow,
+            DeletePetRow = pet.DeletePetRow,
+            ReplaceFullPetRow = pet.ReplaceFullPetRow,
+            EconomyInsertedNewRow = pet.EconomyInsertedNewRow,
+            SessionFence = fence,
+        };
 
     ApplyOutcome Apply(EconomyPersistWork work)
     {
@@ -740,7 +831,12 @@ internal sealed class EconomyPersistService
                                 work.BatchId,
                                 work.Batch.Bags,
                                 forceOfflineHandoff: logoutHandoffOnBatch);
-                            _store!.CommitEconomy(entries, commitBags, work.Batch.WorldState);
+                            IReadOnlyList<EconomyPetBagWrite> commitPetBags = ResolvePetBagsForApply(
+                                work.BatchId,
+                                work.Batch.PetBags,
+                                forceOfflineHandoff: logoutHandoffOnBatch);
+                            _store!.CommitEconomy(entries, commitBags, work.Batch.WorldState, commitPetBags);
+                            SyncPetEconomyFlagsToBatch(work.Batch.PetBags, commitPetBags);
                             return;
                         }
                         catch (Exception ex) when (attempt == 0 && logoutHandoffOnBatch && IsEconomyFenceSuperseded(ex))
@@ -839,6 +935,7 @@ internal sealed class EconomyPersistBatch
     public List<(int ObjectId, ZoneEntity Player)> Warehouses { get; } = [];
     public List<(int ObjectId, ZoneEntity Player)> Freight { get; } = [];
     public List<EconomyBagWrite> OfflineBags { get; } = [];
+    public List<EconomyPetBagWrite> PetBags { get; } = [];
     public List<EconomyBagWrite> Bags { get; set; } = [];
 
     /// <summary>
