@@ -20,6 +20,7 @@ public static class QaBehaviorCatalog
         [new AssertAcisKillRewardBehavior().Name] = new AssertAcisKillRewardBehavior(),
         [new GrindHuntingGroundBehavior().Name] = new GrindHuntingGroundBehavior(),
         [new BuyMerchantSupplyBehavior().Name] = new BuyMerchantSupplyBehavior(),
+        [new QaLoadtestRelocateBehavior().Name] = new QaLoadtestRelocateBehavior(),
         [new VerifySoulshotBehavior().Name] = new VerifySoulshotBehavior(),
         [new GatekeeperTravelBehavior().Name] = new GatekeeperTravelBehavior(),
         [new PartyInviteBehavior().Name] = new PartyInviteBehavior(),

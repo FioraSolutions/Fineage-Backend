@@ -125,6 +125,7 @@ public sealed partial class QaActionChannel
             }),
             ct);
 
+        DateTimeOffset? transactionCompleteAt = null;
         var result = await WaitUntilAsync(
             deadline - DateTimeOffset.UtcNow,
             ct,
@@ -133,6 +134,8 @@ public sealed partial class QaActionChannel
                 var outcome = QaShopBuyOutcome.TryAfterFrame(_bot.ObservationLog, mark);
                 if (outcome is QaActionResult.Refused denied)
                     return denied;
+                if (outcome is QaActionResult.Ok && transactionCompleteAt is null)
+                    transactionCompleteAt = DateTimeOffset.UtcNow;
 
                 int bagNow = BagCount(itemId);
                 long adenaNow = _bot.Bag.Adena;
@@ -144,6 +147,14 @@ public sealed partial class QaActionChannel
                         $"buy list={wireListId} item={itemId} count={count} adena {adenaBefore}->{adenaNow}");
                     return new QaActionResult.Ok(
                         $"bought {count}x{itemId}; adena {adenaBefore}->{adenaNow}");
+                }
+
+                if (transactionCompleteAt is not null
+                    && DateTimeOffset.UtcNow - transactionCompleteAt.Value > TimeSpan.FromSeconds(25))
+                {
+                    return new QaActionResult.Refused(
+                        "shop_inventory_not_applied",
+                        $"transaction complete but bag missing +{count}x{itemId} (have {bagNow - bagCountBefore})");
                 }
 
                 return null;

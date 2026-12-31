@@ -96,8 +96,11 @@ public sealed class ScenarioValidationTests
         Assert.Contains(scenario.Steps, s => s.Behavior == "buy_merchant_supply");
         Assert.Contains(scenario.Steps, s => s.Behavior == "verify_soulshot");
         Assert.True(scenario.RequireLoadtestSpawnRelocate);
-        var toGremlins = scenario.Steps.Single(s => s.Id == "walk_hunt_lane");
-        AssertWaypointsUnderAcisMoveLimit(toGremlins.Waypoints!, -84204, 240403);
+        var toGremlins = scenario.Steps.Single(s => s.Id == "relocate_hunt");
+        Assert.Equal("qa_loadtest_relocate", toGremlins.Behavior);
+        Assert.NotNull(toGremlins.Waypoints);
+        Assert.Single(toGremlins.Waypoints!);
+        Assert.Equal(-71338, toGremlins.Waypoints![0].X);
     }
 
     [Fact]
