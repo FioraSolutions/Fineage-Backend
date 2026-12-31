@@ -1,10 +1,9 @@
 namespace Fineage.Zone.Rewards;
 
 /// <summary>
-/// Mobius <c>Attackable.calculateExpAndSp</c> (<c>Attackable.java:1347</c>) and the party pool from
-/// <c>Party.distributeXpAndSp</c> (<c>Party.java:712</c>) — exp/SP are a share of the monster reward, not a lump
-/// sum for the last hit. Interlude Fineage has no vitality runtime; Mobius party kills may call
-/// <c>updateVitalityPoints</c> — that path is intentionally not ported.
+/// aCis Interlude C6 <c>L2Attackable.calculateExpAndSp</c> (pinned under
+/// <c>ref/acis-382-stable/java/L2Attackable-reward/</c>) for mob kill shares, plus Mobius party bonus constants still
+/// ported from <c>Party.distributeXpAndSp</c> until aCis <c>BONUS_EXP_SP</c> lands in a follow-up.
 /// </summary>
 public static class KillRewardFormula
 {
@@ -25,45 +24,45 @@ public static class KillRewardFormula
     }
 
     /// <summary>
-    /// High-level (85+) penalty on grey-ish mobs: Mobius switches on <c>levelDiff</c> from -3 (0.97) to -10 (0.03).
+    /// Applies server XP/SP rates the way aCis <c>L2Npc.getExpReward</c> / <c>getSpReward</c> do
+    /// (<c>(int)(template * Config.RATE_*)</c>) before level-gap math.
     /// </summary>
-    public static double HighLevelPenalty(int levelDiff) => levelDiff switch
-    {
-        -3 => 0.97,
-        -4 => 0.67,
-        -5 => 0.42,
-        -6 => 0.25,
-        -7 => 0.15,
-        -8 => 0.09,
-        -9 => 0.05,
-        -10 => 0.03,
-        _ => 1
-    };
+    public static (long RatedExp, int RatedSp) ApplyNpcRewardRates(long templateExp, int templateSp, double rateXp, double rateSp) =>
+        (rateXp == 1.0d ? templateExp : (long)(int)(templateExp * rateXp),
+            rateSp == 1.0d ? templateSp : (int)(templateSp * rateSp));
 
     /// <summary>
-    /// Mobius <c>calculateExpAndSp(charLevel, damage, totalDamage)</c>: reward scaled by the damage share, zero outside
-    /// <c>±MonsterExpMaxLevelDifference</c>, scaled down when the killer is 85+ and the mob is 3+ levels lower.
-    /// Java does the share in integer arithmetic, so the truncation is kept.
+    /// aCis <c>calculateExpAndSp</c>: damage share, optional NPC skill 4408 omitted (follow-up), level-gap penalty
+    /// <c>(5/6)^(diff-5)</c> when <c>diff &gt; 5</c>, decimal zero checks before <c>(int)</c> cast.
     /// </summary>
-    public static (double Exp, double Sp) CalculateExpAndSp(
-        int charLevel, int npcLevel, long rewardExp, int rewardSp, long damage, long totalDamage, int maxLevelDifference)
+    public static (int Exp, int Sp) CalculateExpAndSp(
+        int charLevel, int npcLevel, long rewardExp, int rewardSp, long damage, long totalDamage)
     {
-        int levelDiff = charLevel - npcLevel;
-        if (totalDamage <= 0 || levelDiff <= -maxLevelDifference || levelDiff >= maxLevelDifference)
+        if (damage <= 0 || totalDamage <= 0)
             return (0, 0);
 
-        double exp = Math.Max(0, (double)(rewardExp * damage / totalDamage));
-        double sp = Math.Max(0, (double)(rewardSp * damage / totalDamage));
-        if (charLevel > 84 && levelDiff <= -3)
+        int diff = charLevel - npcLevel;
+        if (diff < -5)
+            diff = -5;
+
+        double xp = rewardExp * (double)damage / totalDamage;
+        double sp = rewardSp * (double)damage / totalDamage;
+
+        if (diff > 5)
         {
-            double mul = HighLevelPenalty(levelDiff);
-            exp *= mul;
-            sp *= mul;
+            double pow = Math.Pow(5.0 / 6.0, diff - 5);
+            xp *= pow;
+            sp *= pow;
         }
 
-        return (exp, sp);
+        if (xp <= 0)
+            return (0, 0);
+        if (sp <= 0)
+            sp = 0;
+
+        return ((int)xp, (int)sp);
     }
 
-    /// <summary>Java <c>Math.round</c> (half up) for the exp/SP the client is told about.</summary>
+    /// <summary>Java <c>Math.round</c> (half up) when party split or notices need fractional inputs.</summary>
     public static long Round(double value) => (long)Math.Round(value, MidpointRounding.AwayFromZero);
 }

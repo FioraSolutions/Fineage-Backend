@@ -594,9 +594,8 @@ public sealed partial class ZoneWorld
         EconomyPersistThreading.AssertNoBlockingWaitOnSimulationThread(InSimulationStep, nameof(AwaitEconomyPersistOffStepBlocking));
         if (!_economyPersist.WaitForAllBatches(TimeSpan.FromSeconds(30), this))
             return false;
-        // The caller already holds the turn (it touched the world before it waited); stepping again here would
-        // leave the turn unbalanced because WorldAffinity allows one depth for a whole step body.
-        _economyPersist.DrainCompletions(this);
+        using (_affinity.Step())
+            _economyPersist.DrainCompletions(this);
         return true;
     }
 }

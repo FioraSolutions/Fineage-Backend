@@ -305,6 +305,10 @@ public sealed class QaSoakRunner
             0,
             0,
             0,
+            0L,
+            0,
+            false,
+            null,
             new QaEquippedSnapshot([], [], 0, 0),
             [],
             DateTimeOffset.UtcNow);

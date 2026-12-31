@@ -122,8 +122,11 @@ public sealed class EconomyFlushPrA1576Tests
         Assert.True(bench.World.TryFlushLedger());
         Assert.True(SpinWait.SpinUntil(() =>
         {
-            bench.World.StepSimulationWithoutEconomyWait();
-            bench.World.DrainEconomyPersist();
+            bench.World.RunOnWorldThread(() =>
+            {
+                bench.World.StepSimulationWithoutEconomyWait();
+                bench.World.DrainEconomyPersist();
+            });
             return bench.World.EconomyPersistPending == 0;
         }, TimeSpan.FromSeconds(10)));
 

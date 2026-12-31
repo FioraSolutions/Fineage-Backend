@@ -1,3 +1,4 @@
+using Fineage.LoadTest.Models;
 using Fineage.Net.Contract;
 
 namespace Fineage.LoadTest.Bot;
@@ -53,8 +54,19 @@ public sealed partial class FineageBotClient
     /// <summary>When the fighter last sent AttackRequest (re-sent after a cast, which drops auto-attack).</summary>
     internal DateTimeOffset LastAttackSentAt { get; set; }
 
+    static bool AutoAcceptPartyInvites(LoadScenario scenario) =>
+        string.Equals(
+            Environment.GetEnvironmentVariable("FINEAGE_LOADTEST_AUTO_ACCEPT_PARTY"),
+            "1",
+            StringComparison.OrdinalIgnoreCase)
+        || scenario.HeavyPlay is { IsHeavyPlay: true } hp
+            && (hp.Mode.Equals("aoe-multiparty", StringComparison.OrdinalIgnoreCase)
+                || hp.Mode.Equals("aoe-combined", StringComparison.OrdinalIgnoreCase));
+
     internal async Task MaybeAcceptPartyInviteAsync(ushort opcode, byte[] payload, int transportEpoch)
     {
+        if (!AutoAcceptPartyInvites(Scenario))
+            return;
         if (opcode != NetOpcode.PartyAskJoin
             || _zoneStream == null
             || Volatile.Read(ref _zoneTransportEpoch) != transportEpoch)

@@ -33,8 +33,8 @@ internal static class QaFleetBootstrap
             ZonePort = scenario.ZonePort,
             // QA bots use scripted behaviors, not load-test gatekeeper travel (DefaultGatekeeperTravelShare=0.2).
             GatekeeperTravelShare = 0,
-            TeleportToSpawnOnEnter = scenario.PlaceBotsAtScenarioSpawn,
-            ActionWeights = new Dictionary<string, double> { ["sit"] = 1 }
+            ActionWeights = new Dictionary<string, double> { ["sit"] = 1 },
+            TeleportToSpawnOnEnter = scenario.PlaceBotsAtScenarioSpawn || scenario.RequireLoadtestSpawnRelocate,
         };
 
         for (int i = 0; i < scenario.BotCount; i++)

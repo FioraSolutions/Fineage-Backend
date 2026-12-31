@@ -97,17 +97,18 @@ public sealed class EconomyFlushPrA1576IntegrationTests : IDisposable
         Assert.True(bench.World.DrainEconomyPersist());
         long beforeDb = AdenaInDb(_db, player.CharacterId);
 
+        gate.BlockCommit.Set();
         var grant = bench.World.ExecuteAsync(player.Session, new BypassCommand(0, "admin_create_item 57 4"), CancellationToken.None);
         bench.World.StepSimulationWithoutEconomyWait();
         Assert.True(
             bench.World.HasDeferredInventory(player.ObjectId) || bench.World.IsEconomyInFlight(player.ObjectId),
             "step end should steal the dirty bag onto the persist worker queue");
         Assert.Null(await grant);
+        Assert.True(gate.CommitEntered.Wait(TimeSpan.FromSeconds(15)), "commit never started");
 
-        gate.ResetCommitSignals();
         gate.HoldAfterCommit.Set();
         var flush = Task.Run(() => bench.World.TryFlushLedger());
-        Assert.True(gate.CommitEntered.Wait(TimeSpan.FromSeconds(15)), "commit never started");
+        gate.ReleaseCommit.Set();
         Assert.True(gate.AfterCommitEntered.Wait(TimeSpan.FromSeconds(15)), "commit never finished postgres");
 
         Assert.Equal(beforeDb + 4, AdenaInDb(_db, player.CharacterId));

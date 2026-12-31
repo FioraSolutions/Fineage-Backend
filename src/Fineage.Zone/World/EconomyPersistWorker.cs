@@ -254,7 +254,12 @@ internal sealed class EconomyPersistService
         long deadline = Stopwatch.GetTimestamp() + (long)(budget.TotalSeconds * Stopwatch.Frequency);
         while (PendingCount > 0 || !_pending.IsEmpty)
         {
-            DrainCompletions(world);
+            if (!_completions.IsEmpty)
+            {
+                using (_affinity.Step())
+                    DrainCompletions(world);
+            }
+
             if (Stopwatch.GetTimestamp() >= deadline)
                 return false;
             Thread.Sleep(5);

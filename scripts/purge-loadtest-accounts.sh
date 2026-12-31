@@ -18,5 +18,16 @@ if [[ -z "${POSTGRES_PASSWORD:-}" ]]; then
 fi
 
 export PGPASSWORD="$POSTGRES_PASSWORD"
-psql -h 127.0.0.1 -U fineage -d fineage -v ON_ERROR_STOP=1 -q \
-  -c "DELETE FROM accounts WHERE name LIKE '${PREFIX//\'/\'\'}%';"
+escaped_prefix="${PREFIX//\'/\'\'}"
+psql -h 127.0.0.1 -U fineage -d fineage -v ON_ERROR_STOP=1 -q <<SQL
+DO \$\$
+BEGIN
+  IF to_regclass('public.accounts') IS NULL THEN
+    RETURN;
+  END IF;
+  IF to_regclass('public.zone_tickets') IS NOT NULL THEN
+    EXECUTE format('DELETE FROM zone_tickets WHERE lower(account_id) LIKE lower(%L)', '${escaped_prefix}%%');
+  END IF;
+  EXECUTE format('DELETE FROM accounts WHERE name LIKE %L', '${escaped_prefix}%%');
+END \$\$;
+SQL
