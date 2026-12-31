@@ -34,7 +34,8 @@ public sealed partial class ZoneWorld
         Fineage.Game.Skills.SkillDefinition template,
         int skillId,
         out int? refusalMessageId,
-        out bool refusalAddSkillName)
+        out bool refusalAddSkillName,
+        bool skipResurrectionJavaGate = false)
     {
         refusalMessageId = null;
         refusalAddSkillName = false;
@@ -63,7 +64,7 @@ public sealed partial class ZoneWorld
             return false;
         }
 
-        if (!AcisJavaCastGatesMet(session, player, target, template, skillId))
+        if (!AcisJavaCastGatesMet(session, player, target, template, skillId, skipResurrectionJavaGate))
         {
             refusalMessageId = SysMsgUnsuitableTerms;
             return false;
@@ -111,11 +112,13 @@ public sealed partial class ZoneWorld
         SkillDefinition template,
         int skillId,
         string itemName,
+        ZoneEntity? conditionTarget,
+        bool skipResurrectionJavaGate,
         out int? refusalMessageId,
         out bool refusalAddSkillName)
     {
-        if (!SkillCastConditionsMet(session, player, target: player, template, skillId,
-                out refusalMessageId, out refusalAddSkillName))
+        if (!SkillCastConditionsMet(session, player, conditionTarget ?? player, template, skillId,
+                out refusalMessageId, out refusalAddSkillName, skipResurrectionJavaGate))
             return false;
         return true;
     }
@@ -129,7 +132,8 @@ public sealed partial class ZoneWorld
         ZoneEntity player,
         ZoneEntity? target,
         SkillDefinition template,
-        int skillId)
+        int skillId,
+        bool skipResurrectionJavaGate = false)
     {
         if (_skillEffects.TryEscape(skillId, out _))
         {
@@ -145,7 +149,9 @@ public sealed partial class ZoneWorld
         if (_spoilRules.IsSweepSkill(skillId) && target != null && !CanSweepForSkillCheck(player, target))
             return false;
 
-        if (_skillEffects.HasResurrection(skillId) && !CanResurrectForSkillCheck(player, target))
+        if (!skipResurrectionJavaGate &&
+            _skillEffects.HasResurrection(skillId) &&
+            !CanResurrectForSkillCheck(player, target))
             return false;
 
         if (_summonSkills.Find(skillId) != null)
