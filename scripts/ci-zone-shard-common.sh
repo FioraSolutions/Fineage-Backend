@@ -67,3 +67,27 @@ zone_trx_counter() {
   local attr="$2"
   grep -Eo "${attr}=\"[0-9]+\"" "$trx" | head -1 | grep -Eo '[0-9]+' || true
 }
+
+# download-artifact merge-multiple lays TRX files flat under the download path; unmerged
+# downloads use one subdirectory per artifact name.
+zone_resolve_shard_trx_path() {
+  local root="$1"
+  local prefix="$2"
+  local shard="$3"
+  local flat="${root}/${prefix}-${shard}.trx"
+  local nested="${root}/${prefix}-${shard}/${prefix}-${shard}.trx"
+  if [[ -f "$flat" ]]; then
+    printf '%s\n' "$flat"
+    return 0
+  fi
+  if [[ -f "$nested" ]]; then
+    printf '%s\n' "$nested"
+    return 0
+  fi
+  echo "FAIL: missing TRX for shard $shard (tried $flat and $nested)" >&2
+  if [[ -d "$root" ]]; then
+    echo "contents of $root:" >&2
+    find "$root" -maxdepth 3 -type f -name '*.trx' | sort >&2 || true
+  fi
+  return 1
+}

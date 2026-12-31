@@ -32,10 +32,7 @@ TOTAL_ACCOUNTED=0
 {
   printf 'shard\texecuted\tskipped\taccounted\n'
   for ((shard = 0; shard < SHARD_COUNT; shard++)); do
-    shard_dir="${SHARD_ARTIFACT_ROOT}/${TRX_BASENAME_PREFIX}-${shard}"
-    trx="${shard_dir}/${TRX_BASENAME_PREFIX}-${shard}.trx"
-    if [[ ! -f "$trx" ]]; then
-      echo "FAIL: missing TRX for shard $shard: $trx" >&2
+    if ! trx="$(zone_resolve_shard_trx_path "$SHARD_ARTIFACT_ROOT" "$TRX_BASENAME_PREFIX" "$shard")"; then
       exit 1
     fi
     executed="$(zone_trx_counter "$trx" executed)"
