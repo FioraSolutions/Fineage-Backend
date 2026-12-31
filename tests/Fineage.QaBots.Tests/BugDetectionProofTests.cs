@@ -69,6 +69,10 @@ public sealed class BugDetectionProofTests
             1,
             1,
             0,
+            0,
+            0,
+            false,
+            null,
             new QaEquippedSnapshot(
                 (equipped ?? []).Select(e => new QaBagEntry(e.slot, e.itemId, e.count, e.slot, "rhand")).ToList(),
                 [],
@@ -164,7 +168,7 @@ public sealed class BugDetectionProofTests
     {
         var collector = new QaAnomalyCollector();
         var snap = new QaWorldSnapshot(
-            1, 0, 0, 0, 1, 1, 1, 1, 9, 0,
+            1, 0, 0, 0, 1, 1, 1, 1, 9, 0, 0, 0, false, null,
             new QaEquippedSnapshot([], [], 0, 9),
             [new QaQuestEntry(101, 1, 1, "Sword of Solidarity")],
             DateTimeOffset.UtcNow);

@@ -10,6 +10,8 @@ Deterministic, zero-LLM C# bots that exercise the real Login + Zone Net protocol
 
 PR **1a** covers movement, combat, loot, equip, rest, relog, and persistence checks. PR **1b** adds server-HTML NPC dialog navigation, quest-step observation (`QuestList`), smoke **smoke-1b** (Q101 start at level 10 — Roien is blocked by T0 at level 9), and nightly/local **q101-full** (level 1→complete).
 
+PR **2b** adds party invite/answer (auto-accept **off** unless `FINEAGE_LOADTEST_AUTO_ACCEPT_PARTY=1` or heavy-play party modes), aCis party XP + clan rule oracles, scenarios **smoke-2b-party-mini** and **smoke-2b-clan-mini**, and nightly **nightly-clan-zone-restart** (#1568).
+
 PR **2a** adds aCis-only class/skill oracles (`ref/acis-382-stable/data/xml/classes/` + skill XML), multi-bot hunting lanes, skill verification (MP + effect + reuse gate), weapon refusal checks, mandatory server log gate, and scenarios **smoke-2a-mini** (3 bots, runs after **smoke-1b** in CI by default) and **smoke-2a-starters** (9 base classes, local/nightly).
 
 PR **2c-2a** adds grind/economy/travel **aCis oracles** (npc kill XP/SP + level-gap penalty, death exp loss, `HuntingGroundCatalog`, `GatekeeperRoutes` vs `teleportLocations.xml`, `AcisShopPriceOracle`) and `QaActionChannel` travel/economy/shot SDK helpers. Scenario brain (**2c-2b**) follows. See `docs/qa/phase-2c-2a-oracles.md`.
@@ -38,7 +40,7 @@ export FINEAGE_LOGIN_LOADTEST_ACCOUNT_PREFIX=qabot
 export FINEAGE_LOGIN_LOADTEST_PASSWORD="$(openssl rand -base64 24 | tr -d '\n')"
 export FINEAGE_STARTING_LEVEL=10
 export FINEAGE_TRAINER_SP_LEARN=0
-# Do not set FINEAGE_ZONE_LOADTEST_COMBAT or FINEAGE_ZONE_LOADTEST_TELEPORT
+# Do not set FINEAGE_ZONE_LOADTEST_COMBAT. For smoke-2b-* only: FINEAGE_ZONE_LOADTEST_TELEPORT=1 (see requireLoadtestSpawnRelocate in YAML).
 ./scripts/run-local-net.sh start
 dotnet build tools/Fineage.QaBots.Runner -c Release
 dotnet tools/Fineage.QaBots.Runner/bin/Release/net10.0/Fineage.QaBots.Runner.dll run \
@@ -55,8 +57,8 @@ Reports never include passwords, tokens, or handoff secrets.
 ## CI
 
 - `Fineage.QaBots.Tests` runs in the fast unit matrix on every `dev` PR.
-- `qa-smoke` runs `scripts/ci-qa-smoke.sh` with **smoke-1b** then **smoke-2a-mini**. Login/Zone logs are scanned (`QaServerLogGate`) on full message bodies from `message="…"` (not truncated templates). Any distinct `Error` fails unless every substring in a `QaServerLogGate.AllowlistedErrors` entry matches (#918 — see `docs/qa/phase-2a-evidence.md`). Failures list all unallowlisted messages. `Fineage.QaBots.Runner scan-server-logs` prints distinct errors for CI diagnostics. Load-test combat and teleport env vars must stay off.
-- `qa-smoke` runs **smoke-2a-mini** after **smoke-1b** by default (≤6 minutes total). Set `FINEAGE_QA_SKIP_2A_MINI=1` to skip 2a only.
+- `qa-smoke` runs `scripts/ci-qa-smoke.sh` (**smoke-1b** → **smoke-2a-mini** → **smoke-2b-party-mini** → **smoke-2b-clan-mini** by default; ≤6 minutes target). Login/Zone logs are scanned (`QaServerLogGate`) on full message bodies from `message="…"` (not truncated templates). Any distinct `Error` fails unless every substring in a `QaServerLogGate.AllowlistedErrors` entry matches (**#918** geo only — see `docs/qa/phase-2a-evidence.md`; zone-type gaps #1580–#1585 fixed on dev per #1603). Failures list all unallowlisted messages. `Fineage.QaBots.Runner scan-server-logs` prints distinct errors for CI diagnostics. Load-test **combat** stays off; **CI sets `FINEAGE_ZONE_LOADTEST_TELEPORT=1`** so 2b bots co-spawn (clan invite AOI). Load-test bots send **`Appearing`** after spawn `TeleportToLocation` (#1598 `ClientTeleportPending`); without it party/clan steps refuse `teleport_pending`. Manual 1b/2a must not set teleport unless running 2b scenarios.
+- Set `FINEAGE_QA_SKIP_2A_MINI=1` / `FINEAGE_QA_SKIP_2B_MINI=1` to skip 2a or 2b only.
 - **q101-full** is local/nightly only: `FINEAGE_STARTING_LEVEL=1` and `tools/Fineage.QaBots/Scenarios/q101-full.yaml` (long run).
 
 Q101 expected rewards/ids are in `tools/Fineage.QaBots/Oracle/Q101QuestOracle.cs` (Mobius/gen + game tests). Pinned `ref/acis-382-stable` ships npc/skill XML only (no quest datapack).

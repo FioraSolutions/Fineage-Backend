@@ -28,6 +28,8 @@ public sealed class QaBehaviorContext
     public QaInventoryLedger Ledger { get; }
     public TimeSpan CommandBudget { get; }
     public long ProgressCounter { get; set; }
+    public long ExpBeforeStep { get; set; }
+    public int LevelBeforeStep { get; set; }
     public QaWorldSnapshot? PreRelogSnapshot { get; set; }
     public string CurrentStepId { get; set; } = "";
     public QaScenarioStep? CurrentStep { get; set; }
@@ -35,4 +37,20 @@ public sealed class QaBehaviorContext
     public HashSet<string> AllowedRejectCodes { get; } = new(StringComparer.OrdinalIgnoreCase);
 
     public int BotClassId => QaScenarioFleet.ResolveBot(Scenario, Bot.BotId).ClassId;
+
+    public IReadOnlyList<QaBehaviorContext> Fleet { get; set; } = [];
+    public string RunId { get; set; } = "";
+
+    public QaBehaviorContext? Peer(int botId)
+    {
+        foreach (var ctx in Fleet)
+        {
+            if (ctx.Bot.BotId == botId)
+                return ctx;
+        }
+
+        return null;
+    }
+
+    public QaActionChannel PartyClanChannel => (QaActionChannel)Channel;
 }

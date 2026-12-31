@@ -17,6 +17,21 @@ public static class QaBehaviorCatalog
         [new SkillRotationBehavior().Name] = new SkillRotationBehavior(),
         [new SkillWeaponRefusalBehavior().Name] = new SkillWeaponRefusalBehavior(),
         [new AssertAcisSkillsBehavior().Name] = new AssertAcisSkillsBehavior(),
+        [new PartyInviteBehavior().Name] = new PartyInviteBehavior(),
+        [new PartyAnswerBehavior().Name] = new PartyAnswerBehavior(),
+        [new PartySharedKillBehavior().Name] = new PartySharedKillBehavior(),
+        [new PartyMoveFarBehavior().Name] = new PartyMoveFarBehavior(),
+        [new PartySoloKillNoShareBehavior().Name] = new PartySoloKillNoShareBehavior(),
+        [new PartyLeaveBehavior().Name] = new PartyLeaveBehavior(),
+        [new ClanCreateExpectBehavior().Name] = new ClanCreateExpectBehavior(),
+        [new ClanInviteBehavior().Name] = new ClanInviteBehavior(),
+        [new ClanAnswerBehavior().Name] = new ClanAnswerBehavior(),
+        [new ClanLeaderLeaveRefusedBehavior().Name] = new ClanLeaderLeaveRefusedBehavior(),
+        [new ClanMemberLeaveBehavior().Name] = new ClanMemberLeaveBehavior(),
+        [new ClanInviteExpectJoinPenaltyBehavior().Name] = new ClanInviteExpectJoinPenaltyBehavior(),
+        [new ClanAssertMemberBehavior().Name] = new ClanAssertMemberBehavior(),
+        [new ClanDissolveBehavior().Name] = new ClanDissolveBehavior(),
+        [new ClanAssertNoClanBehavior().Name] = new ClanAssertNoClanBehavior(),
     };
 
     public static IQaBehavior Resolve(string name) =>
