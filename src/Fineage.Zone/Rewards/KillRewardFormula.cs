@@ -2,25 +2,28 @@ namespace Fineage.Zone.Rewards;
 
 /// <summary>
 /// aCis Interlude C6 <c>L2Attackable.calculateExpAndSp</c> (pinned under
-/// <c>ref/acis-382-stable/java/L2Attackable-reward/</c>) for mob kill shares, plus Mobius party bonus constants still
-/// ported from <c>Party.distributeXpAndSp</c> until aCis <c>BONUS_EXP_SP</c> lands in a follow-up.
+/// <c>ref/acis-382-stable/java/L2Attackable-reward/</c>) for mob kill shares, plus aCis
+/// <c>Party.distributeXpAndSp</c> party bonus from pinned <c>ref/acis-382-stable/java/group/Party.java</c>.
 /// </summary>
 public static class KillRewardFormula
 {
-    /// <summary>Mobius <c>Party.BONUS_EXP_SP</c>: party bonus indexed by <c>members - 1</c>.</summary>
-    static readonly double[] BonusExpSp = [1.0, 1.10, 1.20, 1.30, 1.40, 1.50, 2.0, 2.10, 2.20];
+    /// <summary>
+    /// aCis <c>BONUS_EXP_SP</c> (10 entries); party rate uses index <c>Math.min(validMemberCount, 9)</c>.
+    /// </summary>
+    static readonly double[] BonusExpSp =
+    [
+        1.0, 1.0, 1.30, 1.39, 1.50, 1.54, 1.58, 1.63, 1.67, 1.71
+    ];
 
-    /// <summary>Mobius <c>Character.ini PartyXpCutoffMethod = level</c> + <c>PartyXpCutoffLevel = 20</c>.</summary>
+    /// <summary>aCis <c>Character.ini PartyXpCutoffMethod = level</c> + <c>PartyXpCutoffLevel = 20</c>.</summary>
     public const int PartyXpCutoffLevel = 20;
 
-    public static double PartyBonus(int memberCount)
+    /// <param name="validMemberCount">Members who pass level cutoff and receive XP (aCis <c>validMembers.size()</c>).</param>
+    public static double PartyBonus(int validMemberCount)
     {
-        int i = memberCount - 1;
-        if (i < 1)
-            return 1;
-        if (i >= BonusExpSp.Length)
-            i = BonusExpSp.Length - 1;
-        return BonusExpSp[i];
+        if (validMemberCount < 1)
+            validMemberCount = 1;
+        return BonusExpSp[Math.Min(validMemberCount, 9)];
     }
 
     /// <summary>

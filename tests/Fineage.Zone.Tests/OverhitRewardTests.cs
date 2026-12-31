@@ -120,7 +120,7 @@ public sealed class OverhitRewardTests
         kit.World.ApplyNpcDamageOnStep(leader, mob, 200);
 
         long bonus = OverhitRewardFormula.BonusExp(MobExp, 100, mob.MaxHp);
-        long total = (long)((MobExp + bonus) * KillRewardFormula.PartyBonus(2));
+        long total = (long)Math.Round((MobExp + bonus) * KillRewardFormula.PartyBonus(2));
         long lSq = (long)leader.Level * leader.Level;
         long mSq = (long)mate.Level * mate.Level;
         Assert.Equal(leaderBefore + total * lSq / (lSq + mSq), leader.Exp);
