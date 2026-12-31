@@ -40,6 +40,12 @@
         "NoRestartZone.java",
         "TownZone.java"
       ]
+    },
+    "L2Attackable.java": {
+      "path": "aCis_gameserver/java/net/sf/l2j/gameserver/model/actor/L2Attackable.java",
+      "localCopy": "ref/acis-382-stable/java/L2Attackable-reward/L2Attackable.java",
+      "sha256": "9b934cb878c8228eca043fe09990f4cb52c163c5dbd663b2be5f642aaf327796",
+      "note": "Kill XP/SP: calculateRewards + calculateExpAndSp (#1609)"
     }
   },
   "landRateOracle": {

@@ -73,9 +73,7 @@ public sealed class KarmaWashOffTests
         kit.World.ApplyQuestKillReward(player, mob);
 
         // Mobius decreaseKarma runs after super.addExp (current level row), not the pre-kill level.
-        long killExp = KillRewardFormula.Round(
-            KillRewardFormula.CalculateExpAndSp(
-                1, 24, MobExp, MobSp, 500, 500, ZoneRewardSettings.MonsterExpMaxLevelDifference).Exp);
+        long killExp = KillRewardFormula.CalculateExpAndSp(1, 24, MobExp, MobSp, 500, 500).Exp;
         Assert.Equal(MobExp, killExp);
         int expected = Lost(5000, killExp, player.Level);
         Assert.Equal(expected, 5000 - player.Karma);

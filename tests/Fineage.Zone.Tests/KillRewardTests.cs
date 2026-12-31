@@ -11,9 +11,8 @@ using Fineage.Protocol;
 namespace Fineage.Zone.Tests;
 
 /// <summary>
-/// Mobius <c>Attackable.calculateRewards</c> + <c>calculateExpAndSp</c> (<c>Attackable.java:1347</c>) and
-/// <c>Party.distributeXpAndSp</c> (<c>Party.java:712</c>): exp/SP are a share of the monster template reward, cut off
-/// outside <c>MonsterExpMaxLevelDifference</c>.
+/// aCis <c>L2Attackable.calculateRewards</c> damage share and party split (Mobius <c>Party.BONUS_EXP_SP</c> table until
+/// aCis party bonus follow-up).
 /// </summary>
 public sealed class KillRewardTests
 {
@@ -183,45 +182,6 @@ public sealed class KillRewardTests
         Assert.Single(KillNotices(rec));
     }
 
-    [Fact]
-    public async Task Monster_far_below_the_killer_level_pays_nothing()
-    {
-        var (kit, mob, rec) = await SetupAsync();
-        var (_, player) = await kit.EnterAsync();
-        player.Level = 60;
-        mob.DamageBy[player.ObjectId] = 100;
-
-        kit.World.ApplyQuestKillReward(player, mob);
-
-        // Mobius calculateExpAndSp: levelDiff must stay inside ±MonsterExpMaxLevelDifference (Rates.ini 40).
-        Assert.Equal(0, player.Exp);
-        Assert.Empty(KillNotices(rec));
-        Assert.Empty(rec.Of(nameof(IWorldEventPublisher.FanoutPlayerStats)));
-    }
-
-    [Fact]
-    public async Task Monster_far_above_the_killer_level_pays_nothing()
-    {
-        var (kit, mob, rec) = await SetupAsync(level: 70);
-        var (_, player) = await kit.EnterAsync();
-        mob.DamageBy[player.ObjectId] = 100;
-
-        kit.World.ApplyQuestKillReward(player, mob);
-
-        Assert.Equal(0, player.Exp);
-        Assert.Empty(KillNotices(rec));
-    }
-
-    [Fact]
-    public void Level_85_killer_on_a_grey_mob_takes_the_mobius_penalty()
-    {
-        // Mobius smooths the high-level penalty on mobs 3+ levels below an 85+ character by an explicit table.
-        Assert.Equal(0.97, KillRewardFormula.HighLevelPenalty(-3));
-        Assert.Equal(0.67, KillRewardFormula.HighLevelPenalty(-4));
-        Assert.Equal(0.03, KillRewardFormula.HighLevelPenalty(-10));
-        Assert.Equal(1, KillRewardFormula.HighLevelPenalty(-11));
-        Assert.Equal((970d, 97d), KillRewardFormula.CalculateExpAndSp(85, 88, 1000, 100, 10, 10, 40));
-    }
 
     [Fact]
     public async Task Party_pool_takes_the_bonus_and_splits_by_level_squared()
@@ -267,12 +227,11 @@ public sealed class KillRewardTests
     }
 
     [Fact]
-    public void Formula_matches_the_mobius_multiplier_table()
+    public void Formula_matches_acis_damage_share_and_party_bonus_constants()
     {
-        Assert.Equal((0d, 0d), KillRewardFormula.CalculateExpAndSp(70, 24, 1000, 100, 10, 10, 40));
-        Assert.Equal((1000d, 100d), KillRewardFormula.CalculateExpAndSp(24, 24, 1000, 100, 10, 10, 40));
-        Assert.Equal((500d, 50d), KillRewardFormula.CalculateExpAndSp(24, 24, 1000, 100, 5, 10, 40));
-        Assert.Equal((30d, 3d), KillRewardFormula.CalculateExpAndSp(85, 95, 1000, 100, 10, 10, 40));
+        Assert.Equal((1000, 100), KillRewardFormula.CalculateExpAndSp(24, 24, 1000, 100, 10, 10));
+        Assert.Equal((500, 50), KillRewardFormula.CalculateExpAndSp(24, 24, 1000, 100, 5, 10));
+        Assert.Equal((401, 40), KillRewardFormula.CalculateExpAndSp(95, 85, 1000, 100, 10, 10));
         Assert.Equal(1.1, KillRewardFormula.PartyBonus(2));
         Assert.Equal(1.2, KillRewardFormula.PartyBonus(3));
         Assert.Equal(2.2, KillRewardFormula.PartyBonus(9));
@@ -282,7 +241,7 @@ public sealed class KillRewardTests
     [Fact]
     public async Task Party_bonus_counts_only_level_valid_members()
     {
-        var (kit, mob, _) = await SetupAsync();
+        var (kit, mob, _) = await SetupAsync(level: 25);
         var (_, leader) = await kit.EnterAsync();
         var (_, cutOff) = await kit.EnterAsync(x: NetTestKit.ElfX + 100);
         leader.Level = 25;
@@ -304,7 +263,7 @@ public sealed class KillRewardTests
     [Fact]
     public async Task Party_member_at_exact_cutoff_level_still_shares_the_pool()
     {
-        var (kit, mob, _) = await SetupAsync();
+        var (kit, mob, _) = await SetupAsync(level: 25);
         var (_, high) = await kit.EnterAsync();
         var (_, edge) = await kit.EnterAsync(x: NetTestKit.ElfX + 100);
         high.Level = 25;
