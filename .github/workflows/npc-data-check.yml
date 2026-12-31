@@ -31,6 +31,8 @@ on:
       - 'ref/acis-interlude-c6-pin.json'
       - 'data/debuff-land-rate-guaranteed.json'
       - 'data/debuff-land-rate-acis-audit.json'
+      - 'data/acis-effect-zone-debuff-skills.json'
+      - 'scripts/sync_acis_effect_zone_skills.py'
       - 'docs/data/skill-combat-ct0.md'
       - 'tools/import_npc_templates.py'
       - 'tools/regen_npcs.py'

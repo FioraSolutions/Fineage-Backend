@@ -158,6 +158,24 @@ def merge(templates: dict[int, dict]) -> list[dict]:
     return data
 
 
+def verify_debuff_land_registry() -> None:
+    reg = ROOT / "data/acis-effect-zone-debuff-skills.json"
+    audit = ROOT / "data/debuff-land-rate-acis-audit.json"
+    if not reg.is_file():
+        raise SystemExit(f"missing {reg}")
+    ids = {int(x) for x in json.loads(reg.read_text()).get("skillIds") or []}
+    if ids != set(SYNC_IDS):
+        raise SystemExit(f"{reg.name} skillIds {sorted(ids)} != sync ids {list(SYNC_IDS)}")
+    audit_data = json.loads(audit.read_text())
+    entries = audit_data.get("entries") or {}
+    for sid in SYNC_IDS:
+        row = entries.get(str(sid))
+        if not row or row.get("recommendation") != "migrate_to_rolling_in_pr_b2":
+            raise SystemExit(
+                f"debuff-land-rate-acis-audit.json missing migrate_to_rolling_in_pr_b2 for skill {sid}"
+            )
+
+
 def main() -> None:
     check = "--check" in sys.argv
     templates = load_templates()
@@ -168,6 +186,7 @@ def main() -> None:
         if actual != expected:
             print("data/skills.json drifts from sync_acis_effect_zone_skills.py", file=sys.stderr)
             raise SystemExit(1)
+        verify_debuff_land_registry()
         print("effect zone skills 4146/4148 match aCis pin")
         return
     SKILLS_JSON.write_text(expected, encoding="utf-8")
