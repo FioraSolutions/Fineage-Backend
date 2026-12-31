@@ -1,6 +1,7 @@
 using Fineage.LoadTest.Bot;
 using Fineage.LoadTest.Metrics;
 using Fineage.LoadTest.Models;
+using Fineage.LoadTest.Travel;
 using Fineage.QaBots.Behaviors;
 using Fineage.QaBots.Invariants;
 using Fineage.QaBots.Reporting;
@@ -58,6 +59,8 @@ public sealed class QaRunCoordinator
                 LoginHost = scenario.LoginHost,
                 LoginPort = scenario.LoginPort,
                 ZonePort = scenario.ZonePort,
+                // QA bots use scripted behaviors, not load-test gatekeeper travel (DefaultGatekeeperTravelShare=0.2).
+                GatekeeperTravelShare = 0,
                 ActionWeights = new Dictionary<string, double> { ["sit"] = 1 }
             };
 
@@ -75,11 +78,14 @@ public sealed class QaRunCoordinator
                 };
             }
 
+            GatekeeperDirectory? gatekeepers = loadScenario.ResolvedGatekeeperTravelShare > 0
+                ? GatekeeperDirectory.Load(GatekeeperDirectory.ResolveDataDir(loadScenario.DataDir))
+                : null;
             var peers = new BotPeerDirectory();
             for (int i = 0; i < scenario.BotCount; i++)
             {
                 var stats = new BotStats { BotId = i };
-                clients.Add(new FineageBotClient(loadScenario, i, stats, peers));
+                clients.Add(new FineageBotClient(loadScenario, i, stats, peers, gatekeepers));
             }
 
             foreach (var client in clients)
