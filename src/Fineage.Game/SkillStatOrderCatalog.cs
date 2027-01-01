@@ -15,7 +15,8 @@ public static class SkillStatOrderCatalog
         CombatStat.MCritRate,
         CombatStat.MDef,
         CombatStat.PAtk,
-        CombatStat.PDef
+        CombatStat.PDef,
+        CombatStat.BlowRate,
     ];
 
     public static bool NeedsOrderedFold(CombatStat stat)

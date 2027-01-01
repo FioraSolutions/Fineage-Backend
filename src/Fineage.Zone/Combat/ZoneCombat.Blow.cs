@@ -9,8 +9,8 @@ namespace Fineage.Zone.Combat;
 public readonly record struct BlowSkillInput(
     BlowEffect Effect,
     int BlowChance,
-    double DexBonus,
-    double BlowRateMod,
+    int AttackerDex,
+    CombatStatMods AttackerBlowMods,
     bool Front,
     bool Behind,
     double PSkillEvasion,
@@ -30,8 +30,11 @@ public readonly record struct BlowSkillInput(
     int HalfLethal,
     int MagicLevel,
     int TargetLevel,
+    int AttackerLevel,
     int TargetHp,
-    bool Lethalable,
+    bool RaidRelated,
+    bool TargetIsDoor,
+    int TargetNpcId,
     /// <summary>Mobius <c>PVP_PHYS_SKILL_DMG</c>; 1 outside PvP.</summary>
     double PvpBonus = 1d)
 {
@@ -76,7 +79,7 @@ public static partial class ZoneCombat
             evaded = true;
             landed = false;
         }
-        if (landed && !RollBlowSuccess(rnd, i.BlowChance, i.DexBonus, i.Front, i.Behind, i.BlowRateMod))
+        if (landed && !RollAcisBlow(rnd, i.BlowChance, i.AttackerDex, i.AttackerBlowMods))
             landed = false;
 
         int damage = 0;
@@ -96,8 +99,9 @@ public static partial class ZoneCombat
             outcome = blow.Critical ? BlowOutcome.Critical : BlowOutcome.Hit;
         }
 
-        var lethal = RollLethal(rnd, i.FullLethal, i.HalfLethal, i.MagicLevel, i.TargetLevel,
-            Math.Max(0, i.TargetHp - damage), i.Lethalable);
+        bool lethalBlocked = AcisLethalBlocked(i.RaidRelated, i.TargetIsDoor, i.TargetNpcId);
+        var lethal = RollAcisLethalHit(rnd, i.HalfLethal, i.FullLethal, i.MagicLevel, i.AttackerLevel, i.TargetLevel,
+            i.AttackerBlowMods, lethalBlocked);
         return new BlowSkillResult(evaded, landed, damage, outcome, lethal);
     }
 }

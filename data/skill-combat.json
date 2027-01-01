@@ -1862,8 +1862,7 @@
     73,
     74
    ],
-   "fullLethal": 4,
-   "halfLethal": 1,
+   "halfLethal": 7,
    "overHit": false,
    "effectRange": 400,
    "castCondition": {
@@ -4759,8 +4758,7 @@
     73,
     74
    ],
-   "fullLethal": 5,
-   "halfLethal": 0,
+   "halfLethal": 5,
    "effectRange": 400,
    "castCondition": {
     "op": "using",
@@ -5703,8 +5701,19 @@
     73,
     74
    ],
-   "fullLethal": 4,
-   "halfLethal": 1,
+   "fullLethal": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1
+   ],
+   "halfLethal": 4,
    "effectRange": 400,
    "castCondition": {
     "op": "using",
@@ -5782,8 +5791,8 @@
      "BOW"
     ]
    },
-   "fullLethal": 6,
-   "halfLethal": 2,
+   "fullLethal": 2,
+   "halfLethal": 5,
    "usingKinds": [
     "BOW"
    ]
@@ -5812,8 +5821,8 @@
    "magicLevel": [
     76
    ],
-   "fullLethal": 8,
-   "halfLethal": 2,
+   "fullLethal": 2,
+   "halfLethal": 5,
    "effectRange": 400,
    "castCondition": {
     "op": "using",
@@ -6426,8 +6435,8 @@
     72,
     74
    ],
-   "fullLethal": 10,
-   "halfLethal": 3,
+   "fullLethal": 2,
+   "halfLethal": 5,
    "effectRange": 400,
    "castCondition": {
     "op": "using",

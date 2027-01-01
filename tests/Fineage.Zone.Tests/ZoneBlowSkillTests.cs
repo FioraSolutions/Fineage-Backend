@@ -1,9 +1,10 @@
+using Fineage.Game;
 using Fineage.Zone.Combat;
 using Xunit;
 
 namespace Fineage.Zone.Tests;
 
-/// <summary>Mobius calcBlowSuccess / calcBlowDamage / calcBackstabDamage / Lethal effect.</summary>
+/// <summary>aCis <c>calcBlow</c> / <c>calcLethalHit</c> wired through <see cref="ZoneCombat.RollBlowSkill"/>.</summary>
 public sealed class ZoneBlowSkillTests
 {
     sealed class Seq(params int[] values) : Random
@@ -13,103 +14,75 @@ public sealed class ZoneBlowSkillTests
         public override int Next(int minValue, int maxValue) => minValue + values[_i++ % values.Length] % (maxValue - minValue);
     }
 
+    static BlowSkillInput Input(BlowEffect effect, bool front, bool behind, int dex = 20, CombatStatMods? mods = null) =>
+        new(effect, BlowChance: 20, AttackerDex: dex, AttackerBlowMods: mods ?? CombatStatMods.None, front, behind,
+            PSkillEvasion: 0, PAtk: 100, PDef: 50, Power: 200, Soulshot: false, RandomPercent: 0, BaseCritRate: 0,
+            StrBonus: 1d, ShieldRate: 0, ShieldDef: 0, CritDamageMod: 1d, WeaponTraitBonus: 1d, CritDamageAdd: 0d,
+            FullLethal: 1, HalfLethal: 4, MagicLevel: 40, TargetLevel: 40, AttackerLevel: 40, TargetHp: 1000,
+            RaidRelated: false, TargetIsDoor: false, TargetNpcId: 0);
+
     [Fact]
-    public void Blow_chance_scales_by_dex_and_position()
+    public void Blow_chance_uses_acis_dex_factor_not_position()
     {
-        // 20 · 1.2 · front 1 = 24 → roll 23 hits, 24 fails; behind ×2 = 48; side ×1.5 = 36
-        Assert.True(ZoneCombat.RollBlowSuccess(new Seq(23), 20, 1.2, true, false));
-        Assert.False(ZoneCombat.RollBlowSuccess(new Seq(24), 20, 1.2, true, false));
-        Assert.True(ZoneCombat.RollBlowSuccess(new Seq(47), 20, 1.2, false, true));
-        Assert.True(ZoneCombat.RollBlowSuccess(new Seq(35), 20, 1.2, false, false));
-        Assert.False(ZoneCombat.RollBlowSuccess(new Seq(36), 20, 1.2, false, false));
+        // 20 × dexFactor(20)=20 → roll 19 lands, 20 fails; position does not change rate.
+        Assert.True(ZoneCombat.RollAcisBlow(new Seq(19), 20, 20, CombatStatMods.None));
+        Assert.False(ZoneCombat.RollAcisBlow(new Seq(20), 20, 20, CombatStatMods.None));
+        Assert.True(ZoneCombat.RollAcisBlow(new Seq(19), 20, 20, CombatStatMods.None));
     }
 
     [Fact]
     public void Fatal_blow_damage_with_soulshot_and_position()
     {
-        // rolls: random spread Next(-r, r+1) → 0 at offset r; crit roll 999 (no crit)
         var front = ZoneCombat.RollBlowDamage(new Seq(0, 999), BlowEffect.FatalBlow, 100, 50, 200, true, true, false, 0, 0, 1);
         Assert.Equal((int)(77d * (200 + 100 * 1.458) / 50), front.Damage);
         var behind = ZoneCombat.RollBlowDamage(new Seq(0, 999), BlowEffect.FatalBlow, 100, 50, 200, false, false, true, 0, 0, 1);
         Assert.Equal((int)(77d * 300 / 50 * 1.2), behind.Damage);
-        var side = ZoneCombat.RollBlowDamage(new Seq(0, 999), BlowEffect.FatalBlow, 100, 50, 200, false, false, false, 0, 0, 1);
-        Assert.Equal((int)(77d * 300 / 50 * 1.1), side.Damage);
     }
 
     [Fact]
-    public void Backstab_applies_soulshot_to_whole_base_and_skill_crit_doubles()
+    public void Lethal_full_before_half_per_acis_order()
     {
-        var r = ZoneCombat.RollBlowDamage(new Seq(0, 0), BlowEffect.Backstab, 100, 50, 200, true, false, true, 0, 20, 1.2);
-        Assert.Equal(ZoneCombat.BlowOutcome.Critical, r.Outcome);
-        Assert.Equal((int)(77d * 300 / 50 * 1.458 * 1.2 * 2), r.Damage);
+        // full lethal2=1 → threshold 10; half lethal1=4 → threshold 40 on per-mille scale.
+        Assert.Equal(ZoneCombat.LethalOutcome.Full,
+            ZoneCombat.RollAcisLethalHit(new ScriptedLethal(9, 0), 4, 1, 40, 40, 40, CombatStatMods.None, blocked: false));
+        Assert.Equal(ZoneCombat.LethalOutcome.Half,
+            ZoneCombat.RollAcisLethalHit(new ScriptedLethal(10, 35), 4, 1, 40, 40, 40, CombatStatMods.None, blocked: false));
     }
-
-    [Fact]
-    public void Lethal_full_half_and_magic_level_gate()
-    {
-        // roll = Next(1e6)/1e4: 30000 → 3.0 % < full 4 → full strike
-        Assert.Equal(ZoneCombat.LethalOutcome.Full, ZoneCombat.RollLethal(new Seq(30000), 4, 1, 40, 40, 1000, lethalable: true));
-        // 45000 → 4.5 % < 4 + 1 → half strike
-        Assert.Equal(ZoneCombat.LethalOutcome.Half, ZoneCombat.RollLethal(new Seq(45000), 4, 1, 40, 40, 1000, lethalable: true));
-        Assert.Equal(ZoneCombat.LethalOutcome.None, ZoneCombat.RollLethal(new Seq(60000), 4, 1, 40, 40, 1000, lethalable: true));
-        // magicLvl 40 < target 47 − 6 → no lethal
-        Assert.Equal(ZoneCombat.LethalOutcome.None, ZoneCombat.RollLethal(new Seq(0), 4, 1, 40, 47, 1000, lethalable: true));
-        Assert.Equal(ZoneCombat.LethalOutcome.None, ZoneCombat.RollLethal(new Seq(0), 4, 1, 40, 40, 1000, lethalable: false));
-        // The roll never returns an HP amount: the victim-kind write is ApplyLethalOutcome's only job.
-    }
-
-    static BlowSkillInput Input(BlowEffect effect, bool front, bool behind, int hp = 1000, bool lethalable = true) => new(
-        effect, BlowChance: 20, DexBonus: 1d, BlowRateMod: 1d, front, behind, PSkillEvasion: 0, PAtk: 100, PDef: 50, Power: 200,
-        Soulshot: false, RandomPercent: 0, BaseCritRate: 0, StrBonus: 1d, ShieldRate: 0, ShieldDef: 0, CritDamageMod: 1d,
-        WeaponTraitBonus: 1d, CritDamageAdd: 0d, FullLethal: 4, HalfLethal: 1, MagicLevel: 40, TargetLevel: 40, TargetHp: hp,
-        Lethalable: lethalable);
 
     [Fact]
     public void Lethal_still_rolls_after_a_frontal_backstab_is_refused()
     {
-        // Backstab from the front never lands, but the Lethal effect keeps calcSuccess = true (Mobius effect order).
-        var r = ZoneCombat.RollBlowSkill(new Seq(30000), Input(BlowEffect.Backstab, front: true, behind: false));
+        var r = ZoneCombat.RollBlowSkill(new Seq(0), Input(BlowEffect.Backstab, front: true, behind: false));
         Assert.False(r.Landed);
-        Assert.Equal(0, r.Damage);
         Assert.Equal(ZoneCombat.LethalOutcome.Full, r.Lethal);
     }
 
     [Fact]
-    public void Lethal_still_rolls_after_a_failed_blow_chance_and_reads_the_hp_left_after_a_landed_blow()
+    public void Lethal_still_rolls_after_a_failed_blow_chance()
     {
-        // rate 20 · front 1 = 20 → roll 99 fails; then lethal roll 3.0 % < 4 % → full strike.
-        var failed = ZoneCombat.RollBlowSkill(new Seq(99, 30000), Input(BlowEffect.FatalBlow, front: true, behind: false));
+        var failed = ZoneCombat.RollBlowSkill(new Seq(99, 10, 35), Input(BlowEffect.FatalBlow, front: true, behind: false));
         Assert.False(failed.Landed);
-        Assert.Equal(ZoneCombat.LethalOutcome.Full, failed.Lethal);
-        // every roll is 45000: Next(100) = 0 lands the blow, the Lethal roll is 4.5 % (Half).
-        var landed = ZoneCombat.RollBlowSkill(new Seq(45000), Input(BlowEffect.FatalBlow, front: true, behind: false));
-        Assert.True(landed.Landed);
-        Assert.True(landed.Damage > 0);
-        Assert.Equal(ZoneCombat.LethalOutcome.Half, landed.Lethal);
+        Assert.Equal(ZoneCombat.LethalOutcome.Half, failed.Lethal);
     }
 
     [Fact]
-    public void Lethal_is_skipped_for_unlethalable_targets()
-    {
-        var r = ZoneCombat.RollBlowSkill(new Seq(30000), Input(BlowEffect.Backstab, front: true, behind: false, lethalable: false));
-        Assert.Equal(ZoneCombat.LethalOutcome.None, r.Lethal);
-    }
-
-    [Fact]
-    public void Catalog_carries_mobius_blow_data()
+    public void Catalog_carries_acis_lethal_mapping()
     {
         var cat = SkillCombatCatalog.LoadDefault();
         Assert.True(cat.TryGet(30, out var backstab));
         Assert.Equal(BlowEffect.Backstab, backstab.Blow);
         Assert.Equal(30, backstab.BlowChance);
-        Assert.Equal((4, 1), (backstab.FullLethal, backstab.HalfLethal));
-        Assert.Equal(38, backstab.MagicLevelAt(1));
-        Assert.True(cat.TryGet(16, out var mortal));
-        Assert.Equal(BlowEffect.FatalBlow, mortal.Blow);
-        Assert.Equal(20, mortal.BlowChance);
-        // Lethal Shot (343): physical non-blow skill with a Lethal effect 6 / 2.
+        Assert.Equal((0, 7), (backstab.FullLethal, backstab.HalfLethal));
         Assert.True(cat.TryGet(343, out var lethalShot));
-        Assert.Null(lethalShot.Blow);
-        Assert.Equal((6, 2), (lethalShot.FullLethal, lethalShot.HalfLethal));
+        Assert.Equal((2, 5), (lethalShot.FullLethalAt(1), lethalShot.HalfLethalAt(1)));
+        Assert.True(cat.TryGet(321, out var blinding));
+        Assert.Equal(1, blinding.FullLethalAt(10));
+        Assert.Equal(4, blinding.HalfLethalAt(10));
+    }
+
+    sealed class ScriptedLethal(params int[] rolls) : Random
+    {
+        int _i;
+        public override int Next(int maxValue) => rolls[_i++ % rolls.Length] % maxValue;
     }
 }

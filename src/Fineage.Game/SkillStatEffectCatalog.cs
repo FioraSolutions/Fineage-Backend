@@ -47,6 +47,7 @@ public sealed class SkillStatEffectCatalog
         ["critDmg"] = CombatStat.CritDmg,
         ["critDmgAdd"] = CombatStat.CritDmgAdd,
         ["blowRate"] = CombatStat.BlowRate,
+        ["lethalRate"] = CombatStat.LethalRate,
         ["pSkillEvas"] = CombatStat.PSkillEvasion,
         // Mobius PVP BONUS block (Stat.java:64-68): PvP damage and defence multipliers.
         ["pvpPhysDmg"] = CombatStat.PvpPhysDmg,

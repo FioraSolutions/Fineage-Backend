@@ -69,8 +69,13 @@ public sealed partial class ZoneWorld
     {
         if (fullLethal <= 0 && halfLethal <= 0)
             return ZoneCombat.LethalOutcome.None;
-        var outcome = ZoneCombat.RollLethal(Rng(_combatRandom, caster), fullLethal, halfLethal,
-            magicLevel > 0 ? magicLevel : caster.Level, target.Level, hpAfterDamage, Lethalable(target));
+        int mLvl = magicLevel > 0 ? magicLevel : caster.Level;
+        var casterMods = PvpAttackerMods(caster);
+        bool raidRelated = target.Kind == ZoneEntityKind.Npc
+            && (target.NpcType is "RaidBoss" or "GrandBoss" || target.RaidMinion);
+        bool blocked = ZoneCombat.AcisLethalBlocked(raidRelated, target.NpcType == "Door", target.NpcId);
+        var outcome = ZoneCombat.RollAcisLethalHit(Rng(_combatRandom, caster), halfLethal, fullLethal, mLvl,
+            caster.Level, target.Level, casterMods, blocked);
         AnnounceLethal(caster, outcome);
         return outcome;
     }

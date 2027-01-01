@@ -37,6 +37,7 @@ CATALOG_ORDERED_FOLD = frozenset(
         "mDef",
         "pAtk",
         "pDef",
+        "blowRate",
     }
 )
 
