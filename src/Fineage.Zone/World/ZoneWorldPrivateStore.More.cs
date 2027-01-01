@@ -64,10 +64,17 @@ public sealed partial class ZoneWorld
         long cost = 0;
         var transfers = new List<(PrivateStoreSellListing Listing, long Count)>();
         var covered = new HashSet<int>();
+        var seen = new HashSet<int>();
         foreach (var want in wants)
         {
             if (want.Count < 1 || want.Price < 0)
                 return PrivateStoreProtocol.Item;
+            if (PrivateStoreRules.DuplicateInventoryObjectIdError(!seen.Add(want.InventoryObjectId)) is { } dup)
+            {
+                ZoneLog.Warn(
+                    $"private store buy rejected duplicate inventory object id {want.InventoryObjectId} buyer={buyer.ObjectId} store={store.ObjectId}");
+                return dup;
+            }
             var listing = store.PrivateSellList.FirstOrDefault(row => row.InventoryObjectId == want.InventoryObjectId);
             if (listing == null || listing.Count < want.Count || listing.Price != want.Price)
                 return PrivateStoreProtocol.Item;

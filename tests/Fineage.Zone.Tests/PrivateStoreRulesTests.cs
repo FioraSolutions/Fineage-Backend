@@ -31,6 +31,13 @@ public sealed class PrivateStoreRulesTests
     }
 
     [Fact]
+    public void Duplicate_inventory_object_id_in_batch()
+    {
+        Assert.Equal(PrivateStoreProtocol.Item, PrivateStoreRules.DuplicateInventoryObjectIdError(true));
+        Assert.Null(PrivateStoreRules.DuplicateInventoryObjectIdError(false));
+    }
+
+    [Fact]
     public void Sell_stock_rejects_adena_and_bad_counts()
     {
         Assert.Equal(

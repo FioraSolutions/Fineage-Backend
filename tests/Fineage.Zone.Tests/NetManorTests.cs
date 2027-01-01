@@ -216,6 +216,35 @@ public sealed class NetManorTests
     }
 
     [Fact]
+    public async Task Sell_crops_rejects_duplicate_inventory_object_id_without_mutating_bag()
+    {
+        var (bench, clock) = Open();
+        await OpenGludioManorAsync(bench, clock);
+        var farmer = await bench.EnterAsync(
+            "dup", "DupFarmer",
+            [new StoredItem(57, 10_000, -1), new StoredItem(DarkCoda, 4, -1)],
+            level: 18, x: Gx, y: Gy, z: Gz);
+        var cropStack = farmer.Player.Inventory!.FindByItemId(DarkCoda)!;
+        int adenaBefore = farmer.Inventory.CountOf(57);
+        int cropBefore = farmer.Inventory.CountOf(DarkCoda);
+
+        var duplicateRow = new ManorRowNet
+        {
+            ObjectId = cropStack.ObjectId,
+            ItemId = DarkCoda,
+            ManorId = Gludio,
+            Count = 2
+        };
+        Assert.Equal(
+            "bad_request",
+            await Cmd(bench, farmer, ManorCommandKind.SellCrops, Gludio, false, duplicateRow, duplicateRow));
+
+        Assert.Equal(adenaBefore, farmer.Inventory.CountOf(57));
+        Assert.Equal(cropBefore, farmer.Inventory.CountOf(DarkCoda));
+        Assert.DoesNotContain(Lines(bench, farmer.ObjectId), l => l.Id == ManorProtocol.TradedCrop);
+    }
+
+    [Fact]
     public async Task Seeds_only_grow_in_their_castle_territory_on_monsters_that_take_them()
     {
         var (bench, _) = Open();

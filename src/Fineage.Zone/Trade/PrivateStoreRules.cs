@@ -1,5 +1,6 @@
 using Fineage.Game.Shops;
 using Fineage.Protocol;
+using Fineage.Zone.Inventory;
 
 namespace Fineage.Zone.Trade;
 
@@ -13,6 +14,13 @@ public static class PrivateStoreRules
             return PrivateStoreProtocol.Item;
         return null;
     }
+
+    /// <summary>Reject a client line that repeats a batch key (inventory object id or buy-list item id) in one request.</summary>
+    public static string? DuplicateBatchLineError(bool keyAlreadyInBatch) =>
+        InventoryBatchRules.DuplicateObjectIdLineError(keyAlreadyInBatch, PrivateStoreProtocol.Item);
+
+    public static string? DuplicateInventoryObjectIdError(bool objectIdAlreadyInBatch) =>
+        DuplicateBatchLineError(objectIdAlreadyInBatch);
 
     /// <summary>Basic buy-wish row shape before catalog lookups.</summary>
     public static string? BuyRowShapeError(long count, long price, int itemId)

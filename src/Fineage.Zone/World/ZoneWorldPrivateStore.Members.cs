@@ -30,10 +30,17 @@ public sealed partial class ZoneWorld
 
         long payout = 0;
         var transfers = new List<(PrivateStoreBuyListing Listing, ItemInstance Stock, long Count)>();
+        var seen = new HashSet<int>();
         foreach (var offer in offers)
         {
             if (offer.Count < 1 || offer.Price < 0 || offer.InventoryObjectId < 1)
                 return PrivateStoreProtocol.Item;
+            if (PrivateStoreRules.DuplicateInventoryObjectIdError(!seen.Add(offer.InventoryObjectId)) is { } dup)
+            {
+                ZoneLog.Warn(
+                    $"private store sell-to rejected duplicate inventory object id {offer.InventoryObjectId} seller={seller.ObjectId} store={store.ObjectId}");
+                return dup;
+            }
             var stock = seller.Inventory.Find(offer.InventoryObjectId);
             if (stock == null || stock.IsEquipped || !stock.Template.CanDropTradeStore || stock.Count < offer.Count)
                 return PrivateStoreProtocol.Item;
