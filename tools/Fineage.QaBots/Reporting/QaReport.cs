@@ -29,4 +29,7 @@ public sealed record QaSupervisorRunSummary(
     int DistinctFindings,
     int MergedDuplicates,
     int UnfinishedEvaluations,
-    int SuppressedExternalCalls);
+    int SuppressedExternalCalls,
+    int CanceledInFlightCalls,
+    int ExternalCallsStarted,
+    int ExternalCallsCompleted);

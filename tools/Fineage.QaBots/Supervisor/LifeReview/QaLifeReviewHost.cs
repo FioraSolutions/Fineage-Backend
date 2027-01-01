@@ -95,7 +95,8 @@ public sealed class QaLifeReviewHost
             {
                 Classification = response.Verdict,
                 Summary = response.Summary,
-                ReproHints = []
+                ReproHints = [],
+                Source = "offline"
             },
             HighSignalEvents = request.HighSignalEvents,
             ProtocolTrace = []

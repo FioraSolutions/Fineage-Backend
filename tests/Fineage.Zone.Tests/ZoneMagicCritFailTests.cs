@@ -185,6 +185,7 @@ public sealed class ZoneMagicCritFailTests
     {
         var cat = SkillStatEffectCatalog.LoadDefault();
         Assert.True(cat.TryGet(1303, out var wild));
-        Assert.Contains(wild.Funcs, f => f.Stat == CombatStat.MCritRate && f.Op == 'a');
+        // aCis 1303 Wild Magic: <mul stat="mCritRate" val="#mCrit"/> 3 / 4 (1300-1399.xml:66).
+        Assert.Contains(wild.Funcs, f => f.Stat == CombatStat.MCritRate && f.Op == 'm' && f.ValueAt(1) == 3);
     }
 }

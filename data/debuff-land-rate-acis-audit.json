@@ -271,6 +271,24 @@
       "acisEffectPowerRank1": 100,
       "acisUsesCalcSkillSuccessPath": false,
       "recommendation": "keep_minus_one_special_effect_path"
+    },
+    "4146": {
+      "acisSkillType": "DEBUFF",
+      "acisEffectType": "DEBUFF",
+      "acisLevelDepend": 1,
+      "acisEffectPowerRank1": 10,
+      "acisUsesCalcSkillSuccessPath": true,
+      "recommendation": "migrate_to_rolling_in_pr_b2",
+      "catalogSource": "acis_effect_zone_npc_skills"
+    },
+    "4148": {
+      "acisSkillType": "POISON",
+      "acisEffectType": "POISON",
+      "acisLevelDepend": 1,
+      "acisEffectPowerRank1": 10,
+      "acisUsesCalcSkillSuccessPath": true,
+      "recommendation": "migrate_to_rolling_in_pr_b2",
+      "catalogSource": "acis_effect_zone_npc_skills"
     }
   }
 }

@@ -5,6 +5,7 @@ public enum QaSupervisorMode
     Disabled,
     Noop,
     Offline,
+    Http,
     Record,
 }
 
@@ -19,23 +20,25 @@ public static class QaSupervisorFactory
             "disabled" => QaSupervisorMode.Disabled,
             "noop" => QaSupervisorMode.Noop,
             "offline" => QaSupervisorMode.Offline,
+            "http" => QaSupervisorMode.Http,
             "record" => QaSupervisorMode.Record,
-            "http" => throw new InvalidOperationException(
-                "FINEAGE_QA_SUPERVISOR=http is not implemented yet; anomaly HTTP supervisors must not send life reviews (those stay offline)."),
             _ => throw new InvalidOperationException(
-                $"unknown FINEAGE_QA_SUPERVISOR mode '{raw}'. Allowed: disabled, noop, offline, record.")
+                $"unknown FINEAGE_QA_SUPERVISOR mode '{raw}'. Allowed: disabled, noop, offline, http, record.")
         };
     }
 
     public static QaSupervisorMode ParseModeFromEnvironment() =>
         ParseMode(Environment.GetEnvironmentVariable("FINEAGE_QA_SUPERVISOR"));
 
-    public static IAiSupervisor Create(QaSupervisorMode mode, string? recordingDir)
+    public static IAiSupervisor Create(QaSupervisorMode mode, string? recordingDir, QaSupervisorRateLimiter rateLimiter)
     {
         return mode switch
         {
             QaSupervisorMode.Disabled or QaSupervisorMode.Noop => new NoOpSupervisor(),
             QaSupervisorMode.Offline => new OfflineHeuristicSupervisor(),
+            QaSupervisorMode.Http => new HybridHttpOfflineSupervisor(
+                QaSupervisorHttpSettings.LoadValidatedFromEnvironment(),
+                rateLimiter),
             QaSupervisorMode.Record => new RecordingAiSupervisor(
                 new OfflineHeuristicSupervisor(),
                 recordingDir ?? throw new InvalidOperationException(

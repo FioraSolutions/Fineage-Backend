@@ -66,7 +66,8 @@ var runOptions = new QaRunOptions
     ReportDir = reportDir
 };
 
-QaSupervisorFactory.ParseModeFromEnvironment();
+var supervisorMode = QaSupervisorFactory.ParseModeFromEnvironment();
+QaSupervisorStartup.ValidateForRunner(supervisorMode);
 _ = QaLifeReviewInterval.ParseFromEnvironment();
 
 var scenario = QaScenarioLoader.Load(scenarioPath);

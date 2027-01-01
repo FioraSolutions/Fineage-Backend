@@ -41,6 +41,9 @@ public sealed partial class QuestCatalog
             "add_radar" => op is { X: int rx, Y: int ry, Z: int rz }
                 ? new RadarOp(rx, ry, rz)
                 : throw new InvalidDataException($"{where} quest {questId} add_radar needs world x, y and z."),
+            "remove_radar" => op is { X: int rx, Y: int ry, Z: int rz }
+                ? new RemoveRadarOp(rx, ry, rz)
+                : throw new InvalidDataException($"{where} quest {questId} remove_radar needs world x, y and z."),
             "start_timer" => IsEvent((op.Name ?? "").Trim()) && op.DelayMs is int delay and > 0 and <= 86_400_000
                 ? new StartTimerOp(op.Name!.Trim(), delay)
                 : throw new InvalidDataException($"{where} quest {questId} start_timer needs an event name and delayMs 1..86400000."),

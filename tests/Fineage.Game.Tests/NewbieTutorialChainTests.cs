@@ -83,6 +83,7 @@ public sealed class NewbieTutorialChainTests
         // Newbie Helper first talk (step 0, Ex < 0): Ex 0, step 1, TimerEx_NewbieHelper; fighter page 30530-01.
         var hello = r.M.FirstTalk(r.J, r.Bag, Helper, "Newbie Helper", r.Me);
         Assert.True(hello.Ok);
+        Assert.Equal(new RemoveRadarOp(-71424, 258336, -3109), hello.ClientFx.OfType<RemoveRadarOp>().Single());
         Assert.Contains("Newbie Helper", hello.Html, StringComparison.Ordinal);
         Assert.Equal("0", r.Ex);
         Assert.Equal("1", r.T0("step"));
@@ -134,6 +135,7 @@ public sealed class NewbieTutorialChainTests
         // Newbie Guide at Ex 4: shots, 12 tokens, 2 scrolls once; the NPC's own chat window follows (no page).
         var guide = r.M.FirstTalk(r.J, r.Bag, Guide, "Newbie Guide", r.Me);
         Assert.True(guide.Ok);
+        Assert.Equal(new RemoveRadarOp(-84058, 243239, -3730), guide.ClientFx.OfType<RemoveRadarOp>().Single());
         Assert.Equal("", guide.Html);
         Assert.Equal(600, r.Bag.CountOf(Soulshot));
         Assert.Equal(12, r.Bag.CountOf(Token));

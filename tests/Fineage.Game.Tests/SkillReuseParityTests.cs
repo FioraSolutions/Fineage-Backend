@@ -27,13 +27,14 @@ public sealed class SkillReuseParityTests
 
         var catalog = GameData.LoadDefault().Skills;
         var npcAi = SkillParityTestHelpers.NpcAiSupportSkillIds();
+        var acisEffectZone = SkillParityTestHelpers.AcisEffectZoneSkillIds();
 
         var mismatches = new List<string>();
         foreach (var skill in catalog.Skills)
         {
             if (!snapshot.TryGetValue(skill.SkillId.ToString(), out var expected))
             {
-                if (npcAi.Contains(skill.SkillId))
+                if (npcAi.Contains(skill.SkillId) || acisEffectZone.Contains(skill.SkillId))
                     continue;
                 mismatches.Add($"skill {skill.SkillId} ({skill.Name}) missing from snapshot");
                 continue;

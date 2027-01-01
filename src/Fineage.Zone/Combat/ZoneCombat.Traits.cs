@@ -1,4 +1,5 @@
 using Fineage.Game;
+using Fineage.Game.Skills;
 
 namespace Fineage.Zone.Combat;
 
@@ -208,20 +209,24 @@ public static partial class ZoneCombat
         baseMs <= 0 ? 0 : (int)(baseMs * (reuseMul > 0 ? reuseMul : 1d) * 333d / Math.Max(1, magic ? mAtkSpd : pAtkSpd));
 
     /// <summary>
-    /// Mobius <c>Formulas.calcSkillMastery</c>: a non-static skill may reset reuse to 100 ms (and later double
-    /// buff duration) when <c>skillCritical</c> is set. Interlude XML uses 2 for STR-based mastery (comment: STR);
-    /// Mobius Java only switches 1=STR and 4=INT, which would leave 2 dead — any non-zero value other than 4 uses STR.
-    /// Chance is the base-stat bonus × <c>skillCriticalProbability</c> (Focus Skill Mastery), rolled against 100.
+    /// aCis <c>Formulas.calcSkillMastery</c> (pinned ref/acis-382-stable/Formulas.java): folded
+    /// <c>SKILL_MASTERY</c> × live STR or INT bonus table by <paramref name="casterIsMageClass"/>.
+    /// Excludes non-players (caller), <c>L2SkillType.FISHING</c>, and zero mastery.
     /// </summary>
     public static bool RollSkillMastery(
-        Random rnd, int skillCritical, double skillCriticalProbability, double strBonus, double intBonus,
-        bool isStatic = false)
+        Random rnd,
+        double skillMastery,
+        bool casterIsMageClass,
+        double strBonus,
+        double intBonus,
+        SkillDefinition? skill)
     {
-        if (isStatic || skillCritical == 0)
+        if (skill == null || skillMastery <= 0)
             return false;
-        double chance = (skillCritical == 4 ? intBonus : strBonus) *
-                        (skillCriticalProbability > 0 ? skillCriticalProbability : 1d);
-        return rnd.Next(100) < chance;
+        if (string.Equals(skill.AcisSkillType, "FISHING", StringComparison.OrdinalIgnoreCase))
+            return false;
+        double chance = skillMastery * (casterIsMageClass ? intBonus : strBonus);
+        return chance > 0 && rnd.Next(100) < chance;
     }
 
     /// <summary>Mobius reflectDam: percent of dealt damage, capped at the target's max HP. No reflect vs bows.</summary>
@@ -246,7 +251,8 @@ public static partial class ZoneCombat
     /// (<c>critDmgAdd · 6.1 · 77 / pDef</c>) that Mobius sums after the multipliers.
     /// </summary>
     public static int PhysicalSkillDamage(double pAtk, double pDef, double power, bool soulshot, bool crit,
-        double critDamageMod = 1d, double weaponTraitBonus = 1d, double critDamageAdd = 0, double proximity = 1d)
+        double critDamageMod = 1d, double weaponTraitBonus = 1d, double critDamageAdd = 0, double proximity = 1d,
+        double pvpAttackerMultiplier = 1d)
     {
         double damage = PhysDamCoefficient * (Math.Max(0, pAtk) * (soulshot ? 2 : 1) + Math.Max(0, power))
             * Math.Max(0d, proximity) / Math.Max(1d, pDef);
@@ -257,6 +263,7 @@ public static partial class ZoneCombat
                 damage += critDamageAdd * 6.1 * 77 / Math.Max(1d, pDef);
         }
         damage *= Math.Max(0, weaponTraitBonus);
+        damage = ApplyPvpAttackerDamage(damage, pvpAttackerMultiplier);
         if (damage <= 0)
             return 0;
         return Math.Max(1, (int)damage);
