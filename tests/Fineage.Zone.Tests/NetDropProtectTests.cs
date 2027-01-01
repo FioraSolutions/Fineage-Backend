@@ -78,6 +78,6 @@ public sealed class NetDropProtectTests
     {
         var catalog = DropCatalog.LoadDefault();
         Assert.True(catalog.TryGet(npcId, out var def));
-        Assert.Contains(def!.Death.Groups, g => g.Items.Any(i => i.ItemId == 57));
+        Assert.Contains(def!.Death.Categories, c => c.Drops.Any(i => i.ItemId == 57));
     }
 }

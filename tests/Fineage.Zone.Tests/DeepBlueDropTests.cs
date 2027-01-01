@@ -24,18 +24,18 @@ public sealed class DeepBlueDropTests
             NpcId = Gremlin,
             Death = new DropDeathDefinition
             {
-                Groups =
+                Categories =
                 [
-                    new DropGroupDefinition
+                    new DropCategoryDefinition
                     {
-                        Chance = 100,
-                        Items = [new DropItemDefinition { ItemId = 57, Min = 9, Max = 9, Chance = 100 }]
+                        CategoryId = 0,
+                        Drops = [new DropItemDefinition { ItemId = 57, Min = 9, Max = 9, Chance = 1_000_000 }]
                     }
                 ]
             },
-            Corpse = new DropCorpseDefinition
+            Spoil = new DropSpoilDefinition
             {
-                Items = [new DropItemDefinition { ItemId = 1864, Min = 1, Max = 1, Chance = 100 }]
+                Drops = [new DropItemDefinition { ItemId = 1864, Min = 1, Max = 1, Chance = 1_000_000 }]
             }
         }
     });

@@ -3,7 +3,7 @@ using System.Text.Json;
 namespace Fineage.Zone.Drops;
 
 /// <summary>
-/// Loads hand-written Mobius-style droplist rows from <c>data/drops/*.json</c>.
+/// Loads aCis-style droplist rows from <c>data/drops/*.json</c> (pinned via <c>scripts/gen_drops_acis.py</c>).
 /// </summary>
 public sealed class DropCatalog
 {
@@ -97,42 +97,69 @@ public sealed class DropCatalog
 
         if (file.NpcId <= 0)
             throw new InvalidDataException($"npcId must be positive in {path}.");
-        if (file.Death?.Groups == null || file.Death.Groups.Count == 0)
-            throw new InvalidDataException($"death.groups required in {path}.");
 
-        var groups = new List<DropGroupDefinition>();
-        foreach (var group in file.Death.Groups)
+        var categories = new List<DropCategoryDefinition>();
+        if (file.Death?.Categories is { Count: > 0 })
         {
-            if (group.Items == null || group.Items.Count == 0)
-                throw new InvalidDataException($"death group items required in {path}.");
-            groups.Add(new DropGroupDefinition
-            {
-                Chance = group.Chance,
-                Items = MapItems(group.Items, path)
-            });
+            categories.AddRange(MapCategories(file.Death.Categories, path));
+        }
+        else if (file.Death?.Groups is { Count: > 0 })
+        {
+            throw new InvalidDataException(
+                $"Mobius-style death.groups is no longer supported in {path}; regenerate with scripts/gen_drops_acis.py.");
         }
 
-        DropCorpseDefinition? corpse = null;
-        if (file.Corpse?.Items is { Count: > 0 })
-            corpse = new DropCorpseDefinition { Items = MapItems(file.Corpse.Items, path) };
+        if (categories.Count == 0)
+            throw new InvalidDataException($"death.categories required in {path}.");
+
+        DropSpoilDefinition? spoil = null;
+        if (file.Spoil?.Drops is { Count: > 0 })
+            spoil = new DropSpoilDefinition { Drops = MapDrops(file.Spoil.Drops, path) };
+        else if (file.Corpse?.Items is { Count: > 0 })
+            spoil = new DropSpoilDefinition { Drops = MapDrops(file.Corpse.Items, path) };
 
         return new DropNpcDefinition
         {
             NpcId = file.NpcId,
-            Death = new DropDeathDefinition { Groups = groups },
-            Corpse = corpse
+            Death = new DropDeathDefinition { Categories = categories },
+            Spoil = spoil
         };
     }
 
-    static IReadOnlyList<DropItemDefinition> MapItems(IReadOnlyList<DropItemDto> items, string path)
+    static IReadOnlyList<DropCategoryDefinition> MapCategories(IReadOnlyList<DropCategoryDto> categories, string path)
     {
-        var mapped = new List<DropItemDefinition>(items.Count);
-        foreach (var item in items)
+        var mapped = new List<DropCategoryDefinition>(categories.Count);
+        foreach (var cat in categories)
+        {
+            if (cat.CategoryId == -1)
+            {
+                throw new InvalidDataException(
+                    $"categoryId -1 (spoil) must live under spoil.drops in {path}.");
+            }
+
+            if (cat.Drops == null || cat.Drops.Count == 0)
+                throw new InvalidDataException($"category drops required in {path}.");
+            mapped.Add(new DropCategoryDefinition
+            {
+                CategoryId = cat.CategoryId,
+                Drops = MapDrops(cat.Drops, path)
+            });
+        }
+
+        return mapped;
+    }
+
+    static IReadOnlyList<DropItemDefinition> MapDrops(IReadOnlyList<DropItemDto> drops, string path)
+    {
+        var mapped = new List<DropItemDefinition>(drops.Count);
+        foreach (var item in drops)
         {
             if (item.ItemId <= 0)
                 throw new InvalidDataException($"itemId must be positive in {path}.");
             if (item.Min <= 0 || item.Max <= 0)
                 throw new InvalidDataException($"min/max must be positive in {path}.");
+            if (item.Chance <= 0)
+                throw new InvalidDataException($"chance must be positive in {path}.");
             mapped.Add(new DropItemDefinition
             {
                 ItemId = item.ItemId,
@@ -149,18 +176,31 @@ public sealed class DropCatalog
     {
         public int NpcId { get; set; }
         public DropDeathDto? Death { get; set; }
+        public DropSpoilDto? Spoil { get; set; }
         public DropCorpseDto? Corpse { get; set; }
     }
 
     sealed class DropDeathDto
     {
+        public List<DropCategoryDto>? Categories { get; set; }
         public List<DropGroupDto>? Groups { get; set; }
+    }
+
+    sealed class DropCategoryDto
+    {
+        public int CategoryId { get; set; }
+        public List<DropItemDto>? Drops { get; set; }
     }
 
     sealed class DropGroupDto
     {
         public double Chance { get; set; } = 100;
         public List<DropItemDto>? Items { get; set; }
+    }
+
+    sealed class DropSpoilDto
+    {
+        public List<DropItemDto>? Drops { get; set; }
     }
 
     sealed class DropCorpseDto
@@ -173,6 +213,6 @@ public sealed class DropCatalog
         public int ItemId { get; set; }
         public int Min { get; set; }
         public int Max { get; set; }
-        public double Chance { get; set; } = 100;
+        public double Chance { get; set; }
     }
 }
