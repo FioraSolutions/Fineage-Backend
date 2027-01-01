@@ -9,6 +9,7 @@ namespace Fineage.QaBots.Motors;
 public static class QaHuntApproach
 {
     public const int TargetPickRange = FightMotor.MeleePickRange;
+    public const int MaxNpcAnchorApproach2d = 8_000;
 
     public static bool HasAttackTargetInRange(QaActionChannel channel, int? fightNpcTemplateId, int maxRange = TargetPickRange) =>
         channel.Motors.Protocol.TryPickAttackTarget(fightNpcTemplateId, maxRange, out int _);
@@ -29,11 +30,29 @@ public static class QaHuntApproach
         QaWorldSnapshot snap,
         int? fightNpcTemplateId)
     {
-        if (fightNpcTemplateId is > 0 && QaNpcAnchorCatalog.TryGet(fightNpcTemplateId.Value, out int nx, out int ny, out int nz))
-            return (nx, ny, nz);
-
         string? groundId = ctx.CurrentStep?.HuntingGroundId ?? ctx.Scenario.HuntingGroundId;
-        var ground = HuntingGroundSelector.SelectForLevel(snap.Level, groundId);
-        return (ground.HuntAnchorX, ground.HuntAnchorY, ground.HuntAnchorZ);
+        var ground = HuntingGroundSelector.SelectNearestForPosition(
+            snap.X,
+            snap.Y,
+            snap.Z,
+            snap.Level,
+            groundId);
+
+        int anchorX = ground.HuntAnchorX;
+        int anchorY = ground.HuntAnchorY;
+        int anchorZ = ground.HuntAnchorZ;
+
+        if (fightNpcTemplateId is > 0
+            && QaNpcAnchorCatalog.TryGet(fightNpcTemplateId.Value, out int nx, out int ny, out int nz)
+            && MotorGeometry.Distance2d(snap.X, snap.Y, nx, ny) <= MaxNpcAnchorApproach2d
+            && MotorGeometry.Distance2d(snap.X, snap.Y, nx, ny)
+            < MotorGeometry.Distance2d(snap.X, snap.Y, anchorX, anchorY))
+        {
+            anchorX = nx;
+            anchorY = ny;
+            anchorZ = nz;
+        }
+
+        return (anchorX, anchorY, anchorZ);
     }
 }

@@ -104,7 +104,6 @@ public sealed class AutonomousProgressionExecutor
         state.SliceStartKills = tracker.KillsBySelf;
         state.SliceStartExp = tracker.SelfExp;
         state.SliceStartProgress = ctx.ProgressCounter;
-        state.SliceStartOutboundFrames = ctx.Bot.ObservationLog.FrameCount;
     }
 
     static QaActionResult SliceEndResult(QaBehaviorContext ctx, QaAutonomousBrainPolicyState state, QaWorldSnapshot snap)
@@ -119,8 +118,7 @@ public sealed class AutonomousProgressionExecutor
         var tracker = ctx.Bot.ObservationLog.Tracker;
         return tracker.KillsBySelf > state.SliceStartKills
             || tracker.SelfExp > state.SliceStartExp
-            || ctx.ProgressCounter > state.SliceStartProgress
-            || ctx.Bot.ObservationLog.FrameCount > state.SliceStartOutboundFrames;
+            || ctx.ProgressCounter > state.SliceStartProgress;
     }
 
     static async Task<bool> TryPriorityMotorsAsync(
@@ -143,11 +141,17 @@ public sealed class AutonomousProgressionExecutor
 
         if (channel.PickNearestLootTarget(350) is int lootId)
         {
+            if (channel.GroundLootIgnore.IsIgnored(lootId, channel.Time))
+                return false;
+
             ctx.AutonomousState.ActiveActionLabel = "loot";
             int picked = await motors.RunLootAsync(ct);
             if (picked > 0)
                 return true;
+
             channel.RecordFailedGroundLoot(lootId);
+            if (channel.TryGetGroundItemPosition(lootId, out int gx, out int gy, out int gz))
+                channel.GroundLootIgnore.IgnorePosition(gx, gy, gz, channel.Time);
             return false;
         }
 
@@ -315,7 +319,9 @@ public sealed class AutonomousProgressionExecutor
         };
         try
         {
-            QaActionResult result = await buy.ExecuteAsync(ctx, ct);
+            using var buyBudget = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            buyBudget.CancelAfter(QaResupplyCooldown.BuyActionBudget);
+            QaActionResult result = await buy.ExecuteAsync(ctx, buyBudget.Token);
             if (result is QaActionResult.Ok)
                 return result;
 

@@ -4,16 +4,30 @@ namespace Fineage.QaBots.Sdk;
 public sealed class QaGroundLootIgnore
 {
     public static readonly TimeSpan DefaultIgnoreTtl = TimeSpan.FromSeconds(120);
+    const int PositionBucketUnits = 32;
 
     readonly Dictionary<int, DateTimeOffset> _ignoreUntil = new();
+    readonly Dictionary<long, DateTimeOffset> _ignorePositionUntil = new();
     readonly object _gate = new();
 
-    public void Ignore(int groundObjectId, TimeSpan ttl, TimeProvider time)
+    public void Ignore(int groundObjectId, TimeSpan ttl, TimeProvider time) =>
+        Ignore(groundObjectId, ttl, time.GetUtcNow());
+
+    public void Ignore(int groundObjectId, TimeSpan ttl, DateTimeOffset now)
     {
         if (groundObjectId <= 0)
             return;
         lock (_gate)
-            _ignoreUntil[groundObjectId] = time.GetUtcNow() + ttl;
+            _ignoreUntil[groundObjectId] = now + ttl;
+    }
+
+    public void IgnorePosition(int x, int y, int z, TimeProvider time, TimeSpan? ttl = null) =>
+        IgnorePosition(x, y, z, time.GetUtcNow(), ttl);
+
+    public void IgnorePosition(int x, int y, int z, DateTimeOffset now, TimeSpan? ttl = null)
+    {
+        lock (_gate)
+            _ignorePositionUntil[PackPosition(x, y, z)] = now + (ttl ?? DefaultIgnoreTtl);
     }
 
     public void Clear(int groundObjectId)
@@ -22,13 +36,15 @@ public sealed class QaGroundLootIgnore
             _ignoreUntil.Remove(groundObjectId);
     }
 
-    public bool IsIgnored(int groundObjectId, TimeProvider time)
+    public bool IsIgnored(int groundObjectId, TimeProvider time) => IsIgnored(groundObjectId, time.GetUtcNow());
+
+    public bool IsIgnored(int groundObjectId, DateTimeOffset now)
     {
         lock (_gate)
         {
             if (!_ignoreUntil.TryGetValue(groundObjectId, out DateTimeOffset until))
                 return false;
-            if (time.GetUtcNow() >= until)
+            if (now >= until)
             {
                 _ignoreUntil.Remove(groundObjectId);
                 return false;
@@ -38,16 +54,49 @@ public sealed class QaGroundLootIgnore
         }
     }
 
-    public void Prune(TimeProvider time)
+    public bool IsPositionIgnored(int x, int y, int z, TimeProvider time) =>
+        IsPositionIgnored(x, y, z, time.GetUtcNow());
+
+    public bool IsPositionIgnored(int x, int y, int z, DateTimeOffset now)
     {
         lock (_gate)
         {
-            DateTimeOffset now = time.GetUtcNow();
+            if (!_ignorePositionUntil.TryGetValue(PackPosition(x, y, z), out DateTimeOffset until))
+                return false;
+            if (now >= until)
+            {
+                _ignorePositionUntil.Remove(PackPosition(x, y, z));
+                return false;
+            }
+
+            return true;
+        }
+    }
+
+    public void Prune(TimeProvider time)
+    {
+        DateTimeOffset now = time.GetUtcNow();
+        lock (_gate)
+        {
             foreach (int key in _ignoreUntil.Keys.ToList())
             {
                 if (_ignoreUntil[key] <= now)
                     _ignoreUntil.Remove(key);
             }
+
+            foreach (long key in _ignorePositionUntil.Keys.ToList())
+            {
+                if (_ignorePositionUntil[key] <= now)
+                    _ignorePositionUntil.Remove(key);
+            }
         }
+    }
+
+    internal static long PackPosition(int x, int y, int z)
+    {
+        int bx = x / PositionBucketUnits;
+        int by = y / PositionBucketUnits;
+        int bz = z / PositionBucketUnits;
+        return ((long)bx << 42) | ((long)(by & 0xFFFFF) << 22) | (uint)(bz & 0xFFFFF);
     }
 }

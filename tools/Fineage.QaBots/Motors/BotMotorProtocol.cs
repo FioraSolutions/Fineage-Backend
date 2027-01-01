@@ -139,6 +139,9 @@ public sealed class BotMotorProtocol : IMotorProtocol
     public bool ContainsMoveStateAfter(int frameMark) =>
         _bot.ObservationLog.ContainsOpcodeAfter(frameMark, NetOpcode.MoveState);
 
+    public bool ContainsPositionCorrectionAfter(int frameMark) =>
+        _bot.ObservationLog.ContainsOpcodeAfter(frameMark, NetOpcode.PositionCorrection);
+
     public bool ContainsRejectAfter(int frameMark, out string? code) =>
         _bot.ObservationLog.ContainsRejectAfter(frameMark, out code);
 
@@ -174,14 +177,26 @@ public sealed class BotMotorProtocol : IMotorProtocol
         _groundLootIgnore.Prune(Time);
         return _bot.ObservationLog.ListGroundItemsInRange(maxRange)
             .Where(id => !_groundLootIgnore.IsIgnored(id, Time))
+            .Where(id => !IsGroundLootPositionIgnored(id))
             .ToList();
     }
 
-    public void IgnoreGroundLoot(int groundObjectId, TimeSpan ttl) =>
+    public void IgnoreGroundLoot(int groundObjectId, TimeSpan ttl)
+    {
         _groundLootIgnore.Ignore(groundObjectId, ttl, Time);
+        if (TryGetGroundItemPosition(groundObjectId, out int x, out int y, out int z))
+            _groundLootIgnore.IgnorePosition(x, y, z, Time, ttl);
+    }
 
     public bool IsGroundLootIgnored(int groundObjectId) =>
         _groundLootIgnore.IsIgnored(groundObjectId, Time);
+
+    bool IsGroundLootPositionIgnored(int groundObjectId)
+    {
+        if (!_bot.ObservationLog.TryGetGroundItemPosition(groundObjectId, out int x, out int y, out int z))
+            return false;
+        return _groundLootIgnore.IsPositionIgnored(x, y, z, Time);
+    }
 
     public bool TryGetGroundItemPosition(int groundObjectId, out int x, out int y, out int z) =>
         _bot.ObservationLog.TryGetGroundItemPosition(groundObjectId, out x, out y, out z);

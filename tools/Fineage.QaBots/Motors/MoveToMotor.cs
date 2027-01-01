@@ -60,6 +60,7 @@ public sealed class MoveToMotor
         DateTimeOffset deadline = _protocol.Time.GetUtcNow() + TimeSpan.FromSeconds(timeoutSeconds);
 
         var ladder = new UnstuckLadder();
+        var detour = new DetourTracker();
         while (_protocol.Time.GetUtcNow() < deadline)
         {
             ct.ThrowIfCancellationRequested();
@@ -79,13 +80,37 @@ public sealed class MoveToMotor
             if (MotorGeometry.IsArrived(now.X, now.Y, now.Z, destX, destY, destZ))
                 return MoveResult.Arrived();
 
+            var (segX, segY) = MotorGeometry.StepToward(
+                now.X,
+                now.Y,
+                destX,
+                destY,
+                MotorGeometry.MaxMoveSegment2d);
+            int segZ = destZ;
+            if (detour.Sign != 0)
+            {
+                (int ox, int oy) = MotorGeometry.PerpendicularOffset(
+                    now.X,
+                    now.Y,
+                    destX,
+                    destY,
+                    MotorGeometry.PositionCorrectionDetourOffset,
+                    detour.Sign < 0);
+                (segX, segY) = MotorGeometry.StepToward(now.X, now.Y, ox, oy, MotorGeometry.MaxMoveSegment2d);
+            }
+
             var moveResult = await AttemptMoveWithStallDetectionAsync(
-                start.X, start.Y, start.Z,
-                destX, destY, destZ,
+                now.X,
+                now.Y,
+                now.Z,
+                segX,
+                segY,
+                segZ,
                 deadline,
                 ladder,
                 ct,
-                onInterrupted);
+                onInterrupted,
+                detour);
             if (moveResult is not null)
                 return moveResult;
         }
@@ -113,7 +138,8 @@ public sealed class MoveToMotor
         DateTimeOffset legDeadline,
         UnstuckLadder ladder,
         CancellationToken ct,
-        Func<CancellationToken, Task<MoveResult?>>? onInterrupted)
+        Func<CancellationToken, Task<MoveResult?>>? onInterrupted,
+        DetourTracker detour)
     {
         int moveMark = _protocol.FrameCount;
         int legs = 0;
@@ -123,6 +149,34 @@ public sealed class MoveToMotor
             if (_protocol.ContainsRejectAfter(moveMark, out string? code))
                 return MoveResult.Refused(code ?? "move rejected");
             return MoveResult.Refused("move refused");
+        }
+
+        DateTimeOffset correctionDeadline = _protocol.Time.GetUtcNow() + TimeSpan.FromMilliseconds(800);
+        while (_protocol.Time.GetUtcNow() < correctionDeadline)
+        {
+            ct.ThrowIfCancellationRequested();
+            _protocol.NoteObservationFrames();
+            var afterSend = _protocol.Observe();
+            if (_protocol.ContainsPositionCorrectionAfter(moveMark))
+            {
+                int progress = MotorGeometry.Distance2d(startX, startY, afterSend.X, afterSend.Y);
+                if (progress < MotorGeometry.GeodataCellUnits)
+                {
+                    detour.Sign = detour.Sign switch
+                    {
+                        0 => 1,
+                        1 => -1,
+                        _ => 0,
+                    };
+                    return null;
+                }
+
+                break;
+            }
+
+            if (_protocol.ContainsMoveStateAfter(moveMark))
+                break;
+            await _protocol.DelayAsync(TimeSpan.FromMilliseconds(80), ct);
         }
 
         int stallBaselineX = startX;
@@ -227,5 +281,10 @@ public sealed class MoveToMotor
             default:
                 return null;
         }
+    }
+
+    sealed class DetourTracker
+    {
+        public int Sign;
     }
 }

@@ -203,6 +203,8 @@ internal sealed class SimulatedMotorProtocol : IMotorProtocol
         return Task.FromResult(true);
     }
 
+    public bool ContainsPositionCorrectionAfter(int frameMark) => false;
+
     public bool ContainsMoveStateAfter(int frameMark)
     {
         if (_frameCount <= frameMark)

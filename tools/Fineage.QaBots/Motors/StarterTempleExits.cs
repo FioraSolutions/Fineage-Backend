@@ -15,6 +15,14 @@ public static class StarterTempleExits
         new(-71292, 258524, -3148),
     ];
 
+    /// <summary>TI mage class-creation peace (see data/peace-zones.json) toward village then gremlin yard.</summary>
+    public static readonly Waypoint[] TalkingIslandMageStarterExit =
+    [
+        new(-89005, 249980, -3340),
+        new(-84204, 240403, -3720),
+        new(-71292, 258524, -3148),
+    ];
+
     static readonly Waypoint[] ClassSpawnEnvelope =
     [
         new(-71338, 258271, -3104),
@@ -41,25 +49,39 @@ public static class StarterTempleExits
         && !IsInsideTalkingIslandHallInterior(destX, destY, destZ);
 
     /// <summary>Forward waypoints only — skips legs already at or behind the bot along the exit polyline.</summary>
+    public static bool IsInsideTalkingIslandMageStarter(int x, int y, int z)
+    {
+        if (z < -4043 || z > -2659)
+            return false;
+        return x >= -91512 && x <= -88418 && y >= 247096 && y <= 250239;
+    }
+
+    static bool RequiresMageStarterExit(int fromX, int fromY, int fromZ, int destX, int destY, int destZ) =>
+        IsInsideTalkingIslandMageStarter(fromX, fromY, fromZ)
+        && MotorGeometry.Distance2d(fromX, fromY, destX, destY) > MotorGeometry.MaxMoveSegment2d;
+
     public static IReadOnlyList<Waypoint> ResolveApproachWaypoints(int fromX, int fromY, int fromZ, int destX, int destY, int destZ)
     {
-        if (!RequiresHallExit(fromX, fromY, fromZ, destX, destY, destZ))
-            return [];
+        var combined = new List<Waypoint>();
+        if (RequiresMageStarterExit(fromX, fromY, fromZ, destX, destY, destZ))
+            AppendForwardSlice(combined, fromX, fromY, fromZ, TalkingIslandMageStarterExit);
+        if (RequiresHallExit(fromX, fromY, fromZ, destX, destY, destZ))
+            AppendForwardSlice(combined, fromX, fromY, fromZ, TalkingIslandHumanTempleExit);
+        return combined;
+    }
 
+    static void AppendForwardSlice(List<Waypoint> dest, int fromX, int fromY, int fromZ, Waypoint[] polyline)
+    {
         int start = 0;
-        for (int i = 0; i < TalkingIslandHumanTempleExit.Length; i++)
+        for (int i = 0; i < polyline.Length; i++)
         {
-            var wp = TalkingIslandHumanTempleExit[i];
+            var wp = polyline[i];
             if (MotorGeometry.IsArrived(fromX, fromY, fromZ, wp.X, wp.Y, wp.Z))
                 start = i + 1;
         }
 
-        if (start >= TalkingIslandHumanTempleExit.Length)
-            return [];
-
-        var slice = new Waypoint[TalkingIslandHumanTempleExit.Length - start];
-        Array.Copy(TalkingIslandHumanTempleExit, start, slice, 0, slice.Length);
-        return slice;
+        for (int i = start; i < polyline.Length; i++)
+            dest.Add(polyline[i]);
     }
 
     /// <summary>Next catalog exit waypoint ahead of the bot (for stuck recovery), or null if none.</summary>

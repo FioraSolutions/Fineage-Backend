@@ -48,8 +48,12 @@ public sealed partial class QaActionChannel : IQaActionChannel
         PruneGroundLootIgnores();
         foreach (int objectId in _bot.ObservationLog.ListGroundItemsInRange(maxRange))
         {
-            if (!GroundLootIgnore.IsIgnored(objectId, Time))
-                return objectId;
+            if (GroundLootIgnore.IsIgnored(objectId, Time))
+                continue;
+            if (_bot.ObservationLog.TryGetGroundItemPosition(objectId, out int gx, out int gy, out int gz)
+                && GroundLootIgnore.IsPositionIgnored(gx, gy, gz, Time))
+                continue;
+            return objectId;
         }
 
         return null;
@@ -62,8 +66,15 @@ public sealed partial class QaActionChannel : IQaActionChannel
     public void IgnoreGroundLoot(int groundObjectId, TimeSpan? ttl = null) =>
         GroundLootIgnore.Ignore(groundObjectId, ttl ?? QaGroundLootIgnore.DefaultIgnoreTtl, Time);
 
-    public void RecordFailedGroundLoot(int groundObjectId, TimeSpan? ttl = null) =>
+    public void RecordFailedGroundLoot(int groundObjectId, TimeSpan? ttl = null)
+    {
         IgnoreGroundLoot(groundObjectId, ttl);
+        if (TryGetGroundItemPosition(groundObjectId, out int gx, out int gy, out int gz))
+            GroundLootIgnore.IgnorePosition(gx, gy, gz, Time, ttl);
+    }
+
+    public bool TryGetGroundItemPosition(int groundObjectId, out int x, out int y, out int z) =>
+        _bot.ObservationLog.TryGetGroundItemPosition(groundObjectId, out x, out y, out z);
 
     public int BotId => _bot.BotId;
     public QaTraceRingBuffer Trace { get; }

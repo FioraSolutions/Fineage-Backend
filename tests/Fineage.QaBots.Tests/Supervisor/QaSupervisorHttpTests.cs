@@ -127,7 +127,7 @@ public sealed class QaSupervisorHttpSecurityTests
     }
 
     [Fact]
-    public async Task Unknown_classification_triggers_offline_fallback()
+    public async Task Unknown_classification_maps_to_inconclusive_without_http_failure()
     {
         var rate = new QaSupervisorRateLimiter();
         var handler = new StubHttpHandler((_, _) => OkJson("""{"classification":"alien_signal","summary":"nope"}"""));
@@ -135,7 +135,7 @@ public sealed class QaSupervisorHttpSecurityTests
         var response = await hybrid.EvaluateAnomalyAsync(
             QaSupervisorSamples.Request("displacement_stall"),
             CancellationToken.None);
-        Assert.Equal("offline_fallback", response.Source);
+        Assert.Equal("http", response.Source);
         Assert.Equal("inconclusive", response.Classification);
     }
 

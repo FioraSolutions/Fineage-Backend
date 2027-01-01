@@ -23,6 +23,7 @@ public interface IMotorProtocol
     Task<bool> SendPickupAsync(int groundObjectId, CancellationToken ct);
 
     bool ContainsMoveStateAfter(int frameMark);
+    bool ContainsPositionCorrectionAfter(int frameMark);
     bool ContainsRejectAfter(int frameMark, out string? code);
     bool PollIncomingAttack(out int attackerObjectId);
     bool PollSelfHpDrop();
