@@ -1,7 +1,7 @@
 namespace Fineage.QaBots.Supervisor;
 
 /// <summary>Bounds HTTP supervisor calls per QA run (offline path is never counted).</summary>
-public sealed class QaSupervisorRateLimiter
+public class QaSupervisorRateLimiter : IQaSupervisorRateLimiter
 {
     public const int MaxExternalCallsPerRun = 32;
 

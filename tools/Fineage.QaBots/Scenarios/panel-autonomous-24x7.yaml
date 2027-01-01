@@ -1,0 +1,39 @@
+# 24/7 QA panel default — retail progression, no load-test teleports or combat cheats.
+name: panel-autonomous-24x7
+seed: 8787
+botCount: 1
+durationSeconds: 86400
+rampUpSeconds: 3
+classId: 0
+race: 0
+spawnX: -71338
+spawnY: 258271
+spawnZ: -3104
+accountPrefix: qapanel
+appendRunIdToAccountPrefix: true
+expectedStartingLevel: 10
+placeBotsAtScenarioSpawn: false
+requireLoadtestSpawnRelocate: false
+forbidLoadtestCombat: true
+progressStallSeconds: 120
+commandTimeoutSeconds: 90
+targetLevel: 20
+huntingGroundId: ti_gremlins
+fightNpcTemplateId: 18342
+huntingLaneSpacingX: 0
+huntingLaneSpacingY: 0
+waypoints:
+  - { x: -71338, y: 258271, z: -3104 }
+  - { x: -71338, y: 258271, z: -3104 }
+steps:
+  - id: autonomous_grind
+    behavior: autonomous_progression
+    huntingGroundId: ti_gremlins
+    targetLevel: 20
+    merchantNpcTemplateId: 30004
+    buyListId: 14
+    buyItemId: 1835
+    shotItemId: 1835
+    buyCount: 200
+    waypoints:
+      - { x: -71338, y: 258271, z: -3104 }

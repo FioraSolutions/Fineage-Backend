@@ -1,8 +1,9 @@
 name: load-test-smoke
 
 on:
+  # Dev PRs use build-and-test load-test-smoke (perf label); ordinary dev skips via pr-guards.
   pull_request:
-    branches: [main, dev]
+    branches: [main]
     types: [opened, synchronize, reopened, ready_for_review, labeled]
     paths-ignore:
       - '**/*.md'
@@ -18,27 +19,9 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  skipped:
-    if: >-
-      ${{ !(
-          github.event_name == 'schedule' ||
-          github.event_name == 'workflow_dispatch' ||
-          (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
-          (github.event_name == 'pull_request' && github.base_ref == 'main') ||
-          (github.event_name == 'pull_request' && github.base_ref == 'dev' &&
-            contains(github.event.pull_request.labels.*.name, 'perf'))
-        ) }}
-    name: load-test-smoke-skipped
-    runs-on: ubuntu-latest
-    steps:
-      - run: echo "Load-test smoke skipped (ordinary dev PR fast gate)."
-
   load-test-fast:
     name: load-test-fast-5min
-    if: >-
-      ${{ (github.event_name == 'pull_request' && github.base_ref == 'main') ||
-          (github.event_name == 'pull_request' && github.base_ref == 'dev' &&
-            contains(github.event.pull_request.labels.*.name, 'perf')) }}
+    if: ${{ github.event_name == 'pull_request' && github.base_ref == 'main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:

@@ -10,11 +10,11 @@ public enum PetMountKind : byte
     Wyvern = 2,
 }
 
-/// <summary>One level row of a pet (Mobius <c>stats/pets</c> <c>&lt;stat level&gt;</c>).</summary>
+/// <summary>One level row of a pet (aCis npc <c>petdata</c> <c>&lt;stat&gt;</c>, field <c>expType</c>).</summary>
 public sealed record PetLevel(
     int Level,
     long Exp,
-    int OwnerExpTaken,
+    int ExpType,
     int MaxMeal,
     int MealBattle,
     int MealNormal,
@@ -97,6 +97,34 @@ public sealed class PetCatalog
         public List<PetDto>? Pets { get; set; }
     }
 
+    sealed class PetLevelDto
+    {
+        public int Level { get; set; }
+        public long Exp { get; set; }
+        public int? ExpType { get; set; }
+        public int? OwnerExpTaken { get; set; }
+        public int MaxMeal { get; set; }
+        public int MealBattle { get; set; }
+        public int MealNormal { get; set; }
+        public double Hp { get; set; }
+        public double Mp { get; set; }
+        public double PAtk { get; set; }
+        public double PDef { get; set; }
+        public double MAtk { get; set; }
+        public double MDef { get; set; }
+        public double HpRegen { get; set; }
+        public double MpRegen { get; set; }
+        public int SsCount { get; set; }
+        public int SpsCount { get; set; }
+
+        public PetLevel ToLevel()
+        {
+            int expType = ExpType ?? OwnerExpTaken ?? 100;
+            return new PetLevel(Level, Exp, expType, MaxMeal, MealBattle, MealNormal, Hp, Mp, PAtk, PDef, MAtk, MDef,
+                HpRegen, MpRegen, SsCount, SpsCount);
+        }
+    }
+
     sealed class PetDto
     {
         public int NpcId { get; set; }
@@ -111,7 +139,7 @@ public sealed class PetCatalog
         public bool Mountable { get; set; }
         public byte MountKind { get; set; }
         public List<PetSkillRow>? Skills { get; set; }
-        public List<PetLevel>? Levels { get; set; }
+        public List<PetLevelDto>? Levels { get; set; }
     }
 
     public static PetCatalog LoadDefault()
@@ -129,10 +157,11 @@ public sealed class PetCatalog
         {
             if (dto.NpcId <= 0 || dto.ItemId <= 0 || dto.Levels is not { Count: > 1 })
                 throw new InvalidDataException($"{source} has a pet without npc, item or levels.");
-            var levels = dto.Levels.OrderBy(static l => l.Level).ToArray();
+            var levels = dto.Levels.Select(static l => l.ToLevel()).OrderBy(static l => l.Level).ToArray();
             for (int i = 0; i < levels.Length; i++)
             {
-                if (levels[i].Level != levels[0].Level + i || levels[i].MaxMeal < 0 || levels[i].OwnerExpTaken is < 0 or > 100 ||
+                if (levels[i].Level != levels[0].Level + i || levels[i].MaxMeal < 0 ||
+                    levels[i].ExpType is < -1 or > 100 ||
                     (i > 0 && levels[i].Exp < levels[i - 1].Exp))
                     throw new InvalidDataException($"{source} pet {dto.NpcId} level row {levels[i].Level} is invalid.");
             }

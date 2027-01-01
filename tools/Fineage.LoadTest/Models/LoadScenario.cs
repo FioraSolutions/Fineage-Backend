@@ -1,4 +1,5 @@
 using Fineage.Accounts;
+using Fineage.LoadTest.Bot;
 using Fineage.LoadTest.Consistency;
 
 namespace Fineage.LoadTest.Models;
@@ -16,6 +17,10 @@ public sealed class LoadScenario
     public string AccountPrefix { get; set; } = "loadbot";
     /// <summary>Set by <see cref="ScenarioLoader"/> from <see cref="LoadTestEnvironment.RequirePassword"/>; not a YAML default.</summary>
     public string Password { get; set; } = "";
+    /// <summary>Net lobby <c>Hello.ClientName</c> (e.g. loadtest vs qabot).</summary>
+    public string NetClientName { get; set; } = "loadtest";
+    /// <summary>When true, missing accounts may register via load-test-gated Net auth (not for production QA).</summary>
+    public bool RegisterIfMissing { get; set; } = true;
     public string LoginHost { get; set; } = "127.0.0.1";
     public int LoginPort { get; set; } = 9106;
     public int ZonePort { get; set; } = 9777;
@@ -153,6 +158,28 @@ public sealed class LoadScenario
 
         return (ClassId, Race);
     }
+
+    public string ResolveAccountName(int botId)
+    {
+        if (BotProfiles.TryGetValue(botId, out QaBotSpawnProfile? profile)
+            && !string.IsNullOrWhiteSpace(profile.Account))
+        {
+            return profile.Account.Trim();
+        }
+
+        return BotIdentity.AccountName(AccountPrefix, botId);
+    }
+
+    public string ResolveCharacterName(int botId)
+    {
+        if (BotProfiles.TryGetValue(botId, out QaBotSpawnProfile? profile)
+            && !string.IsNullOrWhiteSpace(profile.CharacterName))
+        {
+            return profile.CharacterName.Trim();
+        }
+
+        return BotIdentity.CharacterName(AccountPrefix, botId);
+    }
 }
 
 public sealed class QaBotSpawnProfile
@@ -162,4 +189,10 @@ public sealed class QaBotSpawnProfile
     public int SpawnX { get; set; }
     public int SpawnY { get; set; }
     public int SpawnZ { get; set; }
+    /// <summary>Retail QA panel: explicit login account (not load-test prefix derivation).</summary>
+    public string? Account { get; set; }
+    /// <summary>Retail QA panel: explicit character name to select/create.</summary>
+    public string? CharacterName { get; set; }
+    /// <summary>Per-bot password when fleet accounts differ (panel credentials file).</summary>
+    public string? Password { get; set; }
 }

@@ -43,7 +43,13 @@ public sealed partial class ZoneWorld
         var msg = _spoilRules.Messages;
         bool alive = target.Kind == ZoneEntityKind.Npc && target.Attackable && target.CurHp > 0 && !target.Dead;
         var refusal = Fineage.Game.Services.SpoilRules.Spoil(alive, target.SpoilerObjectId != 0,
-            () => forced || ZoneCombat.RollMagicSuccess(Rng(_combatRandom, player), target.Level, _spoilRules.MagicLevel(skillId, level)));
+            () => forced || ZoneCombat.RollAcisMagicSuccess(
+                Rng(_combatRandom, player),
+                target.Level,
+                player.Level,
+                _spoilRules.MagicLevel(skillId, level),
+                levelDepend: 0,
+                player.WeaponGradePenalty > 0));
         switch (refusal)
         {
             case Fineage.Game.Services.SpoilRefusal.InvalidTarget:

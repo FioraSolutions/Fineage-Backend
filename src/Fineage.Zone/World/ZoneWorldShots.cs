@@ -247,15 +247,17 @@ public sealed partial class ZoneWorld
         ZoneCombat.ShotCastRules.ConsumesSpiritshotOnEffect(template);
 
     /// <summary>Spend a captured soulshot or spiritshot after a skill effect lands (aCis onMagicHitTimer).</summary>
-    internal void DischargeCastShots(ZoneEntity holder, bool soulshot, int spiritshotCharge)
+    internal void DischargeCastShots(ZoneEntity holder, bool soulshot, int spiritshotCharge, SkillDefinition? template = null)
     {
         // Player cast path only (region Deliver runs this when holder.Summon is null). Summon-owned shots use
         // CommitSummonCastShots + RechargeBeastShots instead.
         if (soulshot)
             holder.SoulshotCharged = false;
-        if (spiritshotCharge > 0)
+        bool dischargeSpirit = spiritshotCharge > 0
+            && (template == null || !ZoneCombat.ShotCastRules.RetainsSpiritshotChargeAfterEffect(template));
+        if (dischargeSpirit)
             holder.SpiritshotCharge = 0;
-        if (soulshot || spiritshotCharge > 0)
+        if (soulshot || dischargeSpirit)
             RechargeAutoShots(holder);
     }
 

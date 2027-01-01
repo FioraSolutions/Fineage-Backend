@@ -6,7 +6,7 @@ public sealed class QaLifeReviewHost
 {
     public static readonly TimeSpan DefaultDrainBudget = TimeSpan.FromSeconds(8);
 
-    readonly QaLifeReviewWriter _reviewWriter;
+    readonly IQaLifeReviewWriter _reviewWriter;
     readonly QaReproReportWriter? _suspiciousReproWriter;
     readonly List<Task> _inFlight = [];
     readonly object _gate = new();
@@ -14,7 +14,7 @@ public sealed class QaLifeReviewHost
     int _reviewsWritten;
     int _suspiciousReviews;
 
-    public QaLifeReviewHost(QaLifeReviewWriter reviewWriter, QaReproReportWriter? suspiciousReproWriter)
+    public QaLifeReviewHost(IQaLifeReviewWriter reviewWriter, QaReproReportWriter? suspiciousReproWriter)
     {
         _reviewWriter = reviewWriter;
         _suspiciousReproWriter = suspiciousReproWriter;
