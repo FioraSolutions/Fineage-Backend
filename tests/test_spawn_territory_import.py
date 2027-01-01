@@ -79,6 +79,45 @@ class SpawnTerritoryImportTests(unittest.TestCase):
         self.assertTrue(all(row.get("territory") for row in rows[:2]))
         self.assertIsNone(rows[2].get("territory"))
 
+    def test_row_in_territory_accepts_geo_z_between_min_and_max(self) -> None:
+        poly = [(0, 0), (100, 0), (50, 100)]
+        self.assertTrue(irs.row_in_territory({"x": 10, "y": 20, "z": -50}, poly, [], -100, 100))
+        self.assertFalse(irs.row_in_territory({"x": 10, "y": 20, "z": -200}, poly, [], -100, 100))
+
+    def test_assign_territory_overflow_attaches_extra_datapack_rows(self) -> None:
+        xml = """
+        <list>
+          <spawn name="overflow">
+            <territories>
+              <territory minZ="-100" maxZ="100">
+                <node x="0" y="0" />
+                <node x="100" y="0" />
+                <node x="50" y="100" />
+              </territory>
+            </territories>
+            <npc id="20432" count="1" respawnTime="25sec" />
+          </spawn>
+        </list>
+        """
+        tree = ET.fromstring(xml)
+        rows = [
+            {"objectId": 1, "npcId": 20432, "x": 10, "y": 20, "z": -10, "respawnDelaySeconds": 25, "respawnRandomSeconds": 0},
+            {"objectId": 2, "npcId": 20432, "x": 30, "y": 40, "z": -20, "respawnDelaySeconds": 25, "respawnRandomSeconds": 0},
+        ]
+        patched, _ = irs.apply_territories_from_tree(
+            "fixture.xml",
+            tree,
+            rows,
+            include_bosses=True,
+            templates={20432},
+            names={20432: "Elpy"},
+            bosses=set(),
+            check_only=False,
+            assign_overflow=True,
+        )
+        self.assertEqual(2, patched)
+        self.assertTrue(all(row.get("territory") for row in rows))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,7 +1,7 @@
 {
   "mapId": "ti_quest_monsters",
   "enabled": true,
-  "comment": "Mobius CT 0 Interlude spawns/TalkingIsland/TalkingIslandQuestMonsters.xml. Fixed rows keep Mobius x/y/z/heading. Territory rows are one spawn per count, placed inside the polygon at minZ (no geodata). Day and night rows are both present. Raid bosses are left to data/raidbosses.json. Name, title, type, attackable, hp, and speeds come from data/npcs.json.",
+  "comment": "Mobius CT 0 Interlude spawns/TalkingIsland/TalkingIslandQuestMonsters.xml. Fixed rows keep Mobius x/y/z/heading. Territory rows store the Mobius/aCis polygon; runtime spawn and leash use SpawnTerritoryPlacement. Day and night rows are both present. Raid bosses are left to data/raidbosses.json. Name, title, type, attackable, hp, and speeds come from data/npcs.json.",
   "npcs": [
     {
       "objectId": 97573,
@@ -11,7 +11,29 @@
       "z": -3384,
       "heading": 0,
       "respawnDelaySeconds": 180,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3623,
+        "maxZ": -3173,
+        "nodes": [
+          {
+            "x": -100177,
+            "y": 234305
+          },
+          {
+            "x": -98517,
+            "y": 234345
+          },
+          {
+            "x": -98537,
+            "y": 237421
+          },
+          {
+            "x": -99565,
+            "y": 236309
+          }
+        ]
+      }
     },
     {
       "objectId": 97574,
@@ -21,7 +43,29 @@
       "z": -3672,
       "heading": 62660,
       "respawnDelaySeconds": 180,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3789,
+        "maxZ": -3389,
+        "nodes": [
+          {
+            "x": -121998,
+            "y": 236299
+          },
+          {
+            "x": -121382,
+            "y": 235219
+          },
+          {
+            "x": -121138,
+            "y": 235995
+          },
+          {
+            "x": -121310,
+            "y": 237847
+          }
+        ]
+      }
     },
     {
       "objectId": 97575,
@@ -31,7 +75,29 @@
       "z": -2912,
       "heading": 0,
       "respawnDelaySeconds": 180,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3029,
+        "maxZ": -2829,
+        "nodes": [
+          {
+            "x": -118719,
+            "y": 233139
+          },
+          {
+            "x": -118519,
+            "y": 233139
+          },
+          {
+            "x": -118519,
+            "y": 233339
+          },
+          {
+            "x": -118719,
+            "y": 233339
+          }
+        ]
+      }
     }
   ]
 }

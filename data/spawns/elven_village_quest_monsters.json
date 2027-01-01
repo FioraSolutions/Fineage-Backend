@@ -1,7 +1,7 @@
 {
   "mapId": "elven_village_quest_monsters",
   "enabled": true,
-  "comment": "Mobius CT 0 Interlude spawns/ElvenTerritory/ElvenVillageQuestMonsters.xml. Fixed rows keep Mobius x/y/z/heading. Territory rows are one spawn per count, placed inside the polygon at minZ (no geodata). Day and night rows are both present. Raid bosses are left to data/raidbosses.json. Name, title, type, attackable, hp, and speeds come from data/npcs.json.",
+  "comment": "Mobius CT 0 Interlude spawns/ElvenTerritory/ElvenVillageQuestMonsters.xml. Fixed rows keep Mobius x/y/z/heading. Territory rows store the Mobius/aCis polygon; runtime spawn and leash use SpawnTerritoryPlacement. Day and night rows are both present. Raid bosses are left to data/raidbosses.json. Name, title, type, attackable, hp, and speeds come from data/npcs.json.",
   "npcs": [
     {
       "objectId": 72282,
@@ -11,7 +11,33 @@
       "z": -3592,
       "heading": 0,
       "respawnDelaySeconds": 180,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3760,
+        "maxZ": -3360,
+        "nodes": [
+          {
+            "x": 20920,
+            "y": 41452
+          },
+          {
+            "x": 27528,
+            "y": 37580
+          },
+          {
+            "x": 28824,
+            "y": 40800
+          },
+          {
+            "x": 25184,
+            "y": 43884
+          },
+          {
+            "x": 23028,
+            "y": 44644
+          }
+        ]
+      }
     },
     {
       "objectId": 72283,
@@ -21,7 +47,29 @@
       "z": -3376,
       "heading": 0,
       "respawnDelaySeconds": 180,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3524,
+        "maxZ": -3224,
+        "nodes": [
+          {
+            "x": 21244,
+            "y": 56736
+          },
+          {
+            "x": 22848,
+            "y": 55824
+          },
+          {
+            "x": 24528,
+            "y": 57672
+          },
+          {
+            "x": 21888,
+            "y": 59156
+          }
+        ]
+      }
     },
     {
       "objectId": 72284,
