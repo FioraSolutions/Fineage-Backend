@@ -60,6 +60,36 @@ public static class StarterTempleExits
         IsInsideTalkingIslandHallInterior(fromX, fromY, fromZ)
         && !IsInsideTalkingIslandHallInterior(destX, destY, destZ);
 
+    /// <summary>Cedric training hall interior + gremlin yard (class spawn z=-3104 / outdoor platform).</summary>
+    public static bool IsInTalkingIslandCedricTrainingArea(int x, int y, int z)
+    {
+        if (IsInsideTalkingIslandHallInterior(x, y, z))
+            return true;
+        if (z < -3160 || z > -3070)
+            return false;
+        return x >= -71_600 && x <= -70_900 && y >= 258_150 && y <= 258_650;
+    }
+
+    /// <summary>Exit polyline for Cedric's hall toward outdoor gremlin road (no TI village detour).</summary>
+    public static IReadOnlyList<Waypoint> ResolveHumanHallExitForward(
+        int fromX,
+        int fromY,
+        int fromZ,
+        int destX,
+        int destY,
+        int destZ)
+    {
+        if (!RequiresHallExit(fromX, fromY, fromZ, destX, destY, destZ)
+            && !IsInTalkingIslandCedricTrainingArea(fromX, fromY, fromZ))
+            return Array.Empty<Waypoint>();
+
+        var slice = new List<Waypoint>();
+        AppendForwardSliceTowardDestination(slice, fromX, fromY, fromZ, TalkingIslandHumanTempleExit, destX, destY);
+        if (slice.Count == 0)
+            AppendForwardSlice(slice, fromX, fromY, fromZ, TalkingIslandHumanTempleExit);
+        return slice;
+    }
+
     /// <summary>Forward waypoints only — skips legs already at or behind the bot along the exit polyline.</summary>
     public static bool IsInsideTalkingIslandMageStarter(int x, int y, int z)
     {

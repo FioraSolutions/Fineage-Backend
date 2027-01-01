@@ -243,6 +243,32 @@ public sealed class QaDirectorPr3BlockerTests
     }
 
     [Fact]
+    public async Task Single_bot_restart_blocked_during_emergency_stop()
+    {
+        string secretsPath = Path.GetTempFileName();
+        File.WriteAllText(secretsPath, "{}");
+        var secrets = new QaPanelSecretsStore(secretsPath);
+        QaOrchestratorConfig config;
+        try
+        {
+            config = QaOrchestratorConfig.Load(secrets);
+        }
+        catch (InvalidOperationException)
+        {
+            return;
+        }
+
+        var feed = new QaPanelEventFeed();
+        using var sup = new QaPanelSupervisorRuntime(secrets, new QaPanelHourlyBudget());
+        using var dir = new QaPanelDirectorRuntime(secrets);
+        await using var orch = new QaBotOrchestrator(config, sup, dir, feed);
+        await orch.EngageEmergencyStopAsync();
+        Assert.False((await orch.TryRestartBotAsync(0)).Ok);
+        orch.ResetEmergencyStop();
+        Assert.True((await orch.TryRestartBotAsync(0)).Ok);
+    }
+
+    [Fact]
     public async Task Single_bot_start_blocked_during_emergency_stop()
     {
         string secretsPath = Path.GetTempFileName();

@@ -507,11 +507,19 @@ public sealed class AutonomousProgressionExecutor
     {
         QaWorldSnapshot snap = await channel.ObserveAsync(ct);
         int shotItemId = QaShotSupply.ResolveAutoShotItemId(snap, config);
+        int shotsInBag = QaAutonomousBrainPolicy.CountItem(snap, shotItemId);
+        if (shotsInBag <= 0)
+        {
+            state.AutoSoulshotEnabled = false;
+            state.ResupplyBlockedUntil = ctx.RunTime.GetUtcNow() + TimeSpan.FromMinutes(10);
+            return new QaActionResult.Ok("ensure_shots skipped: no matching soulshots in bag");
+        }
+
         var enable = await channel.EnableAutoSoulshotAsync(shotItemId, enable: true, ctx.CommandBudget, ct);
         if (enable is not QaActionResult.Ok)
         {
             state.ResupplyBlockedUntil =
-                ctx.RunTime.GetUtcNow() + TimeSpan.FromMinutes(2);
+                ctx.RunTime.GetUtcNow() + TimeSpan.FromMinutes(5);
             return new QaActionResult.Ok($"ensure_shots deferred: {enable}");
         }
 

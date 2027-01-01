@@ -323,7 +323,9 @@ public static class QaAutonomousBrainPolicy
                 ref terminal);
         }
 
-        if (!state.AutoSoulshotEnabled && shotStack > 0)
+        if (!state.AutoSoulshotEnabled
+            && shotStack > 0
+            && state.ResupplyBlockedUntil <= DateTimeOffset.UtcNow)
         {
             return FinalizeDecision(
                 new QaAutonomousBrainDecision(QaAutonomousBrainMode.EnsureSoulshots, "enable_auto_soulshot"),

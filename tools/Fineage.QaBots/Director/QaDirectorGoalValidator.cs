@@ -32,10 +32,11 @@ public static class QaDirectorGoalValidator
         goal = null;
         error = null;
 
+        string normalized = QaDirectorAssistantJson.Normalize(assistantJson);
         QaDirectorGoalResponseDto? dto;
         try
         {
-            dto = JsonSerializer.Deserialize<QaDirectorGoalResponseDto>(assistantJson, JsonOptions);
+            dto = JsonSerializer.Deserialize<QaDirectorGoalResponseDto>(normalized, JsonOptions);
         }
         catch (JsonException ex)
         {
@@ -45,7 +46,7 @@ public static class QaDirectorGoalValidator
 
         if (dto is null || string.IsNullOrWhiteSpace(dto.Kind))
         {
-            error = "missing kind";
+            error = $"missing kind (snippet: {QaDirectorAssistantJson.TruncateForLog(normalized)})";
             return false;
         }
 

@@ -30,13 +30,16 @@ public sealed class QaPeaceZoneExitProgress
         if (StarterTempleExits.IsInsideTalkingIslandMageStarter(x, y, z)
             || QaTiMageStarterPeace.Contains(x, y, z))
         {
-            if (MageSchool == QaMageSchoolExitPhase.NotApplicable
-                || MageSchool == QaMageSchoolExitPhase.DoorCleared && StarterTempleExits.IsInsideTalkingIslandMageStarter(x, y, z))
+            if (MageSchool == QaMageSchoolExitPhase.NotApplicable)
             {
-                if (StarterTempleExits.IsNearTalkingIslandMageSchoolExit(x, y, z))
-                    MageSchool = QaMageSchoolExitPhase.DoorCleared;
-                else
-                    MageSchool = QaMageSchoolExitPhase.HeadingToDoor;
+                MageSchool = StarterTempleExits.IsNearTalkingIslandMageSchoolExit(x, y, z)
+                    ? QaMageSchoolExitPhase.DoorCleared
+                    : QaMageSchoolExitPhase.HeadingToDoor;
+            }
+            else if (MageSchool == QaMageSchoolExitPhase.HeadingToDoor
+                && StarterTempleExits.IsNearTalkingIslandMageSchoolExit(x, y, z))
+            {
+                MageSchool = QaMageSchoolExitPhase.DoorCleared;
             }
         }
         else
@@ -59,9 +62,7 @@ public sealed class QaPeaceZoneExitProgress
     public bool RequiresMageDoorFirst(int x, int y, int z)
     {
         SyncFromPosition(x, y, z);
-        return MageSchool == QaMageSchoolExitPhase.HeadingToDoor
-            || (StarterTempleExits.IsInsideTalkingIslandMageStarter(x, y, z)
-                && MageSchool != QaMageSchoolExitPhase.DoorCleared);
+        return MageSchool == QaMageSchoolExitPhase.HeadingToDoor;
     }
 
     public bool RequiresElvenPolylineFirst(int x, int y, int z)

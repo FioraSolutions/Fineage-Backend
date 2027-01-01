@@ -186,11 +186,14 @@ public static class HuntingGroundSelector
             || QaTiMageStarterPeace.Contains(x, y, z);
         if (insideMageSchool)
         {
-            if (peaceExit?.MageSchool == QaMageSchoolExitPhase.DoorCleared
-                && StarterTempleExits.IsNearTalkingIslandMageSchoolExit(x, y, z)
-                && TryResolveOutdoorMageHuntTarget(ground, x, y, z, playerLevel, out ResolvedHuntTarget outdoorExit))
+            if (peaceExit?.MageSchool == QaMageSchoolExitPhase.DoorCleared)
             {
-                return outdoorExit;
+                if (TryResolveOutdoorMageHuntTarget(ground, x, y, z, playerLevel, out ResolvedHuntTarget outdoorExit))
+                    return outdoorExit;
+
+                StarterTempleExits.Waypoint onward = StarterTempleExits.TalkingIslandMageStarterExit[^1];
+                int onwardZ = QaGeoEngine.SnapGroundZ(onward.X, onward.Y, onward.Z);
+                return new ResolvedHuntTarget(ground, PrimaryMobId(ground), onward.X, onward.Y, onwardZ);
             }
 
             return ResolvePeaceZoneExitStep(
@@ -207,14 +210,33 @@ public static class HuntingGroundSelector
                 elvenPolylineFirst: false);
         }
 
+        if (StarterTempleExits.IsInTalkingIslandCedricTrainingArea(x, y, z))
+        {
+            return ResolvePeaceZoneExitStep(
+                ground,
+                x,
+                y,
+                z,
+                playerLevel,
+                StarterTempleExits.ResolveHumanHallExitForward,
+                (g, fx, fy, fz, lvl) =>
+                {
+                    if (QaHuntingSpawnAnchorResolver.TryGetNearestReachableMobSpawn(
+                            g, fx, fy, fz, lvl, out int mob, out int sx, out int sy, out int sz))
+                        return (mob, sx, sy, sz);
+                    return (PrimaryMobId(g), g.HuntAnchorX, g.HuntAnchorY, g.HuntAnchorZ);
+                },
+                failedMoveCoordinates,
+                time,
+                peaceExit,
+                elvenPolylineFirst: true);
+        }
+
         if (!ElvenVillageExits.IsInsideElvenVillagePeace(x, y, z)
             && QaHuntingSpawnAnchorResolver.TryGetNearestOutdoorMobSpawn(ground, x, y, z, playerLevel, out int mob, out int ax, out int ay, out int az))
             return new ResolvedHuntTarget(ground, mob, ax, ay, az);
 
         if (QaHuntingSpawnAnchorResolver.TryGetNearestReachableMobSpawn(ground, x, y, z, playerLevel, out mob, out ax, out ay, out az))
-            return new ResolvedHuntTarget(ground, mob, ax, ay, az);
-
-        if (QaHuntingSpawnAnchorResolver.TryGetNearestMobSpawn(ground, x, y, fromZ: z, playerLevel, out mob, out ax, out ay, out az))
             return new ResolvedHuntTarget(ground, mob, ax, ay, az);
 
         return new ResolvedHuntTarget(

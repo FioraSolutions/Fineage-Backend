@@ -7,6 +7,13 @@ namespace Fineage.QaBots.Tests.Oracle;
 public sealed class QaLocalHuntTargetTests
 {
     [Fact]
+    public void Cedric_hall_spawn_does_not_target_unreachable_ti_village_road_gremlin()
+    {
+        var hunt = HuntingGroundSelector.ResolveHuntTarget(-71_288, 258_440, -3148, playerLevel: 7, "ti_gremlins");
+        Assert.False(hunt.AnchorX == -71_300 && hunt.AnchorY == 259_500);
+    }
+
+    [Fact]
     public void QaLocalTwo_at_mage_exit_door_targets_outdoor_spawn_not_current_tile()
     {
         const int x = -88576;

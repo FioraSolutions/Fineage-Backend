@@ -118,10 +118,16 @@ app.MapPost("/api/bots/{id:int}/stop", async (int id) =>
 
 app.MapPost("/api/bots/{id:int}/restart", async (int id) =>
 {
-    QaBotWorker? worker = orchestrator.Workers.FirstOrDefault(w => w.BotId == id);
-    if (worker is null)
-        return Results.NotFound();
-    await worker.RestartAsync();
+    (bool ok, string? error) = await orchestrator.TryRestartBotAsync(id);
+    if (!ok)
+    {
+        if (string.Equals(error, "not_found", StringComparison.Ordinal))
+            return Results.NotFound();
+        if (string.Equals(error, "emergency_stop_engaged", StringComparison.Ordinal))
+            return Results.Conflict(new { error });
+        return Results.BadRequest(new { error });
+    }
+
     return Results.Ok();
 });
 

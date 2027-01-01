@@ -26,6 +26,42 @@ public sealed class QaPeaceZoneExitWalkTests
     }
 
     [Fact]
+    public void Simulate_cedric_hall_spawn_reaches_reachable_outdoor_gremlin()
+    {
+        GeoEngine? geo = QaGeoPathProbe.TryLoadRegion("17_25.l2j");
+        if (geo is null)
+            return;
+
+        SimulatePeaceExit(
+            -71_288,
+            258_440,
+            -3148,
+            playerLevel: 7,
+            "ti_gremlins",
+            (x, y, z) => StarterTempleExits.IsInTalkingIslandCedricTrainingArea(x, y, z),
+            geo);
+    }
+
+    [Fact]
+    public void Mage_at_door_targets_outdoor_leg_not_back_inside_school()
+    {
+        var peace = new QaPeaceZoneExitProgress();
+        peace.SyncFromPosition(-88_576, 248_162, -3568);
+        Assert.Equal(QaMageSchoolExitPhase.DoorCleared, peace.MageSchool);
+
+        var hunt = HuntingGroundSelector.ResolveHuntTarget(
+            -88_576,
+            248_162,
+            -3568,
+            playerLevel: 1,
+            "ti_einhovant_outskirts",
+            peaceExit: peace);
+
+        Assert.True(hunt.AnchorY <= 248_162);
+        Assert.False(hunt.AnchorY > 249_000);
+    }
+
+    [Fact]
     public void Mage_inside_school_targets_southbound_exit_step_not_northeast_wall_hop()
     {
         var hunt = HuntingGroundSelector.ResolveHuntTarget(-88961, 249278, -3568, playerLevel: 1, "ti_einhovant_outskirts");
