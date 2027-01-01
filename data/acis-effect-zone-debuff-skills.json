@@ -1,0 +1,20 @@
+{
+  "skillIds": [4146, 4148],
+  "catalogSource": "ref/acis-382-stable/data/xml/skills/4100-4199.xml",
+  "syncScript": "scripts/sync_acis_effect_zone_skills.py",
+  "mobiusLandMetaNotAuthoritative": {
+    "4146": {
+      "name": "Decrease P.Def",
+      "mobiusBasicProperty": "MEN",
+      "mobiusLvlBonusRate": 1,
+      "acisUses": "skill power=10 + lvlDepend=1 (calcSkillSuccess); aCis XML has no basicProperty"
+    },
+    "4148": {
+      "name": "Poison",
+      "mobiusBasicProperty": "CON",
+      "mobiusTrait": "POISON",
+      "mobiusLvlBonusRate": 1,
+      "acisUses": "skill power=10 + lvlDepend=1 + skillType POISON; aCis XML has no basicProperty/trait fields"
+    }
+  }
+}
