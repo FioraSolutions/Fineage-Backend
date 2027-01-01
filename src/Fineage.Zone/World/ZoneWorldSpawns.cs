@@ -50,10 +50,8 @@ public sealed partial class ZoneWorld
         {
             // Explicit single-map mode (FINEAGE_ZONE_INCLUDE_ENABLED_MAPS=0 or tests). Active id defaults to
             // SmokeMapId only when the caller opted out of the full world — never the hosted default.
-            var active = _spawnCatalog.GetMap(_activeMapId);
-            if (!active.Enabled)
-                throw new InvalidOperationException($"Active spawn map '{_activeMapId}' is disabled in datapack.");
-            maps.Add(active);
+            // Smoke maps (ti_cedric, ti_village_road, loadtest_*) ship disabled; single-map hosts opt in explicitly.
+            maps.Add(_spawnCatalog.GetMap(_activeMapId));
         }
 
         foreach (string id in ZoneMapFilter.ExtraMaps)

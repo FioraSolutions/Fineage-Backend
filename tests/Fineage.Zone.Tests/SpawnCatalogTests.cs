@@ -10,15 +10,15 @@ public sealed class SpawnCatalogTests
     {
         var catalog = SpawnCatalog.LoadDefault();
         Assert.True(catalog.Maps.ContainsKey(SpawnCatalog.SmokeMapId));
-        Assert.True(catalog.Maps.ContainsKey("ti_village_road"));
+        Assert.True(catalog.Maps.ContainsKey(SpawnCatalog.TalkingIslandVillageRoadMapId));
 
         var cedric = catalog.GetMap(SpawnCatalog.SmokeMapId);
-        Assert.True(cedric.Enabled);
+        Assert.False(cedric.Enabled);
         Assert.Equal(3, cedric.Npcs.Count);
         Assert.All(cedric.Npcs, row => Assert.Equal(TalkingIsland.GremlinNpcId, row.NpcId));
 
-        var road = catalog.GetMap("ti_village_road");
-        Assert.True(road.Enabled);
+        var road = catalog.GetMap(SpawnCatalog.TalkingIslandVillageRoadMapId);
+        Assert.False(road.Enabled);
         Assert.Equal(2, road.Npcs.Count);
     }
 

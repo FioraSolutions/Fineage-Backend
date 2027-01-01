@@ -1,7 +1,7 @@
 {
   "mapId": "ti_cedric",
-  "enabled": true,
-  "comment": "Cedric Training Hall gremlins; coords match Mobius-style fixed spawnlist rows.",
+  "enabled": false,
+  "comment": "Smoke/unit gremlins (Q998 hall, QA bots). Retail hall uses training_hall_gremlins.json. Opt in: FINEAGE_ZONE_INCLUDE_ENABLED_MAPS=0, FINEAGE_ZONE_MAPS, or FINEAGE_ZONE_EXTRA_MAPS.",
   "npcs": [
     {
       "objectId": 50001,

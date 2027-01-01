@@ -72,8 +72,33 @@ public sealed partial class ZoneWorld
             () => Talk(session, npcObjectId, questId, eventName, out _)));
     }
 
+    /// <summary>
+    /// Mobius Q998 smoke villagers (Roxxy / Grand Master Bitz) also live in <c>ti_village.json</c>. Bootstrapping the
+    /// Cedric-hall duplicates on top of a datapack that already schedules both ids created a second Bitz in a column
+    /// (#3281).
+    /// </summary>
+    bool SmokeQuestVillagersScheduledInDatapack()
+    {
+        bool roxxy = false;
+        bool bitz = false;
+        foreach (var slot in _spawnSlots.Values)
+        {
+            if (slot.Definition.NpcId == 30006)
+                roxxy = true;
+            else if (slot.Definition.NpcId == 30026)
+                bitz = true;
+            if (roxxy && bitz)
+                return true;
+        }
+
+        return false;
+    }
+
     void BootstrapQuestNpcs()
     {
+        if (SmokeQuestVillagersScheduledInDatapack())
+            return;
+
         var templates = NpcCatalog.LoadDefault();
         foreach (var npc in TalkingIsland.Villagers)
         {
