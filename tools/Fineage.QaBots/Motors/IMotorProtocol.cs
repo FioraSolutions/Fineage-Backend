@@ -21,6 +21,7 @@ public interface IMotorProtocol
 
     Task<bool> SendSelectAndAttackAsync(int targetObjectId, CancellationToken ct);
     Task<bool> SendPickupAsync(int groundObjectId, CancellationToken ct);
+    void NotifyGroundLootPickupGain(int groundObjectId);
 
     bool ContainsMoveStateAfter(int frameMark);
     bool ContainsPositionCorrectionAfter(int frameMark);

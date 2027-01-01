@@ -4,6 +4,7 @@ public sealed class MoveToMotor
 {
     readonly IMotorProtocol _protocol;
     readonly StuckPositionLog _stuckLog;
+    readonly HashSet<(int X, int Y, int Z)> _skippedWaypoints = [];
 
     public MoveToMotor(IMotorProtocol protocol, StuckPositionLog? stuckLog = null)
     {
@@ -33,8 +34,20 @@ public sealed class MoveToMotor
         var waypoints = StarterTempleExits.ResolveApproachWaypoints(snap.X, snap.Y, snap.Z, destX, destY, destZ);
         foreach (var wp in waypoints)
         {
+            if (_skippedWaypoints.Contains((wp.X, wp.Y, wp.Z)))
+                continue;
+
+            var before = _protocol.Observe();
+            int distBefore = MotorGeometry.Distance2d(before.X, before.Y, wp.X, wp.Y);
             var leg = await RunSingleLegAsync(wp.X, wp.Y, wp.Z, ct, onInterrupted);
-            if (leg.Kind != MoveResultKind.Arrived)
+            if (leg.Kind == MoveResultKind.Arrived)
+                continue;
+
+            var after = _protocol.Observe();
+            int distAfter = MotorGeometry.Distance2d(after.X, after.Y, wp.X, wp.Y);
+            if (distAfter >= distBefore - MotorGeometry.GeodataCellUnits)
+                _skippedWaypoints.Add((wp.X, wp.Y, wp.Z));
+            else
                 return leg;
         }
 

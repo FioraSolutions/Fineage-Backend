@@ -15,12 +15,16 @@ public static class StarterTempleExits
         new(-71292, 258524, -3148),
     ];
 
-    /// <summary>TI mage class-creation peace (see data/peace-zones.json) toward village then gremlin yard.</summary>
+    /// <summary>
+    /// TI mage school (Einhovant) → village gate → outdoor gremlin road (data/peace-zones.json mage_start_peace_2,
+    /// data/spawns/ti_village.json npc 30001, data/spawns/ti_village_road.json gremlin 20001).
+    /// </summary>
     public static readonly Waypoint[] TalkingIslandMageStarterExit =
     [
-        new(-89005, 249980, -3340),
-        new(-84204, 240403, -3720),
-        new(-71292, 258524, -3148),
+        new(-88576, 248162, -3340),
+        new(-86385, 243267, -3717),
+        new(-82428, 245203, -3712),
+        new(-71300, 259500, -3120),
     ];
 
     static readonly Waypoint[] ClassSpawnEnvelope =

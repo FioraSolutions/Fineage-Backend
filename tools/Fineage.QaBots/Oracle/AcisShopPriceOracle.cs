@@ -59,6 +59,21 @@ public sealed class AcisShopPriceOracle
     public IReadOnlyList<int> ListsForNpc(int npcId) =>
         _listsByNpc.TryGetValue(npcId, out var set) ? set.Order().ToList() : [];
 
+    public IReadOnlyList<(int NpcId, int BuyListId)> FindBuyOffersForItem(int itemId)
+    {
+        var offers = new List<(int, int)>();
+        foreach (var (npcId, listIds) in _listsByNpc)
+        {
+            foreach (int listId in listIds)
+            {
+                if (TryPrice(listId, itemId, out _))
+                    offers.Add((npcId, listId));
+            }
+        }
+
+        return offers;
+    }
+
     public static IReadOnlyList<(int ListId, int ItemId, int ExpectedPrice)> QaShotAndSupplyProducts { get; } =
     [
         (14, 1835, 8),   // soulshot: merchant 30004

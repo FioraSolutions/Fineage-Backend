@@ -56,7 +56,8 @@ public sealed partial class QaActionChannel
                 continue;
             }
 
-            if (QaNpcAnchorCatalog.TryGet(merchantNpcTemplateId, out int ax, out int ay, out int az))
+            var self = QaWorldProjector.Project(_bot);
+            if (QaNpcAnchorCatalog.TryGetNearest(merchantNpcTemplateId, self.X, self.Y, out int ax, out int ay, out int az))
             {
                 MoveResult move = await Motors.MoveToAsync(ax, ay, az, ct).ConfigureAwait(false);
                 if (move.Kind is MoveResultKind.Refused)

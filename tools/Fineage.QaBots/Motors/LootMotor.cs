@@ -52,7 +52,7 @@ public sealed class LootMotor
                 if (tryCount >= MaxPickupAttemptsPerItem)
                 {
                     abandoned.Add(objectId);
-                    _protocol.IgnoreGroundLoot(objectId, QaGroundLootIgnore.DefaultIgnoreTtl);
+                    _protocol.IgnoreGroundLoot(objectId, QaGroundLootIgnore.StubbornLootIgnoreTtl);
                     continue;
                 }
 
@@ -66,7 +66,7 @@ public sealed class LootMotor
                         if (approach.Kind is MoveResultKind.Dead or MoveResultKind.Refused)
                         {
                             abandoned.Add(objectId);
-                            _protocol.IgnoreGroundLoot(objectId, QaGroundLootIgnore.DefaultIgnoreTtl);
+                            _protocol.IgnoreGroundLoot(objectId, QaGroundLootIgnore.StubbornLootIgnoreTtl);
                             continue;
                         }
                     }
@@ -85,6 +85,7 @@ public sealed class LootMotor
                 bool success = await WaitForPickupResultAsync(mark, adenaBefore, itemsBefore, ct);
                 if (success)
                 {
+                    _protocol.NotifyGroundLootPickupGain(objectId);
                     picked++;
                     abandoned.Add(objectId);
                     continue;
@@ -94,7 +95,7 @@ public sealed class LootMotor
                 if (_protocol.ContainsRejectAfter(mark, out _) || tries >= MaxPickupAttemptsPerItem)
                 {
                     abandoned.Add(objectId);
-                    _protocol.IgnoreGroundLoot(objectId, QaGroundLootIgnore.DefaultIgnoreTtl);
+                    _protocol.IgnoreGroundLoot(objectId, QaGroundLootIgnore.StubbornLootIgnoreTtl);
                 }
             }
 
@@ -107,7 +108,7 @@ public sealed class LootMotor
         foreach (var (objectId, tries) in attempts)
         {
             if (tries > 0 && !abandoned.Contains(objectId))
-                _protocol.IgnoreGroundLoot(objectId, QaGroundLootIgnore.DefaultIgnoreTtl);
+                _protocol.IgnoreGroundLoot(objectId, QaGroundLootIgnore.StubbornLootIgnoreTtl);
         }
 
         return picked;

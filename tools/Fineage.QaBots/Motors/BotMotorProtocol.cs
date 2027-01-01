@@ -128,13 +128,25 @@ public sealed class BotMotorProtocol : IMotorProtocol
     public async Task<bool> SendPickupAsync(int groundObjectId, CancellationToken ct)
     {
         await _pickupPacer.WaitForSlotAsync(ct).ConfigureAwait(false);
+        int? gx = null, gy = null, gz = null;
+        if (TryGetGroundItemPosition(groundObjectId, out int px, out int py, out int pz))
+        {
+            gx = px;
+            gy = py;
+            gz = pz;
+        }
+
         _trace.Record("out", nameof(NetOpcode.PickupRequest), $"ground={groundObjectId}", Time.GetUtcNow());
         await _bot.SendZoneAsync(
             NetOpcode.PickupRequest,
             NetCodec.EncodePickupRequest(new PickupRequestNetMsg { GroundObjectId = groundObjectId }),
             ct).ConfigureAwait(false);
+        _groundLootIgnore.RecordPickupSent(groundObjectId, Time, gx, gy, gz);
         return true;
     }
+
+    public void NotifyGroundLootPickupGain(int groundObjectId) =>
+        _groundLootIgnore.RecordPickupGain(groundObjectId);
 
     public bool ContainsMoveStateAfter(int frameMark) =>
         _bot.ObservationLog.ContainsOpcodeAfter(frameMark, NetOpcode.MoveState);

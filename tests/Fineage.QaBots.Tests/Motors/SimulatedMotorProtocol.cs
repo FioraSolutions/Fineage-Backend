@@ -22,15 +22,17 @@ internal sealed class SimulatedMotorProtocol : IMotorProtocol
     readonly Dictionary<int, DateTimeOffset> _ignoredGroundLoot = [];
     readonly Dictionary<int, (int X, int Y, int Z)> _groundPositions = [];
     readonly List<DateTimeOffset> _pickupSendTimes = [];
+    readonly QaGroundLootIgnore? _sessionLootIgnore;
     int _lastRejectFrame;
     bool _respondToMoves = true;
     readonly Queue<MoveLeg> _pendingLegs = new();
     int _lastMoveStateFrame;
     int _hpRegenPerTick = 8;
 
-    public SimulatedMotorProtocol(FakeTimeProvider time)
+    public SimulatedMotorProtocol(FakeTimeProvider time, QaGroundLootIgnore? sessionLootIgnore = null)
     {
         _time = time;
+        _sessionLootIgnore = sessionLootIgnore;
         SelfObjectId = 1001;
         _entities[SelfObjectId] = new SimEntity(SelfObjectId, -71350, 258298, -3104, true, false);
         _entities[2002] = new SimEntity(2002, -71300, 258280, -3104, true, true);
@@ -188,6 +190,15 @@ internal sealed class SimulatedMotorProtocol : IMotorProtocol
     {
         _pickupSendTimes.Add(_time.GetUtcNow());
         _frameCount++;
+        int? gx = null, gy = null, gz = null;
+        if (_groundPositions.TryGetValue(groundObjectId, out var pos))
+        {
+            gx = pos.X;
+            gy = pos.Y;
+            gz = pos.Z;
+        }
+
+        _sessionLootIgnore?.RecordPickupSent(groundObjectId, _time, gx, gy, gz);
         if (RejectAllPickups)
         {
             _lastRejectFrame = _frameCount;
@@ -198,12 +209,17 @@ internal sealed class SimulatedMotorProtocol : IMotorProtocol
         {
             _groundPositions.Remove(groundObjectId);
             _itemCount++;
+            _sessionLootIgnore?.RecordPickupGain(groundObjectId);
         }
 
         return Task.FromResult(true);
     }
 
     public bool ContainsPositionCorrectionAfter(int frameMark) => false;
+
+    public void NotifyGroundLootPickupGain(int groundObjectId)
+    {
+    }
 
     public bool ContainsMoveStateAfter(int frameMark)
     {
@@ -280,8 +296,13 @@ internal sealed class SimulatedMotorProtocol : IMotorProtocol
         return _groundItems.Where(id => !_ignoredGroundLoot.ContainsKey(id)).OrderBy(static id => id).ToList();
     }
 
-    public void IgnoreGroundLoot(int groundObjectId, TimeSpan ttl) =>
+    public void IgnoreGroundLoot(int groundObjectId, TimeSpan ttl)
+    {
         _ignoredGroundLoot[groundObjectId] = _time.GetUtcNow() + ttl;
+        _sessionLootIgnore?.Ignore(groundObjectId, ttl, _time);
+        if (_groundPositions.TryGetValue(groundObjectId, out var pos))
+            _sessionLootIgnore?.IgnorePosition(pos.X, pos.Y, pos.Z, _time, ttl);
+    }
 
     public bool IsGroundLootIgnored(int groundObjectId)
     {

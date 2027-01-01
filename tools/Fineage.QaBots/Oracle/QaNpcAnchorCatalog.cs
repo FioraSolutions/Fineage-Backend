@@ -20,6 +20,21 @@ public static class QaNpcAnchorCatalog
         return false;
     }
 
+    public static bool TryGetNearest(int npcTemplateId, int fromX, int fromY, out int x, out int y, out int z)
+    {
+        if (QaSpawnNpcAnchorIndex.TryGetNearest(
+                npcTemplateId,
+                fromX,
+                fromY,
+                QaSpawnNpcAnchorIndex.DefaultNearestSearchMax2d,
+                out x,
+                out y,
+                out z))
+            return true;
+
+        return TryGet(npcTemplateId, out x, out y, out z);
+    }
+
     static readonly (int TemplateId, int X, int Y, int Z)[] Anchors =
     [
         (30004, -84204, 240403, -3720),

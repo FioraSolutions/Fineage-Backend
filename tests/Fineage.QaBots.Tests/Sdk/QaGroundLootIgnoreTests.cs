@@ -45,6 +45,19 @@ public sealed class QaGroundLootIgnoreTests
     }
 
     [Fact]
+    public void Two_pickup_sends_without_gain_blacklist_for_ten_minutes()
+    {
+        var time = new FakeTimeProvider();
+        var ignore = new QaGroundLootIgnore();
+        ignore.RecordPickupSent(1161901, time, -71384, 258304, -3104);
+        ignore.RecordPickupSent(1161901, time, -71384, 258304, -3104);
+        Assert.True(ignore.IsIgnored(1161901, time));
+        Assert.True(ignore.IsPositionIgnored(-71384, 258304, -3104, time));
+        time.Advance(TimeSpan.FromMinutes(9));
+        Assert.True(ignore.IsIgnored(1161901, time));
+    }
+
+    [Fact]
     public void Channel_and_motor_protocol_share_one_ignore_store()
     {
         var ignore = new QaGroundLootIgnore();

@@ -23,7 +23,8 @@ public sealed class AutonomousProgressionExecutor
     {
         var channel = ctx.Channel as QaActionChannel
             ?? throw new InvalidOperationException("autonomous_progression requires QaActionChannel");
-        var config = BuildConfig(ctx);
+        QaWorldSnapshot snap = await channel.ObserveAsync(ct);
+        var config = BuildConfig(ctx, snap, state);
         long requiredBuyAdena = ComputeRequiredBuyAdena(config);
         Random timingRng = QaHumanTiming.CreateTimingRng(ctx.Scenario.Seed, ctx.Bot.BotId);
         DateTimeOffset runDeadline = DateTimeOffset.UtcNow + TimeSpan.FromSeconds(ctx.Scenario.DurationSeconds);
@@ -33,13 +34,14 @@ public sealed class AutonomousProgressionExecutor
         var buy = new BuyMerchantSupplyBehavior();
         var newbieShots = new NewbieSoulshotQuestBehavior();
         var relocate = new QaLoadtestRelocateBehavior();
-        QaWorldSnapshot snap;
         BeginSliceProgress(ctx, state, channel);
 
         while (DateTimeOffset.UtcNow < deadline)
         {
             ct.ThrowIfCancellationRequested();
             snap = await channel.ObserveAsync(ct);
+            config = BuildConfig(ctx, snap, state);
+            requiredBuyAdena = ComputeRequiredBuyAdena(config);
 
             _ = BotPerceptionProjector.Project(ctx, snap, "motor_slice", plan: state.LastMode?.ToString());
 
@@ -198,19 +200,70 @@ public sealed class AutonomousProgressionExecutor
             _ => new QaActionResult.Ok($"skip {decision.Mode}"),
         };
 
-    static QaAutonomousBrainConfig BuildConfig(QaBehaviorContext ctx)
+    static QaAutonomousBrainConfig BuildConfig(
+        QaBehaviorContext ctx,
+        QaWorldSnapshot snap,
+        QaAutonomousBrainPolicyState state)
     {
         var step = ctx.CurrentStep;
-        return new QaAutonomousBrainConfig
+        int shotItemId = step?.ShotItemId ?? step?.BuyItemId ?? 1835;
+        var config = new QaAutonomousBrainConfig
         {
             PreferredHuntingGroundId = step?.HuntingGroundId ?? ctx.Scenario.HuntingGroundId,
             TargetLevel = step?.TargetLevel ?? ctx.Scenario.TargetLevel ?? 6,
-            ShotItemId = step?.ShotItemId ?? 1835,
+            ShotItemId = shotItemId,
             MinShotStack = 50,
             BuyCount = step?.BuyCount ?? 200,
             MerchantNpcTemplateId = step?.MerchantNpcTemplateId,
             BuyListId = step?.BuyListId,
-            BuyItemId = step?.BuyItemId ?? step?.ShotItemId ?? 1835,
+            BuyItemId = shotItemId,
+        };
+
+        if (QaSoulshotMerchantResolver.TryResolveNearest(
+                snap.X,
+                snap.Y,
+                shotItemId,
+                QaSoulshotMerchantResolver.MaxReach2d,
+                out QaSoulshotMerchantOffer offer))
+        {
+            return new QaAutonomousBrainConfig
+            {
+                PreferredHuntingGroundId = config.PreferredHuntingGroundId,
+                TargetLevel = config.TargetLevel,
+                ShotItemId = config.ShotItemId,
+                MinShotStack = config.MinShotStack,
+                BuyCount = config.BuyCount,
+                MerchantNpcTemplateId = offer.NpcTemplateId,
+                BuyListId = offer.BuyListId,
+                BuyItemId = shotItemId,
+            };
+        }
+
+        if (config.MerchantNpcTemplateId is int templateId
+            && QaSpawnNpcAnchorIndex.TryGetNearest(
+                templateId,
+                snap.X,
+                snap.Y,
+                QaSoulshotMerchantResolver.MaxReach2d,
+                out _,
+                out _,
+                out _))
+        {
+            return config;
+        }
+
+        DateTimeOffset blockUntil = ctx.RunTime.GetUtcNow() + QaResupplyCooldown.BuyFailureCooldown;
+        if (state.ResupplyBlockedUntil < blockUntil)
+            state.ResupplyBlockedUntil = blockUntil;
+
+        return new QaAutonomousBrainConfig
+        {
+            PreferredHuntingGroundId = config.PreferredHuntingGroundId,
+            TargetLevel = config.TargetLevel,
+            ShotItemId = config.ShotItemId,
+            MinShotStack = config.MinShotStack,
+            BuyCount = config.BuyCount,
+            BuyItemId = shotItemId,
         };
     }
 
@@ -317,10 +370,10 @@ public sealed class AutonomousProgressionExecutor
             BuyItemId = config.BuyItemId,
             BuyCount = config.BuyCount,
         };
+        using var buyBudget = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        buyBudget.CancelAfter(QaResupplyCooldown.BuyActionBudget);
         try
         {
-            using var buyBudget = CancellationTokenSource.CreateLinkedTokenSource(ct);
-            buyBudget.CancelAfter(QaResupplyCooldown.BuyActionBudget);
             QaActionResult result = await buy.ExecuteAsync(ctx, buyBudget.Token);
             if (result is QaActionResult.Ok)
                 return result;
@@ -328,6 +381,12 @@ public sealed class AutonomousProgressionExecutor
             ctx.AutonomousState.ResupplyBlockedUntil =
                 ctx.RunTime.GetUtcNow() + QaResupplyCooldown.BuyFailureCooldown;
             return new QaActionResult.Ok($"buy deferred: {result}");
+        }
+        catch (OperationCanceledException) when (buyBudget.IsCancellationRequested && !ct.IsCancellationRequested)
+        {
+            ctx.AutonomousState.ResupplyBlockedUntil =
+                ctx.RunTime.GetUtcNow() + QaResupplyCooldown.BuyFailureCooldown;
+            return new QaActionResult.Ok("buy deferred: buy_action_budget_timeout");
         }
         finally
         {

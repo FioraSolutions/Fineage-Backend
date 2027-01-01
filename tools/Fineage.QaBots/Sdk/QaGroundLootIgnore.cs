@@ -4,10 +4,13 @@ namespace Fineage.QaBots.Sdk;
 public sealed class QaGroundLootIgnore
 {
     public static readonly TimeSpan DefaultIgnoreTtl = TimeSpan.FromSeconds(120);
+    public static readonly TimeSpan StubbornLootIgnoreTtl = TimeSpan.FromMinutes(10);
+    public const int MaxFailedPickupSendsBeforeBlacklist = 2;
     const int PositionBucketUnits = 32;
 
     readonly Dictionary<int, DateTimeOffset> _ignoreUntil = new();
     readonly Dictionary<long, DateTimeOffset> _ignorePositionUntil = new();
+    readonly Dictionary<int, int> _pickupSendsWithoutGain = new();
     readonly object _gate = new();
 
     public void Ignore(int groundObjectId, TimeSpan ttl, TimeProvider time) =>
@@ -33,7 +36,39 @@ public sealed class QaGroundLootIgnore
     public void Clear(int groundObjectId)
     {
         lock (_gate)
+        {
             _ignoreUntil.Remove(groundObjectId);
+            _pickupSendsWithoutGain.Remove(groundObjectId);
+        }
+    }
+
+    /// <summary>Counts outbound pickup attempts for this session; blacklists after <see cref="MaxFailedPickupSendsBeforeBlacklist"/>.</summary>
+    public void RecordPickupSent(int groundObjectId, TimeProvider time, int? x = null, int? y = null, int? z = null) =>
+        RecordPickupSent(groundObjectId, time.GetUtcNow(), x, y, z);
+
+    public void RecordPickupSent(int groundObjectId, DateTimeOffset now, int? x = null, int? y = null, int? z = null)
+    {
+        if (groundObjectId <= 0)
+            return;
+        lock (_gate)
+        {
+            int sends = _pickupSendsWithoutGain.GetValueOrDefault(groundObjectId) + 1;
+            _pickupSendsWithoutGain[groundObjectId] = sends;
+            if (sends < MaxFailedPickupSendsBeforeBlacklist)
+                return;
+
+            Ignore(groundObjectId, StubbornLootIgnoreTtl, now);
+            if (x is int gx && y is int gy && z is int gz)
+                IgnorePosition(gx, gy, gz, now, StubbornLootIgnoreTtl);
+        }
+    }
+
+    public void RecordPickupGain(int groundObjectId)
+    {
+        if (groundObjectId <= 0)
+            return;
+        lock (_gate)
+            _pickupSendsWithoutGain.Remove(groundObjectId);
     }
 
     public bool IsIgnored(int groundObjectId, TimeProvider time) => IsIgnored(groundObjectId, time.GetUtcNow());
