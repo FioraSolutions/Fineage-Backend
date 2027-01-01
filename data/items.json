@@ -243,7 +243,8 @@
       "attackRange": 500,
       "randomDamage": 5,
       "soulshots": 1,
-      "spiritshots": 1
+      "spiritshots": 1,
+      "mpConsume": 1
     },
     {
       "id": 14,
@@ -261,7 +262,8 @@
       "attackRange": 500,
       "randomDamage": 5,
       "soulshots": 1,
-      "spiritshots": 1
+      "spiritshots": 1,
+      "mpConsume": 1
     },
     {
       "id": 15,
@@ -4817,7 +4819,8 @@
       "attackRange": 500,
       "randomDamage": 5,
       "soulshots": 6,
-      "spiritshots": 2
+      "spiritshots": 2,
+      "mpConsume": 2
     },
     {
       "id": 272,
@@ -4835,7 +4838,8 @@
       "attackRange": 500,
       "randomDamage": 5,
       "soulshots": 7,
-      "spiritshots": 2
+      "spiritshots": 2,
+      "mpConsume": 3
     },
     {
       "id": 273,
@@ -4853,7 +4857,8 @@
       "attackRange": 500,
       "randomDamage": 5,
       "soulshots": 7,
-      "spiritshots": 2
+      "spiritshots": 2,
+      "mpConsume": 3
     },
     {
       "id": 274,
@@ -4874,7 +4879,8 @@
       "attackRange": 500,
       "randomDamage": 5,
       "soulshots": 6,
-      "spiritshots": 2
+      "spiritshots": 2,
+      "mpConsume": 3
     },
     {
       "id": 275,
@@ -4895,7 +4901,8 @@
       "attackRange": 500,
       "randomDamage": 5,
       "soulshots": 6,
-      "spiritshots": 2
+      "spiritshots": 2,
+      "mpConsume": 4
     },
     {
       "id": 276,
@@ -4916,7 +4923,8 @@
       "attackRange": 500,
       "randomDamage": 5,
       "soulshots": 6,
-      "spiritshots": 2
+      "spiritshots": 2,
+      "mpConsume": 4
     },
     {
       "id": 277,
@@ -4937,7 +4945,8 @@
       "attackRange": 500,
       "randomDamage": 5,
       "soulshots": 6,
-      "spiritshots": 2
+      "spiritshots": 2,
+      "mpConsume": 4
     },
     {
       "id": 278,
@@ -4958,7 +4967,8 @@
       "attackRange": 500,
       "randomDamage": 5,
       "soulshots": 8,
-      "spiritshots": 2
+      "spiritshots": 2,
+      "mpConsume": 4
     },
     {
       "id": 279,
@@ -4979,7 +4989,8 @@
       "attackRange": 500,
       "randomDamage": 5,
       "soulshots": 10,
-      "spiritshots": 3
+      "spiritshots": 3,
+      "mpConsume": 5
     },
     {
       "id": 280,
@@ -5000,7 +5011,8 @@
       "attackRange": 500,
       "randomDamage": 5,
       "soulshots": 10,
-      "spiritshots": 3
+      "spiritshots": 3,
+      "mpConsume": 6
     },
     {
       "id": 281,
@@ -5021,7 +5033,8 @@
       "attackRange": 500,
       "randomDamage": 5,
       "soulshots": 8,
-      "spiritshots": 2
+      "spiritshots": 2,
+      "mpConsume": 6
     },
     {
       "id": 282,
@@ -5042,7 +5055,8 @@
       "attackRange": 500,
       "randomDamage": 5,
       "soulshots": 8,
-      "spiritshots": 2
+      "spiritshots": 2,
+      "mpConsume": 7
     },
     {
       "id": 283,
@@ -5063,7 +5077,8 @@
       "attackRange": 500,
       "randomDamage": 5,
       "soulshots": 9,
-      "spiritshots": 3
+      "spiritshots": 3,
+      "mpConsume": 7
     },
     {
       "id": 284,
@@ -5084,7 +5099,8 @@
       "attackRange": 500,
       "randomDamage": 5,
       "soulshots": 3,
-      "spiritshots": 1
+      "spiritshots": 1,
+      "mpConsume": 8
     },
     {
       "id": 285,
@@ -5105,7 +5121,8 @@
       "attackRange": 500,
       "randomDamage": 5,
       "soulshots": 8,
-      "spiritshots": 2
+      "spiritshots": 2,
+      "mpConsume": 7
     },
     {
       "id": 286,
@@ -5126,7 +5143,8 @@
       "attackRange": 500,
       "randomDamage": 5,
       "soulshots": 10,
-      "spiritshots": 3
+      "spiritshots": 3,
+      "mpConsume": 8
     },
     {
       "id": 287,
@@ -5147,7 +5165,8 @@
       "attackRange": 500,
       "randomDamage": 5,
       "soulshots": 3,
-      "spiritshots": 1
+      "spiritshots": 1,
+      "mpConsume": 9
     },
     {
       "id": 288,
@@ -5168,7 +5187,8 @@
       "attackRange": 500,
       "randomDamage": 5,
       "soulshots": 2,
-      "spiritshots": 1
+      "spiritshots": 1,
+      "mpConsume": 9
     },
     {
       "id": 289,
@@ -5189,7 +5209,8 @@
       "attackRange": 500,
       "randomDamage": 5,
       "soulshots": 2,
-      "spiritshots": 1
+      "spiritshots": 1,
+      "mpConsume": 10
     },
     {
       "id": 290,
@@ -5210,7 +5231,8 @@
       "attackRange": 500,
       "randomDamage": 5,
       "soulshots": 1,
-      "spiritshots": 1
+      "spiritshots": 1,
+      "mpConsume": 10
     },
     {
       "id": 291,
@@ -16426,7 +16448,8 @@
       "randomDamage": 5,
       "soulshots": 7,
       "spiritshots": 2,
-      "sellable": false
+      "sellable": false,
+      "mpConsume": 2
     },
     {
       "id": 1182,
@@ -16764,7 +16787,8 @@
       "randomDamage": 5,
       "soulshots": 7,
       "spiritshots": 2,
-      "sellable": false
+      "sellable": false,
+      "mpConsume": 3
     },
     {
       "id": 1214,
@@ -17830,7 +17854,8 @@
       "soulshots": 9,
       "spiritshots": 3,
       "sellable": false,
-      "temporary": true
+      "temporary": true,
+      "mpConsume": 7
     },
     {
       "id": 1308,
@@ -36026,7 +36051,8 @@
       "attackRange": 500,
       "soulshots": 6,
       "spiritshots": 2,
-      "sellable": false
+      "sellable": false,
+      "mpConsume": 2
     },
     {
       "id": 3029,
@@ -54629,7 +54655,8 @@
       "attackRange": 500,
       "randomDamage": 5,
       "soulshots": 8,
-      "spiritshots": 2
+      "spiritshots": 2,
+      "mpConsume": 6
     },
     {
       "id": 4811,
@@ -54650,7 +54677,8 @@
       "attackRange": 500,
       "randomDamage": 5,
       "soulshots": 8,
-      "spiritshots": 2
+      "spiritshots": 2,
+      "mpConsume": 6
     },
     {
       "id": 4812,
@@ -54671,7 +54699,8 @@
       "attackRange": 500,
       "randomDamage": 5,
       "soulshots": 8,
-      "spiritshots": 2
+      "spiritshots": 2,
+      "mpConsume": 6
     },
     {
       "id": 4813,
@@ -54692,7 +54721,8 @@
       "attackRange": 500,
       "randomDamage": 5,
       "soulshots": 8,
-      "spiritshots": 2
+      "spiritshots": 2,
+      "mpConsume": 7
     },
     {
       "id": 4814,
@@ -54713,7 +54743,8 @@
       "attackRange": 500,
       "randomDamage": 5,
       "soulshots": 8,
-      "spiritshots": 2
+      "spiritshots": 2,
+      "mpConsume": 7
     },
     {
       "id": 4815,
@@ -54734,7 +54765,8 @@
       "attackRange": 500,
       "randomDamage": 5,
       "soulshots": 8,
-      "spiritshots": 2
+      "spiritshots": 2,
+      "mpConsume": 7
     },
     {
       "id": 4816,
@@ -54755,7 +54787,8 @@
       "attackRange": 500,
       "randomDamage": 5,
       "soulshots": 8,
-      "spiritshots": 2
+      "spiritshots": 2,
+      "mpConsume": 7
     },
     {
       "id": 4817,
@@ -54776,7 +54809,8 @@
       "attackRange": 500,
       "randomDamage": 5,
       "soulshots": 8,
-      "spiritshots": 2
+      "spiritshots": 2,
+      "mpConsume": 7
     },
     {
       "id": 4818,
@@ -54797,7 +54831,8 @@
       "attackRange": 500,
       "randomDamage": 5,
       "soulshots": 8,
-      "spiritshots": 2
+      "spiritshots": 2,
+      "mpConsume": 7
     },
     {
       "id": 4819,
@@ -54818,7 +54853,8 @@
       "attackRange": 500,
       "randomDamage": 5,
       "soulshots": 9,
-      "spiritshots": 3
+      "spiritshots": 3,
+      "mpConsume": 7
     },
     {
       "id": 4820,
@@ -54839,7 +54875,8 @@
       "attackRange": 500,
       "randomDamage": 5,
       "soulshots": 9,
-      "spiritshots": 3
+      "spiritshots": 3,
+      "mpConsume": 7
     },
     {
       "id": 4821,
@@ -54860,7 +54897,8 @@
       "attackRange": 500,
       "randomDamage": 5,
       "soulshots": 9,
-      "spiritshots": 3
+      "spiritshots": 3,
+      "mpConsume": 7
     },
     {
       "id": 4822,
@@ -54881,7 +54919,8 @@
       "attackRange": 500,
       "randomDamage": 5,
       "soulshots": 10,
-      "spiritshots": 3
+      "spiritshots": 3,
+      "mpConsume": 8
     },
     {
       "id": 4823,
@@ -54902,7 +54941,8 @@
       "attackRange": 500,
       "randomDamage": 5,
       "soulshots": 10,
-      "spiritshots": 3
+      "spiritshots": 3,
+      "mpConsume": 8
     },
     {
       "id": 4824,
@@ -54923,7 +54963,8 @@
       "attackRange": 500,
       "randomDamage": 5,
       "soulshots": 10,
-      "spiritshots": 3
+      "spiritshots": 3,
+      "mpConsume": 8
     },
     {
       "id": 4825,
@@ -54944,7 +54985,8 @@
       "attackRange": 500,
       "randomDamage": 5,
       "soulshots": 3,
-      "spiritshots": 1
+      "spiritshots": 1,
+      "mpConsume": 8
     },
     {
       "id": 4826,
@@ -54965,7 +55007,8 @@
       "attackRange": 500,
       "randomDamage": 5,
       "soulshots": 3,
-      "spiritshots": 1
+      "spiritshots": 1,
+      "mpConsume": 8
     },
     {
       "id": 4827,
@@ -54986,7 +55029,8 @@
       "attackRange": 500,
       "randomDamage": 5,
       "soulshots": 3,
-      "spiritshots": 1
+      "spiritshots": 1,
+      "mpConsume": 8
     },
     {
       "id": 4828,
@@ -55007,7 +55051,8 @@
       "attackRange": 500,
       "randomDamage": 5,
       "soulshots": 3,
-      "spiritshots": 1
+      "spiritshots": 1,
+      "mpConsume": 9
     },
     {
       "id": 4829,
@@ -55028,7 +55073,8 @@
       "attackRange": 500,
       "randomDamage": 5,
       "soulshots": 3,
-      "spiritshots": 1
+      "spiritshots": 1,
+      "mpConsume": 9
     },
     {
       "id": 4830,
@@ -55049,7 +55095,8 @@
       "attackRange": 500,
       "randomDamage": 5,
       "soulshots": 3,
-      "spiritshots": 1
+      "spiritshots": 1,
+      "mpConsume": 9
     },
     {
       "id": 4831,
@@ -55070,7 +55117,8 @@
       "attackRange": 500,
       "randomDamage": 5,
       "soulshots": 2,
-      "spiritshots": 1
+      "spiritshots": 1,
+      "mpConsume": 9
     },
     {
       "id": 4832,
@@ -55091,7 +55139,8 @@
       "attackRange": 500,
       "randomDamage": 5,
       "soulshots": 2,
-      "spiritshots": 1
+      "spiritshots": 1,
+      "mpConsume": 9
     },
     {
       "id": 4833,
@@ -55112,7 +55161,8 @@
       "attackRange": 500,
       "randomDamage": 5,
       "soulshots": 2,
-      "spiritshots": 1
+      "spiritshots": 1,
+      "mpConsume": 9
     },
     {
       "id": 4834,
@@ -63819,7 +63869,8 @@
       "attackRange": 500,
       "randomDamage": 5,
       "soulshots": 2,
-      "spiritshots": 1
+      "spiritshots": 1,
+      "mpConsume": 9
     },
     {
       "id": 5609,
@@ -63840,7 +63891,8 @@
       "attackRange": 500,
       "randomDamage": 5,
       "soulshots": 2,
-      "spiritshots": 1
+      "spiritshots": 1,
+      "mpConsume": 9
     },
     {
       "id": 5610,
@@ -63861,7 +63913,8 @@
       "attackRange": 500,
       "randomDamage": 5,
       "soulshots": 2,
-      "spiritshots": 1
+      "spiritshots": 1,
+      "mpConsume": 9
     },
     {
       "id": 5611,
@@ -63882,7 +63935,8 @@
       "attackRange": 500,
       "randomDamage": 5,
       "soulshots": 2,
-      "spiritshots": 1
+      "spiritshots": 1,
+      "mpConsume": 10
     },
     {
       "id": 5612,
@@ -63903,7 +63957,8 @@
       "attackRange": 500,
       "randomDamage": 5,
       "soulshots": 2,
-      "spiritshots": 1
+      "spiritshots": 1,
+      "mpConsume": 10
     },
     {
       "id": 5613,
@@ -63924,7 +63979,8 @@
       "attackRange": 500,
       "randomDamage": 5,
       "soulshots": 2,
-      "spiritshots": 1
+      "spiritshots": 1,
+      "mpConsume": 10
     },
     {
       "id": 5614,
@@ -72021,7 +72077,8 @@
       "attackRange": 500,
       "randomDamage": 5,
       "soulshots": 1,
-      "spiritshots": 1
+      "spiritshots": 1,
+      "mpConsume": 11
     },
     {
       "id": 6369,
@@ -74505,7 +74562,8 @@
       "attackRange": 500,
       "randomDamage": 5,
       "soulshots": 1,
-      "spiritshots": 1
+      "spiritshots": 1,
+      "mpConsume": 11
     },
     {
       "id": 6594,
@@ -74526,7 +74584,8 @@
       "attackRange": 500,
       "randomDamage": 5,
       "soulshots": 1,
-      "spiritshots": 1
+      "spiritshots": 1,
+      "mpConsume": 11
     },
     {
       "id": 6595,
@@ -74547,7 +74606,8 @@
       "attackRange": 500,
       "randomDamage": 5,
       "soulshots": 1,
-      "spiritshots": 1
+      "spiritshots": 1,
+      "mpConsume": 11
     },
     {
       "id": 6596,
@@ -75048,7 +75108,8 @@
       "randomDamage": 5,
       "soulshots": 1,
       "spiritshots": 1,
-      "sellable": false
+      "sellable": false,
+      "mpConsume": 11
     },
     {
       "id": 6620,
@@ -76041,7 +76102,8 @@
       "randomDamage": 5,
       "soulshots": 1,
       "spiritshots": 1,
-      "forNpc": true
+      "forNpc": true,
+      "mpConsume": 1
     },
     {
       "id": 6716,
@@ -76140,7 +76202,8 @@
       "randomDamage": 5,
       "soulshots": 1,
       "spiritshots": 1,
-      "forNpc": true
+      "forNpc": true,
+      "mpConsume": 1
     },
     {
       "id": 6721,
@@ -84437,7 +84500,8 @@
       "attackRange": 500,
       "randomDamage": 5,
       "soulshots": 1,
-      "spiritshots": 1
+      "spiritshots": 1,
+      "mpConsume": 11
     },
     {
       "id": 7576,
@@ -84458,7 +84522,8 @@
       "attackRange": 500,
       "randomDamage": 5,
       "soulshots": 1,
-      "spiritshots": 1
+      "spiritshots": 1,
+      "mpConsume": 11
     },
     {
       "id": 7577,
@@ -84479,7 +84544,8 @@
       "attackRange": 500,
       "randomDamage": 5,
       "soulshots": 1,
-      "spiritshots": 1
+      "spiritshots": 1,
+      "mpConsume": 11
     },
     {
       "id": 7578,
@@ -84500,7 +84566,8 @@
       "attackRange": 500,
       "randomDamage": 5,
       "soulshots": 1,
-      "spiritshots": 1
+      "spiritshots": 1,
+      "mpConsume": 11
     },
     {
       "id": 7579,
@@ -87161,7 +87228,8 @@
       "randomDamage": 5,
       "soulshots": 7,
       "spiritshots": 2,
-      "sellable": false
+      "sellable": false,
+      "mpConsume": 3
     },
     {
       "id": 7821,
@@ -87221,7 +87289,8 @@
       "randomDamage": 5,
       "soulshots": 6,
       "spiritshots": 2,
-      "sellable": false
+      "sellable": false,
+      "mpConsume": 4
     },
     {
       "id": 7824,
@@ -87241,7 +87310,8 @@
       "randomDamage": 5,
       "soulshots": 6,
       "spiritshots": 2,
-      "sellable": false
+      "sellable": false,
+      "mpConsume": 4
     },
     {
       "id": 7825,
@@ -92150,7 +92220,8 @@
       "randomDamage": 5,
       "soulshots": 1,
       "spiritshots": 1,
-      "forNpc": true
+      "forNpc": true,
+      "mpConsume": 1
     },
     {
       "id": 8221,
@@ -95024,7 +95095,8 @@
       "randomDamage": 5,
       "soulshots": 6,
       "spiritshots": 2,
-      "forNpc": true
+      "forNpc": true,
+      "mpConsume": 3
     },
     {
       "id": 8528,
@@ -95645,7 +95717,8 @@
       "attackRange": 500,
       "randomDamage": 5,
       "soulshots": 7,
-      "spiritshots": 2
+      "spiritshots": 2,
+      "mpConsume": 3
     },
     {
       "id": 8581,
@@ -95705,7 +95778,8 @@
       "attackRange": 500,
       "randomDamage": 5,
       "soulshots": 6,
-      "spiritshots": 2
+      "spiritshots": 2,
+      "mpConsume": 4
     },
     {
       "id": 8584,
@@ -95725,7 +95799,8 @@
       "attackRange": 500,
       "randomDamage": 5,
       "soulshots": 6,
-      "spiritshots": 2
+      "spiritshots": 2,
+      "mpConsume": 4
     },
     {
       "id": 8585,
@@ -96810,7 +96885,8 @@
       "attackRange": 500,
       "randomDamage": 5,
       "soulshots": 2,
-      "spiritshots": 1
+      "spiritshots": 1,
+      "mpConsume": 10
     },
     {
       "id": 8685,
@@ -98230,7 +98306,8 @@
       "attackRange": 500,
       "randomDamage": 5,
       "soulshots": 2,
-      "spiritshots": 1
+      "spiritshots": 1,
+      "mpConsume": 10
     },
     {
       "id": 8807,
@@ -98251,7 +98328,8 @@
       "attackRange": 500,
       "randomDamage": 5,
       "soulshots": 2,
-      "spiritshots": 1
+      "spiritshots": 1,
+      "mpConsume": 10
     },
     {
       "id": 8808,
@@ -98272,7 +98350,8 @@
       "attackRange": 500,
       "randomDamage": 5,
       "soulshots": 2,
-      "spiritshots": 1
+      "spiritshots": 1,
+      "mpConsume": 10
     },
     {
       "id": 8809,
@@ -98697,7 +98776,8 @@
       "randomDamage": 5,
       "soulshots": 8,
       "spiritshots": 2,
-      "sellable": false
+      "sellable": false,
+      "mpConsume": 4
     },
     {
       "id": 8829,
@@ -98841,7 +98921,8 @@
       "randomDamage": 5,
       "soulshots": 8,
       "spiritshots": 2,
-      "sellable": false
+      "sellable": false,
+      "mpConsume": 7
     },
     {
       "id": 8836,
@@ -99047,7 +99128,8 @@
       "randomDamage": 5,
       "soulshots": 9,
       "spiritshots": 3,
-      "sellable": false
+      "sellable": false,
+      "mpConsume": 7
     },
     {
       "id": 8846,
@@ -99271,7 +99353,8 @@
       "randomDamage": 5,
       "soulshots": 3,
       "spiritshots": 1,
-      "sellable": false
+      "sellable": false,
+      "mpConsume": 8
     },
     {
       "id": 8857,
@@ -99432,7 +99515,8 @@
       "attackRange": 500,
       "randomDamage": 5,
       "soulshots": 2,
-      "spiritshots": 1
+      "spiritshots": 1,
+      "mpConsume": 9
     },
     {
       "id": 8865,
@@ -100157,7 +100241,8 @@
       "randomDamage": 5,
       "soulshots": 9,
       "spiritshots": 3,
-      "sellable": false
+      "sellable": false,
+      "mpConsume": 7
     },
     {
       "id": 8933,
@@ -100743,7 +100828,8 @@
       "attackRange": 500,
       "randomDamage": 5,
       "soulshots": 7,
-      "spiritshots": 2
+      "spiritshots": 2,
+      "mpConsume": 3
     },
     {
       "id": 8981,
@@ -100925,7 +101011,8 @@
       "attackRange": 500,
       "randomDamage": 5,
       "soulshots": 8,
-      "spiritshots": 2
+      "spiritshots": 2,
+      "mpConsume": 4
     },
     {
       "id": 8990,
@@ -101088,7 +101175,8 @@
       "attackRange": 500,
       "randomDamage": 5,
       "soulshots": 9,
-      "spiritshots": 3
+      "spiritshots": 3,
+      "mpConsume": 7
     },
     {
       "id": 8998,
@@ -101310,7 +101398,8 @@
       "attackRange": 500,
       "randomDamage": 5,
       "soulshots": 3,
-      "spiritshots": 1
+      "spiritshots": 1,
+      "mpConsume": 8
     },
     {
       "id": 9009,
@@ -101471,7 +101560,8 @@
       "attackRange": 500,
       "randomDamage": 5,
       "soulshots": 2,
-      "spiritshots": 1
+      "spiritshots": 1,
+      "mpConsume": 9
     },
     {
       "id": 9017,
@@ -101693,7 +101783,8 @@
       "attackRange": 500,
       "randomDamage": 5,
       "soulshots": 2,
-      "spiritshots": 1
+      "spiritshots": 1,
+      "mpConsume": 10
     },
     {
       "id": 9028,
@@ -103036,7 +103127,8 @@
       "attackRange": 500,
       "randomDamage": 1,
       "soulshots": 1,
-      "spiritshots": 1
+      "spiritshots": 1,
+      "mpConsume": 1
     },
     {
       "id": 9141,
@@ -103055,7 +103147,8 @@
       "attackRange": 500,
       "randomDamage": 1,
       "soulshots": 1,
-      "spiritshots": 1
+      "spiritshots": 1,
+      "mpConsume": 1
     },
     {
       "id": 9142,

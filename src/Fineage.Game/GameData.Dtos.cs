@@ -64,6 +64,8 @@ public sealed partial class GameData
         public int Spiritshots { get; set; }
         public bool Spiritshot { get; set; }
         public bool BlessedSpiritshot { get; set; }
+        /// <summary>aCis weapon <c>mp_consume</c> (bows and other weapons that charge MP per attack).</summary>
+        public int MpConsume { get; set; }
         /// <summary>Mobius <c>for_npc</c>: monster weapons and pet gear.</summary>
         public bool ForNpc { get; set; }
         /// <summary>Mobius XML comment "A temporary item for Kamex": developer leftovers with test stats.</summary>

@@ -93,6 +93,7 @@ public sealed partial class GameData
                 Math.Max(0, row.Spiritshots),
                 row.Spiritshot,
                 row.BlessedSpiritshot,
+                Math.Max(0, row.MpConsume),
                 row.Quest,
                 row.ForNpc,
                 row.Temporary));

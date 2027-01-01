@@ -46,6 +46,8 @@ public sealed record ItemTemplate(
     int Spiritshots = 0,
     bool IsSpiritshot = false,
     bool IsBlessedSpiritshot = false,
+    /// <summary>aCis weapon <c>mp_consume</c>: bow shots pay this much MP per swing (<c>weaponItem.getMpConsume()</c>).</summary>
+    int MpConsume = 0,
     bool QuestItem = false,
     /// <summary>Mobius <c>for_npc</c>: only monsters or pets use it (monster weapons, pet gear).</summary>
     bool ForNpc = false,
