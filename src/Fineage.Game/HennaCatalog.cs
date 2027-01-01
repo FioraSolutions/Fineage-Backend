@@ -64,8 +64,11 @@ public sealed class HennaCatalog
         }
     }
 
-    /// <summary>Sum STR/CON/… for up to <see cref="SlotCount"/> dye ids (0 = empty slot).</summary>
-    public HennaStatBonus Sum(ReadOnlySpan<int> dyeIds)
+    /// <summary>Sum STR/CON/… for worn slots, applying aCis +5 positive cap per stat.</summary>
+    public HennaStatBonus Sum(ReadOnlySpan<int> dyeIds) => AcisHennaRules.RecalculateStats(this, dyeIds);
+
+    /// <summary>Raw sum without the positive cap (tests / audit).</summary>
+    public HennaStatBonus SumUncapped(ReadOnlySpan<int> dyeIds)
     {
         var sum = HennaStatBonus.Zero;
         foreach (int id in dyeIds)

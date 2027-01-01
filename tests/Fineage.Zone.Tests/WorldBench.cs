@@ -83,7 +83,8 @@ internal sealed class WorldBench : IDisposable
         bool honorRegionWorkersEnvironment = false,
         int playerSpawnProtectionSeconds = 0,
         bool forbidSyncAccountStoreOnSimulationThread = false,
-        int economyPersistQueueCapacity = EconomyPersistService.DefaultQueueCapacity)
+        int economyPersistQueueCapacity = EconomyPersistService.DefaultQueueCapacity,
+        HennaCatalog? henna = null)
     {
         appliedCommandReleaseObserver ??= AppliedCommandRelease;
         Game = game ?? TestCatalogs.Game;
@@ -151,8 +152,8 @@ internal sealed class WorldBench : IDisposable
             appliedCommandReleaseObserver: appliedCommandReleaseObserver,
             playerSpawnProtectionSeconds: playerSpawnProtectionSeconds,
             forbidSyncAccountStoreOnSimulationThread: forbidSyncAccountStoreOnSimulationThread,
-            economyPersistQueueCapacity: economyPersistQueueCapacity
-);
+            economyPersistQueueCapacity: economyPersistQueueCapacity,
+            henna: henna);
         if (zoneId != null)
             World.SessionOwner = zoneId;
 

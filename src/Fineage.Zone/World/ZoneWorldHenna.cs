@@ -13,6 +13,8 @@ public sealed partial class ZoneWorld
         Ok,
         UnknownDye,
         WrongClass,
+        NoSlotEntitlement,
+        DuplicateSymbol,
         NoFreeSlot,
         MissingItems,
         MissingFee,
@@ -38,7 +40,7 @@ public sealed partial class ZoneWorld
         dyes[0] = player.HennaDye1;
         dyes[1] = player.HennaDye2;
         dyes[2] = player.HennaDye3;
-        var sum = _henna.Sum(dyes);
+        var sum = AcisHennaRules.RecalculateStats(_henna, dyes);
         player.HennaStr = sum.Str;
         player.HennaCon = sum.Con;
         player.HennaDex = sum.Dex;
@@ -56,14 +58,47 @@ public sealed partial class ZoneWorld
         slot = -1;
         if (!_henna.TryGet(dyeId, out var dye))
             return false;
-        if (dye.ClassIds.Count > 0 && !dye.ClassIds.Contains(player.ClassId))
+        if (!AcisHennaRules.CanUseDye(dye, player.ClassId))
             return false;
-        if (player.HennaDye1 == 0) slot = 0;
-        else if (player.HennaDye2 == 0) slot = 1;
-        else if (player.HennaDye3 == 0) slot = 2;
-        else return false;
+
+        Span<int> worn = stackalloc int[HennaCatalog.SlotCount];
+        worn[0] = player.HennaDye1;
+        worn[1] = player.HennaDye2;
+        worn[2] = player.HennaDye3;
+        if (AcisHennaRules.IsDuplicate(worn, dyeId))
+            return false;
+
+        int classLevel = ClassLevelOf(player);
+        int maxSlots = AcisHennaRules.MaxSlots(classLevel, player.Level);
+        slot = AcisHennaRules.FindEmptySlot(maxSlots, worn);
+        if (slot < 0)
+            return false;
+
         SetHennaSlot(player, slot, dyeId);
         return true;
+    }
+
+    HennaWearResult PrecheckWear(ZoneEntity player, int dyeId, out HennaDefinition? def)
+    {
+        def = null;
+        if (!_henna.TryGet(dyeId, out def))
+            return HennaWearResult.UnknownDye;
+        if (!AcisHennaRules.CanUseDye(def, player.ClassId))
+            return HennaWearResult.WrongClass;
+
+        Span<int> worn = stackalloc int[HennaCatalog.SlotCount];
+        worn[0] = player.HennaDye1;
+        worn[1] = player.HennaDye2;
+        worn[2] = player.HennaDye3;
+        int classLevel = ClassLevelOf(player);
+        int maxSlots = AcisHennaRules.MaxSlots(classLevel, player.Level);
+        if (maxSlots <= 0)
+            return HennaWearResult.NoSlotEntitlement;
+        if (AcisHennaRules.IsDuplicate(worn, dyeId))
+            return HennaWearResult.DuplicateSymbol;
+        if (AcisHennaRules.FindEmptySlot(maxSlots, worn) < 0)
+            return HennaWearResult.NoFreeSlot;
+        return HennaWearResult.Ok;
     }
 
     /// <summary>
@@ -80,11 +115,12 @@ public sealed partial class ZoneWorld
         slot = -1;
         dye = null;
         have = 0;
-        if (!_henna.TryGet(dyeId, out var def))
-            return HennaWearResult.UnknownDye;
+        var pre = PrecheckWear(player, dyeId, out var def);
         dye = def;
-        if (def.ClassIds.Count > 0 && !def.ClassIds.Contains(player.ClassId))
-            return HennaWearResult.WrongClass;
+        if (pre != HennaWearResult.Ok)
+            return pre;
+        if (def is null)
+            return HennaWearResult.UnknownDye;
         if (player.Inventory == null)
             return HennaWearResult.NoInventory;
 

@@ -26,7 +26,8 @@ public sealed class FeeSinkLedgerTests
             "henna",
             "Artist",
             [new StoredItem(Adena, 100_000, -1), new StoredItem(Dye1Item, 20, -1)],
-            classId: 1);
+            classId: 1,
+            level: 20);
         const int dyeId = 1;
         var catalog = HennaCatalog.LoadDefault();
         Assert.True(catalog.TryGet(dyeId, out var dye));
@@ -49,7 +50,8 @@ public sealed class FeeSinkLedgerTests
             "henna2",
             "Artist2",
             [new StoredItem(Adena, 100_000, -1), new StoredItem(Dye1Item, 20, -1)],
-            classId: 1);
+            classId: 1,
+            level: 20);
         Assert.Equal(ZoneWorld.HennaWearResult.Ok,
             bench.World.TryWearHennaPaying(player.Player, 1, out int slot, out _, out _));
         int before = bench.Ledger.Entries.Count;

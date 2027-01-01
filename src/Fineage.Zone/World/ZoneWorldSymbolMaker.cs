@@ -68,6 +68,14 @@ public sealed partial class ZoneWorld
             case HennaWearResult.WrongClass:
                 SendHtml(session, player, npc, "<html><body>That dye is not for your class.</body></html>");
                 return null;
+            case HennaWearResult.NoSlotEntitlement:
+                SendHtml(
+                    session, player, npc,
+                    "<html><body>You need a first class transfer (level 20+) or second class transfer (level 40+) to wear symbols.</body></html>");
+                return null;
+            case HennaWearResult.DuplicateSymbol:
+                SendHtml(session, player, npc, "<html><body>You already wear that symbol.</body></html>");
+                return null;
             case HennaWearResult.MissingFee:
                 SendHtml(
                     session, player, npc,
