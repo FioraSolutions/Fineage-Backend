@@ -344,6 +344,10 @@ public enum MsgType : ushort
     RequestPCCafeCouponUse = 1134,
     /// <summary>Zone → client PC Cafe point balance. Body is <see cref="PcCafePointInfoMsg"/>.</summary>
     ExPCCafePointInfo = 1135,
+    /// <summary>Zone → client bag / warehouse slot caps (<see cref="Fineage.Net.Contract.ExStorageMaxCountNetMsg"/>).</summary>
+    ExStorageMaxCount = 1136,
+    /// <summary>Zone → client owned clan skills (<see cref="Fineage.Net.Contract.PledgeSkillListNetMsg"/>).</summary>
+    PledgeSkillList = 1137,
     /// <summary>Gatekeeper destinations. See <see cref="NpcServiceProtocol"/>.</summary>
     TeleportList = 1105,
     /// <summary>Items the player may deposit, plus the fee and slot counts.</summary>

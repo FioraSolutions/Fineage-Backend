@@ -87,11 +87,7 @@ public sealed partial class ZoneWorld
             Online(targetObjectId) == null)
             return "target";
 
-        party.LeaderObjectId = targetObjectId;
-        // Mobius keeps the leader at index 0 of the member list (the party window draws rows in that order).
-        party.MemberIds.Remove(targetObjectId);
-        party.MemberIds.Insert(0, targetObjectId);
-        _party.NotifyRosterMetadataChanged();
+        PromotePartyLeader(party, targetObjectId);
         FanPartyLeaderChange(party);
         FanPartyList(party);
         return null;

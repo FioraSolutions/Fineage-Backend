@@ -18,7 +18,7 @@ public static partial class ShopTrade
     public const int SlotsNoDwarf = 80;
     public const int SlotsDwarf = 100;
     public const int DwarfRace = 4;
-    public const int WeightLimitBase = 69_000;
+    public const int WeightLimitBase = 31_000;
     public const int SiegeGuardFirst = 3960;
     public const int SiegeGuardLast = 4026;
 
@@ -28,17 +28,15 @@ public static partial class ShopTrade
     public static int SlotLimit(int race) => race == DwarfRace ? SlotsDwarf : SlotsNoDwarf;
 
     /// <summary>
-    /// Mobius <c>Creature.getMaxLoad</c> without a weight-limit skill: <c>floor(CON bonus * 69000 * AltWeightLimit)</c>.
-    /// Delegates to <see cref="WeightPenalty.BaseMaxLoad"/> so the shop guard and the overload level cannot drift apart;
-    /// the live server uses <c>ZoneWorld.MaxLoadOf</c>, which folds <c>Stat.WEIGHT_LIMIT</c> on top of this base.
+    /// aCis <c>getMaxLoad</c> without passives — delegates to <see cref="WeightPenalty.BaseMaxLoad"/> from template CON.
+    /// Live zone uses <see cref="Fineage.Zone.World.ZoneWorld.MaxLoadOf"/> which folds <c>Stats.MAX_LOAD</c> passives.
     /// </summary>
     public static int MaxLoad(ClassCatalog classes, int classId)
     {
         ArgumentNullException.ThrowIfNull(classes);
         if (!classes.TryGet(classId, out var template) || template == null)
             return WeightLimitBase;
-        double bonus = classes.StatBonuses.Bonus(StatSlot.Con, template.Con);
-        return WeightPenalty.BaseMaxLoad(bonus);
+        return WeightPenalty.BaseMaxLoad(template.Con);
     }
 
     public static int TaxedUnitPrice(int basePrice, int baseTaxPercent, int castleTaxPercent)

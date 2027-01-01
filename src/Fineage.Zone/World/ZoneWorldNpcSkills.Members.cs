@@ -309,6 +309,8 @@ public sealed partial class ZoneWorld
             int magicLevel = combat.MagicLevelAt(level);
             if (magicLevel <= 0)
                 magicLevel = npc.Level;
+            int levelDepend = _game.Skills.Find(combat.SkillId) is { } npcMagicTpl ? npcMagicTpl.LevelDepend ?? 0 : 0;
+            int npcMcrit = ZoneCombat.AcisMcritRatePermille(npc.MAtk > 0, witBonus: 1d);
             byte? acisShield = null;
             if (target.Kind == ZoneEntityKind.Player)
             {
@@ -328,10 +330,10 @@ public sealed partial class ZoneWorld
                 ? ZoneCombat.PvpDamageChannel.MagicalSkill
                 : ZoneCombat.PvpDamageChannel.PhysicalSkill;
             double magicPvpMul = ZoneCombat.PvpAttackerDamageMultiplier(PvpAttackerMods(npc), magicPvpChannel, magicPvp);
-            // NPC mCritRate table not imported — use unarmed base 10‰ (Mobius default).
-            var (damage, _) = ZoneCombat.RollMagicDamage(Rng(_combatRandom, npc), mAtk, mDef, power,
-                npc.Level, magicLevel, target.Level, mCritRate: 10, casterIsPlayer: false,
-                pvpAttackerMultiplier: magicPvpMul);
+            var npcRoll = new ZoneCombat.AcisMagicRollRequest(
+                mAtk, mDef, power, npc.Level, target.Level, magicLevel, levelDepend, npcMcrit,
+                CasterIsPlayer: false, ExpertiseWeaponPenalty: false, PvpAttackerMultiplier: magicPvpMul);
+            var (damage, _) = ZoneCombat.RollAcisMagicDamage(Rng(_combatRandom, npc), npcRoll);
             if (dischargeShots)
                 DischargeAndRechargeNpcSkillShots(npc, physical: false);
             byte flags = target.Kind == ZoneEntityKind.Player && acisShield == ZoneCombat.AcisShieldSucceed
@@ -386,6 +388,7 @@ public sealed partial class ZoneWorld
             StatMods(npc).Apply(CombatStat.PAtk, npc.PAtk), pDef, power, ss, crit,
             StatMods(npc).Apply(CombatStat.CritDmg, 1d), proximity: ZoneCombat.ProximityBonus(front, behind),
             pvpAttackerMultiplier: pvpMul);
+        physical = ApplyNpcRacePhysDamageMult(npc, target, physical);
         if (dischargeShots)
             DischargeAndRechargeNpcSkillShots(npc, physical: true);
         return new SkillHitRoll(physical, (byte)((ss ? ZoneCombat.HitFlagSoulshot : 0)

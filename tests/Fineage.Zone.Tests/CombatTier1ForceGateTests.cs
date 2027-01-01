@@ -22,7 +22,7 @@ public sealed class CombatTier1ForceGateTests
     // Outside every peace polygon (same tile pairing as <see cref="NetPvpTests.SetupAsync"/>).
     const int FieldX = 0, FieldY = 0, FieldZ = 0;
     const int ArenaX = -87_920, ArenaY = 142_220, ArenaZ = -2_000;
-    const int DuelX = 46_045, DuelY = 41_251, DuelZ = -3_440;
+    const int DuelX = FieldX, DuelY = FieldY, DuelZ = FieldZ;
     static readonly CancellationToken Ct = CancellationToken.None;
 
     static SpawnCatalog OpenFieldMap() =>

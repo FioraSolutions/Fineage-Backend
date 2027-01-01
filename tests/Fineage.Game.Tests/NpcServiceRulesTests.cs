@@ -126,11 +126,12 @@ public sealed class NpcServiceRulesTests
         Assert.Equal(1, WarehouseRules.SlotsFor(stackable: true, alreadyStored: false, count: 5));
         Assert.Equal(3, WarehouseRules.SlotsFor(stackable: false, alreadyStored: false, count: 3));
 
-        var bonuses = ClassCatalog.Load(Path.GetDirectoryName(TeleportCatalog.FindFile("classes.json"))!).StatBonuses;
-        var fighter = ClassCatalog.Load(Path.GetDirectoryName(TeleportCatalog.FindFile("classes.json"))!).TryGet(0, out var template);
+        var catalog = ClassCatalog.Load(Path.GetDirectoryName(TeleportCatalog.FindFile("classes.json"))!);
+        var fighter = catalog.TryGet(0, out var template);
         Assert.True(fighter && template != null);
-        double bonus = bonuses.Bonus(StatSlot.Con, template!.Con);
-        Assert.Equal((int)Math.Floor(bonus * 69000), WarehouseRules.MaxLoad(bonus));
-        Assert.True(WarehouseRules.MaxLoad(bonus) > 69000);
+        int con = template!.Con;
+        // Human Fighter CON 43 → 108674 per aCis pin Player.getMaxLoad (382-stable).
+        Assert.Equal(108_674, WarehouseRules.MaxLoad(con));
+        Assert.True(WarehouseRules.MaxLoad(con) > 69_000);
     }
 }

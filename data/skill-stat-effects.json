@@ -41,6 +41,21 @@
    ]
   },
   {
+   "skillId": 75,
+   "name": "Detect Insect Weakness",
+   "levels": 1,
+   "effects": [
+    {
+     "stat": "pAtk-insects",
+     "op": "add",
+     "values": [
+      20.0
+     ],
+     "order": 64
+    }
+   ]
+  },
+  {
    "skillId": 76,
    "name": "Bear Spirit Totem",
    "levels": 1,
@@ -103,6 +118,21 @@
       1.25
      ],
      "order": 48
+    }
+   ]
+  },
+  {
+   "skillId": 80,
+   "name": "Detect Monster Weakness",
+   "levels": 1,
+   "effects": [
+    {
+     "stat": "pAtk-monsters",
+     "op": "add",
+     "values": [
+      20.0
+     ],
+     "order": 64
     }
    ]
   },
@@ -170,6 +200,36 @@
      "values": [
       10.0,
       15.0,
+      20.0
+     ],
+     "order": 64
+    }
+   ]
+  },
+  {
+   "skillId": 87,
+   "name": "Detect Animal Weakness",
+   "levels": 1,
+   "effects": [
+    {
+     "stat": "pAtk-animals",
+     "op": "add",
+     "values": [
+      20.0
+     ],
+     "order": 64
+    }
+   ]
+  },
+  {
+   "skillId": 88,
+   "name": "Detect Dragon Weakness",
+   "levels": 1,
+   "effects": [
+    {
+     "stat": "pAtk-dragons",
+     "op": "add",
+     "values": [
       20.0
      ],
      "order": 64
@@ -392,6 +452,21 @@
       0.5
      ],
      "order": 48
+    }
+   ]
+  },
+  {
+   "skillId": 104,
+   "name": "Detect Plant Weakness",
+   "levels": 1,
+   "effects": [
+    {
+     "stat": "pAtk-plants",
+     "op": "add",
+     "values": [
+      30.0
+     ],
+     "order": 64
     }
    ]
   },
@@ -2077,25 +2152,28 @@
    "levels": 1,
    "effects": [
     {
-     "stat": "cancelVuln",
-     "op": "sub",
-     "values": [
-      60.0
-     ]
-    },
-    {
-     "stat": "debuffVuln",
-     "op": "sub",
-     "values": [
-      30.0
-     ]
-    },
-    {
      "stat": "healEffect",
      "op": "mul",
      "values": [
       1.3
-     ]
+     ],
+     "order": 48
+    },
+    {
+     "stat": "cancelVuln",
+     "op": "addMul",
+     "values": [
+      60.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "debuffVuln",
+     "op": "addMul",
+     "values": [
+      30.0
+     ],
+     "order": 64
     }
    ]
   },
@@ -2109,21 +2187,24 @@
      "op": "mul",
      "values": [
       0.1
-     ]
-    },
-    {
-     "stat": "debuffVuln",
-     "op": "add",
-     "values": [
-      30.0
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "healEffect",
      "op": "mul",
      "values": [
       0.7
-     ]
+     ],
+     "order": 48
+    },
+    {
+     "stat": "debuffVuln",
+     "op": "subDiv",
+     "values": [
+      30.0
+     ],
+     "order": 64
     }
    ]
   },
@@ -2292,28 +2373,28 @@
    "levels": 1,
    "effects": [
     {
-     "stat": "critRate",
-     "op": "basemul",
+     "stat": "critRatePos",
+     "op": "mul",
      "values": [
-      -0.3
+      0.7
      ],
      "order": 48,
      "position": "front"
     },
     {
-     "stat": "critRate",
-     "op": "basemul",
+     "stat": "critRatePos",
+     "op": "mul",
      "values": [
-      0.3
+      1.3
      ],
      "order": 48,
      "position": "side"
     },
     {
-     "stat": "critRate",
-     "op": "basemul",
+     "stat": "critRatePos",
+     "op": "mul",
      "values": [
-      0.6
+      1.6
      ],
      "order": 48,
      "position": "behind"
@@ -2358,6 +2439,76 @@
    ],
    "using": [
     "DAGGER"
+   ]
+  },
+  {
+   "skillId": 359,
+   "name": "Eye of Hunter",
+   "levels": 1,
+   "effects": [
+    {
+     "stat": "pAtk-insects",
+     "op": "add",
+     "values": [
+      40.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "pAtk-plants",
+     "op": "add",
+     "values": [
+      40.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "pAtk-animals",
+     "op": "add",
+     "values": [
+      40.0
+     ],
+     "order": 64
+    }
+   ]
+  },
+  {
+   "skillId": 360,
+   "name": "Eye of Slayer",
+   "levels": 1,
+   "effects": [
+    {
+     "stat": "pAtk-monsters",
+     "op": "add",
+     "values": [
+      40.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "pAtk-dragons",
+     "op": "add",
+     "values": [
+      40.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "pAtk-giants",
+     "op": "add",
+     "values": [
+      40.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "pAtk-magicCreature",
+     "op": "add",
+     "values": [
+      40.0
+     ],
+     "order": 64
+    }
    ]
   },
   {
@@ -2606,63 +2757,88 @@
      "op": "add",
      "values": [
       8.0
-     ]
-    },
-    {
-     "stat": "mAtk",
-     "op": "add",
-     "values": [
-      500.0
-     ]
-    },
-    {
-     "stat": "mAtkSpd",
-     "op": "add",
-     "values": [
-      100.0
-     ]
-    },
-    {
-     "stat": "mDef",
-     "op": "sub",
-     "values": [
-      25.0
-     ]
-    },
-    {
-     "stat": "pAtk",
-     "op": "add",
-     "values": [
-      500.0
-     ]
-    },
-    {
-     "stat": "pAtkSpd",
-     "op": "add",
-     "values": [
-      100.0
-     ]
-    },
-    {
-     "stat": "pDef",
-     "op": "mul",
-     "values": [
-      0.75
-     ]
+     ],
+     "order": 64
     },
     {
      "stat": "rEvas",
      "op": "sub",
      "values": [
       8.0
-     ]
+     ],
+     "order": 64
+    },
+    {
+     "stat": "pAtk",
+     "op": "add",
+     "values": [
+      500.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "mAtk",
+     "op": "add",
+     "values": [
+      500.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "pAtkSpd",
+     "op": "add",
+     "values": [
+      100.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "mAtkSpd",
+     "op": "add",
+     "values": [
+      100.0
+     ],
+     "order": 64
     },
     {
      "stat": "runSpd",
      "op": "add",
      "values": [
       20.0
-     ]
+     ],
+     "order": 64
+    },
+    {
+     "stat": "cancelVuln",
+     "op": "addMul",
+     "values": [
+      80.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "healEffect",
+     "op": "mul",
+     "values": [
+      2.0
+     ],
+     "order": 48
+    },
+    {
+     "stat": "pDef",
+     "op": "mul",
+     "values": [
+      0.75
+     ],
+     "order": 48
+    },
+    {
+     "stat": "mDef",
+     "op": "sub",
+     "values": [
+      25.0
+     ],
+     "order": 64
     }
    ]
   },
@@ -2732,22 +2908,24 @@
    "levels": 3,
    "effects": [
     {
-     "stat": "pDef",
-     "op": "mul",
-     "values": [
-      1.5,
-      1.5,
-      1.5
-     ]
-    },
-    {
      "stat": "mDef",
      "op": "mul",
      "values": [
       1.5,
       1.5,
       1.5
-     ]
+     ],
+     "order": 48
+    },
+    {
+     "stat": "pDef",
+     "op": "mul",
+     "values": [
+      1.5,
+      1.5,
+      1.5
+     ],
+     "order": 48
     },
     {
      "stat": "accCombat",
@@ -2757,10 +2935,7 @@
       6.0,
       6.0
      ],
-     "using": [
-      "SWORD",
-      "BLUNT"
-     ]
+     "order": 64
     },
     {
      "stat": "runSpd",
@@ -2769,7 +2944,8 @@
       10.0,
       20.0,
       30.0
-     ]
+     ],
+     "order": 64
     },
     {
      "stat": "pAtkSpd",
@@ -2779,10 +2955,17 @@
       1.2,
       1.3
      ],
-     "using": [
-      "SWORD",
-      "BLUNT"
-     ]
+     "order": 48
+    },
+    {
+     "stat": "healEffect",
+     "op": "mul",
+     "values": [
+      0.2,
+      0.2,
+      0.2
+     ],
+     "order": 48
     },
     {
      "stat": "critRate",
@@ -2792,8 +2975,11 @@
       66.0,
       100.0
      ],
+     "order": 64,
      "using": [
-      "SWORD"
+      "SWORD",
+      "BIGSWORD",
+      "POLE"
      ]
     },
     {
@@ -2804,8 +2990,12 @@
       1.66,
       2.0
      ],
+     "order": 48,
      "using": [
-      "BLUNT"
+      "BLUNT",
+      "BIGBLUNT",
+      "FIST",
+      "DUALFIST"
      ]
     }
    ]
@@ -3220,15 +3410,6 @@
    "levels": 3,
    "effects": [
     {
-     "stat": "runSpd",
-     "op": "add",
-     "values": [
-      10.0,
-      20.0,
-      30.0
-     ]
-    },
-    {
      "stat": "accCombat",
      "op": "add",
      "values": [
@@ -3236,12 +3417,17 @@
       6.0,
       6.0
      ],
-     "using": [
-      "SWORD",
-      "BLUNT",
-      "POLE",
-      "DUALFIST"
-     ]
+     "order": 64
+    },
+    {
+     "stat": "runSpd",
+     "op": "add",
+     "values": [
+      10.0,
+      20.0,
+      30.0
+     ],
+     "order": 64
     },
     {
      "stat": "pAtkSpd",
@@ -3251,12 +3437,17 @@
       1.2,
       1.3
      ],
-     "using": [
-      "SWORD",
-      "BLUNT",
-      "POLE",
-      "DUALFIST"
-     ]
+     "order": 48
+    },
+    {
+     "stat": "healEffect",
+     "op": "mul",
+     "values": [
+      0.5,
+      0.5,
+      0.5
+     ],
+     "order": 48
     },
     {
      "stat": "critRate",
@@ -3266,8 +3457,10 @@
       66.0,
       100.0
      ],
+     "order": 64,
      "using": [
       "SWORD",
+      "BIGSWORD",
       "POLE"
      ]
     },
@@ -3275,12 +3468,15 @@
      "stat": "critDmg",
      "op": "mul",
      "values": [
-      1.33,
-      1.66,
+      1.3,
+      1.6,
       2.0
      ],
+     "order": 48,
      "using": [
       "BLUNT",
+      "BIGBLUNT",
+      "FIST",
       "DUALFIST"
      ]
     }
@@ -5238,7 +5434,8 @@
       0.5,
       0.5,
       0.5
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -5333,7 +5530,8 @@
      "op": "mul",
      "values": [
       0.5
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -5444,7 +5642,8 @@
       1.08,
       1.1,
       1.12
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -5962,10 +6161,10 @@
      "position": "behind"
     },
     {
-     "stat": "critRate",
-     "op": "basemul",
+     "stat": "critRatePos",
+     "op": "mul",
      "values": [
-      0.2
+      1.2
      ],
      "order": 48,
      "position": "behind"
@@ -6656,7 +6855,8 @@
      "op": "mul",
      "values": [
       0.5
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -8381,7 +8581,8 @@
       1.06,
       1.06,
       1.07
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -8615,24 +8816,7 @@
    "skillId": 3138,
    "name": "Item Skill: Heal Empower",
    "levels": 10,
-   "effects": [
-    {
-     "stat": "healEffect",
-     "op": "add",
-     "values": [
-      44.0,
-      49.0,
-      53.0,
-      57.0,
-      61.0,
-      64.0,
-      68.0,
-      72.0,
-      75.0,
-      79.0
-     ]
-    }
-   ]
+   "effects": []
   },
   {
    "skillId": 3139,
@@ -10433,7 +10617,8 @@
      "op": "mul",
      "values": [
       0.5
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -12460,10 +12645,10 @@
    "levels": 1,
    "effects": [
     {
-     "stat": "critRate",
-     "op": "basemul",
+     "stat": "critRatePos",
+     "op": "mul",
      "values": [
-      1.0
+      2.0
      ],
      "order": 48,
      "position": "behind"
@@ -15081,7 +15266,7 @@
   },
   {
    "skillId": 5008,
-   "name": "Frintezza's Concert Hall Melody",
+   "name": "Frintezza's Songs",
    "levels": 5,
    "effects": [
     {
@@ -15093,7 +15278,8 @@
       1.2,
       1.0,
       1.0
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "mAtk",
@@ -15104,7 +15290,8 @@
       1.2,
       1.0,
       1.0
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pAtkSpd",
@@ -15115,7 +15302,8 @@
       1.2,
       1.0,
       1.0
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "mAtkSpd",
@@ -15126,7 +15314,8 @@
       1.2,
       1.0,
       1.0
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "runSpd",
@@ -15137,7 +15326,20 @@
       1.2,
       1.0,
       1.0
-     ]
+     ],
+     "order": 64
+    },
+    {
+     "stat": "healEffect",
+     "op": "mul",
+     "values": [
+      1.0,
+      1.0,
+      1.0,
+      0.5,
+      1.0
+     ],
+     "order": 48
     }
    ]
   },
@@ -15619,14 +15821,15 @@
       1.04,
       1.04,
       1.04,
-      1.05,
-      1.05,
-      1.05,
-      1.06,
-      1.06,
-      1.06,
-      1.07
-     ]
+      1.04,
+      1.04,
+      1.04,
+      1.04,
+      1.04,
+      1.04,
+      1.04
+     ],
+     "order": 48
     }
    ]
   },

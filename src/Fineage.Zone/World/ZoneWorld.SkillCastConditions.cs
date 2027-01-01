@@ -309,7 +309,7 @@ public sealed partial class ZoneWorld
             {
                 int max = world.MaxLoadOf(player);
                 if (max <= 0) return 0;
-                long load = CurrentLoadOf(player) - world.BonusWeightPenaltyOf(player);
+                long load = CurrentLoadOf(player);
                 return (int)(load * 100 / max);
             }
         }

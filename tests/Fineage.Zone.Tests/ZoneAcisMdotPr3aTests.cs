@@ -127,7 +127,7 @@ public sealed class ZoneAcisMdotPr3aTests
         var stored = bench.Store.FindById("mdot3a", me.Session.ObjectId)!.Effects;
         Assert.NotNull(stored);
         Assert.DoesNotContain(stored!, e => e.SkillId == SoulCry);
-        var cpRow = Assert.Single(stored!.Where(e => e.SkillId == ContractPayment));
+        var cpRow = Assert.Single(stored!, e => e.SkillId == ContractPayment);
         Assert.Equal(19, cpRow.MdotTicksRemaining);
 
         var again = await bench.EnterAsync(account: "mdot3a", name: "Mdot3aHero", level: 50);

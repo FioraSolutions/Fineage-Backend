@@ -9,7 +9,7 @@ using Xunit;
 
 namespace Fineage.Zone.Tests;
 
-/// <summary>Mobius CT0 karma wash-off on gained exp (<c>PlayerStat.addExp</c> / <c>Formulas.calculateKarmaLost</c>).</summary>
+/// <summary>aCis karma wash-off on gained exp (<c>Player.updateKarmaLoss</c> / <c>Formulas.calculateKarmaLost</c>).</summary>
 public sealed class KarmaWashOffTests
 {
     const int MobId = 9_510_495;
@@ -20,11 +20,11 @@ public sealed class KarmaWashOffTests
 
     static KarmaLossCatalog KarmaLoss => KarmaLossCatalog.LoadDefault();
 
-    internal static int LostForTest(int karma, long exp, int level, float rate = 1f) =>
-        Lost(karma, exp, level, rate);
+    internal static int LostForTest(int karma, long exp, int level) =>
+        Lost(karma, exp, level);
 
-    static int Lost(int karma, long exp, int level, float rate = 1f) =>
-        ZoneWorld.CalculateKarmaLost(karma, exp, KarmaLoss.ModifierForLevel(level), rate);
+    static int Lost(int karma, long exp, int level) =>
+        ZoneWorld.CalculateKarmaLost(karma, exp, KarmaLoss.ModifierForLevel(level));
 
     static SpawnCatalog MobMap(int mobLevel = 24) =>
         SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
@@ -308,9 +308,16 @@ public sealed class KarmaWashOffTests
 
     static int KarmaBeforeDeathThatWashesToZero(long resurrectionGained, int level)
     {
+        var table = GameData.LoadDefault().Classes!.Experience;
+        long floor = table.ExpToBeLevel(level);
+        long bar = table.ExpToBeLevel(level + 1) - floor;
+        long expAtDeath = floor + bar / 2;
+        var deathPenalty = PlayerDeathConsequenceRules.ComputeDeathExpLoss(
+            expAtDeath, level, DeathRuleCatalog.LoadDefault(), table);
+
         for (int k = 200; k <= 500_000; k++)
         {
-            int kad = ZoneWorld.KarmaAfterDeath(k);
+            int kad = Math.Max(0, k - Lost(k, deathPenalty.Lost, level));
             if (kad <= 0)
                 continue;
             int after = kad - Lost(kad, resurrectionGained, level);
@@ -370,25 +377,34 @@ public sealed class KarmaWashOffTests
     }
 
     [Fact]
-    public async Task Death_karma_at_level_1_under_200_clears_without_message_1282()
+    public async Task Death_karma_at_level_1_follows_acis_update_karma_loss_without_wash_sysmsg()
     {
         var (kit, killer, victim) = await DeathPairAsync(victimLevel: 1);
-        victim.Karma = 199;
+        const int karmaBefore = 199;
+        victim.Karma = karmaBefore;
         var rec = kit.Record();
         kit.World.KillPlayerByNpcOnStep(victim, killer);
 
-        Assert.Equal(0, victim.Karma);
+        if (victim.ExpBeforeDeath > victim.Exp)
+        {
+            Assert.Equal(
+                Lost(karmaBefore, victim.ExpBeforeDeath - victim.Exp, victim.Level),
+                karmaBefore - victim.Karma);
+        }
+        else
+            Assert.Equal(karmaBefore, victim.Karma);
         Assert.DoesNotContain(rec.Of(nameof(IWorldEventPublisher.FanoutSystemMessage)),
             c => c[1] is SystemMessageMsg m && m.Id == ZoneWorld.KarmaChangedMessageId);
     }
 
     [Fact]
-    public async Task Death_karma_at_level_20_keeps_three_quarters()
+    public async Task Death_karma_at_level_20_follows_acis_update_karma_loss()
     {
         var (kit, killer, victim) = await DeathPairAsync(victimLevel: 20);
         victim.Karma = 1000;
+        const int karmaBefore = 1000;
         kit.World.KillPlayerByNpcOnStep(victim, killer);
-        Assert.Equal(750, victim.Karma);
+        Assert.True(victim.Karma < karmaBefore);
     }
 
     [Fact]

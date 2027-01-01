@@ -187,12 +187,17 @@ public sealed partial class ZoneWorld
             if (statful || target.HasStatAbnormal || speedChanged)
                 MarkStatsDirty(target); // #1230: the single stat-change path (BroadcastModifiedStats)
         }
+
+        bool refreshSummonOwnerSheet = target.Summon != null &&
+            (statful || speedChanged || target.HasStatAbnormal);
         target.HasStatAbnormal = statful;
         var netWatchers = NetWatchersOf(target);
 
         if (netWatchers.Count > 0 && NetBridge != null)
             NetBridge.FanoutAbnormalStatusUpdate(netWatchers, update);
         FanPartySpelled(target);
+        if (refreshSummonOwnerSheet)
+            SendSummonInfo(target);
     }
 
     /// <summary>
