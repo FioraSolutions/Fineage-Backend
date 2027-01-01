@@ -92,6 +92,9 @@ XML_OP_TO_JSON: dict[str, str] = {
 
 FUNC_TAGS = set(XML_OP_TO_JSON)
 
+# #1624 A1: parsed only via collect_stat_funcs_for_stats(..., PVP_DAMAGE_STAT_NAMES), not full passive collect.
+PVP_DAMAGE_STAT_NAMES: frozenset[str] = frozenset({"pvpPhysDmg", "pvpPhysSkillsDmg", "pvpMagicalDmg"})
+
 
 class SkillStatFuncError(Exception):
     def __init__(self, skill_id: int, message: str) -> None:
@@ -275,16 +278,20 @@ def effect_row(
     fn: ET.Element,
     tables: dict[str, list[str]],
     levels: int,
+    *,
+    allow_pvp_damage_stats: bool = False,
 ) -> dict:
     tag = _func_tag(fn)
     if tag not in SUPPORTED_XML_OPS:
         raise SkillStatFuncError(skill_id, f"unsupported op <{fn.tag}>")
     raw_stat = fn.get("stat") or ""
     stat = canonical_stat(raw_stat)
+    allowed_pvp = allow_pvp_damage_stats and stat in PVP_DAMAGE_STAT_NAMES
     if (
         stat not in CANONICAL_STAT_NAMES
         and stat not in BASE_STAT_NAMES
         and raw_stat not in NPC_RACE_STAT_NAMES
+        and not allowed_pvp
     ):
         raise SkillStatFuncError(skill_id, f"unsupported stat {raw_stat!r} (canonical {stat!r})")
     if raw_stat in NPC_RACE_STAT_NAMES:
@@ -356,6 +363,7 @@ def collect_stat_funcs_for_stats(skill: ET.Element, stats: frozenset[str]) -> li
     fr = skill.find("for")
     if fr is None:
         return []
+    allow_pvp = stats <= PVP_DAMAGE_STAT_NAMES
     out: list[dict] = []
     for parent in [fr, *list(fr.findall("effect"))]:
         ename = parent.get("name") if parent is not fr else None
@@ -370,7 +378,9 @@ def collect_stat_funcs_for_stats(skill: ET.Element, stats: frozenset[str]) -> li
                 stat = raw_stat
             if stat not in stats:
                 continue
-            out.append(effect_row(skill_id, fn, tables, levels))
+            out.append(
+                effect_row(skill_id, fn, tables, levels, allow_pvp_damage_stats=allow_pvp)
+            )
     return out
 
 

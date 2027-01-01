@@ -78,6 +78,19 @@ public sealed partial class ZoneWorld
         float beforeWalk = entity.WalkSpeed;
         float beforeSwimRun = entity.SwimRunSpeed;
         float beforeSwimWalk = entity.SwimWalkSpeed;
+        // Cached <see cref="PlayerStatMods"/> omits abnormals; rebuild when a stat-effect buff/debuff is live.
+        if (entity.Kind == ZoneEntityKind.Player)
+        {
+            foreach (var a in entity.Abnormals)
+            {
+                if (_statEffects.TryGet(a.Id, out _))
+                {
+                    InvalidatePlayerStatModsCache(entity);
+                    break;
+                }
+            }
+        }
+
         var mods = entity.Kind == ZoneEntityKind.Player ? PlayerStatMods(entity) : StatMods(entity);
         int boost = ZoneSpeedSettings.RunSpeedBoost;
         entity.SetLiveRunSpeed(RunSpeedStat(entity, mods, boost));

@@ -86,7 +86,7 @@ public sealed partial class ZoneWorld
     readonly PetCatalog _pets = PetCatalog.LoadDefault();
     /// <summary>Pets kept here when the world runs without an account store (tests, dev).</summary>
     readonly Dictionary<int, StoredPet> _petMemory = [];
-    readonly Random _petRandom = new();
+    readonly Random _petRandom;
 
     internal PetCatalog Pets => _pets;
 

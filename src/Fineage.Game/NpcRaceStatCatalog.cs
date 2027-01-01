@@ -109,8 +109,9 @@ public static partial class NpcRaceStatCatalog
             return 1d;
         if (!TryCategoryFromNpcRace(targetNpcRace, out var cat))
             return 1d;
-        double pAtk = attacker.AttackBonus(cat);
-        double pDef = defender?.DefenseBonus(cat) ?? 0d;
+        // DefenseBonus folds from 100 only when race pDef funcs exist; with no mods the formula term is 0 (neutral).
+        double pAtk = attacker.IsEmpty ? 0d : attacker.AttackBonus(cat);
+        double pDef = defender is { IsEmpty: false } ? defender.DefenseBonus(cat) : 0d;
         return 1d + (pAtk - pDef) / 100d;
     }
 }

@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 2,
+  "scenario": "local-autonomous-ti-mini",
+  "seed": 1565,
+  "runId": "autonomous-3b1-sample",
+  "commit": "local-dev",
+  "startedAt": "2026-12-31T12:00:00Z",
+  "endedAt": "2026-12-31T12:14:22Z",
+  "botAccounts": ["qabot3b1_sample_bot0"],
+  "passed": true,
+  "failureSummary": null,
+  "invariantSummary": { "checked": 5, "failed": 0 },
+  "notes": "Sanitized sample. Brain stopped cleanly with reason out_of_money after resupply attempts.",
+  "brainImportantEvents": [
+    { "mode": "Hunt", "reason": "grind_ti_gremlins" },
+    { "mode": "BuySoulshots", "reason": "shot_stack=12" },
+    { "mode": "Hunt", "reason": "grind_ti_gremlins" },
+    { "mode": "Respawn", "reason": "player_dead_respawn" },
+    { "mode": "Recover", "reason": "post_respawn_recover" },
+    { "mode": "ReturnToHunt", "reason": "return_to_hunting_ground" },
+    { "mode": "Stopped", "reason": "out_of_money" }
+  ]
+}

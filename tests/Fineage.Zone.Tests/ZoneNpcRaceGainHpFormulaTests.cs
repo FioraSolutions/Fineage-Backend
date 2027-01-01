@@ -44,6 +44,12 @@ public sealed class ZoneNpcRaceGainHpFormulaTests
     }
 
     [Fact]
+    public void Npc_race_multiplier_neutral_when_no_race_funcs()
+    {
+        Assert.Equal(1d, NpcRaceStatCatalog.PhysDamageMultiplier(true, "BUG", NpcRaceStatMods.None, NpcRaceStatMods.None));
+    }
+
+    [Fact]
     public void Npc_race_multiplier_skipped_for_player_target()
     {
         var atk = new NpcRaceStatMods();

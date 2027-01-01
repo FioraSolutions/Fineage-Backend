@@ -112,6 +112,9 @@ public sealed class BugDetectionProofTests
         public Task<QaActionResult> SitRestAsync(TimeSpan budget, CancellationToken ct) =>
             throw new NotSupportedException();
 
+        public Task<QaActionResult> ReviveToVillageAsync(TimeSpan budget, CancellationToken ct) =>
+            throw new NotSupportedException();
+
         public Task<QaActionResult> RelogAsync(TimeSpan budget, CancellationToken ct) =>
             throw new NotSupportedException();
 

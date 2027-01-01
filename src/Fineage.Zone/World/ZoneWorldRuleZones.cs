@@ -12,14 +12,37 @@ namespace Fineage.Zone.World;
 /// </summary>
 public sealed partial class ZoneWorld
 {
-    internal ZoneTypeRegistry ZoneRules { get; set; } = ZoneTypeRegistry.Empty;
+    ZoneTypeRegistry _zoneRules = ZoneTypeRegistry.Empty;
 
-    readonly Dictionary<int, Dictionary<string, long>> _effectZoneNext = [];
+    internal ZoneTypeRegistry ZoneRules
+    {
+        get => _zoneRules;
+        set
+        {
+            _zoneRules = value;
+            InitEffectZoneRuntimes();
+        }
+    }
+
+    readonly Dictionary<string, EffectZoneRuntime> _effectZoneRuntimes = new(StringComparer.Ordinal);
+    readonly Dictionary<int, HashSet<string>> _effectZoneMembership = [];
+    readonly List<EffectPulse> _effectZoneScratch = [];
+    EffectZoneProfile? _effectZoneProfile;
     readonly Dictionary<int, string> _scriptZoneByPlayer = [];
     readonly Dictionary<int, long> _hallOustSince = [];
     readonly HashSet<int> _dangerPlayers = [];
     readonly HashSet<int> _missingEffectSkills = [];
     long _ruleZoneEpochMs;
+    /// <summary>Last <see cref="TickRuleZones"/> time; arms new effect timers in tests that call <see cref="AdvanceRuleZones"/>.</summary>
+    long _effectZoneScheduleClockMs;
+
+    sealed class EffectZoneRuntime
+    {
+        public required EffectPulse Pulse { get; init; }
+        public HashSet<int> Occupants { get; } = [];
+        public long NextFireMs;
+        public bool Armed;
+    }
 
     void InitRuleZones()
     {
@@ -30,9 +53,27 @@ public sealed partial class ZoneWorld
         _ruleZoneEpochMs = NowUnixMs();
     }
 
+    void InitEffectZoneRuntimes()
+    {
+        _effectZoneRuntimes.Clear();
+        _effectZoneMembership.Clear();
+        _effectZoneProfile = ZoneRules.Profile<EffectZoneProfile>();
+        foreach (var pulse in _effectZoneProfile.Zones)
+        {
+            if (pulse.Disabled)
+                continue;
+            _effectZoneRuntimes[pulse.ZoneName] = new EffectZoneRuntime { Pulse = pulse };
+        }
+    }
+
     void ForgetRuleZoneState(int objectId)
     {
-        _effectZoneNext.Remove(objectId);
+        if (_effectZoneMembership.Remove(objectId, out var zones))
+        {
+            foreach (var name in zones)
+                LeaveEffectZoneById(objectId, name);
+        }
+
         _scriptZoneByPlayer.Remove(objectId);
         _hallOustSince.Remove(objectId);
         _dangerPlayers.Remove(objectId);
@@ -156,81 +197,149 @@ public sealed partial class ZoneWorld
 
     void TickRuleZones(long nowUnixMs)
     {
-        var pulses = new List<EffectPulse>();
-        var effects = ZoneRules.Profile<EffectZoneProfile>();
+        _effectZoneScheduleClockMs = nowUnixMs;
+        TickScheduledEffectZones(nowUnixMs);
         var halls = ZoneRules.Profile<ResidenceHallTeleportZoneProfile>();
         foreach (var entity in Players())
         {
             if (entity.Session == null || entity.CurHp <= 0)
                 continue;
-            TickEffectZones(entity, effects, pulses, nowUnixMs);
             TickHallOust(entity, halls, nowUnixMs);
         }
     }
 
-    void TickEffectZones(ZoneEntity entity, EffectZoneProfile effects, List<EffectPulse> pulses, long nowUnixMs)
+    internal void UpdateEffectZoneMembership(ZoneEntity entity)
     {
-        pulses.Clear();
-        effects.Collect(entity.X, entity.Y, entity.Z, pulses);
-        if (pulses.Count == 0)
-        {
-            if (_effectZoneNext.TryGetValue(entity.ObjectId, out var stale) && stale.Count > 0)
-                DropLeftEffectZones(entity, effects, stale, stillInside: []);
+        if (_effectZoneRuntimes.Count == 0 || _effectZoneProfile == null)
             return;
+        if (entity.Kind == ZoneEntityKind.GroundItem)
+            return;
+
+        _effectZoneScratch.Clear();
+        _effectZoneProfile.CollectForEntity(entity, entity.X, entity.Y, entity.Z, _effectZoneScratch);
+        var inside = new HashSet<string>(StringComparer.Ordinal);
+        for (int i = 0; i < _effectZoneScratch.Count; i++)
+            inside.Add(_effectZoneScratch[i].ZoneName);
+
+        _effectZoneMembership.TryGetValue(entity.ObjectId, out var previous);
+        previous ??= [];
+        if (inside.SetEquals(previous))
+            return;
+
+        foreach (var name in previous)
+        {
+            if (!inside.Contains(name))
+                LeaveEffectZone(entity, name);
         }
 
-        if (!_effectZoneNext.TryGetValue(entity.ObjectId, out var due))
+        foreach (var name in inside)
         {
-            due = [];
-            _effectZoneNext[entity.ObjectId] = due;
+            if (!previous.Contains(name))
+                EnterEffectZone(entity, name);
         }
 
-        var stillInside = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var pulse in pulses)
+        if (inside.Count == 0)
+            _effectZoneMembership.Remove(entity.ObjectId);
+        else
+            _effectZoneMembership[entity.ObjectId] = inside;
+    }
+
+    void EnterEffectZone(ZoneEntity entity, string zoneName)
+    {
+        if (!_effectZoneRuntimes.TryGetValue(zoneName, out var runtime))
+            return;
+        bool wasEmpty = runtime.Occupants.Count == 0;
+        runtime.Occupants.Add(entity.ObjectId);
+        if (wasEmpty)
         {
-            stillInside.Add(pulse.ZoneName);
-            if (!due.ContainsKey(pulse.ZoneName))
-                due[pulse.ZoneName] = nowUnixMs + pulse.InitialDelayMs;
-            if (nowUnixMs < due[pulse.ZoneName])
+            long now = _effectZoneScheduleClockMs > 0 ? _effectZoneScheduleClockMs : NowUnixMs();
+            runtime.Armed = true;
+            runtime.NextFireMs = now + runtime.Pulse.InitialDelayMs;
+        }
+    }
+
+    void LeaveEffectZone(ZoneEntity entity, string zoneName)
+    {
+        LeaveEffectZoneById(entity.ObjectId, zoneName);
+        if (_effectZoneRuntimes.TryGetValue(zoneName, out var runtime) && runtime.Pulse.RemoveOnExit)
+            RemoveEffectPulse(entity, runtime.Pulse);
+    }
+
+    void LeaveEffectZoneById(int objectId, string zoneName)
+    {
+        if (_effectZoneRuntimes.TryGetValue(zoneName, out var runtime))
+            runtime.Occupants.Remove(objectId);
+    }
+
+    void TickScheduledEffectZones(long nowUnixMs)
+    {
+        if (_effectZoneRuntimes.Count == 0)
+            return;
+        foreach (var runtime in _effectZoneRuntimes.Values)
+        {
+            if (runtime.Occupants.Count == 0)
+            {
+                if (runtime.Armed)
+                {
+                    runtime.Armed = false;
+                    runtime.NextFireMs = 0;
+                }
+
                 continue;
-            due[pulse.ZoneName] = nowUnixMs + pulse.ReuseMs;
-            if (pulse.MinLevel > 0 && entity.Level < pulse.MinLevel)
+            }
+
+            if (!runtime.Armed)
+            {
+                runtime.Armed = true;
+                runtime.NextFireMs = nowUnixMs + runtime.Pulse.InitialDelayMs;
+                continue;
+            }
+
+            if (nowUnixMs < runtime.NextFireMs)
+                continue;
+
+            runtime.NextFireMs = nowUnixMs + runtime.Pulse.ReuseMs;
+            FireEffectZonePulse(runtime, nowUnixMs);
+        }
+    }
+
+    void FireEffectZonePulse(EffectZoneRuntime runtime, long nowUnixMs)
+    {
+        var pulse = runtime.Pulse;
+        var ids = runtime.Occupants.ToArray();
+        for (int i = 0; i < ids.Length; i++)
+        {
+            if (!_byId.TryGetValue(ids[i], out var entity))
+            {
+                runtime.Occupants.Remove(ids[i]);
+                continue;
+            }
+
+            if (entity.Dead)
+                continue;
+            if (!pulse.Shape.Contains(entity.X, entity.Y, entity.Z))
+                continue;
+            if (!EffectZoneTargets.IsAffected(pulse.Target, entity))
+                continue;
+            if (pulse.MinLevel > 0 && entity.Kind == ZoneEntityKind.Player && entity.Level < pulse.MinLevel)
                 continue;
             if (pulse.Chance < 100 && Rng(_serviceRandom, entity).Next(100) >= pulse.Chance)
                 continue;
             ApplyEffectPulse(entity, pulse, nowUnixMs);
         }
-
-        DropLeftEffectZones(entity, effects, due, stillInside);
     }
 
-    void DropLeftEffectZones(ZoneEntity entity, EffectZoneProfile effects, Dictionary<string, long> due, HashSet<string> stillInside)
+    bool EffectZoneSkillConditionsMet(ZoneEntity self, SkillDefinition template, int skillId)
     {
-        if (due.Count == 0)
-            return;
-        var left = new List<string>();
-        foreach (var name in due.Keys)
-        {
-            if (!stillInside.Contains(name))
-                left.Add(name);
-        }
-
-        foreach (var name in left)
-        {
-            due.Remove(name);
-            var pulse = effects.Zones.FirstOrDefault(p => p.ZoneName == name);
-            if (pulse is { RemoveOnExit: true })
-                RemoveEffectPulse(entity, pulse);
-        }
-
-        if (due.Count == 0)
-            _effectZoneNext.Remove(entity.ObjectId);
+        if (self.Kind == ZoneEntityKind.Player && self.Session != null)
+            return SkillCastConditionsMet(self.Session, self, self, template, skillId, out _, out _);
+        if (self.Summon != null && OwnerOf(self) is { Session: not null } owner)
+            return SkillCastConditionsMet(owner.Session, owner, self, template, skillId, out _, out _);
+        return template.CastConditionBlocks.Count == 0 && template.UsingKinds.Length == 0;
     }
 
     void ApplyEffectPulse(ZoneEntity entity, EffectPulse pulse, long nowUnixMs)
     {
-        if (entity.Dead)
-            return;
         foreach (var skill in pulse.Skills)
         {
             var template = _game.Skills.Find(skill.SkillId);
@@ -250,7 +359,15 @@ public sealed partial class ZoneWorld
 
             if (entity.Abnormals.Any(a => a.Id == skill.SkillId))
                 continue;
-            ApplyAbnormalFromSkill(template, levelData, entity, nowUnixMs, attacker: entity, force: pulse.BypassConditions || !template.IsDebuff);
+            if (!EffectZoneSkillConditionsMet(entity, template, skill.SkillId))
+                continue;
+            ApplyAbnormalFromSkill(
+                template,
+                levelData,
+                entity,
+                nowUnixMs,
+                attacker: entity,
+                force: pulse.BypassConditions || !template.IsDebuff);
         }
     }
 

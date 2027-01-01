@@ -110,6 +110,9 @@ public sealed record VoiceOp(string Name) : QuestOp;
 /// <summary>Mobius <c>Quest.addRadar(player, x, y, z)</c> → <c>Radar.addMarker</c> (RadarControl clear + add).</summary>
 public sealed record RadarOp(int X, int Y, int Z) : QuestOp;
 
+/// <summary>Mobius <c>Quest.removeRadar(player, x, y, z)</c> → <c>Radar.removeMarker</c> (RadarControl delete at x, y, z).</summary>
+public sealed record RemoveRadarOp(int X, int Y, int Z) : QuestOp;
+
 /// <summary>
 /// Mobius <c>startQuestTimer(name, ms, npc, player)</c>: the quest's own event <paramref name="Name"/> fires for this player
 /// after <paramref name="DelayMs"/>. A timer with the same name that is already pending for the player is kept (Mobius

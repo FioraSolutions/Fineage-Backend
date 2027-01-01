@@ -99,7 +99,7 @@ public sealed class AdminPanelSuperHasteTests
         Assert.Null(await gm.BypassAsync(0, "admin_superhaste 1"));
         var ab = Assert.Single(gm.Player.Abnormals, a => a.Id == SuperHasteId);
         Assert.Equal(1, ab.SkillLevel);
-        // Level 1 runSpd x2 (skill-stat-effects.json): the folded live speed must rise.
+        // aCis 7029 lv1: runSpd mul 1.25 (7000-7099.xml).
         Assert.True(gm.Player.RunSpeed > before,
             $"run speed {before} -> {gm.Player.RunSpeed} after Super Haste lv1");
 
@@ -108,31 +108,34 @@ public sealed class AdminPanelSuperHasteTests
     }
 
     /// <summary>
-    /// Mobius 07000-07099.xml:240-268 — runSpd PER +400% at level 4 (×5); PlayerStat caps at MaxRunSpeed 250.
+    /// aCis 7029 lv4 runSpd mul 2.0 (7000-7099.xml); PlayerStat caps run at MaxRunSpeed 250, walk may stay below.
     /// </summary>
     [Fact]
     public async Task Superhaste_level_4_reaches_mobius_cap_and_fans_out_move_speed_on_the_wire()
     {
         var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: KukAdmin, includeEnabledMaps: true);
         BenchPlayer gm = await kit.EnterAsync(account: "KuK", name: "KuK");
-        float before = gm.Player.RunSpeed;
+        float beforeRun = gm.Player.RunSpeed;
+        float beforeWalk = gm.Player.WalkSpeed;
         kit.Rec.Calls.Clear();
 
         Assert.Null(await gm.BypassAsync(0, "admin_superhaste 4"));
         Assert.Equal(4, Assert.Single(gm.Player.Abnormals, a => a.Id == SuperHasteId).SkillLevel);
-        Assert.Equal(ZoneCombat.MaxRunSpeed, gm.Player.RunSpeed, 3);
-        Assert.Equal(ZoneCombat.MaxRunSpeed, gm.Player.WalkSpeed, 3);
-        Assert.True(before * 5f > ZoneCombat.MaxRunSpeed, "level 4 mul must exceed the cap so the test proves folding happened");
+        float expectedRun = Math.Min(ZoneCombat.MaxRunSpeed, beforeRun * 2f);
+        float expectedWalk = Math.Min(ZoneCombat.MaxRunSpeed, beforeWalk * 2f);
+        Assert.Equal(expectedRun, gm.Player.RunSpeed, 3);
+        Assert.Equal(expectedWalk, gm.Player.WalkSpeed, 3);
+        Assert.True(beforeRun * 2f > ZoneCombat.MaxRunSpeed, "level 4 mul must exceed the cap so the test proves folding happened");
 
         var userInfos = kit.Rec.Of(nameof(IWorldEventPublisher.FanoutUserInfo));
         Assert.NotEmpty(userInfos);
         var lastInfo = Assert.IsType<UserInfoMsg>(userInfos[^1][1]);
-        Assert.Equal(ZoneCombat.MaxRunSpeed, lastInfo.RunSpeed, 3);
-        Assert.Equal(ZoneCombat.MaxRunSpeed, lastInfo.WalkSpeed, 3);
+        Assert.Equal(expectedRun, lastInfo.RunSpeed, 3);
+        Assert.Equal(expectedWalk, lastInfo.WalkSpeed, 3);
 
         var moveTypes = kit.Rec.Of(nameof(IWorldEventPublisher.FanoutChangeMoveType));
         Assert.Contains(moveTypes, m => (int)m[1]! == gm.Player.ObjectId
-            && (float)m[4]! == ZoneCombat.MaxRunSpeed && (float)m[5]! == ZoneCombat.MaxRunSpeed);
+            && (float)m[4]! == expectedRun && (float)m[5]! == expectedWalk);
     }
 
     [Fact]

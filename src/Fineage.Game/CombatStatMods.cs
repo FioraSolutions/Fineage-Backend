@@ -27,6 +27,7 @@ public enum CombatStat
     PSkillEvasion, // pSkillEvas
     PvpPhysDmg,    // pvpPhysDmg (Mobius PVP_PHYSICAL_DMG)
     PvpPhysSkillDmg, // pvpPhysSkillsDmg (Mobius PVP_PHYS_SKILL_DMG)
+    PvpMagicalDmg, // pvpMagicalDmg (aCis PVP_MAGICAL_DMG)
     PvpPhysSkillDef, // pvpPhysSkillsDef (Mobius PVP_PHYS_SKILL_DEF)
     DefCritDamage,   // defCritDamage (Heavy Armor Mastery: multiplier on incoming critical damage)
     DefCritRate,     // defCritRate (Light Armor Mastery / Eye of Pa'agrio: incoming crit rate multiplier)

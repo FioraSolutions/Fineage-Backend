@@ -101,6 +101,9 @@ public sealed partial class ZoneWorld
         double critDamageMod = positional.IsEmpty
             ? ps.CritDmg
             : ps.CritDmg * positional.Apply(CombatStat.CritDmgPos, 1d);
+        bool pvp = PlayableVsPlayableFor(player, target);
+        double pvpMul = ZoneCombat.PvpAttackerDamageMultiplier(
+            PvpAttackerMods(player), ZoneCombat.PvpDamageChannel.PhysicalAuto, pvp);
         var rolled = ZoneCombat.RollMelee(Rng(_combatRandom, player), ps.PAtkPrecise, pDef,
             ps.Accuracy, evasion, critPermille, ps.RandomDamage,
             soulshot, (int)ps.WeaponGrade, shieldRate, shieldDef, ps.Weapon == Fineage.Game.WeaponType.Bow,
@@ -108,7 +111,8 @@ public sealed partial class ZoneWorld
             critDamageMod,
             ZoneCombat.AttackTraitBonus(ps.Weapon, defenceTraits, attackTraits),
             ps.CritDmgAdd,
-            ZoneCombat.ProximityBonus(position));
+            ZoneCombat.ProximityBonus(position),
+            pvpMul);
         if (damagePercent != 100d && (rolled.Flags & ZoneCombat.HitFlagMiss) == 0)
             rolled = ((int)(rolled.Damage * damagePercent / 100d), rolled.Flags);
         if ((rolled.Flags & ZoneCombat.HitFlagMiss) == 0 && rolled.Damage > 0)

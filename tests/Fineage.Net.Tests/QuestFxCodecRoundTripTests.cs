@@ -16,6 +16,15 @@ public sealed class QuestFxCodecRoundTripTests
     }
 
     [Fact]
+    public void Quest_direction_remove_round_trips()
+    {
+        var msg = new QuestDirectionNetMsg { QuestId = 0, Show = false, X = -71424, Y = 258336, Z = -3109 };
+        var again = NetCodec.DecodeQuestDirection(NetCodec.EncodeQuestDirection(msg));
+        Assert.False(again.Show);
+        Assert.Equal((-71424, 258336, -3109), (again.X, again.Y, again.Z));
+    }
+
+    [Fact]
     public void Show_quest_mark_round_trips()
     {
         var payload = NetCodec.EncodeShowQuestMark(new ShowQuestMarkNetMsg { QuestId = 255 });

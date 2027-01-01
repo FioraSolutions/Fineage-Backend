@@ -71,7 +71,7 @@ public sealed class QuestOutcome
     public QuestExtras Extras { get; init; } = QuestExtras.None;
     /// <summary>
     /// Client effects of the step in script order: <see cref="TutorialUiOp"/>, <see cref="VoiceOp"/> and
-    /// <see cref="RadarOp"/>. Mobius sends each one as its own packet the moment the script calls it.
+    /// <see cref="RadarOp"/> and <see cref="RemoveRadarOp"/>. Mobius sends each one as its own packet the moment the script calls it.
     /// </summary>
     public IReadOnlyList<QuestOp> ClientFx { get; init; } = [];
 

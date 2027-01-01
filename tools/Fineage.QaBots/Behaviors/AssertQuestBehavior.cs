@@ -4,6 +4,8 @@ namespace Fineage.QaBots.Behaviors;
 
 public sealed class AssertQuestBehavior : IQaBehavior
 {
+    public QaBehaviorActivityExpectation ActivityExpectation => QaBehaviorActivityExpectation.Passive;
+
     public string Name => "assert_quest";
 
     public Task<QaActionResult> ExecuteAsync(QaBehaviorContext ctx, CancellationToken ct)
