@@ -116,6 +116,7 @@ GUARD_GLOBS: dict[str, tuple[str, ...]] = {
         "data/zone-types.json",
         "ref/acis-382-stable/data/xml/zones/BossZone.xml",
         "ref/acis-382-stable/data/xml/zones/EffectZone.xml",
+        "ref/acis-382-stable/data/xml/zones/TownZone.xml",
         "tools/import_acis_zones.py",
         "tools/import_boss_zones_acis.py",
         "tools/import_zone_types.py",
@@ -123,6 +124,18 @@ GUARD_GLOBS: dict[str, tuple[str, ...]] = {
         ".github/workflows/zone-types-check.yml",
         ".github/workflows/pr-guards.yml",
         "scripts/ci-pr-guards.sh",
+    ),
+    "teleports-check": (
+        "data/teleports.json",
+        "data/html/teleporter/**",
+        "ref/acis-382-stable/data/xml/teleportLocations.xml",
+        "tools/import_acis_teleports.py",
+        "tests/Fineage.QaBots.Tests/GatekeeperRoutesTests.cs",
+        "tests/Fineage.Game.Tests/AcisTeleportsImportTests.cs",
+        ".github/workflows/teleports-check.yml",
+        ".github/workflows/pr-guards.yml",
+        "scripts/ci-pr-guards.sh",
+        "scripts/ci-pr-paths-touch.py",
     ),
 }
 

@@ -165,6 +165,11 @@ run_zone_types_check() {
   python3 tools/import_acis_zones.py --check
 }
 
+run_teleports_check() {
+  echo "=== teleports-check (gatekeeper-acis-pin) ==="
+  python3 tools/import_acis_teleports.py --check
+}
+
 cd "$(git rev-parse --show-toplevel)"
 git fetch origin "$BASE_REF" --depth=1 2>/dev/null || true
 
@@ -178,5 +183,6 @@ if paths_touch item-data-check; then run_item_data_check; else skip_guard item-d
 if paths_touch quest-data-check; then run_quest_data_check; else skip_guard quest-data-check; fi
 if paths_touch acis-regen-check; then run_acis_regen_check; else skip_guard acis-regen-check; fi
 if paths_touch zone-types-check; then run_zone_types_check; else skip_guard zone-types-check; fi
+if paths_touch teleports-check; then run_teleports_check; else skip_guard teleports-check; fi
 
 echo "pr-guards finished OK."

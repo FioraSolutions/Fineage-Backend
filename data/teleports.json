@@ -1,5 +1,5 @@
 {
-  "reference": "Teleport coordinates and fees transcribed from L2J Mobius CT 0 Interlude dist/game/data/teleporters. Original JSON, not a copy of the XML. List index is the bypass location id (0-based). Omitted feeItemId is adena 57. Noblesse lists are data only; the server does not run them.",
+  "reference": "Gatekeeper list structure from L2J Mobius CT 0 Interlude teleporters (names, indices, siege castleIds, token lists). NORMAL adena destination coordinates and fees come from pinned aCis ref/acis-382-stable/data/xml/teleportLocations.xml via acisTeleportId. Import: tools/import_acis_teleports.py.",
   "freeTeleportLevel": 40,
   "gatekeepers": [
     {
@@ -92,74 +92,83 @@
             {
               "id": 0,
               "name": "The Village of Gludin",
-              "x": -80749,
-              "y": 149834,
+              "x": -80826,
+              "y": 149775,
               "z": -3043,
-              "feeCount": 18000
+              "feeCount": 18000,
+              "acisTeleportId": 15
             },
             {
               "id": 1,
               "name": "Dark Elf Village",
-              "x": 9716,
-              "y": 15502,
-              "z": -4500,
-              "feeCount": 24000
+              "x": 9745,
+              "y": 15606,
+              "z": -4574,
+              "feeCount": 24000,
+              "acisTeleportId": 1005
             },
             {
               "id": 2,
               "name": "Dwarven Village",
-              "x": 115120,
-              "y": -178112,
-              "z": -916,
-              "feeCount": 46000
+              "x": 115113,
+              "y": -178212,
+              "z": -901,
+              "feeCount": 46000,
+              "acisTeleportId": 1006
             },
             {
               "id": 3,
               "name": "Elven Village",
-              "x": 46890,
-              "y": 51531,
-              "z": -2976,
-              "feeCount": 23000
+              "x": 46934,
+              "y": 51467,
+              "z": -2977,
+              "feeCount": 23000,
+              "acisTeleportId": 1007
             },
             {
               "id": 4,
               "name": "Orc Village",
-              "x": -45186,
-              "y": -112459,
-              "z": -236,
-              "feeCount": 35000
+              "x": -44836,
+              "y": -112524,
+              "z": -235,
+              "feeCount": 35000,
+              "acisTeleportId": 1008
             },
             {
               "id": 5,
               "name": "Elven Ruins",
-              "x": -112367,
-              "y": 234703,
-              "z": -3688,
-              "feeCount": 830
+              "x": -113329,
+              "y": 235327,
+              "z": -3653,
+              "feeCount": 830,
+              "acisTeleportId": 1003
             },
             {
               "id": 6,
               "name": "Singing Waterfall",
-              "x": -111728,
-              "y": 244330,
-              "z": -3448,
-              "feeCount": 770
+              "x": -107456,
+              "y": 242669,
+              "z": -3493,
+              "feeCount": 770,
+              "acisTeleportId": 1004
             },
             {
               "id": 7,
               "name": "Talking Island, Western Territory (Northern Area)",
-              "x": -106696,
-              "y": 214691,
-              "z": -3424,
-              "feeCount": 1000
+              "x": -101294,
+              "y": 212553,
+              "z": -3093,
+              "feeCount": 1000,
+              "acisTeleportId": 1002
             },
             {
               "id": 8,
               "name": "Obelisk of Victory",
-              "x": -99586,
-              "y": 237637,
-              "z": -3568,
-              "feeCount": 470
+              "x": -99678,
+              "y": 237562,
+              "z": -3567,
+              "feeCount": 470,
+              "acisTeleportId": 1001
             }
           ]
         }
@@ -323,90 +332,98 @@
             {
               "id": 0,
               "name": "The Town of Giran",
-              "x": 83336,
-              "y": 147972,
+              "x": 83400,
+              "y": 147943,
               "z": -3404,
               "feeCount": 6800,
               "castleIds": [
                 3
-              ]
+              ],
+              "acisTeleportId": 19
             },
             {
               "id": 1,
               "name": "Heine",
-              "x": 111455,
-              "y": 219400,
-              "z": -3546,
+              "x": 111409,
+              "y": 219364,
+              "z": -3545,
               "feeCount": 12000,
               "castleIds": [
                 6
-              ]
+              ],
+              "acisTeleportId": 85
             },
             {
               "id": 2,
               "name": "The Town of Gludio",
-              "x": -12787,
-              "y": 122779,
-              "z": -3114,
+              "x": -12672,
+              "y": 122776,
+              "z": -3116,
               "feeCount": 3400,
               "castleIds": [
                 1
-              ]
+              ],
+              "acisTeleportId": 18
             },
             {
               "id": 3,
               "name": "Town of Goddard",
-              "x": 148024,
-              "y": -55281,
-              "z": -2728,
+              "x": 147928,
+              "y": -55273,
+              "z": -2734,
               "feeCount": 71000,
               "castleIds": [
                 7
-              ]
+              ],
+              "acisTeleportId": 1039
             },
             {
               "id": 4,
               "name": "Rune Township",
-              "x": 43835,
-              "y": -47749,
-              "z": -792,
+              "x": 43799,
+              "y": -47727,
+              "z": -798,
               "feeCount": 57000,
               "castleIds": [
                 8
-              ]
+              ],
+              "acisTeleportId": 1047
             },
             {
               "id": 5,
               "name": "Town of Schuttgart",
-              "x": 87478,
-              "y": -142297,
-              "z": -1352,
+              "x": 87386,
+              "y": -143246,
+              "z": -1293,
               "feeCount": 88000,
               "castleIds": [
                 9
-              ]
+              ],
+              "acisTeleportId": 1048
             },
             {
               "id": 6,
               "name": "Town of Aden",
-              "x": 146705,
-              "y": 25840,
-              "z": -2000,
+              "x": 146331,
+              "y": 25762,
+              "z": -2018,
               "feeCount": 52000,
               "castleIds": [
                 5
-              ]
+              ],
+              "acisTeleportId": 1049
             },
             {
               "id": 7,
               "name": "Town of Oren",
-              "x": 83011,
-              "y": 53207,
-              "z": -1470,
+              "x": 82956,
+              "y": 53162,
+              "z": -1495,
               "feeCount": 33000,
               "castleIds": [
                 4
-              ]
+              ],
+              "acisTeleportId": 1050
             },
             {
               "id": 8,
@@ -414,23 +431,26 @@
               "x": 5106,
               "y": 126916,
               "z": -3664,
-              "feeCount": 760
+              "feeCount": 760,
+              "acisTeleportId": 1051
             },
             {
               "id": 9,
               "name": "Cruma Tower",
-              "x": 17225,
-              "y": 114173,
-              "z": -3440,
-              "feeCount": 2300
+              "x": 17192,
+              "y": 114178,
+              "z": -3439,
+              "feeCount": 2300,
+              "acisTeleportId": 1052
             },
             {
               "id": 10,
               "name": "Fortress of Resistance",
-              "x": 47382,
-              "y": 111278,
-              "z": -2104,
-              "feeCount": 1700
+              "x": 46467,
+              "y": 126885,
+              "z": -3720,
+              "feeCount": 1700,
+              "acisTeleportId": 86
             },
             {
               "id": 11,
@@ -438,15 +458,17 @@
               "x": 630,
               "y": 179184,
               "z": -3720,
-              "feeCount": 1500
+              "feeCount": 1500,
+              "acisTeleportId": 1053
             },
             {
               "id": 12,
               "name": "Bee Hive",
-              "x": 34475,
-              "y": 188095,
-              "z": -2976,
-              "feeCount": 2900
+              "x": 20505,
+              "y": 189036,
+              "z": -3344,
+              "feeCount": 2900,
+              "acisTeleportId": 87
             },
             {
               "id": 13,
@@ -454,7 +476,8 @@
               "x": 60374,
               "y": 164301,
               "z": -2856,
-              "feeCount": 3900
+              "feeCount": 500,
+              "acisTeleportId": 527
             }
           ]
         }
@@ -652,109 +675,119 @@
             {
               "id": 0,
               "name": "Town of Oren",
-              "x": 83011,
-              "y": 53207,
-              "z": -1470,
+              "x": 82956,
+              "y": 53162,
+              "z": -1495,
               "feeCount": 9400,
               "castleIds": [
                 4
-              ]
+              ],
+              "acisTeleportId": 26
             },
             {
               "id": 1,
               "name": "Heine",
-              "x": 111455,
-              "y": 219400,
-              "z": -3546,
+              "x": 111409,
+              "y": 219364,
+              "z": -3545,
               "feeCount": 7600,
               "castleIds": [
                 6
-              ]
+              ],
+              "acisTeleportId": 70
             },
             {
               "id": 2,
               "name": "The Town of Dion",
-              "x": 15671,
-              "y": 142994,
-              "z": -2704,
+              "x": 15670,
+              "y": 142983,
+              "z": -2705,
               "feeCount": 6800,
               "castleIds": [
                 2
-              ]
+              ],
+              "acisTeleportId": 25
             },
             {
               "id": 3,
               "name": "Town of Goddard",
-              "x": 148024,
-              "y": -55281,
-              "z": -2728,
+              "x": 147928,
+              "y": -55273,
+              "z": -2734,
               "feeCount": 63000,
               "castleIds": [
                 7
-              ]
+              ],
+              "acisTeleportId": 1056
             },
             {
               "id": 4,
               "name": "Rune Township",
-              "x": 43835,
-              "y": -47749,
-              "z": -792,
+              "x": 43799,
+              "y": -47727,
+              "z": -798,
               "feeCount": 59000,
               "castleIds": [
                 8
-              ]
+              ],
+              "acisTeleportId": 1057
             },
             {
               "id": 5,
               "name": "Town of Schuttgart",
-              "x": 87478,
-              "y": -142297,
-              "z": -1352,
+              "x": 87386,
+              "y": -143246,
+              "z": -1293,
               "feeCount": 87000,
               "castleIds": [
                 9
-              ]
+              ],
+              "acisTeleportId": 1058
             },
             {
               "id": 6,
               "name": "The Town of Gludio",
-              "x": -12694,
+              "x": -12672,
               "y": 122776,
-              "z": -3114,
+              "z": -3116,
               "feeCount": 29000,
               "castleIds": [
                 1
-              ]
+              ],
+              "acisTeleportId": 1055
             },
             {
               "id": 7,
               "name": "Town of Aden",
-              "x": 146705,
-              "y": 25840,
-              "z": -2000,
+              "x": 146331,
+              "y": 25762,
+              "z": -2018,
               "feeCount": 13000,
               "castleIds": [
                 5
-              ]
+              ],
+              "acisTeleportId": 1059
             },
             {
               "id": 8,
               "name": "Giran Harbor",
-              "x": 47938,
-              "y": 186864,
-              "z": -3480,
-              "feeCount": 5200
+              "x": 47942,
+              "y": 186764,
+              "z": -3485,
+              "feeCount": 5200,
+              "acisTeleportId": 136
             },
             {
               "id": 9,
               "name": "Hardin's Private Academy",
               "x": 105918,
               "y": 109759,
-              "z": -3170,
+              "z": -3207,
               "feeCount": 4400,
               "castleIds": [
                 3
-              ]
+              ],
+              "acisTeleportId": 28
             },
             {
               "id": 10,
@@ -762,15 +795,17 @@
               "x": 73024,
               "y": 118485,
               "z": -3688,
-              "feeCount": 1800
+              "feeCount": 1800,
+              "acisTeleportId": 69
             },
             {
               "id": 11,
               "name": "Antharas' Lair",
-              "x": 131557,
-              "y": 114509,
-              "z": -3712,
-              "feeCount": 7000
+              "x": 132828,
+              "y": 114421,
+              "z": -3725,
+              "feeCount": 7000,
+              "acisTeleportId": 1060
             },
             {
               "id": 12,
@@ -778,15 +813,17 @@
               "x": 43408,
               "y": 206881,
               "z": -3752,
-              "feeCount": 5700
+              "feeCount": 5700,
+              "acisTeleportId": 1061
             },
             {
               "id": 13,
               "name": "Breka's Stronghold",
-              "x": 85546,
-              "y": 131328,
-              "z": -3672,
-              "feeCount": 1000
+              "x": 79798,
+              "y": 130624,
+              "z": -3677,
+              "feeCount": 1000,
+              "acisTeleportId": 1062
             }
           ]
         }
@@ -916,37 +953,41 @@
             {
               "id": 0,
               "name": "The Town of Gludio",
-              "x": -12694,
+              "x": -12672,
               "y": 122776,
-              "z": -3114,
+              "z": -3116,
               "feeCount": 10000,
               "castleIds": [
                 1
-              ]
+              ],
+              "acisTeleportId": 1
             },
             {
               "id": 1,
               "name": "Dwarven Village",
-              "x": 115120,
-              "y": -178224,
-              "z": -917,
-              "feeCount": 22000
+              "x": 115113,
+              "y": -178212,
+              "z": -901,
+              "feeCount": 22000,
+              "acisTeleportId": 1009
             },
             {
               "id": 2,
               "name": "Talking Island Village",
-              "x": -84141,
-              "y": 244623,
-              "z": -3729,
-              "feeCount": 24000
+              "x": -84318,
+              "y": 244579,
+              "z": -3730,
+              "feeCount": 24000,
+              "acisTeleportId": 1010
             },
             {
               "id": 3,
               "name": "Orc Village",
-              "x": -45186,
-              "y": -112459,
-              "z": -236,
-              "feeCount": 13000
+              "x": -44836,
+              "y": -112524,
+              "z": -235,
+              "feeCount": 13000,
+              "acisTeleportId": 1012
             },
             {
               "id": 4,
@@ -954,31 +995,35 @@
               "x": -22224,
               "y": 14168,
               "z": -3232,
-              "feeCount": 890
+              "feeCount": 890,
+              "acisTeleportId": 464
             },
             {
               "id": 5,
               "name": "Swampland",
-              "x": -21966,
-              "y": 40544,
-              "z": -3192,
-              "feeCount": 1100
+              "x": -30777,
+              "y": 49750,
+              "z": -3552,
+              "feeCount": 1100,
+              "acisTeleportId": 466
             },
             {
               "id": 6,
               "name": "Spider Nest",
-              "x": -61095,
-              "y": 75104,
-              "z": -3352,
-              "feeCount": 3600
+              "x": -56532,
+              "y": 78321,
+              "z": -2960,
+              "feeCount": 3600,
+              "acisTeleportId": 465
             },
             {
               "id": 7,
               "name": "Neutral Zone",
-              "x": -10612,
-              "y": 75881,
-              "z": -3592,
-              "feeCount": 1700
+              "x": -10674,
+              "y": 75550,
+              "z": -3597,
+              "feeCount": 1700,
+              "acisTeleportId": 1013
             }
           ]
         }
@@ -1074,37 +1119,41 @@
             {
               "id": 0,
               "name": "The Town of Gludio",
-              "x": -12694,
+              "x": -12672,
               "y": 122776,
-              "z": -3114,
+              "z": -3116,
               "feeCount": 9200,
               "castleIds": [
                 1
-              ]
+              ],
+              "acisTeleportId": 2
             },
             {
               "id": 1,
               "name": "Dwarven Village",
-              "x": 115120,
-              "y": -178112,
-              "z": -916,
-              "feeCount": 23000
+              "x": 115113,
+              "y": -178212,
+              "z": -901,
+              "feeCount": 23000,
+              "acisTeleportId": 1014
             },
             {
               "id": 2,
               "name": "Talking Island Village",
-              "x": -84141,
-              "y": 244623,
-              "z": -3729,
-              "feeCount": 23000
+              "x": -84318,
+              "y": 244579,
+              "z": -3730,
+              "feeCount": 23000,
+              "acisTeleportId": 1015
             },
             {
               "id": 3,
               "name": "Orc Village",
-              "x": -45186,
-              "y": -112459,
-              "z": -236,
-              "feeCount": 18000
+              "x": -44836,
+              "y": -112524,
+              "z": -235,
+              "feeCount": 18000,
+              "acisTeleportId": 1016
             },
             {
               "id": 4,
@@ -1112,7 +1161,8 @@
               "x": 21362,
               "y": 51122,
               "z": -3688,
-              "feeCount": 710
+              "feeCount": 710,
+              "acisTeleportId": 468
             },
             {
               "id": 5,
@@ -1120,15 +1170,17 @@
               "x": 29294,
               "y": 74968,
               "z": -3776,
-              "feeCount": 820
+              "feeCount": 820,
+              "acisTeleportId": 470
             },
             {
               "id": 6,
               "name": "Neutral Zone",
-              "x": -10612,
-              "y": 75881,
-              "z": -3592,
-              "feeCount": 1700
+              "x": -10674,
+              "y": 75550,
+              "z": -3597,
+              "feeCount": 1700,
+              "acisTeleportId": 1013
             }
           ]
         }
@@ -1146,32 +1198,36 @@
               "name": "1st Floor Lobby",
               "x": 85399,
               "y": 16197,
-              "z": -3674,
-              "feeCount": 0
+              "z": -3679,
+              "feeCount": 0,
+              "acisTeleportId": 32
             },
             {
               "id": 1,
               "name": "2nd Floor Human Wizard Guild",
               "x": 85399,
               "y": 16197,
-              "z": -2804,
-              "feeCount": 0
+              "z": -2809,
+              "feeCount": 0,
+              "acisTeleportId": 33
             },
             {
               "id": 2,
               "name": "3rd Floor Elven Wizard Guild",
               "x": 85399,
               "y": 16197,
-              "z": -2288,
-              "feeCount": 0
+              "z": -2293,
+              "feeCount": 0,
+              "acisTeleportId": 34
             },
             {
               "id": 3,
               "name": "4th Floor Dark Wizard Guild",
               "x": 85399,
               "y": 16197,
-              "z": -1771,
-              "feeCount": 0
+              "z": -1776,
+              "feeCount": 0,
+              "acisTeleportId": 35
             }
           ]
         },
@@ -1339,128 +1395,140 @@
             {
               "id": 0,
               "name": "Town of Aden",
-              "x": 146783,
-              "y": 25808,
-              "z": -2000,
+              "x": 146331,
+              "y": 25762,
+              "z": -2018,
               "feeCount": 6900,
               "castleIds": [
                 5
-              ]
+              ],
+              "acisTeleportId": 51
             },
             {
               "id": 1,
               "name": "The Town of Giran",
-              "x": 83314,
-              "y": 148012,
-              "z": -3400,
+              "x": 83400,
+              "y": 147943,
+              "z": -3404,
               "feeCount": 9400,
               "castleIds": [
                 3
-              ]
+              ],
+              "acisTeleportId": 42
             },
             {
               "id": 2,
               "name": "Rune Township",
-              "x": 43835,
-              "y": -47749,
-              "z": -792,
+              "x": 43799,
+              "y": -47727,
+              "z": -798,
               "feeCount": 10000,
               "castleIds": [
                 8
-              ]
+              ],
+              "acisTeleportId": 108
             },
             {
               "id": 3,
               "name": "Town of Goddard",
-              "x": 148024,
-              "y": -55281,
-              "z": -2728,
+              "x": 147928,
+              "y": -55273,
+              "z": -2734,
               "feeCount": 37000,
               "castleIds": [
                 7
-              ]
+              ],
+              "acisTeleportId": 1071
             },
             {
               "id": 4,
               "name": "Heine",
-              "x": 111455,
-              "y": 219400,
-              "z": -3546,
+              "x": 111409,
+              "y": 219364,
+              "z": -3545,
               "feeCount": 50000,
               "castleIds": [
                 6
-              ]
+              ],
+              "acisTeleportId": 1072
             },
             {
               "id": 5,
               "name": "The Town of Dion",
-              "x": 15671,
-              "y": 142994,
-              "z": -2704,
+              "x": 15670,
+              "y": 142983,
+              "z": -2705,
               "feeCount": 33000,
               "castleIds": [
                 2
-              ]
+              ],
+              "acisTeleportId": 1073
             },
             {
               "id": 6,
               "name": "Town of Schuttgart",
-              "x": 87478,
-              "y": -142297,
-              "z": -1352,
+              "x": 87386,
+              "y": -143246,
+              "z": -1293,
               "feeCount": 59000,
               "castleIds": [
                 9
-              ]
+              ],
+              "acisTeleportId": 1074
             },
             {
               "id": 7,
               "name": "The Town of Gludio",
-              "x": -12694,
+              "x": -12672,
               "y": 122776,
-              "z": -3114,
+              "z": -3116,
               "feeCount": 35000,
               "castleIds": [
                 1
-              ]
+              ],
+              "acisTeleportId": 1075
             },
             {
               "id": 8,
               "name": "Ivory Tower",
-              "x": 85391,
-              "y": 16228,
-              "z": -3640,
+              "x": 85348,
+              "y": 16142,
+              "z": -3699,
               "feeCount": 3700,
               "castleIds": [
                 4
-              ]
+              ],
+              "acisTeleportId": 48
             },
             {
               "id": 9,
               "name": "Hunters Village",
-              "x": 117110,
-              "y": 76883,
-              "z": -2670,
-              "feeCount": 4100
+              "x": 116819,
+              "y": 76994,
+              "z": -2714,
+              "feeCount": 4100,
+              "acisTeleportId": 27
             },
             {
               "id": 10,
               "name": "Hardin's Private Academy",
-              "x": 105884,
-              "y": 109744,
-              "z": -3170,
+              "x": 105918,
+              "y": 109759,
+              "z": -3207,
               "feeCount": 6100,
               "castleIds": [
                 3
-              ]
+              ],
+              "acisTeleportId": 50
             },
             {
               "id": 11,
               "name": "Skyshadow Meadow",
-              "x": 89914,
-              "y": 46276,
-              "z": -3616,
-              "feeCount": 780
+              "x": 82764,
+              "y": 61145,
+              "z": -3502,
+              "feeCount": 780,
+              "acisTeleportId": 1076
             },
             {
               "id": 12,
@@ -1468,15 +1536,17 @@
               "x": 87252,
               "y": 85514,
               "z": -3056,
-              "feeCount": 1900
+              "feeCount": 1900,
+              "acisTeleportId": 97
             },
             {
               "id": 13,
               "name": "Outlaw Forest",
-              "x": 91539,
-              "y": -12204,
-              "z": -2440,
-              "feeCount": 5200
+              "x": 85995,
+              "y": -2433,
+              "z": -3528,
+              "feeCount": 5200,
+              "acisTeleportId": 1077
             },
             {
               "id": 14,
@@ -1484,7 +1554,8 @@
               "x": 64328,
               "y": 26803,
               "z": -3768,
-              "feeCount": 2500
+              "feeCount": 2500,
+              "acisTeleportId": 98
             }
           ]
         }
@@ -1614,51 +1685,56 @@
             {
               "id": 0,
               "name": "Town of Aden",
-              "x": 146705,
-              "y": 25840,
-              "z": -2000,
+              "x": 146331,
+              "y": 25762,
+              "z": -2018,
               "feeCount": 5900,
               "castleIds": [
                 5
-              ]
+              ],
+              "acisTeleportId": 46
             },
             {
               "id": 1,
               "name": "Town of Oren",
               "x": 82956,
               "y": 53162,
-              "z": -1470,
+              "z": -1495,
               "feeCount": 4100,
               "castleIds": [
                 4
-              ]
+              ],
+              "acisTeleportId": 43
             },
             {
               "id": 2,
               "name": "Hardin's Private Academy",
-              "x": 105846,
-              "y": 109762,
-              "z": -3170,
+              "x": 105918,
+              "y": 109759,
+              "z": -3207,
               "feeCount": 3400,
               "castleIds": [
                 3
-              ]
+              ],
+              "acisTeleportId": 45
             },
             {
               "id": 3,
               "name": "Enchanted Valley, Southern Region",
               "x": 124904,
               "y": 61992,
-              "z": -3973,
-              "feeCount": 1300
+              "z": -3920,
+              "feeCount": 1300,
+              "acisTeleportId": 100
             },
             {
               "id": 4,
               "name": "Enchanted Valley, Northern Region",
               "x": 104426,
               "y": 33746,
-              "z": -3825,
-              "feeCount": 3600
+              "z": -3800,
+              "feeCount": 3600,
+              "acisTeleportId": 99
             },
             {
               "id": 5,
@@ -1666,7 +1742,8 @@
               "x": 142065,
               "y": 81300,
               "z": -3000,
-              "feeCount": 2000
+              "feeCount": 2000,
+              "acisTeleportId": 101
             }
           ]
         }
@@ -1762,90 +1839,98 @@
             {
               "id": 0,
               "name": "Town of Schuttgart",
-              "x": 87478,
-              "y": -142297,
-              "z": -1352,
+              "x": 87386,
+              "y": -143246,
+              "z": -1293,
               "feeCount": 85000,
               "castleIds": [
                 9
-              ]
+              ],
+              "acisTeleportId": 1035
             },
             {
               "id": 1,
               "name": "Heine",
-              "x": 111455,
-              "y": 219400,
-              "z": -3546,
+              "x": 111409,
+              "y": 219364,
+              "z": -3545,
               "feeCount": 47000,
               "castleIds": [
                 6
-              ]
+              ],
+              "acisTeleportId": 1036
             },
             {
               "id": 2,
               "name": "Town of Aden",
-              "x": 146705,
-              "y": 25840,
-              "z": -2000,
+              "x": 146331,
+              "y": 25762,
+              "z": -2018,
               "feeCount": 56000,
               "castleIds": [
                 5
-              ]
+              ],
+              "acisTeleportId": 1037
             },
             {
               "id": 3,
               "name": "Town of Oren",
-              "x": 83011,
-              "y": 53207,
-              "z": -1470,
+              "x": 82956,
+              "y": 53162,
+              "z": -1495,
               "feeCount": 35000,
               "castleIds": [
                 4
-              ]
+              ],
+              "acisTeleportId": 1038
             },
             {
               "id": 4,
               "name": "The Town of Dion",
-              "x": 15671,
-              "y": 142994,
-              "z": -2704,
+              "x": 15670,
+              "y": 142983,
+              "z": -2705,
               "feeCount": 3400,
               "castleIds": [
                 2
-              ]
+              ],
+              "acisTeleportId": 6
             },
             {
               "id": 5,
               "name": "Town of Goddard",
-              "x": 148024,
-              "y": -55281,
-              "z": -2728,
+              "x": 147928,
+              "y": -55273,
+              "z": -2734,
               "feeCount": 71000,
               "castleIds": [
                 7
-              ]
+              ],
+              "acisTeleportId": 1039
             },
             {
               "id": 6,
               "name": "The Town of Giran",
-              "x": 83314,
-              "y": 148012,
-              "z": -3400,
+              "x": 83400,
+              "y": 147943,
+              "z": -3404,
               "feeCount": 29000,
               "castleIds": [
                 3
-              ]
+              ],
+              "acisTeleportId": 1040
             },
             {
               "id": 7,
               "name": "Rune Township",
-              "x": 43835,
-              "y": -47749,
-              "z": -792,
+              "x": 43799,
+              "y": -47727,
+              "z": -798,
               "feeCount": 53000,
               "castleIds": [
                 8
-              ]
+              ],
+              "acisTeleportId": 1041
             },
             {
               "id": 8,
@@ -1853,71 +1938,80 @@
               "x": -80826,
               "y": 149775,
               "z": -3043,
-              "feeCount": 7300
+              "feeCount": 7300,
+              "acisTeleportId": 5
             },
             {
               "id": 9,
               "name": "Elven Village",
-              "x": 46890,
-              "y": 51531,
-              "z": -2976,
-              "feeCount": 9200
+              "x": 46934,
+              "y": 51467,
+              "z": -2977,
+              "feeCount": 9200,
+              "acisTeleportId": 3
             },
             {
               "id": 10,
               "name": "Dark Elf Village",
-              "x": 9716,
-              "y": 15502,
-              "z": -4500,
-              "feeCount": 10000
+              "x": 9745,
+              "y": 15606,
+              "z": -4574,
+              "feeCount": 10000,
+              "acisTeleportId": 4
             },
             {
               "id": 11,
               "name": "Dwarven Village",
-              "x": 115120,
-              "y": -178112,
-              "z": -916,
-              "feeCount": 32000
+              "x": 115113,
+              "y": -178212,
+              "z": -901,
+              "feeCount": 32000,
+              "acisTeleportId": 1034
             },
             {
               "id": 12,
               "name": "Orc Village",
-              "x": -45186,
-              "y": -112459,
-              "z": -236,
-              "feeCount": 23000
+              "x": -44836,
+              "y": -112524,
+              "z": -235,
+              "feeCount": 23000,
+              "acisTeleportId": 1033
             },
             {
               "id": 13,
               "name": "Ruins of Agony",
-              "x": -41248,
-              "y": 122848,
-              "z": -2904,
-              "feeCount": 790
+              "x": -42504,
+              "y": 120046,
+              "z": -3519,
+              "feeCount": 790,
+              "acisTeleportId": 1042
             },
             {
               "id": 14,
               "name": "Ruins of Despair",
-              "x": -19120,
-              "y": 136816,
-              "z": -3752,
-              "feeCount": 610
+              "x": -20057,
+              "y": 137618,
+              "z": -3897,
+              "feeCount": 610,
+              "acisTeleportId": 1043
             },
             {
               "id": 15,
               "name": "The Ant Nest",
-              "x": -9959,
-              "y": 176184,
-              "z": -4160,
-              "feeCount": 2100
+              "x": -9993,
+              "y": 176457,
+              "z": -4182,
+              "feeCount": 2100,
+              "acisTeleportId": 1031
             },
             {
               "id": 16,
               "name": "Windawood Manor",
-              "x": -28327,
-              "y": 155125,
-              "z": -3496,
-              "feeCount": 1400
+              "x": -23789,
+              "y": 169683,
+              "z": -3424,
+              "feeCount": 1400,
+              "acisTeleportId": 88
             }
           ]
         }
@@ -2030,117 +2124,131 @@
             {
               "id": 0,
               "name": "The Town of Gludio",
-              "x": -12694,
+              "x": -12672,
               "y": 122776,
-              "z": -3114,
+              "z": -3116,
               "feeCount": 7300,
               "castleIds": [
                 1
-              ]
+              ],
+              "acisTeleportId": 12
             },
             {
               "id": 1,
               "name": "Talking Island Village",
-              "x": -84141,
-              "y": 244623,
-              "z": -3729,
-              "feeCount": 9400
+              "x": -84318,
+              "y": 244579,
+              "z": -3730,
+              "feeCount": 9400,
+              "acisTeleportId": 9
             },
             {
               "id": 2,
               "name": "Elven Village",
-              "x": 46890,
-              "y": 51531,
-              "z": -2976,
-              "feeCount": 16000
+              "x": 46934,
+              "y": 51467,
+              "z": -2977,
+              "feeCount": 16000,
+              "acisTeleportId": 10
             },
             {
               "id": 3,
               "name": "Dark Elf Village",
-              "x": 9709,
-              "y": 15566,
-              "z": -4568,
-              "feeCount": 16000
+              "x": 9745,
+              "y": 15606,
+              "z": -4574,
+              "feeCount": 16000,
+              "acisTeleportId": 11
             },
             {
               "id": 4,
               "name": "Dwarven Village",
-              "x": 115120,
-              "y": -178224,
-              "z": -917,
-              "feeCount": 38000
+              "x": 115113,
+              "y": -178212,
+              "z": -901,
+              "feeCount": 38000,
+              "acisTeleportId": 8
             },
             {
               "id": 5,
               "name": "Orc Village",
-              "x": -45186,
-              "y": -112459,
-              "z": -236,
-              "feeCount": 26000
+              "x": -44836,
+              "y": -112524,
+              "z": -235,
+              "feeCount": 26000,
+              "acisTeleportId": 7
             },
             {
               "id": 6,
               "name": "Langk Lizardman Dwellings",
-              "x": -44763,
-              "y": 203497,
+              "x": -45210,
+              "y": 202654,
               "z": -3592,
-              "feeCount": 1800
+              "feeCount": 1800,
+              "acisTeleportId": 92
             },
             {
               "id": 7,
               "name": "Windmill Hill",
-              "x": -75437,
-              "y": 168800,
-              "z": -3632,
-              "feeCount": 550
+              "x": -68628,
+              "y": 162336,
+              "z": -3592,
+              "feeCount": 550,
+              "acisTeleportId": 1029
             },
             {
               "id": 8,
               "name": "Fellmere Harvesting Grounds",
-              "x": -63736,
-              "y": 101522,
-              "z": -3552,
-              "feeCount": 1400
+              "x": -70387,
+              "y": 115501,
+              "z": -3472,
+              "feeCount": 1400,
+              "acisTeleportId": 91
             },
             {
               "id": 9,
               "name": "Forgotten Temple",
-              "x": -53001,
-              "y": 191425,
-              "z": -3568,
-              "feeCount": 2000
+              "x": -52841,
+              "y": 190730,
+              "z": -3518,
+              "feeCount": 2000,
+              "acisTeleportId": 1030
             },
             {
               "id": 10,
               "name": "Orc Barracks",
-              "x": -89763,
-              "y": 105359,
-              "z": -3576,
-              "feeCount": 1800
+              "x": -89839,
+              "y": 105362,
+              "z": -3580,
+              "feeCount": 1800,
+              "acisTeleportId": 1044
             },
             {
               "id": 11,
               "name": "Windy Hill",
-              "x": -88539,
-              "y": 83389,
+              "x": -88525,
+              "y": 83379,
               "z": -2864,
-              "feeCount": 2600
+              "feeCount": 2600,
+              "acisTeleportId": 1121
             },
             {
               "id": 12,
               "name": "Abandoned Camp",
-              "x": -49853,
-              "y": 147089,
-              "z": -2784,
-              "feeCount": 1200
+              "x": -46932,
+              "y": 140883,
+              "z": -2936,
+              "feeCount": 1200,
+              "acisTeleportId": 90
             },
             {
               "id": 13,
               "name": "Wastelands",
-              "x": -16526,
-              "y": 208032,
+              "x": -16730,
+              "y": 209417,
               "z": -3664,
-              "feeCount": 3400
+              "feeCount": 3400,
+              "acisTeleportId": 13
             },
             {
               "id": 14,
@@ -2148,7 +2256,8 @@
               "x": -42256,
               "y": 198333,
               "z": -2800,
-              "feeCount": 3700
+              "feeCount": 3700,
+              "acisTeleportId": 1032
             }
           ]
         }
@@ -2375,64 +2484,71 @@
             {
               "id": 0,
               "name": "The Town of Gludio",
-              "x": -12694,
+              "x": -12672,
               "y": 122776,
-              "z": -3114,
+              "z": -3116,
               "feeCount": 32000,
               "castleIds": [
                 1
-              ]
+              ],
+              "acisTeleportId": 16
             },
             {
               "id": 1,
               "name": "Town of Schuttgart",
-              "x": 87478,
-              "y": -142297,
-              "z": -1352,
+              "x": 87386,
+              "y": -143246,
+              "z": -1293,
               "feeCount": 4400,
               "castleIds": [
                 9
-              ]
+              ],
+              "acisTeleportId": 1020
             },
             {
               "id": 2,
               "name": "Dark Elf Village",
-              "x": 9716,
-              "y": 15502,
-              "z": -4500,
-              "feeCount": 22000
+              "x": 9745,
+              "y": 15606,
+              "z": -4574,
+              "feeCount": 22000,
+              "acisTeleportId": 1017
             },
             {
               "id": 3,
               "name": "Talking Island Village",
-              "x": -84141,
-              "y": 244623,
-              "z": -3729,
-              "feeCount": 46000
+              "x": -84318,
+              "y": 244579,
+              "z": -3730,
+              "feeCount": 46000,
+              "acisTeleportId": 1019
             },
             {
               "id": 4,
               "name": "Elven Village",
-              "x": 46890,
-              "y": 51531,
-              "z": -2976,
-              "feeCount": 23000
+              "x": 46934,
+              "y": 51467,
+              "z": -2977,
+              "feeCount": 23000,
+              "acisTeleportId": 1007
             },
             {
               "id": 5,
               "name": "Orc Village",
-              "x": -45186,
-              "y": -112459,
-              "z": -236,
-              "feeCount": 17000
+              "x": -44836,
+              "y": -112524,
+              "z": -235,
+              "feeCount": 17000,
+              "acisTeleportId": 1021
             },
             {
               "id": 6,
               "name": "Mithril Mines",
               "x": 171946,
               "y": -173352,
-              "z": 3440,
-              "feeCount": 2200
+              "z": 3448,
+              "feeCount": 2200,
+              "acisTeleportId": 419
             },
             {
               "id": 7,
@@ -2440,15 +2556,17 @@
               "x": 139714,
               "y": -177456,
               "z": -1536,
-              "feeCount": 690
+              "feeCount": 690,
+              "acisTeleportId": 418
             },
             {
               "id": 8,
               "name": "Eastern Mining Zone (Northeastern Shore)",
               "x": 169008,
               "y": -208272,
-              "z": -3496,
-              "feeCount": 2400
+              "z": -3504,
+              "feeCount": 2400,
+              "acisTeleportId": 17
             },
             {
               "id": 9,
@@ -2456,7 +2574,8 @@
               "x": 136910,
               "y": -205082,
               "z": -3664,
-              "feeCount": 970
+              "feeCount": 970,
+              "acisTeleportId": 1022
             }
           ]
         }
@@ -2552,72 +2671,80 @@
             {
               "id": 0,
               "name": "The Town of Gludio",
-              "x": -12694,
+              "x": -12672,
               "y": 122776,
-              "z": -3114,
+              "z": -3116,
               "feeCount": 23000,
               "castleIds": [
                 1
-              ]
+              ],
+              "acisTeleportId": 1023
             },
             {
               "id": 1,
               "name": "Town of Schuttgart",
-              "x": 87478,
-              "y": -142297,
-              "z": -1352,
+              "x": 87386,
+              "y": -143246,
+              "z": -1293,
               "feeCount": 13000,
               "castleIds": [
                 9
-              ]
+              ],
+              "acisTeleportId": 1024
             },
             {
               "id": 2,
               "name": "Dark Elf Village",
-              "x": 9716,
-              "y": 15502,
-              "z": -4500,
-              "feeCount": 13000
+              "x": 9745,
+              "y": 15606,
+              "z": -4574,
+              "feeCount": 13000,
+              "acisTeleportId": 1025
             },
             {
               "id": 3,
               "name": "Dwarven Village",
-              "x": 115120,
-              "y": -178112,
-              "z": -916,
-              "feeCount": 17000
+              "x": 115113,
+              "y": -178212,
+              "z": -901,
+              "feeCount": 17000,
+              "acisTeleportId": 1026
             },
             {
               "id": 4,
               "name": "Talking Island Village",
-              "x": -84141,
-              "y": 244623,
-              "z": -3729,
-              "feeCount": 35000
+              "x": -84318,
+              "y": 244579,
+              "z": -3730,
+              "feeCount": 35000,
+              "acisTeleportId": 1027
             },
             {
               "id": 5,
               "name": "Elven Village",
-              "x": 46890,
-              "y": 51531,
-              "z": -2976,
-              "feeCount": 18000
+              "x": 46934,
+              "y": 51467,
+              "z": -2977,
+              "feeCount": 18000,
+              "acisTeleportId": 1028
             },
             {
               "id": 6,
               "name": "The Immortal Plateau, Southern Region",
-              "x": -4190,
-              "y": -80040,
-              "z": -2696,
-              "feeCount": 2000
+              "x": -17870,
+              "y": -90980,
+              "z": -2528,
+              "feeCount": 2000,
+              "acisTeleportId": 94
             },
             {
               "id": 7,
               "name": "The Immortal Plateau",
-              "x": -10983,
-              "y": -117484,
-              "z": -2464,
-              "feeCount": 960
+              "x": -8804,
+              "y": -114748,
+              "z": -3088,
+              "feeCount": 960,
+              "acisTeleportId": 93
             },
             {
               "id": 8,
@@ -2625,15 +2752,17 @@
               "x": 9340,
               "y": -112509,
               "z": -2536,
-              "feeCount": 1500
+              "feeCount": 1500,
+              "acisTeleportId": 471
             },
             {
               "id": 9,
               "name": "Frozen Waterfall",
-              "x": 8652,
-              "y": -139941,
-              "z": -1144,
-              "feeCount": 1600
+              "x": 7603,
+              "y": -138871,
+              "z": -920,
+              "feeCount": 1600,
+              "acisTeleportId": 96
             }
           ]
         }
@@ -2651,32 +2780,36 @@
               "name": "Underground Shopping Area",
               "x": 84915,
               "y": 15969,
-              "z": -4289,
-              "feeCount": 0
+              "z": -4294,
+              "feeCount": 0,
+              "acisTeleportId": 31
             },
             {
               "id": 1,
               "name": "1st Floor Lobby",
               "x": 85399,
               "y": 16197,
-              "z": -3674,
-              "feeCount": 0
+              "z": -3679,
+              "feeCount": 0,
+              "acisTeleportId": 32
             },
             {
               "id": 2,
               "name": "3rd Floor Elven Wizard Guild",
               "x": 85399,
               "y": 16197,
-              "z": -2288,
-              "feeCount": 0
+              "z": -2293,
+              "feeCount": 0,
+              "acisTeleportId": 34
             },
             {
               "id": 3,
               "name": "4th Floor Dark Wizard Guild",
               "x": 85399,
               "y": 16197,
-              "z": -1771,
-              "feeCount": 0
+              "z": -1776,
+              "feeCount": 0,
+              "acisTeleportId": 35
             }
           ]
         }
@@ -2694,32 +2827,36 @@
               "name": "Underground Shopping Area",
               "x": 84915,
               "y": 15969,
-              "z": -4289,
-              "feeCount": 0
+              "z": -4294,
+              "feeCount": 0,
+              "acisTeleportId": 31
             },
             {
               "id": 1,
               "name": "1st Floor Lobby",
               "x": 85399,
               "y": 16197,
-              "z": -3674,
-              "feeCount": 0
+              "z": -3679,
+              "feeCount": 0,
+              "acisTeleportId": 32
             },
             {
               "id": 2,
               "name": "2nd Floor Human Wizard Guild",
               "x": 85399,
               "y": 16197,
-              "z": -2804,
-              "feeCount": 0
+              "z": -2809,
+              "feeCount": 0,
+              "acisTeleportId": 33
             },
             {
               "id": 3,
               "name": "4th Floor Dark Wizard Guild",
               "x": 85399,
               "y": 16197,
-              "z": -1771,
-              "feeCount": 0
+              "z": -1776,
+              "feeCount": 0,
+              "acisTeleportId": 35
             }
           ]
         },
@@ -2775,32 +2912,36 @@
               "name": "Underground Shopping Area",
               "x": 84915,
               "y": 15969,
-              "z": -4289,
-              "feeCount": 0
+              "z": -4294,
+              "feeCount": 0,
+              "acisTeleportId": 31
             },
             {
               "id": 1,
               "name": "1st Floor Lobby",
               "x": 85399,
               "y": 16197,
-              "z": -3674,
-              "feeCount": 0
+              "z": -3679,
+              "feeCount": 0,
+              "acisTeleportId": 32
             },
             {
               "id": 2,
               "name": "2nd Floor Human Wizard Guild",
               "x": 85399,
               "y": 16197,
-              "z": -2804,
-              "feeCount": 0
+              "z": -2809,
+              "feeCount": 0,
+              "acisTeleportId": 33
             },
             {
               "id": 3,
               "name": "3rd Floor Elven Wizard Guild",
               "x": 85399,
               "y": 16197,
-              "z": -2288,
-              "feeCount": 0
+              "z": -2293,
+              "feeCount": 0,
+              "acisTeleportId": 34
             }
           ]
         }
@@ -2816,32 +2957,35 @@
             {
               "id": 0,
               "name": "Town of Oren",
-              "x": 82971,
-              "y": 53207,
-              "z": -1488,
+              "x": 82956,
+              "y": 53162,
+              "z": -1495,
               "feeCount": 3700,
               "castleIds": [
                 4
-              ]
+              ],
+              "acisTeleportId": 36
             },
             {
               "id": 1,
               "name": "Hunters Village",
-              "x": 117088,
-              "y": 76931,
-              "z": -2696,
-              "feeCount": 6800
+              "x": 116819,
+              "y": 76994,
+              "z": -2714,
+              "feeCount": 6800,
+              "acisTeleportId": 37
             },
             {
               "id": 2,
               "name": "Town of Aden",
-              "x": 146783,
-              "y": 25808,
-              "z": -2008,
+              "x": 146331,
+              "y": 25762,
+              "z": -2018,
               "feeCount": 6200,
               "castleIds": [
                 5
-              ]
+              ],
+              "acisTeleportId": 38
             }
           ]
         },
@@ -2975,32 +3119,35 @@
             {
               "id": 0,
               "name": "The Town of Giran",
-              "x": 83475,
-              "y": 147966,
+              "x": 83400,
+              "y": 147943,
               "z": -3404,
               "feeCount": 4400,
               "castleIds": [
                 3
-              ]
+              ],
+              "acisTeleportId": 52
             },
             {
               "id": 1,
               "name": "Oren Castle Town",
-              "x": 82971,
-              "y": 53207,
-              "z": -1470,
+              "x": 82956,
+              "y": 53162,
+              "z": -1495,
               "feeCount": 6100,
               "castleIds": [
                 4
-              ]
+              ],
+              "acisTeleportId": 53
             },
             {
               "id": 2,
               "name": "Hunter's Village",
-              "x": 117110,
-              "y": 76883,
-              "z": -2670,
-              "feeCount": 3400
+              "x": 116819,
+              "y": 76994,
+              "z": -2714,
+              "feeCount": 3400,
+              "acisTeleportId": 54
             }
           ]
         }
@@ -3249,122 +3396,134 @@
             {
               "id": 0,
               "name": "Town of Goddard",
-              "x": 148024,
-              "y": -55281,
-              "z": -2728,
+              "x": 147928,
+              "y": -55273,
+              "z": -2734,
               "feeCount": 8100,
               "castleIds": [
                 7
-              ]
+              ],
+              "acisTeleportId": 135
             },
             {
               "id": 1,
               "name": "Town of Oren",
-              "x": 82971,
-              "y": 53207,
-              "z": -1470,
+              "x": 82956,
+              "y": 53162,
+              "z": -1495,
               "feeCount": 6900,
               "castleIds": [
                 4
-              ]
+              ],
+              "acisTeleportId": 40
             },
             {
               "id": 2,
               "name": "The Town of Giran",
-              "x": 83314,
-              "y": 148012,
-              "z": -3400,
+              "x": 83400,
+              "y": 147943,
+              "z": -3404,
               "feeCount": 13000,
               "castleIds": [
                 3
-              ]
+              ],
+              "acisTeleportId": 1078
             },
             {
               "id": 3,
               "name": "Heine",
-              "x": 111455,
-              "y": 219400,
-              "z": -3546,
+              "x": 111409,
+              "y": 219364,
+              "z": -3545,
               "feeCount": 59000,
               "castleIds": [
                 6
-              ]
+              ],
+              "acisTeleportId": 1079
             },
             {
               "id": 4,
               "name": "Town of Schuttgart",
-              "x": 87478,
-              "y": -142297,
-              "z": -1352,
+              "x": 87386,
+              "y": -143246,
+              "z": -1293,
               "feeCount": 53000,
               "castleIds": [
                 9
-              ]
+              ],
+              "acisTeleportId": 1080
             },
             {
               "id": 5,
               "name": "The Town of Dion",
-              "x": 15671,
-              "y": 142994,
-              "z": -2704,
+              "x": 15670,
+              "y": 142983,
+              "z": -2705,
               "feeCount": 52000,
               "castleIds": [
                 2
-              ]
+              ],
+              "acisTeleportId": 1081
             },
             {
               "id": 6,
               "name": "The Town of Gludio",
-              "x": -12694,
+              "x": -12672,
               "y": 122776,
-              "z": -3114,
+              "z": -3116,
               "feeCount": 56000,
               "castleIds": [
                 1
-              ]
+              ],
+              "acisTeleportId": 1082
             },
             {
               "id": 7,
               "name": "Rune Township",
-              "x": 43835,
-              "y": -47749,
-              "z": -792,
+              "x": 43799,
+              "y": -47727,
+              "z": -798,
               "feeCount": 37000,
               "castleIds": [
                 8
-              ]
+              ],
+              "acisTeleportId": 134
             },
             {
               "id": 8,
               "name": "Hunters Village",
-              "x": 117110,
-              "y": 76883,
-              "z": -2670,
-              "feeCount": 5900
+              "x": 116819,
+              "y": 76994,
+              "z": -2714,
+              "feeCount": 5900,
+              "acisTeleportId": 41
             },
             {
               "id": 9,
               "name": "Coliseum",
               "x": 146440,
               "y": 46723,
-              "z": -3400,
-              "feeCount": 2000
+              "z": -3432,
+              "feeCount": 2000,
+              "acisTeleportId": 76
             },
             {
               "id": 10,
               "name": "Forsaken Plains",
-              "x": 168217,
-              "y": 37990,
-              "z": -4072,
-              "feeCount": 1900
+              "x": 167285,
+              "y": 37109,
+              "z": -4008,
+              "feeCount": 1900,
+              "acisTeleportId": 84
             },
             {
               "id": 11,
               "name": "Seal of Shilen",
-              "x": 184742,
-              "y": 19745,
-              "z": -3168,
-              "feeCount": 3000
+              "x": 70006,
+              "y": -49902,
+              "z": -3251,
+              "feeCount": 3000,
+              "acisTeleportId": 125
             },
             {
               "id": 12,
@@ -3372,47 +3531,53 @@
               "x": 142065,
               "y": 81300,
               "z": -3000,
-              "feeCount": 4400
+              "feeCount": 4400,
+              "acisTeleportId": 1084
             },
             {
               "id": 13,
               "name": "Blazing Swamp",
-              "x": 155310,
-              "y": -16339,
-              "z": -3320,
-              "feeCount": 6800
+              "x": 159455,
+              "y": -12931,
+              "z": -2872,
+              "feeCount": 6800,
+              "acisTeleportId": 81
             },
             {
               "id": 14,
               "name": "Fields of Massacre",
-              "x": 183543,
-              "y": -14974,
-              "z": -2776,
-              "feeCount": 6500
+              "x": 179718,
+              "y": -7843,
+              "z": -3517,
+              "feeCount": 6500,
+              "acisTeleportId": 1085
             },
             {
               "id": 15,
               "name": "Ancient Battleground",
-              "x": 106517,
-              "y": -2871,
-              "z": -3416,
-              "feeCount": 5900
+              "x": 127739,
+              "y": -6998,
+              "z": -3869,
+              "feeCount": 5900,
+              "acisTeleportId": 1086
             },
             {
               "id": 16,
               "name": "Silent Valley",
-              "x": 170838,
-              "y": 55776,
-              "z": -5280,
-              "feeCount": 6100
+              "x": 177318,
+              "y": 48447,
+              "z": -3835,
+              "feeCount": 6100,
+              "acisTeleportId": 1087
             },
             {
               "id": 17,
               "name": "Tower of Insolence",
-              "x": 114649,
-              "y": 11115,
-              "z": -5120,
-              "feeCount": 4200
+              "x": 121291,
+              "y": 15960,
+              "z": -4964,
+              "feeCount": 4200,
+              "acisTeleportId": 1088
             }
           ]
         }
@@ -3542,24 +3707,26 @@
             {
               "id": 0,
               "name": "The Town of Giran",
-              "x": 83475,
-              "y": 147966,
+              "x": 83400,
+              "y": 147943,
               "z": -3404,
               "feeCount": 5200,
               "castleIds": [
                 3
-              ]
+              ],
+              "acisTeleportId": 63
             },
             {
               "id": 1,
               "name": "Heine",
-              "x": 111333,
-              "y": 219345,
-              "z": -3546,
+              "x": 111409,
+              "y": 219364,
+              "z": -3545,
               "feeCount": 7100,
               "castleIds": [
                 6
-              ]
+              ],
+              "acisTeleportId": 107
             }
           ]
         }
@@ -3774,133 +3941,146 @@
             {
               "id": 0,
               "name": "The Town of Giran",
-              "x": 83314,
-              "y": 148012,
-              "z": -3400,
+              "x": 83400,
+              "y": 147943,
+              "z": -3404,
               "feeCount": 7600,
               "castleIds": [
                 3
-              ]
+              ],
+              "acisTeleportId": 59
             },
             {
               "id": 1,
               "name": "Town of Oren",
-              "x": 83011,
-              "y": 53207,
-              "z": -1470,
+              "x": 82956,
+              "y": 53162,
+              "z": -1495,
               "feeCount": 50000,
               "castleIds": [
                 4
-              ]
+              ],
+              "acisTeleportId": 1063
             },
             {
               "id": 2,
               "name": "The Town of Dion",
-              "x": 15472,
-              "y": 142880,
-              "z": -2699,
+              "x": 15670,
+              "y": 142983,
+              "z": -2705,
               "feeCount": 12000,
               "castleIds": [
                 2
-              ]
+              ],
+              "acisTeleportId": 65
             },
             {
               "id": 3,
               "name": "Town of Aden",
-              "x": 146705,
-              "y": 25840,
-              "z": -2000,
+              "x": 146331,
+              "y": 25762,
+              "z": -2018,
               "feeCount": 59000,
               "castleIds": [
                 5
-              ]
+              ],
+              "acisTeleportId": 1064
             },
             {
               "id": 4,
               "name": "Town of Goddard",
-              "x": 147596,
-              "y": -56294,
-              "z": -2776,
+              "x": 147928,
+              "y": -55273,
+              "z": -2734,
               "feeCount": 83000,
               "castleIds": [
                 7
-              ]
+              ],
+              "acisTeleportId": 1065
             },
             {
               "id": 5,
               "name": "Rune Township",
-              "x": 43835,
-              "y": -47749,
-              "z": -792,
+              "x": 43799,
+              "y": -47727,
+              "z": -798,
               "feeCount": 82000,
               "castleIds": [
                 8
-              ]
+              ],
+              "acisTeleportId": 1066
             },
             {
               "id": 6,
               "name": "Town of Schuttgart",
-              "x": 87478,
-              "y": -142297,
-              "z": -1352,
+              "x": 87386,
+              "y": -143246,
+              "z": -1293,
               "feeCount": 100000,
               "castleIds": [
                 9
-              ]
+              ],
+              "acisTeleportId": 1067
             },
             {
               "id": 7,
               "name": "The Town of Gludio",
-              "x": -12694,
+              "x": -12672,
               "y": 122776,
-              "z": -3114,
+              "z": -3116,
               "feeCount": 47000,
               "castleIds": [
                 1
-              ]
+              ],
+              "acisTeleportId": 1068
             },
             {
               "id": 8,
               "name": "Giran Harbor",
-              "x": 47935,
-              "y": 186810,
-              "z": -3420,
+              "x": 47942,
+              "y": 186764,
+              "z": -3485,
               "feeCount": 7100,
               "castleIds": [
                 3
-              ]
+              ],
+              "acisTeleportId": 60
             },
             {
               "id": 9,
               "name": "Field of Silence",
-              "x": 91088,
-              "y": 182384,
-              "z": -3192,
-              "feeCount": 2500
+              "x": 82684,
+              "y": 183551,
+              "z": -3597,
+              "feeCount": 2500,
+              "acisTeleportId": 66
             },
             {
               "id": 10,
               "name": "Field of Whispers",
-              "x": 74592,
-              "y": 207656,
-              "z": -3032,
-              "feeCount": 2300
+              "x": 91186,
+              "y": 217104,
+              "z": -3649,
+              "feeCount": 2300,
+              "acisTeleportId": 67
             },
             {
               "id": 11,
               "name": "Alligator Island",
-              "x": 115583,
-              "y": 192261,
-              "z": -3488,
-              "feeCount": 2100
+              "x": 126450,
+              "y": 174774,
+              "z": -3079,
+              "feeCount": 2100,
+              "acisTeleportId": 68
             },
             {
               "id": 12,
               "name": "Garden of Eva",
-              "x": 84413,
-              "y": 234334,
-              "z": -3656,
-              "feeCount": 2400
+              "x": 86006,
+              "y": 231069,
+              "z": -3600,
+              "feeCount": 2400,
+              "acisTeleportId": 1069
             }
           ]
         }
@@ -4732,122 +4912,134 @@
             {
               "id": 0,
               "name": "The Town of Gludio",
-              "x": -12694,
+              "x": -12672,
               "y": 122776,
-              "z": -3114,
+              "z": -3116,
               "feeCount": 71000,
               "castleIds": [
                 1
-              ]
+              ],
+              "acisTeleportId": 1089
             },
             {
               "id": 1,
               "name": "The Town of Giran",
-              "x": 83314,
-              "y": 148012,
-              "z": -3400,
+              "x": 83400,
+              "y": 147943,
+              "z": -3404,
               "feeCount": 63000,
               "castleIds": [
                 3
-              ]
+              ],
+              "acisTeleportId": 1090
             },
             {
               "id": 2,
               "name": "The Town of Dion",
-              "x": 15671,
-              "y": 142994,
-              "z": -2704,
+              "x": 15670,
+              "y": 142983,
+              "z": -2705,
               "feeCount": 71000,
               "castleIds": [
                 2
-              ]
+              ],
+              "acisTeleportId": 1091
             },
             {
               "id": 3,
               "name": "Rune Township",
-              "x": 43835,
-              "y": -47749,
-              "z": -792,
+              "x": 43799,
+              "y": -47727,
+              "z": -798,
               "feeCount": 10000,
               "castleIds": [
                 8
-              ]
+              ],
+              "acisTeleportId": 108
             },
             {
               "id": 4,
               "name": "Heine",
-              "x": 111455,
-              "y": 219400,
-              "z": -3546,
+              "x": 111409,
+              "y": 219364,
+              "z": -3545,
               "feeCount": 83000,
               "castleIds": [
                 6
-              ]
+              ],
+              "acisTeleportId": 1092
             },
             {
               "id": 5,
               "name": "Town of Schuttgart",
-              "x": 87478,
-              "y": -142297,
-              "z": -1352,
+              "x": 87386,
+              "y": -143246,
+              "z": -1293,
               "feeCount": 10000,
               "castleIds": [
                 9
-              ]
+              ],
+              "acisTeleportId": 1093
             },
             {
               "id": 6,
               "name": "Town of Aden",
-              "x": 146705,
-              "y": 25840,
-              "z": -2000,
+              "x": 146331,
+              "y": 25762,
+              "z": -2018,
               "feeCount": 8100,
               "castleIds": [
                 5
-              ]
+              ],
+              "acisTeleportId": 132
             },
             {
               "id": 7,
               "name": "Town of Oren",
-              "x": 82971,
-              "y": 53207,
-              "z": -1488,
+              "x": 82956,
+              "y": 53162,
+              "z": -1495,
               "feeCount": 37000,
               "castleIds": [
                 4
-              ]
+              ],
+              "acisTeleportId": 1094
             },
             {
               "id": 8,
               "name": "Varka Silenos Stronghold",
-              "x": 125740,
-              "y": -40864,
-              "z": -3736,
-              "feeCount": 4200
+              "x": 125543,
+              "y": -40953,
+              "z": -3724,
+              "feeCount": 4200,
+              "acisTeleportId": 109
             },
             {
               "id": 9,
               "name": "Ketra Orc Outpost",
-              "x": 146990,
-              "y": -67128,
-              "z": -3640,
-              "feeCount": 1800
+              "x": 146954,
+              "y": -67390,
+              "z": -3660,
+              "feeCount": 1800,
+              "acisTeleportId": 110
             },
             {
               "id": 10,
               "name": "Hot Springs",
-              "x": 144880,
-              "y": -113468,
-              "z": -2560,
-              "feeCount": 9300
+              "x": 149594,
+              "y": -112698,
+              "z": -2065,
+              "feeCount": 9300,
+              "acisTeleportId": 1095
             },
             {
               "id": 11,
               "name": "Wall of Argos",
-              "x": 164564,
-              "y": -48145,
-              "z": -3536,
-              "feeCount": 2200
+              "x": 165054,
+              "y": -47861,
+              "z": -3560,
+              "feeCount": 2200,
+              "acisTeleportId": 1096
             },
             {
               "id": 12,
@@ -4855,7 +5047,8 @@
               "x": 106414,
               "y": -87799,
               "z": -2920,
-              "feeCount": 10000
+              "feeCount": 10000,
+              "acisTeleportId": 1097
             }
           ]
         }
@@ -5019,130 +5212,143 @@
             {
               "id": 0,
               "name": "Town of Goddard",
-              "x": 148024,
-              "y": -55281,
-              "z": -2728,
+              "x": 147928,
+              "y": -55273,
+              "z": -2734,
               "feeCount": 10000,
               "castleIds": [
                 7
-              ]
+              ],
+              "acisTeleportId": 119
             },
             {
               "id": 1,
               "name": "The Town of Gludio",
-              "x": -12694,
+              "x": -12672,
               "y": 122776,
-              "z": -3114,
+              "z": -3116,
               "feeCount": 53000,
               "castleIds": [
                 1
-              ]
+              ],
+              "acisTeleportId": 1099
             },
             {
               "id": 2,
               "name": "The Town of Giran",
-              "x": 83314,
-              "y": 148012,
-              "z": -3400,
+              "x": 83400,
+              "y": 147943,
+              "z": -3404,
               "feeCount": 59000,
               "castleIds": [
                 3
-              ]
+              ],
+              "acisTeleportId": 120
             },
             {
               "id": 3,
               "name": "The Town of Dion",
-              "x": 15671,
-              "y": 142994,
-              "z": -2704,
+              "x": 15670,
+              "y": 142983,
+              "z": -2705,
               "feeCount": 57000,
               "castleIds": [
                 2
-              ]
+              ],
+              "acisTeleportId": 1098
             },
             {
               "id": 4,
               "name": "Heine",
-              "x": 111455,
-              "y": 219400,
-              "z": -3546,
+              "x": 111409,
+              "y": 219364,
+              "z": -3545,
               "feeCount": 82000,
               "castleIds": [
                 6
-              ]
+              ],
+              "acisTeleportId": 1100
             },
             {
               "id": 5,
               "name": "Town of Schuttgart",
-              "x": 87478,
-              "y": -142297,
-              "z": -1352,
+              "x": 87386,
+              "y": -143246,
+              "z": -1293,
               "feeCount": 10000,
               "castleIds": [
                 9
-              ]
+              ],
+              "acisTeleportId": 1093
             },
             {
               "id": 6,
               "name": "Town of Aden",
-              "x": 146705,
-              "y": 25840,
-              "z": -2000,
+              "x": 146331,
+              "y": 25762,
+              "z": -2018,
               "feeCount": 37000,
               "castleIds": [
                 5
-              ]
+              ],
+              "acisTeleportId": 121
             },
             {
               "id": 7,
               "name": "Town of Oren",
               "x": 82956,
               "y": 53162,
-              "z": -1470,
+              "z": -1495,
               "feeCount": 10000,
               "castleIds": [
                 4
-              ]
+              ],
+              "acisTeleportId": 1102
             },
             {
               "id": 8,
               "name": "Wild Beast Pastures",
-              "x": 43805,
-              "y": -88010,
-              "z": -2752,
-              "feeCount": 4800
+              "x": 57059,
+              "y": -82976,
+              "z": -2847,
+              "feeCount": 4800,
+              "acisTeleportId": 1103
             },
             {
               "id": 9,
               "name": "Valley of Saints",
-              "x": 65307,
-              "y": -71445,
-              "z": -3688,
-              "feeCount": 3800
+              "x": 67992,
+              "y": -72012,
+              "z": -3748,
+              "feeCount": 3800,
+              "acisTeleportId": 1104
             },
             {
               "id": 10,
               "name": "Forest of the Dead",
-              "x": 52107,
-              "y": -54328,
-              "z": -3158,
-              "feeCount": 1200
+              "x": 52112,
+              "y": -53939,
+              "z": -3159,
+              "feeCount": 1200,
+              "acisTeleportId": 124
             },
             {
               "id": 11,
               "name": "Swamp of Screams",
-              "x": 69340,
-              "y": -50203,
-              "z": -3314,
-              "feeCount": 3000
+              "x": 70006,
+              "y": -49902,
+              "z": -3251,
+              "feeCount": 3000,
+              "acisTeleportId": 125
             },
             {
               "id": 12,
               "name": "Monastery of Silence",
-              "x": 106414,
-              "y": -87799,
-              "z": -2920,
-              "feeCount": 14000
+              "x": 123743,
+              "y": -75032,
+              "z": -2902,
+              "feeCount": 14000,
+              "acisTeleportId": 1105
             }
           ]
         }
@@ -5391,15 +5597,17 @@
               "x": 43849,
               "y": -47877,
               "z": -792,
-              "feeCount": 150
+              "feeCount": 150,
+              "acisTeleportId": 131
             },
             {
               "id": 1,
               "name": "Rune Castle Town Guild",
-              "x": 38316,
-              "y": -48216,
-              "z": -1152,
-              "feeCount": 150
+              "x": 38320,
+              "y": -48092,
+              "z": -1153,
+              "feeCount": 150,
+              "acisTeleportId": 122
             }
           ]
         }
@@ -5415,13 +5623,14 @@
             {
               "id": 0,
               "name": "Rune Township Temple",
-              "x": 38303,
-              "y": -48040,
+              "x": 38275,
+              "y": -48065,
               "z": 896,
               "feeCount": 150,
               "castleIds": [
                 8
-              ]
+              ],
+              "acisTeleportId": 123
             }
           ]
         },
@@ -5592,122 +5801,134 @@
             {
               "id": 0,
               "name": "Rune Township",
-              "x": 43835,
-              "y": -47749,
-              "z": -792,
+              "x": 43799,
+              "y": -47727,
+              "z": -798,
               "feeCount": 10000,
               "castleIds": [
                 8
-              ]
+              ],
+              "acisTeleportId": 108
             },
             {
               "id": 1,
               "name": "Town of Goddard",
-              "x": 147596,
-              "y": -56294,
-              "z": -2776,
+              "x": 147928,
+              "y": -55273,
+              "z": -2734,
               "feeCount": 10000,
               "castleIds": [
                 7
-              ]
+              ],
+              "acisTeleportId": 119
             },
             {
               "id": 2,
               "name": "Town of Aden",
-              "x": 146705,
-              "y": 25840,
-              "z": -2000,
+              "x": 146331,
+              "y": 25762,
+              "z": -2018,
               "feeCount": 53000,
               "castleIds": [
                 5
-              ]
+              ],
+              "acisTeleportId": 1108
             },
             {
               "id": 3,
               "name": "Town of Oren",
-              "x": 83011,
-              "y": 53207,
-              "z": -1470,
+              "x": 82956,
+              "y": 53162,
+              "z": -1495,
               "feeCount": 59000,
               "castleIds": [
                 4
-              ]
+              ],
+              "acisTeleportId": 1109
             },
             {
               "id": 4,
               "name": "Heine",
-              "x": 111455,
-              "y": 219400,
-              "z": -3546,
+              "x": 111409,
+              "y": 219364,
+              "z": -3545,
               "feeCount": 100000,
               "castleIds": [
                 6
-              ]
+              ],
+              "acisTeleportId": 1110
             },
             {
               "id": 5,
               "name": "The Town of Giran",
-              "x": 83458,
-              "y": 148012,
-              "z": -3400,
+              "x": 83400,
+              "y": 147943,
+              "z": -3404,
               "feeCount": 87000,
               "castleIds": [
                 3
-              ]
+              ],
+              "acisTeleportId": 1111
             },
             {
               "id": 6,
               "name": "The Town of Dion",
-              "x": 15671,
-              "y": 142994,
-              "z": -2704,
+              "x": 15670,
+              "y": 142983,
+              "z": -2705,
               "feeCount": 88000,
               "castleIds": [
                 2
-              ]
+              ],
+              "acisTeleportId": 1112
             },
             {
               "id": 7,
               "name": "The Town of Gludio",
-              "x": -12694,
+              "x": -12672,
               "y": 122776,
-              "z": -3114,
+              "z": -3116,
               "feeCount": 85000,
               "castleIds": [
                 1
-              ]
+              ],
+              "acisTeleportId": 1113
             },
             {
               "id": 8,
               "name": "Orc Village",
-              "x": -45158,
-              "y": -112583,
-              "z": -236,
-              "feeCount": 13000
+              "x": -44836,
+              "y": -112524,
+              "z": -235,
+              "feeCount": 13000,
+              "acisTeleportId": 1012
             },
             {
               "id": 9,
               "name": "Dwarven Village",
-              "x": 115120,
-              "y": -178224,
-              "z": -917,
-              "feeCount": 4400
+              "x": 115113,
+              "y": -178212,
+              "z": -901,
+              "feeCount": 4400,
+              "acisTeleportId": 1115
             },
             {
               "id": 10,
               "name": "Den of Evil",
-              "x": 68693,
-              "y": -110438,
-              "z": -1904,
-              "feeCount": 3000
+              "x": 76860,
+              "y": -125169,
+              "z": -3414,
+              "feeCount": 3000,
+              "acisTeleportId": 1116
             },
             {
               "id": 11,
               "name": "Plunderous Plains",
-              "x": 111965,
-              "y": -154172,
-              "z": -1528,
-              "feeCount": 1600
+              "x": 109024,
+              "y": -159223,
+              "z": -1778,
+              "feeCount": 1600,
+              "acisTeleportId": 1117
             },
             {
               "id": 12,
@@ -5715,23 +5936,26 @@
               "x": 113903,
               "y": -108752,
               "z": -848,
-              "feeCount": 3500
+              "feeCount": 3500,
+              "acisTeleportId": 1118
             },
             {
               "id": 13,
               "name": "Crypts of Disgrace",
-              "x": 47692,
-              "y": -115745,
-              "z": -3744,
-              "feeCount": 1900
+              "x": 56095,
+              "y": -118952,
+              "z": -3290,
+              "feeCount": 1900,
+              "acisTeleportId": 1119
             },
             {
               "id": 14,
               "name": "Pavel Ruins",
-              "x": 91280,
-              "y": -117152,
-              "z": -3928,
-              "feeCount": 2100
+              "x": 88288,
+              "y": -125692,
+              "z": -3816,
+              "feeCount": 2100,
+              "acisTeleportId": 1120
             }
           ]
         }

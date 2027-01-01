@@ -11,7 +11,7 @@ public sealed class ZoneInterludeC6ZoneDataTests
 {
     /// <summary>SHA-256 of sorted non–godad_swamp_pc zones on dev before #1606 PR A (tools/import_acis_zones.py adds 26 rows only).</summary>
     const string PreGodadSwampPcZoneTypesSha256 =
-        "42b2a49d9186e6b81e12b24511822add8aebf00fceee1dab397c7ad03034e9c5";
+        "e2abd8a446c1f042bed4ae16c36ad557dd13e1df05936e8ec3355d68897e486a";
 
     static readonly string[] ExcludedNames =
     [
@@ -276,6 +276,30 @@ public sealed class ZoneInterludeC6ZoneDataTests
         registry.Profile<TownZoneProfile>().Contribute(10000, -20000, -1000, race: 0, flags);
         Assert.Equal(19, flags.TownId);
         Assert.Equal(0, flags.TownTaxCastleId);
+    }
+
+    [Fact]
+    public void Production_primeval_town_zone_matches_acis_npoly_pin()
+    {
+        string path = Path.Combine(RepoRoot(), "data", "zone-types.json");
+        using var doc = JsonDocument.Parse(File.ReadAllText(path));
+        var zone = doc.RootElement.GetProperty("zones").EnumerateArray()
+            .First(z => z.GetProperty("name").GetString() == "Primeval Isle (Town Zone)");
+        Assert.Equal("NPoly", zone.GetProperty("shape").GetString());
+        Assert.Equal(-4290, zone.GetProperty("minZ").GetInt32());
+        Assert.Equal(-1290, zone.GetProperty("maxZ").GetInt32());
+        Assert.Equal("19", zone.GetProperty("stats").GetProperty("townId").GetString());
+        Assert.Equal(6, zone.GetProperty("nodes").GetArrayLength());
+
+        var registry = ZoneTypeRegistry.LoadDefault();
+        var flags = new ZoneFlags();
+        registry.Profile<TownZoneProfile>().Contribute(10468, -24569, -3645, race: 0, flags);
+        Assert.Equal(19, flags.TownId);
+        Assert.Equal(0, flags.TownTaxCastleId);
+
+        flags = new ZoneFlags();
+        registry.Profile<TownZoneProfile>().Contribute(10000, -20000, -1000, race: 0, flags);
+        Assert.Equal(0, flags.TownId);
     }
 
     [Fact]

@@ -1,0 +1,27 @@
+name: teleports-check
+
+# NORMAL gatekeeper adena coords/fees must match pinned aCis teleportLocations.xml.
+on:
+  push:
+    branches: [main, dev]
+    paths:
+      - 'data/teleports.json'
+      - 'data/html/teleporter/**'
+      - 'ref/acis-382-stable/data/xml/teleportLocations.xml'
+      - 'tools/import_acis_teleports.py'
+      - 'tests/Fineage.QaBots.Tests/GatekeeperRoutesTests.cs'
+      - 'tests/Fineage.Game.Tests/AcisTeleportsImportTests.cs'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  teleports-acis-pin:
+    name: teleports-acis-pin
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: teleports.json matches pinned aCis teleportLocations.xml
+        run: python3 tools/import_acis_teleports.py --check
