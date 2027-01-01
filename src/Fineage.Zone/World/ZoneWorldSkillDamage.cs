@@ -162,14 +162,14 @@ public sealed partial class ZoneWorld
         if (!combat.IsPhysical)
         {
             double mDef = StatMods(target).Apply(CombatStat.MDef, target.MDef > 0 ? target.MDef : Math.Max(1, target.Level) * 30d);
-            // Mobius calcMagicDam: blessed spiritshot ×4 M.Atk, spiritshot ×2; the charge fires on this cast.
+            // aCis calcMagicDam: blessed spiritshot ×4 M.Atk, spiritshot ×2; the charge fires on this cast.
             int spirit = share?.Spiritshot ?? 0;
             double mAtk = ps.MAtkPrecise * ZoneCombat.SpiritshotMAtkMultiplier(spirit);
-            // Mobius skill magicLevel (skill-combat.json); missing table → attacker level.
             int magicLevel = combat.MagicLevelAt(level);
             if (magicLevel <= 0)
                 magicLevel = player.Level;
-            // Mobius calcMagicDam: a shield block adds sDef to mDef, a perfect block deals 1.
+            int levelDepend = _game.Skills.Find(combat.SkillId) is { } magicTpl ? magicTpl.LevelDepend ?? 0 : 0;
+            // aCis calcMagicDam: a shield block adds sDef to mDef, a perfect block deals 1.
             var targetDefence = DefenceAgainst(player, target);
             var magicShield = ZoneCombat.RollShield(Rng(_combatRandom, player), targetDefence.ShieldRate,
                 ps.Weapon == Fineage.Game.WeaponType.Bow);
@@ -185,18 +185,22 @@ public sealed partial class ZoneWorld
                 ? ZoneCombat.PvpDamageChannel.MagicalSkill
                 : ZoneCombat.PvpDamageChannel.PhysicalSkill;
             double pvpMul = ZoneCombat.PvpAttackerDamageMultiplier(PvpAttackerMods(player), pvpChannel, pvp);
-            var (damage, outcome) = ZoneCombat.RollMagicDamage(Rng(_combatRandom, player), mAtk, mDef, power,
-                player.Level, magicLevel, target.Level, ps.MCritRate,
-                targetIsPlayer: target.Kind == ZoneEntityKind.Player, magicCritDmg: ps.MagicCritDmg,
-                randomPercent: randomPercent, pvpAttackerMultiplier: pvpMul);
+            var roll = new ZoneCombat.AcisMagicRollRequest(
+                mAtk, mDef, power, player.Level, target.Level, magicLevel, levelDepend, ps.MCritRate,
+                CasterIsPlayer: true, player.WeaponGradePenalty > 0,
+                randomPercent, pvpMul);
+            var (damage, outcome) = ZoneCombat.RollAcisMagicDamage(Rng(_combatRandom, player), roll);
             if (_game.Skills.Find(combat.SkillId) is { Element: { Length: > 0 } elementName } &&
                 ZoneCombat.TryParseAcisElement(elementName, out byte combatElement))
             {
                 double elemFactor = ZoneCombat.AcisElementalFactor(player, target, combatElement, StatMods, p => PlayerStats(p));
                 damage = Math.Max(0, (int)Math.Round(damage * Math.Max(0, elemFactor)));
             }
+            var skillTpl = _game.Skills.Find(combat.SkillId);
             if (player.Session != null)
-                MagicOutcomeNotice(player.Session, target, combat, outcome);
+                MagicOutcomeNotice(player.Session, target, combat, outcome, skillTpl?.IsAcisDrain == true);
+            if (target.Session != null && outcome is ZoneCombat.MagicOutcome.HalfFail or ZoneCombat.MagicOutcome.Resisted)
+                MagicFailTargetNotice(target.Session, player, outcome, skillTpl?.IsAcisDrain == true);
             return new SkillHitRoll(damage, (byte)(
                 (outcome == ZoneCombat.MagicOutcome.Critical ? ZoneCombat.HitFlagCrit : 0)
                 | (magicShield == ZoneCombat.ShieldResult.Block ? ZoneCombat.HitFlagShield : 0)),
@@ -255,11 +259,22 @@ public sealed partial class ZoneWorld
     public const int SysMsgCriticalHit = 44;
     public const int SysMsgResisted = 139;
     public const int SysMsgAttackFailed = 158;
+    /// <summary>aCis <c>SystemMessageId.RESISTED_S1_MAGIC</c> (victim).</summary>
+    public const int SysMsgTargetResistedMagic = 159;
+    /// <summary>aCis <c>SystemMessageId.DRAIN_HALF_SUCCESFUL</c>.</summary>
+    public const int SysMsgDrainHalfSuccessful = 2164;
+    /// <summary>aCis <c>SystemMessageId.RESISTED_S1_DRAIN</c> (victim).</summary>
+    public const int SysMsgTargetResistedDrain = 2165;
     public const int SysMsgMagicCritical = 1280;
     /// <summary>Mobius <c>C1_DODGES_THE_ATTACK</c> (physical skill evasion).</summary>
     public const int SysMsgSkillDodged = 1999;
 
-    void MagicOutcomeNotice(ZoneSession session, ZoneEntity target, SkillCombatData combat, ZoneCombat.MagicOutcome outcome)
+    void MagicOutcomeNotice(
+        ZoneSession session,
+        ZoneEntity target,
+        SkillCombatData combat,
+        ZoneCombat.MagicOutcome outcome,
+        bool isDrain)
     {
         switch (outcome)
         {
@@ -267,12 +282,23 @@ public sealed partial class ZoneWorld
                 ShotNotice(session, SysMsgMagicCritical, "Magic Critical Hit!");
                 break;
             case ZoneCombat.MagicOutcome.HalfFail:
-                ShotNotice(session, SysMsgAttackFailed, "Your attack has failed.");
+                ShotNotice(session, isDrain ? SysMsgDrainHalfSuccessful : SysMsgAttackFailed,
+                    isDrain ? "Drain was only half successful." : "Your attack has failed.");
                 break;
             case ZoneCombat.MagicOutcome.Resisted:
                 ShotNotice(session, SysMsgResisted, $"{target.Name} has resisted your {combat.Name}.");
                 break;
         }
+    }
+
+    void MagicFailTargetNotice(ZoneSession targetSession, ZoneEntity attacker, ZoneCombat.MagicOutcome outcome, bool isDrain)
+    {
+        if (outcome == ZoneCombat.MagicOutcome.HalfFail)
+            return;
+        ShotNotice(targetSession, isDrain ? SysMsgTargetResistedDrain : SysMsgTargetResistedMagic,
+            isDrain
+                ? $"You resisted {attacker.Name}'s drain."
+                : $"You resisted {attacker.Name}'s magic.");
     }
 
     /// <summary>

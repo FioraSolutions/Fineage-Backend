@@ -57,8 +57,8 @@ public sealed partial class FineageBotClient : IAsyncDisposable
         _stats = stats;
         BotId = botId;
         Scenario = scenario;
-        Account = BotIdentity.AccountName(scenario.AccountPrefix, botId);
-        CharacterName = BotIdentity.CharacterName(scenario.AccountPrefix, botId);
+        Account = scenario.ResolveAccountName(botId);
+        CharacterName = scenario.ResolveCharacterName(botId);
         (_spawnX, _spawnY, _spawnZ) = BotSpawn.Position(scenario, botId);
         _observation = new BotObservationLog(botId, _bag);
         if (scenario.IsGatekeeperTraveler(botId))
@@ -173,7 +173,10 @@ public sealed partial class FineageBotClient : IAsyncDisposable
         _zoneReader = new NetFrameReader(_zoneStream);
 
         EnterPhase("zone_hello");
-        await ZoneWriteAsync(NetOpcode.Hello, NetCodec.EncodeHello(new HelloMsg { ClientName = "loadtest" }), ct);
+        await ZoneWriteAsync(
+            NetOpcode.Hello,
+            NetCodec.EncodeHello(new HelloMsg { ClientName = Scenario.NetClientName }),
+            ct);
         await ZoneReadUntilAsync(NetOpcode.HelloAck, ct);
 
         EnterPhase("zone_auth");
@@ -341,18 +344,22 @@ public sealed partial class FineageBotClient : IAsyncDisposable
         await LoginExchangeAsync(NetOpcode.Hello,
             NetCodec.EncodeHello(new HelloMsg
             {
-                ClientName = "loadtest",
+                ClientName = Scenario.NetClientName,
                 FeatureFlags = ProtocolCapabilities.FeatureSession | ProtocolCapabilities.FeatureLobby
             }),
             NetOpcode.HelloAck, ct);
 
         EnterPhase("login_auth");
+        string password = Scenario.BotProfiles.TryGetValue(BotId, out QaBotSpawnProfile? profile)
+            && !string.IsNullOrWhiteSpace(profile.Password)
+            ? profile.Password!
+            : Scenario.Password;
         var authPayload = await LoginExchangePayloadAsync(NetOpcode.Auth,
             NetCodec.EncodeAuth(new AuthMsg
             {
                 Account = Account,
-                Password = Scenario.Password,
-                RegisterIfMissing = true
+                Password = password,
+                RegisterIfMissing = Scenario.RegisterIfMissing
             }),
             NetOpcode.AuthResult, ct);
         var auth = NetCodec.DecodeAuthResult(authPayload);
@@ -686,7 +693,10 @@ public sealed partial class FineageBotClient : IAsyncDisposable
                 : await ConnectNetTlsAsync(_zone, TlsTargetHost(_handoff.ZoneHost), handshake.Token);
             _zoneReader = new NetFrameReader(_zoneStream);
             EnterPhase("zone_hello");
-            await ZoneWriteAsync(NetOpcode.Hello, NetCodec.EncodeHello(new HelloMsg { ClientName = "loadtest" }), handshake.Token);
+            await ZoneWriteAsync(
+                NetOpcode.Hello,
+                NetCodec.EncodeHello(new HelloMsg { ClientName = Scenario.NetClientName }),
+                handshake.Token);
             await ZoneReadUntilAsync(NetOpcode.HelloAck, handshake.Token);
             EnterPhase("zone_auth");
             await ZoneExchangeAsync(

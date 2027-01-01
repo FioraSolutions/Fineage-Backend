@@ -138,14 +138,16 @@ public sealed class ShopRulesTests
     ]);
 
     [Fact]
-    public void Fighter_weight_limit_uses_the_con_bonus()
+    public void Fighter_weight_limit_matches_acis_max_load_for_template_con()
     {
         var classes = GameData.LoadDefault().Classes;
         Assert.NotNull(classes);
-        int limit = ShopTrade.MaxLoad(classes, 0);
         Assert.True(classes.TryGet(0, out var fighter));
-        int expected = (int)Math.Floor(classes.StatBonuses.Bonus(StatSlot.Con, fighter!.Con) * ShopTrade.WeightLimitBase);
-        Assert.Equal(expected, limit);
+        // Human Fighter CON 43 → 108674 per aCis 382-stable Player.getMaxLoad pin (not CON bonus × 69000).
+        const int expectedFromPin = 108_674;
+        int limit = ShopTrade.MaxLoad(classes, 0);
+        Assert.Equal(expectedFromPin, limit);
+        Assert.Equal(WeightPenalty.BaseMaxLoad(fighter!.Con), limit);
         Assert.True(limit > ShopTrade.WeightLimitBase);
         Assert.Equal(80, ShopTrade.SlotLimit(0));
         Assert.Equal(100, ShopTrade.SlotLimit(ShopTrade.DwarfRace));
