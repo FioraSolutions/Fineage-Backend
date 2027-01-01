@@ -46,6 +46,8 @@ def npc_level(npc: ET.Element) -> int:
 def drop_line(el: ET.Element) -> dict | None:
     item_id = int(el.get("itemid", el.get("id", "0")))
     mn, mx = int(el.get("min", 1)), int(el.get("max", 1))
+    if mn > mx:
+        mn, mx = mx, mn
     chance = float(el.get("chance", "0"))
     if item_id <= 0 or mn <= 0 or mx <= 0 or chance <= 0:
         return None

@@ -39,6 +39,7 @@ data/*
 !data/acis-debuff-land-goldens.json
 !data/acis-magic-goldens.json
 !data/acis-drop-goldens.json
+!data/acis-skill-tree-overrides.json
 !data/interlude-skill-ids.tsv
 !data/skill-combat.json
 !data/skill-stat-effects.json

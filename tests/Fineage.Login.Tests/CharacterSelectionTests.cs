@@ -154,24 +154,21 @@ public class CharacterSelectionTests
     }
 
     [Fact]
-    public void Default_delete_is_permanent_and_drops_pets()
+    public void Default_delete_uses_seven_day_grace_and_keeps_data_until_purge()
     {
-        Assert.Equal(0, CharacterRules.DefaultDeleteAfterDays);
+        Assert.Equal(7, CharacterRules.DefaultDeleteAfterDays);
+        var now = DateTimeOffset.UnixEpoch;
         var store = MemoryAccountStore.InMemory();
-        var service = Service(store);
+        var service = Service(store, () => now, deleteAfterDays: CharacterRules.DefaultDeleteAfterDays);
         var created = service.Play("alice", "secretsecret1", "Aria", HumanClasses.Fighter).Value!;
-        Assert.True(store.TryReplaceShortcuts("alice", created.CharacterId, default, [
-            new StoredShortcut(0, 0, StoredShortcut.TypeItem, 57, 1)
-        ]));
-        Assert.True(store.SavePet(new StoredPet(
-            1001, created.CharacterId, 12077, "Wolf", 1, 0, 100, 100, 10, [])));
 
         var deleted = service.Delete("alice", characterId: created.CharacterId);
         Assert.True(deleted.Ok, deleted.Message);
-        Assert.True(deleted.Value!.HardDeleted);
-        Assert.Empty(deleted.Value.Roster);
-        Assert.Null(store.FindById("alice", created.CharacterId));
-        Assert.Null(store.FindPet(1001));
+        Assert.False(deleted.Value!.HardDeleted);
+        var pending = Assert.Single(deleted.Value.Roster);
+        Assert.Equal(created.CharacterId, pending.Id);
+        Assert.True(pending.IsPendingDelete);
+        Assert.NotNull(store.FindById("alice", created.CharacterId));
     }
 
     [Fact]

@@ -1,12 +1,12 @@
 namespace Fineage.Accounts;
 
 /// <summary>
-/// Lobby character policy. Default is immediate hard delete. Set
-/// <c>FINEAGE_DELETE_CHAR_AFTER_DAYS</c> above 0 for a Mobius-style pending timer.
+/// Lobby character policy. Default matches aCis Interlude C6: seven-day pending delete before purge.
+/// Set <c>FINEAGE_DELETE_CHAR_AFTER_DAYS</c> to <c>0</c> for immediate hard delete (non-retail).
 /// </summary>
 public static class CharacterRules
 {
-    public const int DefaultDeleteAfterDays = 0;
+    public const int DefaultDeleteAfterDays = 7;
 
     public static int DeleteAfterDays =>
         ReadInt("FINEAGE_DELETE_CHAR_AFTER_DAYS", DefaultDeleteAfterDays, min: 0, max: 3650);
