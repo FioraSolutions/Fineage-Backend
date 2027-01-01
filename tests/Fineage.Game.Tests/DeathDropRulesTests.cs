@@ -1,3 +1,4 @@
+using Fineage.Game;
 using Fineage.Game.Services;
 using Xunit;
 
@@ -11,7 +12,7 @@ public sealed class DeathDropRulesTests
     public void Karma_path_requires_pk_limit()
     {
         var r = Rules();
-        Assert.Equal(6, r.KarmaPkLimit);
+        Assert.Equal(5, r.KarmaPkLimit);
         // Below PK limit: no karma rates; also no NPC path when killer is a player.
         Assert.Null(r.RatesFor(karma: 100, pkKills: r.KarmaPkLimit - 1, killerIsNpc: false, victimLevel: 20));
         var rates = r.RatesFor(karma: 100, pkKills: r.KarmaPkLimit, killerIsNpc: false, victimLevel: 1);
@@ -55,6 +56,18 @@ public sealed class DeathDropRulesTests
         var rates = new DeathDropRules.DropRates(100, Item: 0, Equip: 0, EquipWeapon: 0, Limit: 5);
         var items = new List<DeathDropRules.DropCandidate> { new(9, 2, 1, Equipped: true, Weapon: true) };
         Assert.Empty(r.SelectDrops(items, rates, new Seq(0, 0)));
+    }
+
+    [Fact]
+    public void CanDieDrop_rejects_augmented_items_like_acis_isDropable()
+    {
+        var rules = Rules();
+        var template = new ItemTemplate(
+            1864, "Stem", ItemKind.Etc, BodySlot.None, "icon", Stackable: true);
+        var plain = new ItemInstance(1, template, 1);
+        Assert.True(DeathDropRules.CanDieDrop(plain, rules.NonDroppableItemIds, petControlItemId: 0));
+        plain.Option1 = 14561;
+        Assert.False(DeathDropRules.CanDieDrop(plain, rules.NonDroppableItemIds, petControlItemId: 0));
     }
 
     sealed class Seq : Random

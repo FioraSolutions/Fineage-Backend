@@ -1,3 +1,4 @@
+using Fineage.Accounts;
 using Fineage.Game;
 using Fineage.Game.Economy;
 using Fineage.Game.Services;
@@ -159,18 +160,18 @@ public sealed partial class ZoneWorld
         {
             ZoneLog.Warn(
                 $"trade settlement refused between {requestor.ObjectId} and {partner.ObjectId}: ledger rejected the postings");
-            CancelTradeSession(session);
             return false;
         }
 
-        foreach (var row in session.RequestorOffers)
-            TransferOfferRow(requestor.Inventory, partner.Inventory, row, requestorChanges, partnerChanges);
-        foreach (var row in session.PartnerOffers)
-            TransferOfferRow(partner.Inventory, requestor.Inventory, row, partnerChanges, requestorChanges);
-        move?.Commit(LedgerHoldingsOf);
-
-        SaveInventory(requestor.Session, requestor.Inventory);
-        SaveInventory(partner.Session, partner.Inventory);
+        if (!ApplyTradeInventorySettlement(
+                requestor,
+                partner,
+                session.RequestorOffers,
+                session.PartnerOffers,
+                move,
+                requestorChanges,
+                partnerChanges))
+            return false;
 
         if (requestorChanges.Count > 0)
         {
@@ -185,6 +186,80 @@ public sealed partial class ZoneWorld
         }
 
         FinishTradeSession(session, exchanged: true);
+        return true;
+    }
+
+    /// <summary>
+    /// Moves offered rows after ledger <see cref="LedgerMove.CheckCommit"/> succeeds; rolls back both bags on failure.
+    /// </summary>
+    bool ApplyTradeInventorySettlement(
+        ZoneEntity requestor,
+        ZoneEntity partner,
+        List<TradeOfferRow> requestorOffers,
+        List<TradeOfferRow> partnerOffers,
+        LedgerMove? move,
+        List<InventoryUpdateEntryMsg> requestorChanges,
+        List<InventoryUpdateEntryMsg> partnerChanges)
+    {
+        var requestorBackup = CharacterInventory.Rows(requestor.Inventory!);
+        var partnerBackup = CharacterInventory.Rows(partner.Inventory!);
+
+        if (!TryTransferTradeOffers(
+                requestor.Inventory!,
+                partner.Inventory!,
+                requestorOffers,
+                partnerOffers,
+                requestorChanges,
+                partnerChanges))
+        {
+            ZoneLog.Warn(
+                $"trade settlement rolled back between {requestor.ObjectId} and {partner.ObjectId}: a bag row could not be moved");
+            CharacterInventory.Replace(requestor.Inventory!, requestorBackup);
+            CharacterInventory.Replace(partner.Inventory!, partnerBackup);
+            return false;
+        }
+
+        if (move != null)
+        {
+            try
+            {
+                move.Commit(LedgerHoldingsOf);
+            }
+            catch (LedgerReconciliationException ex)
+            {
+                ZoneLog.Warn(
+                    $"trade settlement rolled back between {requestor.ObjectId} and {partner.ObjectId}: {ex.Message}");
+                CharacterInventory.Replace(requestor.Inventory!, requestorBackup);
+                CharacterInventory.Replace(partner.Inventory!, partnerBackup);
+                return false;
+            }
+        }
+
+        SaveInventory(requestor.Session!, requestor.Inventory!);
+        SaveInventory(partner.Session!, partner.Inventory!);
+        return true;
+    }
+
+    static bool TryTransferTradeOffers(
+        PlayerInventory requestor,
+        PlayerInventory partner,
+        List<TradeOfferRow> requestorOffers,
+        List<TradeOfferRow> partnerOffers,
+        List<InventoryUpdateEntryMsg> requestorChanges,
+        List<InventoryUpdateEntryMsg> partnerChanges)
+    {
+        foreach (var row in requestorOffers)
+        {
+            if (!TransferOfferRow(requestor, partner, row, requestorChanges, partnerChanges))
+                return false;
+        }
+
+        foreach (var row in partnerOffers)
+        {
+            if (!TransferOfferRow(partner, requestor, row, partnerChanges, requestorChanges))
+                return false;
+        }
+
         return true;
     }
 

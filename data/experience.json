@@ -1,6 +1,6 @@
 {
-  "reference": "Experience required to be each level, transcribed from L2J Mobius CT 0 Interlude dist/game/data/stats/players/experience.xml. toLevel is the cumulative experience of that level. maxLevel is the chronicle cap.",
-  "maxLevel": 80,
+  "reference": "Experience required to be each level. Levels 1–80 match Mobius CT0 Interlude; level 81 cumulative exp matches pinned aCis Experience.LEVEL (see tools/Fineage.QaBots/Oracle/AcisExperienceTable.cs). toLevel is cumulative exp for that level.",
+  "maxLevel": 81,
   "maxPetLevel": 80,
   "levels": [
     {"level": 1, "toLevel": 0},
@@ -83,6 +83,6 @@
     {"level": 78, "toLevel": 1511275834},
     {"level": 79, "toLevel": 2099275834},
     {"level": 80, "toLevel": 4200000000},
-    {"level": 81, "toLevel": 6300000000}
+    {"level": 81, "toLevel": 6299994999}
   ]
 }

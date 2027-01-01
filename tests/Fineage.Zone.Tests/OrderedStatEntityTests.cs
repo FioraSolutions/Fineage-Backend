@@ -49,8 +49,6 @@ public sealed class OrderedStatEntityTests
         var (_, player) = await kit.EnterAsync(classId: 0, level: 40);
         int clean = kit.World.PlayerStats(player).PDef;
         player.WeightPenaltyLevel = 3;
-        player.WeaponGradePenalty = 2;
-        player.ArmorGradePenalty = 2;
         player.DeathPenaltyLevel = 3;
         int penalized = kit.World.PlayerStats(player).PDef;
         Assert.True(penalized < clean);

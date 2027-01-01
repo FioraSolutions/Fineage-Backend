@@ -46,11 +46,15 @@ public sealed record ItemTemplate(
     int Spiritshots = 0,
     bool IsSpiritshot = false,
     bool IsBlessedSpiritshot = false,
+    /// <summary>aCis weapon <c>mp_consume</c>: bow shots pay this much MP per swing (<c>weaponItem.getMpConsume()</c>).</summary>
+    int MpConsume = 0,
     bool QuestItem = false,
     /// <summary>Mobius <c>for_npc</c>: only monsters or pets use it (monster weapons, pet gear).</summary>
     bool ForNpc = false,
     /// <summary>Mobius "A temporary item for Kamex": a developer leftover with test stats, never obtainable.</summary>
-    bool Temporary = false)
+    bool Temporary = false,
+    /// <summary>aCis datapack <c>&lt;set name="is_dropable"</c>; augmented items still never drop on death.</summary>
+    bool Dropable = true)
 {
     /// <summary>
     /// Mobius <c>is_questitem</c>: lives in the quest tab, cannot be dropped, traded, sold or stored

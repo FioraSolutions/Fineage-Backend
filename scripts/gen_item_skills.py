@@ -9,13 +9,17 @@ skill engine (buff / healOverTime / heal / manaHeal / escape / teleport / dispel
 Only items present in data/items.json are emitted, and herbs (data/herbs.json, used on pickup, never in a bag) are
 skipped because the pickup path already owns them.
 
-Usage: gen_item_skills.py [mobius data dir] > data/item-skills.json
+Usage:
+  gen_item_skills.py [mobius data dir] > data/item-skills.json
+  gen_item_skills.py --merge-acis-overlay   # patch data/item-skills.json from ref/acis-382-stable overlay
 """
 import glob, json, pathlib, sys
 import xml.etree.ElementTree as ET
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-MOBIUS = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "ref/mobius-ct0-interlude/data"
+ACIS_SKILLS = ROOT / "ref/acis-382-stable/data/xml/skills"
+ACIS_ITEMS = ROOT / "ref/acis-382-stable/data/xml/items"
+MOBIUS = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 and not sys.argv[1].startswith("-") else ROOT / "ref/mobius-ct0-interlude/data"
 
 items_by_id = {i["id"]: i for i in json.loads((ROOT / "data/items.json").read_text())["items"]}
 herbs = set()
@@ -33,6 +37,7 @@ for f in sorted(glob.glob(str(MOBIUS / "stats/skills/**/*.xml"), recursive=True)
 # only skill is unsupported stays unusable instead of silently doing nothing.
 SUPPORTED = {
     "Buff", "HealOverTime", "Heal", "ManaHeal", "HealPercent", "ManaHealPercent",
+    "CpHeal", "CpHealPercent",
     "Escape", "Teleport", "DispelBySlot", "Restoration", "RestorationRandom", "Recovery",
     "Resurrection",
 }
@@ -148,6 +153,17 @@ def restoration_random_groups(sk, level):
     return groups or None
 
 
+def load_acis_skills():
+    skills = {}
+    if not ACIS_SKILLS.is_dir():
+        return skills
+    for f in sorted(glob.glob(str(ACIS_SKILLS / "*.xml"))):
+        for sk in ET.parse(f).getroot():
+            if sk.tag == "skill":
+                skills[int(sk.get("id"))] = sk
+    return skills
+
+
 def flatten(sk, skill_id, level, item_name):
     sets = {s.get("name"): s.get("val") for s in sk.findall("set")}
     duration = set_int(sk, sets, "abnormalTime", level)
@@ -166,10 +182,11 @@ def flatten(sk, skill_id, level, item_name):
         elif name == "HealOverTime":
             row.update(kind="healOverTime", power=param_int(sk, params, level),
                        ticks=int(node.get("ticks", "1") or 1), durationSeconds=duration or 15)
-        elif name in ("Heal", "ManaHeal", "HealPercent", "ManaHealPercent"):
+        elif name in ("Heal", "ManaHeal", "HealPercent", "ManaHealPercent", "CpHeal", "CpHealPercent"):
             row.update(kind={
                 "Heal": "heal", "ManaHeal": "manaHeal",
                 "HealPercent": "healPercent", "ManaHealPercent": "manaHealPercent",
+                "CpHeal": "cpHeal", "CpHealPercent": "cpHealPercent",
             }[name], power=param_int(sk, params, level))
         elif name == "Escape":
             kind = params.get("escapeType", "TOWN")
@@ -217,51 +234,90 @@ def flatten(sk, skill_id, level, item_name):
                        power=param_int(sk, params, level),
                        targetNpcType=target_npc_type(sk))
         rows.append(row)
+    # aCis-style potion skills (skillType COMBATPOINTHEAL, power in <set>) have no <effect> row.
+    if not rows and sets.get("skillType") == "COMBATPOINTHEAL":
+        power = set_int(sk, sets, "power", level, 0)
+        if power > 0:
+            rows.append({
+                "kind": "cpHeal",
+                "skillId": skill_id,
+                "skillLevel": level,
+                "name": sk.get("name"),
+                "power": power,
+            })
     return rows
 
 
-out = []
-for f in sorted(glob.glob(str(MOBIUS / "stats/items/*.xml"))):
-    for item in ET.parse(f).getroot():
-        if item.tag != "item":
-            continue
-        item_id = int(item.get("id"))
-        if item_id not in items_by_id or item_id in herbs:
-            continue
-        sets = {s.get("name"): s.get("val") for s in item.findall("set")}
-        if sets.get("handler") != "ItemSkills" or not sets.get("item_skill"):
-            continue
-        refs = []
-        for part in sets["item_skill"].split(";"):
-            part = part.strip()
-            if not part:
+def collect_item_skills(items_root, skills):
+    out = []
+    if not items_root.is_dir():
+        return out
+    for f in sorted(glob.glob(str(items_root / "*.xml"))):
+        for item in ET.parse(f).getroot():
+            if item.tag != "item":
                 continue
-            sid, _, level = part.partition("-")
-            refs.append((int(sid), int(level) if level else 1))
-        name = item.get("name")
-        effects = []
-        for sid, level in refs:
-            sk = skills.get(sid)
-            if sk is None:
-                print(f"skip {name}: skill {sid} is not in the reference pack", file=sys.stderr)
+            item_id = int(item.get("id"))
+            if item_id not in items_by_id or item_id in herbs:
                 continue
-            effects.extend(flatten(sk, sid, level, name))
-        if not effects:
-            continue
-        out.append({
-            "itemId": item_id,
-            "name": name,
-            "etcType": sets.get("etcitem_type"),
-            "reuseDelayMs": int(sets.get("reuse_delay", "0") or 0),
-            "effects": effects,
-        })
+            sets = {s.get("name"): s.get("val") for s in item.findall("set")}
+            if sets.get("handler") != "ItemSkills" or not sets.get("item_skill"):
+                continue
+            refs = []
+            for part in sets["item_skill"].split(";"):
+                part = part.strip()
+                if not part:
+                    continue
+                sid, _, level = part.partition("-")
+                refs.append((int(sid), int(level) if level else 1))
+            name = item.get("name")
+            effects = []
+            for sid, level in refs:
+                sk = skills.get(sid)
+                if sk is None:
+                    print(f"skip {name}: skill {sid} is not in the reference pack", file=sys.stderr)
+                    continue
+                effects.extend(flatten(sk, sid, level, name))
+            if not effects:
+                continue
+            out.append({
+                "itemId": item_id,
+                "name": name,
+                "etcType": sets.get("etcitem_type"),
+                "reuseDelayMs": int(sets.get("reuse_delay", "0") or 0),
+                "effects": effects,
+            })
+    return out
 
-doc = {
-    "reference": (
-        "L2J Mobius CT0 Interlude: stats/items handler ItemSkills + item_skill, resolved against stats/skills "
-        "(including skills/custom). Effects are flattened to what the zone executes: buff, healOverTime, heal, "
-        "manaHeal, escapeTown, escapeClanHall, teleport, dispel, restoration, recovery. Mobius UseItem consumes one item on success."
-    ),
-    "items": sorted(out, key=lambda r: r["itemId"]),
-}
-print(json.dumps(doc, indent=2, ensure_ascii=False))
+
+def merge_acis_overlay(items):
+    """Overlay ref/acis-382-stable/data/xml/items into an existing item-skills items list."""
+    overlay = collect_item_skills(ACIS_ITEMS, {**skills, **load_acis_skills()})
+    if not overlay:
+        return items
+    by_id = {row["itemId"]: row for row in items}
+    for row in overlay:
+        by_id[row["itemId"]] = row
+    return sorted(by_id.values(), key=lambda r: r["itemId"])
+
+
+if __name__ == "__main__":
+    if len(sys.argv) > 1 and sys.argv[1] == "--merge-acis-overlay":
+        path = ROOT / "data/item-skills.json"
+        doc = json.loads(path.read_text())
+        doc["items"] = merge_acis_overlay(doc.get("items") or [])
+        path.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n")
+        print(f"merged aCis overlay into {path} ({len(doc['items'])} items)", file=sys.stderr)
+        raise SystemExit(0)
+
+    out = collect_item_skills(MOBIUS / "stats/items", skills)
+    out = merge_acis_overlay(out)
+    doc = {
+        "reference": (
+            "L2J Mobius CT0 Interlude: stats/items handler ItemSkills + item_skill, resolved against stats/skills "
+            "(including skills/custom), plus ref/acis-382-stable/data/xml/items overlays (C6 CP potions). "
+            "Effects are flattened to what the zone executes: buff, healOverTime, heal, manaHeal, cpHeal, "
+            "escapeTown, escapeClanHall, teleport, dispel, restoration, recovery. Mobius UseItem consumes one item on success."
+        ),
+        "items": out,
+    }
+    print(json.dumps(doc, indent=2, ensure_ascii=False))

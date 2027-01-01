@@ -272,9 +272,20 @@ public sealed class SkillDefinition
         return targetType.Equals("SELF", StringComparison.OrdinalIgnoreCase)
             || targetType.Equals("ONE", StringComparison.OrdinalIgnoreCase)
             || targetType.Equals("PARTY", StringComparison.OrdinalIgnoreCase)
+            || targetType.Equals("PARTY_MEMBER", StringComparison.OrdinalIgnoreCase)
             || targetType.Equals("SERVITOR", StringComparison.OrdinalIgnoreCase)
             || targetType.Equals("PET", StringComparison.OrdinalIgnoreCase);
     }
+
+    /// <summary>aCis <c>TARGET_PARTY</c> — caster-centered fan-out within <c>skillRadius</c>.</summary>
+    public static bool IsPartyAffectTarget(string? targetType) =>
+        !string.IsNullOrWhiteSpace(targetType) &&
+        targetType.Equals("PARTY", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>aCis <c>TARGET_PARTY_MEMBER</c> — one living party mate (or self / own summon).</summary>
+    public static bool IsPartyMemberTarget(string? targetType) =>
+        !string.IsNullOrWhiteSpace(targetType) &&
+        targetType.Equals("PARTY_MEMBER", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// aCis <c>TARGET_CORPSE_CLAN</c> / <c>TARGET_CORPSE_ALLY</c> / <c>TARGET_AURA_CORPSE_MOB</c>: caster-centered

@@ -3,8 +3,9 @@ using System.Text.Json;
 namespace Fineage.Game.Services;
 
 /// <summary>
-/// Mobius <c>Player.onDieDropItem</c> rates (Rates.ini / PVP.ini). Pure selection of which inventory
-/// rows to drop; the zone removes them and spawns ground stacks.
+/// aCis <c>Player.onDieDropItem</c> rates (<c>Config.KARMA_RATE_DROP*</c> / <c>PLAYER_RATE_DROP*</c>,
+/// <c>Config.KARMA_PK_LIMIT</c>). Pure selection of which inventory rows to drop; the zone removes them and spawns
+/// ground stacks.
 /// </summary>
 public sealed class DeathDropRules
 {
@@ -64,8 +65,8 @@ public sealed class DeathDropRules
     public readonly record struct DropRates(int Percent, int Item, int Equip, int EquipWeapon, int Limit);
 
     /// <summary>
-    /// Mobius gate: karma+PK uses karma rates; else NPC killer and level &gt; 4 use player rates; else none.
-    /// Clan-war / PvP-zone exemptions are left to the caller (zone has no war/PVP zones yet).
+    /// aCis gate: karma+PK≥limit uses karma rates; else NPC killer and level &gt; 4 use player rates; else none.
+    /// PvP-zone and clan-war exemptions are left to the zone death-drop caller.
     /// </summary>
     public DropRates? RatesFor(int karma, int pkKills, bool killerIsNpc, int victimLevel)
     {
@@ -82,6 +83,25 @@ public sealed class DeathDropRules
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// aCis <c>onDieDropItem</c> item loop filters before rolling (augment, adena, quest, lists, pet collar).
+    /// Shadow items are not modeled yet; template <see cref="ItemTemplate.Dropable"/> mirrors datapack <c>is_dropable</c>.
+    /// </summary>
+    public static bool CanDieDrop(ItemInstance item, IReadOnlySet<int> nonDroppable, int petControlItemId)
+    {
+        if (item.ItemId == WarehouseRules.AdenaItemId)
+            return false;
+        if (!item.Template.Dropable || !item.Template.CanDropTradeStore)
+            return false;
+        if (item.IsAugmented)
+            return false;
+        if (nonDroppable.Contains(item.ItemId))
+            return false;
+        if (petControlItemId != 0 && item.ItemId == petControlItemId)
+            return false;
+        return true;
     }
 
     /// <summary>
@@ -151,7 +171,7 @@ public sealed class DeathDropRules
         public int KarmaRateDropItem { get; set; } = 50;
         public int KarmaRateDropEquip { get; set; } = 40;
         public int KarmaRateDropEquipWeapon { get; set; } = 10;
-        public int KarmaPkLimit { get; set; } = 6;
+        public int KarmaPkLimit { get; set; } = 5;
         public List<int>? NonDroppableItemIds { get; set; }
     }
 }

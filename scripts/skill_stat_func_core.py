@@ -329,6 +329,11 @@ def effect_row(
         row["hpBelow"] = cond.hp_below
     if cond.position:
         row["position"] = cond.position
+    # aCis Focus Chance (356): positional <rCrit basemul> deltas fold on Mobius critRatePos multipliers.
+    if row.get("stat") == "critRate" and row.get("position") and row.get("op") == "basemul":
+        row["stat"] = "critRatePos"
+        row["op"] = "mul"
+        row["values"] = [1.0 + v for v in row["values"]]
     return row
 
 

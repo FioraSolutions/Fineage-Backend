@@ -26,6 +26,19 @@ public sealed class TradeRulesTests
     }
 
     [Fact]
+    public void Offer_still_valid_rejects_equipped_non_tradeable_augmented_and_bad_counts()
+    {
+        Assert.False(TradeRules.OfferStillValid(false, false, true, true, 1, 0));
+        Assert.False(TradeRules.OfferStillValid(true, true, true, true, 1, 5));
+        Assert.False(TradeRules.OfferStillValid(true, false, false, true, 1, 5));
+        Assert.False(TradeRules.OfferStillValid(true, false, true, true, 1, 5, augmented: true));
+        Assert.False(TradeRules.OfferStillValid(true, false, true, true, 6, 5));
+        Assert.False(TradeRules.OfferStillValid(true, false, true, false, 2, 2));
+        Assert.True(TradeRules.OfferStillValid(true, false, true, true, 3, 5));
+        Assert.True(TradeRules.OfferStillValid(true, false, true, false, 1, 1));
+    }
+
+    [Fact]
     public void Incoming_deny_prefers_weight_then_slots()
     {
         Assert.Equal(
