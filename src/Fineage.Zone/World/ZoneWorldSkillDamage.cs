@@ -37,7 +37,7 @@ public sealed partial class ZoneWorld
             template.StaticHitTime,
             effectWhileCasting);
         int hitTime = times.HitMs;
-        int reuse = SkillReuseMsFor(player, combat.Magic, combat.ReuseDelayMs);
+        int reuse = SkillReuseMsFor(player, template, combat.Magic, combat.ReuseDelayMs);
         int castMs = times.CastMs;
 
         // Mobius beginCast ~1850: setCastingNow before reuse/MP/consumable (Creature.java @ e4b90cdf).
