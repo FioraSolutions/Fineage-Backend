@@ -81,7 +81,7 @@ public sealed partial class ZoneWorld
                 FanoutOverHitNotice(attacker.Session);
             }
 
-            SendKillReward(attacker.Session, attacker, rawExp, share.Sp);
+            SendKillReward(attacker.Session, attacker, npc, rawExp, share.Sp);
         }
 
         ClearOverhit(npc);
@@ -172,7 +172,7 @@ public sealed partial class ZoneWorld
         {
             double share = (double)((long)member.Level * member.Level) / sqLevelSum;
             // Mobius Party.distributeXpAndSp: the servitor penalty scales the member's exp share.
-            SendKillReward(member.Session!, member, expPool * share * ServitorExpMultiplier(member), spPool * share);
+            SendKillReward(member.Session!, member, npc, expPool * share * ServitorExpMultiplier(member), spPool * share);
         }
     }
 
@@ -180,9 +180,9 @@ public sealed partial class ZoneWorld
     /// Pays one player's share: exp/SP into the counter, SystemMessage 95, StatusUpdate and UserInfo, save, then the
     /// level-up packets when the exp crossed a row.
     /// </summary>
-    void SendKillReward(ZoneSession session, ZoneEntity player, double rawExp, double rawSp)
+    void SendKillReward(ZoneSession session, ZoneEntity player, ZoneEntity killedNpc, double rawExp, double rawSp)
     {
-        (rawExp, rawSp) = SharePetExp(player, rawExp, rawSp);
+        (rawExp, rawSp) = SharePetExp(player, rawExp, rawSp, killedNpc);
         long exp = KillRewardFormula.Round(rawExp);
         int sp = (int)Math.Min(int.MaxValue, KillRewardFormula.Round(rawSp));
         if (exp <= 0 && sp <= 0)
