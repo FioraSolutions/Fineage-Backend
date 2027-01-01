@@ -14,7 +14,8 @@ namespace Fineage.Zone.Tests;
 [Trait("Category", "Integration")]
 public sealed class NetDuelTests
 {
-    const int X = 46045, Y = 41251, Z = -3440;
+    // Open field outside peace polygons (elven village is peace; duels require canDuel / non-peace).
+    const int X = 0, Y = 0, Z = 0;
     const int StormSkill = 10;
     static readonly CancellationToken Ct = CancellationToken.None;
 

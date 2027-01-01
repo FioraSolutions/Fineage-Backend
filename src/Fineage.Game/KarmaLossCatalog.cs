@@ -3,7 +3,7 @@ using System.Text.Json;
 namespace Fineage.Game;
 
 /// <summary>
-/// Mobius CT0 Interlude <c>karmaLoss.xml</c> level multipliers for <c>Formulas.calculateKarmaLost</c>.
+/// Level multipliers for aCis <c>Formulas.karmaMods</c> / Mobius <c>karmaLoss.xml</c> (same Interlude table).
 /// </summary>
 public sealed class KarmaLossCatalog
 {

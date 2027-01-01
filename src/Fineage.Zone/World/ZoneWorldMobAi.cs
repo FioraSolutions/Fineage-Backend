@@ -133,7 +133,7 @@ public sealed partial class ZoneWorld
         int launchedDamage = magicRedirect ? 0 : damage;
         damage = reportedDamage;
         if (share != null && share.ShotsCaptured)
-            DischargeCastShots(player, share.Soulshot, share.Spiritshot);
+            DischargeCastShots(player, share.Soulshot, share.Spiritshot, combatTemplate);
         if (hit.Combat != null)
         {
             FanoutSkillHitLaunched(player, hit.Combat.SkillId, hit.Level, target, launchedDamage, roll.Flags);

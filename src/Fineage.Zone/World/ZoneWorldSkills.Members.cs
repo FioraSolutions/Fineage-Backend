@@ -59,6 +59,19 @@ public sealed partial class ZoneWorld
         int level,
         long now)
     {
+        if (SkillDefinition.IsPartyAffectTarget(template.TargetType))
+        {
+            var targets = CollectPartyAffectTargets(player, template, level);
+            if (targets.Count == 0 || player.Dead || player.CurHp <= 0)
+            {
+                IncorrectTarget(session);
+                return null;
+            }
+
+            return ExecuteFriendlyBuffCast(session, player, request, template, levelData, level, now, targets,
+                animTarget: player);
+        }
+
         int targetId = ResolveFriendlyTargetId(session, player, request, template);
         if (targetId <= 0)
         {
@@ -83,26 +96,42 @@ public sealed partial class ZoneWorld
         if (!InSkillCastRange(player, target, template.CastRange))
             return SkillProtocol.Range;
 
+        return ExecuteFriendlyBuffCast(session, player, request, template, levelData, level, now, [target],
+            animTarget: target);
+    }
+
+    string? ExecuteFriendlyBuffCast(
+        ZoneSession session,
+        ZoneEntity player,
+        SkillUseIntent request,
+        SkillDefinition template,
+        SkillLevelData levelData,
+        int level,
+        long now,
+        IReadOnlyList<ZoneEntity> targets,
+        ZoneEntity animTarget)
+    {
         var casterStatus = PaySkillCost(player, template, levelData);
         var (hitMs, reuseMs, castMs) = ScaledSkillTimes(player, template, level);
         if (reuseMs > 0)
             player.SkillReuseUntilMs[request.SkillId] = now + reuseMs;
 
-        FlagForcedSupport(player, target, request.CtrlPressed, now);
-        var cast = BuildCast(player, target, request.SkillId, level, hitMs, castMs, reuseMs);
-        StopForCast(player, target, now);
-        FanoutSkill(player, target, cast, targetStatus: null, casterStatus);
-        // Mobius onMagicFinalizer: a friendly buff (Dash, Might, Wind Walk) is not isBad() → no attack stance.
+        FlagForcedSupport(player, animTarget, request.CtrlPressed, now);
+        var cast = BuildCast(player, animTarget, request.SkillId, level, hitMs, castMs, reuseMs);
+        StopForCast(player, animTarget, now);
+        FanoutSkill(player, animTarget, cast, targetStatus: null, casterStatus);
         EnterCombatStanceOnCast(player, template, level, now);
         player.CastingUntilMs = now + Math.Max(0, castMs);
-        // Mobius onMagicHitTimer: the buff lands at hitTime (interruptible for magic/static skills).
-        // A buff carrying a GENERAL FocusEnergy (Recover Force 5127, AURA) charges the caster when the
-        // abnormal lands — Mobius FocusEnergy.onStart runs on the effected, which for that skill is the caster.
-        ScheduleEffect(player, target, template, level, now, hitMs,
-            (t, at) =>
+        var targetIds = targets.Select(static t => t.ObjectId).ToArray();
+        ScheduleEffect(player, animTarget, template, level, now, hitMs, (_, at) =>
+        {
+            foreach (int objectId in targetIds)
             {
+                if (!_byId.TryGetValue(objectId, out var t) || t.Dead || t.CurHp <= 0)
+                    continue;
+                FlagForcedSupport(player, t, request.CtrlPressed, at);
                 if (t.Kind == ZoneEntityKind.Npc && ApplyOwnedSkillSee(player, t))
-                    return;
+                    continue;
                 ApplyElementSeedsFromSkill(template, t, at);
                 if (!TryIncreaseSeedEffect(t, template, levelData, at))
                     ApplyAbnormalFromSkill(template, levelData, t, at, attacker: player);
@@ -111,7 +140,8 @@ public sealed partial class ZoneWorld
                 ApplyAcisPercentRecoveryAfterBuff(player, t, template, levelData);
                 if (ReferenceEquals(t, player))
                     ApplyFocusEnergyAfterCombatHit(player, request.SkillId, level);
-            });
+            }
+        });
         return null;
     }
 

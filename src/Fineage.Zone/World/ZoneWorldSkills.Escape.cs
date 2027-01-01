@@ -91,7 +91,7 @@ public sealed partial class ZoneWorld
         SkillDefinition template,
         int level)
     {
-        if (template.TargetType.Equals("PARTY", StringComparison.OrdinalIgnoreCase))
+        if (SkillDefinition.IsPartyAffectTarget(template.TargetType))
             return CollectPartyEscapeTargets(player, template, level);
 
         int targetId = ResolveFriendlyTargetId(session, player, request, template);
@@ -110,23 +110,10 @@ public sealed partial class ZoneWorld
 
     List<ZoneEntity> CollectPartyEscapeTargets(ZoneEntity caster, SkillDefinition template, int level)
     {
-        var list = new List<ZoneEntity> { caster };
-        int range = ResolveAffectRange(template, level);
-        if (_party.Of(caster.ObjectId) is not { } party)
-            return list;
-        foreach (int id in party.MemberIds)
-        {
-            if (id == caster.ObjectId)
-                continue;
-            if (!_byId.TryGetValue(id, out var member) || member.Dead || member.Session == null)
-                continue;
-            if (!ZoneCombat.InCastRange(caster.X, caster.Y, member.X, member.Y, range))
-                continue;
-            if (!VisibleTo(caster.ObjectId, id))
-                continue;
-            list.Add(member);
-        }
-
+        var list = CollectPartyAffectTargets(caster, template, level);
+        list.RemoveAll(entity =>
+            entity.Kind == ZoneEntityKind.Player && entity.Session == null ||
+            entity.ObjectId != caster.ObjectId && !VisibleTo(caster.ObjectId, entity.ObjectId));
         return list;
     }
 

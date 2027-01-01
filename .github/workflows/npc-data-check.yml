@@ -85,6 +85,11 @@ jobs:
           ./scripts/generate_acis_debuff_land_goldens.sh
           git diff --exit-code data/acis-debuff-land-goldens.json
 
+      - name: acis-magic-goldens.json matches generator
+        run: |
+          ./scripts/generate_acis_magic_goldens.sh
+          git diff --exit-code data/acis-magic-goldens.json
+
       - name: npc-ai-support.json reproduces from pinned CT 0
         run: python3 scripts/gen_npc_ai_support.py "$RUNNER_TEMP/mobius/L2J_Mobius_CT_0_Interlude" --check
 
