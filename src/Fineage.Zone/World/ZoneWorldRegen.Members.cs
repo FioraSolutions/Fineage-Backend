@@ -11,7 +11,7 @@ namespace Fineage.Zone.World;
 public sealed partial class ZoneWorld
 {
     /// <summary>
-    /// Mobius <c>BaseStat.CON.calcBonus</c> / <c>MEN.calcBonus</c> for this player's class, read from
+    /// aCis <c>CON_BONUS</c> / <c>MEN_BONUS</c> for this player's class, read from
     /// <c>data/stat-bonuses.json</c>, including henna.
     /// </summary>
     internal (double Con, double Men) RegenStatBonuses(ZoneEntity entity)

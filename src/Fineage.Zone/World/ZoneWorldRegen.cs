@@ -244,37 +244,52 @@ public sealed partial class ZoneWorld
         return entity.Running ? ZoneRegen.Posture.Running : ZoneRegen.Posture.Walking;
     }
 
-    /// <summary>
-    /// Per-tick CP this player regenerates right now (Mobius <c>calcCpRegen</c>), fed through the same folds
-    /// <see cref="TickRegen"/> uses. Tests read the real rate instead of hard-coding it.
-    /// </summary>
-    internal double CpRegenRate(ZoneEntity player)
-    {
-        var (conBonus, _) = RegenStatBonuses(player);
-        return CpRegenRate(player, PlayerStatMods(player), RegenPosture(player), conBonus);
-    }
-
-    static double CpRegenRate(ZoneEntity player, CombatStatMods mods, ZoneRegen.Posture posture, double conBonus) =>
-        mods.Apply(CombatStat.RegCp, ZoneRegen.CpInit(player.Level, conBonus)) * ZoneRegen.PostureMultiplier(posture);
+    internal double CpRegenRate(ZoneEntity player) =>
+        PlayerRegenRates(player).Cp;
 
     /// <summary>
-    /// Per-tick HP/MP this player regenerates right now, fed through the same folds <see cref="TickRegen"/> uses.
-    /// Tests read the real rate instead of hard-coding it, so a formula change cannot leave them stale.
+    /// Per-tick HP/MP this player regenerates right now, fed through the same folds <see cref="RegenPlayer"/> uses.
     /// </summary>
     internal (double Hp, double Mp) RegenRate(ZoneEntity player)
     {
-        var mods = PlayerStatMods(player);
-        var posture = RegenPosture(player);
-        var (conBonus, menBonus) = RegenStatBonuses(player);
-        var (hallHp, hallMp) = HallRegenBonus(player);
-        var (mtHp, mtMp) = MotherTreeRegenBonus(player);
-        double hp = mods.Apply(CombatStat.RegHp, ZoneRegen.HpPerTick(player.Level, conBonus, posture) * hallHp);
-        double mp = mods.Apply(CombatStat.RegMp, ZoneRegen.MpPerTick(player.Level, menBonus, posture) * hallMp);
-        if (mtHp > 0)
-            hp += mtHp;
-        if (mtMp > 0)
-            mp += mtMp;
-        return (hp, mp);
+        var r = PlayerRegenRates(player);
+        return (r.Hp, r.Mp);
+    }
+
+    readonly record struct PlayerRegenTickRates(double Hp, double Mp, double Cp);
+
+    PlayerRegenTickRates PlayerRegenRates(ZoneEntity entity)
+    {
+        if (!PlayerClasses.TryGet(entity.ClassId, out var template) || template == null)
+        {
+            ZoneLog.Error($"player regen: missing class template classId={entity.ClassId} objectId={entity.ObjectId}");
+            return default;
+        }
+        double baseHpReg = ZoneRegen.DefaultBaseHpReg;
+        double baseMpReg = ZoneRegen.DefaultBaseMpReg;
+        var mods = PlayerStatMods(entity);
+        var posture = RegenPosture(entity);
+        double postureMult = ZoneRegen.PostureMultiplier(posture);
+        var (conBonus, menBonus) = RegenStatBonuses(entity);
+        var (hallHp, hallMp) = HallRegenBonus(entity);
+        var (mtHp, mtMp) = MotherTreeRegenBonus(entity);
+        long now = NowUnixMs();
+        var (envHp, envMp) = PlayerRegenEnvironmentMultipliers(entity, now);
+
+        double hpInit = entity.CurHp < entity.MaxHp ? ZoneRegen.HpInit(entity.Level, baseHpReg, conBonus) : 0d;
+        double mpInit = entity.CurMp < entity.MaxMp ? ZoneRegen.MpInit(entity.Level, baseMpReg, menBonus) : 0d;
+        double cpInit = entity.CurCp < entity.MaxCp ? ZoneRegen.CpInit(entity.Level, baseHpReg, conBonus) : 0d;
+
+        double hp = hpInit > 0
+            ? mods.Apply(CombatStat.RegHp, hpInit) * postureMult * hallHp * envHp + mtHp
+            : 0d;
+        double mp = mpInit > 0
+            ? mods.Apply(CombatStat.RegMp, mpInit) * postureMult * hallMp * envMp + mtMp
+            : 0d;
+        double cp = cpInit > 0
+            ? mods.Apply(CombatStat.RegCp, cpInit) * postureMult
+            : 0d;
+        return new PlayerRegenTickRates(hp, mp, cp);
     }
 
     void CollectRegenPlayers(TickContext tick, RegionWorkCollector work)
@@ -306,22 +321,7 @@ public sealed partial class ZoneWorld
         // Mobius Formulas.calcHpRegen/calcMpRegen: (calcStat(REGENERATE_HP_RATE, max(1, init), …) * multiplier).
         // Folding the stat means Weight Penalty 4270's regHp/regMp ×0.5 halves the rate, and the regen masteries
         // (Fast HP Recovery, Mana Recovery, Vital Force, …) raise it, through the same pipeline as everything else.
-        var mods = PlayerStatMods(entity);
-        var posture = RegenPosture(entity);
-        var (conBonus, menBonus) = RegenStatBonuses(entity);
-        var (hallHp, hallMp) = HallRegenBonus(entity);
-        var (mtHp, mtMp) = MotherTreeRegenBonus(entity);
-        double hpRate = mods.Apply(CombatStat.RegHp, entity.CurHp < entity.MaxHp
-            ? ZoneRegen.HpPerTick(entity.Level, conBonus, posture) * hallHp
-            : 0d);
-        double mpRate = mods.Apply(CombatStat.RegMp, entity.CurMp < entity.MaxMp
-            ? ZoneRegen.MpPerTick(entity.Level, menBonus, posture) * hallMp
-            : 0d);
-        if (mtHp > 0)
-            hpRate += mtHp;
-        if (mtMp > 0)
-            mpRate += mtMp;
-        double cpRate = entity.CurCp < entity.MaxCp ? CpRegenRate(entity, mods, posture, conBonus) : 0d;
+        var (hpRate, mpRate, cpRate) = PlayerRegenRates(entity);
 
         // Mobius keeps HP/MP as doubles, so a halved rate still accumulates. Vitals here are ints, so the
         // fractional remainder is carried per entity instead of being truncated away every tick.

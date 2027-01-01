@@ -152,6 +152,11 @@ run_quest_data_check() {
   git diff --stat --exit-code data/quests
 }
 
+run_acis_regen_check() {
+  echo "=== acis-regen-check ==="
+  python3 scripts/check_acis_regen_formulas.py
+}
+
 run_zone_types_check() {
   echo "=== zone-types-check (boss-zone-acis-pin) ==="
   python3 tools/import_acis_zones.py --check
@@ -168,6 +173,7 @@ if paths_touch docs-parity-matrix; then run_docs_parity_matrix; else skip_guard 
 if paths_touch npc-data-check; then run_npc_data_check; else skip_guard npc-data-check; fi
 if paths_touch item-data-check; then run_item_data_check; else skip_guard item-data-check; fi
 if paths_touch quest-data-check; then run_quest_data_check; else skip_guard quest-data-check; fi
+if paths_touch acis-regen-check; then run_acis_regen_check; else skip_guard acis-regen-check; fi
 if paths_touch zone-types-check; then run_zone_types_check; else skip_guard zone-types-check; fi
 
 echo "pr-guards finished OK."

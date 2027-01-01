@@ -1,74 +1,73 @@
-using Fineage.Accounts;
+using Fineage.QaBots.Oracle;
 using Fineage.Zone.Combat;
 using Xunit;
 
 namespace Fineage.Zone.Tests;
 
 /// <summary>
-/// Mobius <c>Formulas.calcHpRegen</c> / <c>calcMpRegen</c> (<c>Formulas.java:245</c>, <c>:342</c>) for a player:
-/// template row (one table shared by all 89 Interlude classes) × level mod × CON/MEN bonus × posture multiplier.
+/// aCis <c>Formulas.calcHpRegen</c> / <c>calcMpRegen</c> init terms
+/// (<c>ref/acis-382-stable/Formulas.java</c>, <c>CreatureTemplate</c> defaults).
 /// </summary>
 public sealed class ZoneRegenFormulaTests
 {
-    // data/stat-bonuses.json: CON 43 (Human Fighter) is 1.58, MEN 25 is 1.28.
     const double ConBonus = 1.58;
     const double MenBonus = 1.28;
 
     [Fact]
-    public void Level_one_standing_uses_the_template_row_and_level_mod()
+    public void Zone_regen_matches_pinned_acis_init_math()
     {
-        // 2.0 HP row × (1 + 89)/100 = 0.9 level mod × 1.58 CON = 2.844 → ×1.1 standing = 3.1284.
-        double hp = ZoneRegen.HpPerTick(level: 1, ConBonus, ZoneRegen.Posture.Standing);
-        Assert.Equal(2.0 * 0.9 * ConBonus * 1.1, hp, 6);
-
-        // 0.9 MP row × 0.9 × 1.28 MEN = 1.0368 → ×1.1 standing = 1.14048.
-        double mp = ZoneRegen.MpPerTick(level: 1, MenBonus, ZoneRegen.Posture.Standing);
-        Assert.Equal(0.9 * 0.9 * MenBonus * 1.1, mp, 6);
+        Assert.Equal(PinnedAcisRegenFormulas.HpInit(40, 1.5, ConBonus), ZoneRegen.HpInit(40, 1.5, ConBonus), 9);
+        Assert.Equal(PinnedAcisRegenFormulas.MpInit(40, 0.9, MenBonus), ZoneRegen.MpInit(40, 0.9, MenBonus), 9);
+        Assert.Equal(PinnedAcisRegenFormulas.CpInit(40, 1.5, ConBonus), ZoneRegen.CpInit(40, 1.5, ConBonus), 9);
     }
 
     [Fact]
-    public void Posture_multipliers_match_Mobius()
+    public void Level_one_standing_hp_matches_acis_template_default_and_level_add()
     {
-        double standing = ZoneRegen.HpPerTick(level: 20, ConBonus, ZoneRegen.Posture.Standing);
-        double sitting = ZoneRegen.HpPerTick(level: 20, ConBonus, ZoneRegen.Posture.Sitting);
-        double running = ZoneRegen.HpPerTick(level: 20, ConBonus, ZoneRegen.Posture.Running);
-        double walking = ZoneRegen.HpPerTick(level: 20, ConBonus, ZoneRegen.Posture.Walking);
-
-        // Sitting ×1.5 (2.0), standing still ×1.1 (3.0), running ×0.7 (4.0), and a moving walker gets none.
-        Assert.Equal(standing / 1.1 * 1.5, sitting, 6);
-        Assert.Equal(standing / 1.1 * 0.7, running, 6);
-        Assert.Equal(standing / 1.1, walking, 6);
+        // 1.5 + 0.5 = 2.0, × levelMod(1)=0.9 × CON 1.58, posture applied after calcStat in the world.
+        double init = ZoneRegen.HpInit(level: 1, ZoneRegen.DefaultBaseHpReg, ConBonus);
+        Assert.Equal(2.0 * 0.9 * ConBonus, init, 6);
     }
 
     [Fact]
-    public void Level_mod_is_the_Mobius_linear_ramp()
+    public void Level_ten_uses_half_point_add_not_Mobius_table_row()
     {
-        Assert.Equal(0.90, ZoneRegen.LevelMod(1), 6);
-        Assert.Equal(1.00, ZoneRegen.LevelMod(11), 6);
-        Assert.Equal(1.69, ZoneRegen.LevelMod(80), 6);
+        double acisInit = ZoneRegen.HpInit(10, ZoneRegen.DefaultBaseHpReg, ConBonus);
+        Assert.Equal((1.5 + 0.5) * ZoneRegen.LevelMod(10) * ConBonus, acisInit, 6);
+        Assert.NotEqual(2.45 * ZoneRegen.LevelMod(10) * ConBonus, acisInit, 6);
     }
 
     [Fact]
-    public void Base_rows_follow_the_datapack_plateaus()
+    public void Posture_multipliers_match_acis()
     {
-        // HP climbs 0.05 a level through 11, then 0.1.
-        Assert.Equal(2.0, ZoneRegen.BaseHpRate(1));
-        Assert.Equal(2.45, ZoneRegen.BaseHpRate(10));
-        Assert.Equal(2.5, ZoneRegen.BaseHpRate(11));
-        Assert.Equal(9.4, ZoneRegen.BaseHpRate(80));
-
-        // MP steps every ten levels.
-        Assert.Equal(0.9, ZoneRegen.BaseMpRate(10));
-        Assert.Equal(1.2, ZoneRegen.BaseMpRate(11));
-        Assert.Equal(1.5, ZoneRegen.BaseMpRate(21));
-        Assert.Equal(3.0, ZoneRegen.BaseMpRate(80));
+        double baseInit = ZoneRegen.HpInit(20, ZoneRegen.DefaultBaseHpReg, ConBonus);
+        Assert.Equal(baseInit * 1.1, baseInit * ZoneRegen.PostureMultiplier(ZoneRegen.Posture.Standing), 6);
+        Assert.Equal(baseInit * 1.5, baseInit * ZoneRegen.PostureMultiplier(ZoneRegen.Posture.Sitting), 6);
+        Assert.Equal(baseInit * 0.7, baseInit * ZoneRegen.PostureMultiplier(ZoneRegen.Posture.Running), 6);
+        Assert.Equal(baseInit, baseInit * ZoneRegen.PostureMultiplier(ZoneRegen.Posture.Walking), 6);
     }
 
     [Fact]
-    public void A_rate_below_one_floors_at_one_before_the_posture_multiplier()
+    public void Mp_level_add_steps_every_ten_levels()
     {
-        // Level 1 mystic MEN bonus can push the MP row under 1; Mobius takes max(1, init) first.
-        double idle = ZoneRegen.MpPerTick(level: 1, menBonus: 0.5, ZoneRegen.Posture.Walking);
+        Assert.Equal(0.9 + 0.3 * 1.9, ZoneRegen.MpInit(20, ZoneRegen.DefaultBaseMpReg, MenBonus) / (ZoneRegen.LevelMod(20) * MenBonus), 6);
+        Assert.Equal(0.9, ZoneRegen.MpInit(1, ZoneRegen.DefaultBaseMpReg, MenBonus) / (ZoneRegen.LevelMod(1) * MenBonus), 6);
+    }
+
+    [Fact]
+    public void Init_below_one_floors_before_stat_fold()
+    {
+        double idle = ZoneRegen.MpInit(level: 1, ZoneRegen.DefaultBaseMpReg, menBonus: 0.5);
         Assert.Equal(1.0, idle, 6);
+    }
+
+    [Fact]
+    public void Festival_multiplier_decreases_with_planar_distance_squared()
+    {
+        double atCenter = ZoneRegen.FestivalRegenMultiplier(100, 200, 100, 200);
+        Assert.Equal(1.0, atCenter, 6);
+        double away = ZoneRegen.FestivalRegenMultiplier(110, 200, 100, 200);
+        Assert.Equal(1.0 - 100 * 0.0005, away, 6);
+        Assert.Equal(PinnedAcisRegenFormulas.FestivalRegenMultiplier(110, 200, 100, 200), away, 9);
     }
 }
