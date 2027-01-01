@@ -47,7 +47,10 @@ public sealed partial class ZoneWorld
             return InventoryProtocol.NotOwned;
         }
         if (count > item.Count)
-            count = item.Count;
+        {
+            ZoneLog.Error($"[crystallize] obj={player.ObjectId} count={count} exceeds stack {item.Count} for objectId={objectId}");
+            return "bad_request";
+        }
 
         if (item.IsAugmented || CrystallizeRules.IsHeroOnly(item.Template))
         {
