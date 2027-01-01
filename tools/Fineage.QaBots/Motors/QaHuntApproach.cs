@@ -30,17 +30,18 @@ public static class QaHuntApproach
         QaWorldSnapshot snap,
         int? fightNpcTemplateId)
     {
-        string? groundId = ctx.CurrentStep?.HuntingGroundId ?? ctx.Scenario.HuntingGroundId;
-        var ground = HuntingGroundSelector.SelectNearestForPosition(
+        string? groundId = ctx.CurrentStep?.HuntingGroundId
+            ?? ctx.Scenario.HuntingGroundId;
+        var hunt = HuntingGroundSelector.ResolveHuntTarget(
             snap.X,
             snap.Y,
             snap.Z,
             snap.Level,
             groundId);
 
-        int anchorX = ground.HuntAnchorX;
-        int anchorY = ground.HuntAnchorY;
-        int anchorZ = ground.HuntAnchorZ;
+        int anchorX = hunt.AnchorX;
+        int anchorY = hunt.AnchorY;
+        int anchorZ = hunt.AnchorZ;
 
         if (fightNpcTemplateId is > 0
             && QaNpcAnchorCatalog.TryGet(fightNpcTemplateId.Value, out int nx, out int ny, out int nz)

@@ -2,6 +2,13 @@ using Fineage.QaBots.Motors;
 
 namespace Fineage.QaBots.Oracle;
 
+public readonly record struct ResolvedHuntTarget(
+    HuntingGround Ground,
+    int MobTemplateId,
+    int AnchorX,
+    int AnchorY,
+    int AnchorZ);
+
 /// <summary>Picks a <see cref="HuntingGroundCatalog"/> band for the player's level (data-only brain).</summary>
 public static class HuntingGroundSelector
 {
@@ -48,6 +55,16 @@ public static class HuntingGroundSelector
         int playerLevel,
         string? preferredGroundId = null)
     {
+        if (StarterTempleExits.IsInsideTalkingIslandMageStarter(x, y, z)
+            && playerLevel >= 1
+            && playerLevel <= 5)
+            return Require("ti_einhovant_outskirts");
+
+        if (ElvenVillageExits.IsInsideElvenVillagePeace(x, y, z)
+            && playerLevel >= 4
+            && playerLevel <= 12)
+            return Require("elven_starting");
+
         HuntingGround? nearest = null;
         int nearestDist = int.MaxValue;
         foreach (var ground in HuntingGroundCatalog.All)
@@ -81,5 +98,24 @@ public static class HuntingGroundSelector
         if (ground.MobNpcIds.Count == 0)
             throw new InvalidOperationException($"hunting ground {ground.Id} has no mob npc ids");
         return ground.MobNpcIds[0];
+    }
+
+    public static ResolvedHuntTarget ResolveHuntTarget(
+        int x,
+        int y,
+        int z,
+        int playerLevel,
+        string? preferredGroundId = null)
+    {
+        HuntingGround ground = SelectNearestForPosition(x, y, z, playerLevel, preferredGroundId);
+        if (QaHuntingSpawnAnchorResolver.TryGetNearestMobSpawn(ground, x, y, out int mobId, out int ax, out int ay, out int az))
+            return new ResolvedHuntTarget(ground, mobId, ax, ay, az);
+
+        return new ResolvedHuntTarget(
+            ground,
+            PrimaryMobId(ground),
+            ground.HuntAnchorX,
+            ground.HuntAnchorY,
+            ground.HuntAnchorZ);
     }
 }

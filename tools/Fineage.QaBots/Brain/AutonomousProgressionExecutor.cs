@@ -370,6 +370,16 @@ public sealed class AutonomousProgressionExecutor
             BuyItemId = config.BuyItemId,
             BuyCount = config.BuyCount,
         };
+
+        if (config.MerchantNpcTemplateId is int merchantId
+            && ctx.Channel is QaActionChannel channel)
+        {
+            QaWorldSnapshot snap = await channel.ObserveAsync(ct);
+            if (QaNpcAnchorCatalog.TryGetNearest(merchantId, snap.X, snap.Y, out int mx, out int my, out int mz)
+                && MotorGeometry.Distance2d(snap.X, snap.Y, mx, my) > 300)
+                await channel.Motors.MoveToAsync(mx, my, mz, ct).ConfigureAwait(false);
+        }
+
         using var buyBudget = CancellationTokenSource.CreateLinkedTokenSource(ct);
         buyBudget.CancelAfter(QaResupplyCooldown.BuyActionBudget);
         try
@@ -421,13 +431,18 @@ public sealed class AutonomousProgressionExecutor
         CancellationToken ct)
     {
         QaWorldSnapshot snap = await channel.ObserveAsync(ct);
-        string groundId = ctx.CurrentStep?.HuntingGroundId ?? config.PreferredHuntingGroundId ?? ctx.Scenario.HuntingGroundId
-            ?? HuntingGroundSelector.SelectForLevel(snap.Level, null).Id;
-        var ground = HuntingGroundSelector.SelectForLevel(snap.Level, groundId);
-        int mobId = HuntingGroundSelector.PrimaryMobId(ground);
+        string? groundId = ctx.CurrentStep?.HuntingGroundId
+            ?? config.PreferredHuntingGroundId
+            ?? ctx.Scenario.HuntingGroundId;
+        var huntTarget = HuntingGroundSelector.ResolveHuntTarget(snap.X, snap.Y, snap.Z, snap.Level, groundId);
+        int mobId = huntTarget.MobTemplateId;
 
         var prior = ctx.CurrentStep;
-        ctx.CurrentStep = new QaScenarioStep { FightNpcTemplateId = mobId };
+        ctx.CurrentStep = new QaScenarioStep
+        {
+            FightNpcTemplateId = mobId,
+            HuntingGroundId = huntTarget.Ground.Id,
+        };
         try
         {
             int killsBefore = ctx.Bot.ObservationLog.Tracker.KillsBySelf;

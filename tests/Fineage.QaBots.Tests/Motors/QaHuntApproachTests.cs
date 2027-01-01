@@ -11,7 +11,7 @@ namespace Fineage.QaBots.Tests.Motors;
 public sealed class QaHuntApproachTests
 {
     [Fact]
-    public void Village_spawn_resolves_gremlin_hunt_anchor_not_stay_put()
+    public void Mage_school_spawn_resolves_einhovant_outskirts_anchor_not_gremlin_hall()
     {
         var scenario = new QaScenario { Name = "ti", HuntingGroundId = "ti_gremlins" };
         var load = new LoadScenario { Name = "ti", BotCount = 1 };
@@ -39,8 +39,8 @@ public sealed class QaHuntApproachTests
 
         (int x, int y, int z) = QaHuntApproach.ResolveApproachAnchor(ctx, snap, 18342);
 
-        Assert.InRange(x, -72000, -70000);
-        Assert.InRange(y, 258000, 259000);
+        Assert.Equal(-86706, x);
+        Assert.Equal(252106, y);
         Assert.NotEqual((snap.X, snap.Y, snap.Z), (x, y, z));
     }
 }

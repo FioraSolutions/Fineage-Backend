@@ -6,15 +6,16 @@ namespace Fineage.QaBots.Tests.Oracle;
 public sealed class HuntingGroundNearestTests
 {
     [Fact]
-    public void Ti_mage_starter_still_targets_nearest_ti_gremlins_not_orc_barracks()
+    public void Ti_mage_starter_targets_einhovant_outskirts_not_village_gremlins()
     {
         var ground = HuntingGroundSelector.SelectNearestForPosition(
-            -88936,
-            249160,
+            -89005,
+            249980,
             -3340,
-            playerLevel: 1);
+            playerLevel: 1,
+            preferredGroundId: "ti_gremlins");
 
-        Assert.Equal("ti_gremlins", ground.Id);
+        Assert.Equal("ti_einhovant_outskirts", ground.Id);
     }
 
     [Fact]

@@ -22,6 +22,12 @@ public static class StarterTempleExits
     public static readonly Waypoint[] TalkingIslandMageStarterExit =
     [
         new(-88576, 248162, -3340),
+        new(-86706, 252106, -3716),
+    ];
+
+    public static readonly Waypoint[] TalkingIslandMageToVillageExit =
+    [
+        new(-88576, 248162, -3340),
         new(-86385, 243267, -3717),
         new(-82428, 245203, -3712),
         new(-71300, 259500, -3120),
@@ -68,13 +74,23 @@ public static class StarterTempleExits
     {
         var combined = new List<Waypoint>();
         if (RequiresMageStarterExit(fromX, fromY, fromZ, destX, destY, destZ))
-            AppendForwardSlice(combined, fromX, fromY, fromZ, TalkingIslandMageStarterExit);
+        {
+            Waypoint[] polyline = IsLocalMageOutskirtsDestination(fromX, fromY, destX, destY)
+                ? TalkingIslandMageStarterExit
+                : TalkingIslandMageToVillageExit;
+            AppendForwardSlice(combined, fromX, fromY, fromZ, polyline);
+        }
+
+        combined.AddRange(ElvenVillageExits.ResolveApproachWaypoints(fromX, fromY, fromZ, destX, destY, destZ));
         if (RequiresHallExit(fromX, fromY, fromZ, destX, destY, destZ))
             AppendForwardSlice(combined, fromX, fromY, fromZ, TalkingIslandHumanTempleExit);
         return combined;
     }
 
-    static void AppendForwardSlice(List<Waypoint> dest, int fromX, int fromY, int fromZ, Waypoint[] polyline)
+    static bool IsLocalMageOutskirtsDestination(int fromX, int fromY, int destX, int destY) =>
+        MotorGeometry.Distance2d(fromX, fromY, destX, destY) <= 8_500;
+
+    internal static void AppendForwardSlice(List<Waypoint> dest, int fromX, int fromY, int fromZ, Waypoint[] polyline)
     {
         int start = 0;
         for (int i = 0; i < polyline.Length; i++)
@@ -89,9 +105,9 @@ public static class StarterTempleExits
     }
 
     /// <summary>Next catalog exit waypoint ahead of the bot (for stuck recovery), or null if none.</summary>
-    public static Waypoint? NextForwardExitWaypoint(int fromX, int fromY, int fromZ)
+    public static Waypoint? NextForwardExitWaypoint(int fromX, int fromY, int fromZ, int destX, int destY, int destZ)
     {
-        foreach (var wp in ResolveApproachWaypoints(fromX, fromY, fromZ, destX: -71292, destY: 258524, destZ: -3148))
+        foreach (var wp in ResolveApproachWaypoints(fromX, fromY, fromZ, destX, destY, destZ))
             return wp;
         return null;
     }

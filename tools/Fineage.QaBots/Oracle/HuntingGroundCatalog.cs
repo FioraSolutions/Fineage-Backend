@@ -32,6 +32,17 @@ public static class HuntingGroundCatalog
             [20001],
             ["spawns/ti_village_road.json", "spawns/ti_cedric_training_hall.json"]),
         new(
+            "ti_einhovant_outskirts",
+            "Talking Island — Einhovant outdoor keltirs",
+            1,
+            5,
+            "Talking Island",
+            -86706,
+            252106,
+            -3716,
+            [20481, 20120, 20544],
+            ["spawns/ti_monsters.json"]),
+        new(
             "elven_starting",
             "Elven starting forest",
             4,

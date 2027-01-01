@@ -282,7 +282,7 @@ public sealed class MoveToMotor
                 return null;
             case UnstuckStepKind.AlternateWaypoint:
                 {
-                    var wp = StarterTempleExits.NextForwardExitWaypoint(pos.X, pos.Y, pos.Z);
+                    var wp = StarterTempleExits.NextForwardExitWaypoint(pos.X, pos.Y, pos.Z, destX, destY, destZ);
                     if (wp is { } forward)
                         return await RunSingleLegAsync(forward.X, forward.Y, forward.Z, ct, onInterrupted);
                     return null;
