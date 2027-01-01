@@ -118,6 +118,9 @@ static class EnterEncoder
             NetOpcode.ClientSetTime => NetCodec.EncodeClientSetTime((ClientSetTimeNetMsg)slot.Message!),
             NetOpcode.SystemMessage => NetCodec.EncodeSystemMessage((SystemMessageNetMsg)slot.Message!),
             NetOpcode.EntityDie => NetCodec.EncodeEntityDie((EntityDieMsg)slot.Message!),
+            NetOpcode.FriendList => NetCodec.EncodeFriendList((FriendListNetMsg)slot.Message!),
+            NetOpcode.ExStorageMaxCount => NetCodec.EncodeExStorageMaxCount((ExStorageMaxCountNetMsg)slot.Message!),
+            NetOpcode.PledgeSkillList => NetCodec.EncodePledgeSkillList((PledgeSkillListNetMsg)slot.Message!),
             _ => throw new InvalidOperationException($"enter encode unsupported opcode {slot.Opcode}")
         };
 }

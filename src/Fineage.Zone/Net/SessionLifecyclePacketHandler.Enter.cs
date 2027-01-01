@@ -90,17 +90,22 @@ sealed partial class SessionLifecyclePacketHandler
         }
 
         using var _ = EnterMetrics.MeasureSelfProjection();
+        _world.SyncEnterStrifeGearSkills(entity);
         long nowMs = _clock().ToUnixTimeMilliseconds();
         int pAtkSpd = _playerSpawnPAtkSpd(entity);
         int mAtkSpd = _playerSpawnMAtkSpd(entity);
         var packets = NetEnterWorldProjector.FromEntityCore(entity, self, nowMs, pAtkSpd, mAtkSpd);
-        var selfSlots = new List<EnterSelfSlot>
-        {
-            new(NetOpcode.EntitySpawn, packets.Spawn),
-            new(NetOpcode.PlayerStats, packets.Stats),
-            new(NetOpcode.ClientSetTime, _world.BuildClientSetTimeNet(nowMs)),
-            new(NetOpcode.UserInfo, _world.BuildUserInfo(entity))
-        };
+        var selfSlots = new List<EnterSelfSlot>();
+        if (_world.TryBuildEnterPledgeSkillList(zoneSession, out var pledgeSkills))
+            selfSlots.Add(new EnterSelfSlot(NetOpcode.PledgeSkillList, pledgeSkills));
+        selfSlots.AddRange(
+        [
+            new EnterSelfSlot(NetOpcode.EntitySpawn, packets.Spawn),
+            new EnterSelfSlot(NetOpcode.PlayerStats, packets.Stats),
+            new EnterSelfSlot(NetOpcode.ClientSetTime, _world.BuildClientSetTimeNet(nowMs)),
+            new EnterSelfSlot(NetOpcode.UserInfo, _world.BuildUserInfo(entity)),
+            new EnterSelfSlot(NetOpcode.FriendList, _world.BuildEnterFriendListNet(zoneSession, entity))
+        ]);
         var items = zoneSession.PendingEnterSelfPrepare?.Items;
         selfSlots.Add(items != null
             ? new EnterSelfSlot(NetOpcode.ItemList, items)
@@ -109,6 +114,7 @@ sealed partial class SessionLifecyclePacketHandler
         selfSlots.Add(new EnterSelfSlot(NetOpcode.ShortCutInit, _world.BuildShortcutInit(entity)));
         foreach (var macroPacket in BuildEnterMacroList(entity))
             selfSlots.Add(new EnterSelfSlot(NetOpcode.MacroList, macroPacket));
+        selfSlots.Add(new EnterSelfSlot(NetOpcode.ExStorageMaxCount, _world.BuildEnterExStorageMaxCount(entity)));
         if (_world.TryBuildPlayerActionStateNet(entity, out var actionState))
             selfSlots.Add(new EnterSelfSlot(NetOpcode.PlayerActionState, actionState));
         if (_world.TryBuildNetAbnormalStatus(entity, out var abnormals))
@@ -135,7 +141,7 @@ sealed partial class SessionLifecyclePacketHandler
         {
             Slots = selfSlots,
             Remote = NetEnterWorldProjector.BuildRemoteSpawn(entity, self, pAtkSpd, mAtkSpd),
-            Body = BodyFingerprint.Of(entity, dangerArea)
+            Body = BodyFingerprint.Of(entity, dangerArea, _world.EnterFriendCount(zoneSession, entity))
         };
     }
 
@@ -167,7 +173,8 @@ sealed partial class SessionLifecyclePacketHandler
         using var _ = EnterMetrics.MeasurePlan();
         var projected = zoneSession.PendingEnterProjection;
         bool danger = _world.InDangerArea(entity);
-        bool matches = projected != null && projected.Body == BodyFingerprint.Of(entity, danger);
+        bool matches = projected != null
+            && projected.Body == BodyFingerprint.Of(entity, danger, _world.EnterFriendCount(zoneSession, entity));
         if (!matches)
             ProjectSelf(zoneSession, self, entity, danger);
         projected = zoneSession.PendingEnterProjection

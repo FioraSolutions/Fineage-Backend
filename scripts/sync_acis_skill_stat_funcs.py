@@ -8,6 +8,8 @@ Usage:
   sync_acis_skill_stat_funcs.py --write
   sync_acis_skill_stat_funcs.py --check --include-pvp-damage   # #1624 PR A1
   sync_acis_skill_stat_funcs.py --check --include-stat-effects   # PR B
+  # #1624 A2: passive sync includes gainHp (→ healEffect) and NPC race pAtk/pDef; also merges those
+  # funcs into data/skill-stat-effects.json for active skills.
 """
 from __future__ import annotations
 
@@ -26,6 +28,8 @@ SKILL_EFFECTS_JSON = ROOT / "data/skill-effects.json"
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from skill_stat_func_core import (  # noqa: E402
+    A2_HEAL_AND_RACE_STATS,
+    NPC_RACE_STAT_NAMES,
     PVP_DAMAGE_STAT_NAMES as PVP_DAMAGE_STATS,
     SkillStatFuncError,
     collect_stat_funcs,
@@ -60,6 +64,28 @@ _STAT_EFFECTS_REFERENCE = (
     "'order' is the aCis func order attribute (0x10 SET, 0x30 MUL, 0x40 ADD). "
     "'position' = <player front|behind> (side = neither); 'using' = <using kind> on the func or skill weapon gate."
 )
+
+_MOBIUS_RACE_WEAKNESS_TRAITS = {
+    "bug_weakness",
+    "animal_weakness",
+    "plant_weakness",
+    "beast_weakness",
+    "dragon_weakness",
+}
+
+
+def _strip_race_weakness_traits(row: dict, effects: list[dict]) -> None:
+    stats = {e.get("stat") for e in effects}
+    if not stats.intersection(NPC_RACE_STAT_NAMES):
+        return
+    traits = row.get("defenceTraits")
+    if not isinstance(traits, dict):
+        return
+    for key in list(traits):
+        if key in _MOBIUS_RACE_WEAKNESS_TRAITS:
+            del traits[key]
+    if not traits:
+        row.pop("defenceTraits", None)
 
 
 def _strip_trait_overlap(row: dict, effects: list[dict]) -> None:
@@ -179,8 +205,19 @@ def sync_passives(check: bool, write: bool) -> int:
             all_effects = normalize_effects_for_write(collect_stat_funcs(skill))
             want_combat, want_base = split_combat_and_base_stat_effects(all_effects)
         except SkillStatFuncError as e:
-            blocked.append((sid, e.message))
-            continue
+            # Skill 4416 mixes race pDef with weapon vuln stats still out of scope for full collect.
+            try:
+                partial = normalize_effects_for_write(
+                    collect_stat_funcs_for_stats(skill, A2_HEAL_AND_RACE_STATS)
+                )
+            except SkillStatFuncError as e2:
+                blocked.append((sid, e2.message))
+                continue
+            if not partial:
+                blocked.append((sid, e.message))
+                continue
+            want_combat = _merge_a2_effects(row.get("effects") or [], partial)
+            want_base = row.get("baseStatEffects") or []
         have_combat = row.get("effects") or []
         have_base = row.get("baseStatEffects") or []
         if effects_equal(have_combat, want_combat) and effects_equal(have_base, want_base):
@@ -193,6 +230,9 @@ def sync_passives(check: bool, write: bool) -> int:
             if want_combat:
                 row["effects"] = want_combat
                 _strip_trait_overlap(row, want_combat)
+                _strip_race_weakness_traits(row, want_combat)
+                if any((e.get("stat") or "").startswith("pDef-") for e in want_combat):
+                    row.pop("defenceTraits", None)
             elif "effects" in row:
                 row["effects"] = []
             if want_base:
@@ -224,6 +264,74 @@ def sync_passives(check: bool, write: bool) -> int:
     if write and changed:
         PASSIVES_JSON.write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n")
         print(f"wrote {PASSIVES_JSON}")
+    return 0
+
+
+def _merge_a2_effects(have: list[dict], want_a2: list[dict]) -> list[dict]:
+    """Replace A2 stat rows in document order; append any new A2 stats missing from *have*."""
+    want_by_stat = {e.get("stat"): e for e in want_a2 if e.get("stat")}
+    out: list[dict] = []
+    seen_a2: set[str] = set()
+    for e in have:
+        stat = e.get("stat")
+        if stat in A2_HEAL_AND_RACE_STATS:
+            seen_a2.add(stat)
+            if stat in want_by_stat:
+                out.append(want_by_stat[stat])
+        else:
+            out.append(e)
+    for e in want_a2:
+        stat = e.get("stat")
+        if stat and stat not in seen_a2:
+            out.append(e)
+    return out
+
+
+def sync_stat_effects_a2(check: bool, write: bool) -> int:
+    """Merge aCis gainHp/healEffect and NPC race funcs into skill-stat-effects.json (#1624 A2)."""
+    acis = load_acis_skill_index(ACIS_SKILLS)
+    doc = json.loads(STAT_EFFECTS_JSON.read_text())
+    changed: list[int] = []
+    blocked: list[tuple[int, str]] = []
+
+    for row in doc["skills"]:
+        sid = int(row["skillId"])
+        skill = acis.get(sid)
+        if skill is None:
+            continue
+        try:
+            want_a2 = normalize_effects_for_write(collect_stat_funcs_for_stats(skill, A2_HEAL_AND_RACE_STATS))
+        except SkillStatFuncError as e:
+            blocked.append((sid, e.message))
+            continue
+        have = row.get("effects") or []
+        have_a2 = [e for e in have if (e.get("stat") or "") in A2_HEAL_AND_RACE_STATS]
+        if effects_equal(have_a2, want_a2):
+            continue
+        changed.append(sid)
+        if write:
+            want = _merge_a2_effects(have, want_a2)
+            if want:
+                row["effects"] = want
+            elif "effects" in row:
+                row["effects"] = []
+
+    if blocked:
+        print("A2 stat-effects blocked:", file=sys.stderr)
+        for sid, reason in sorted(blocked):
+            print(f"  skill {sid}: {reason}", file=sys.stderr)
+        return 1
+
+    if changed:
+        print(f"stat-effects A2 would change ({len(changed)} skills): {sorted(changed)}")
+    else:
+        print("stat-effects A2: OK")
+
+    if check and changed:
+        return 1
+    if write and changed:
+        STAT_EFFECTS_JSON.write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n")
+        print(f"wrote {STAT_EFFECTS_JSON}")
     return 0
 
 
@@ -485,6 +593,8 @@ def main() -> int:
     if args.include_stat_effects:
         rc |= sync_stat_effects(check=args.check, write=args.write)
         rc |= sync_stat_effects_skill_mastery(check=args.check, write=args.write)
+    else:
+        rc |= sync_stat_effects_a2(check=args.check, write=args.write)
     if args.include_pvp_damage:
         rc |= sync_pvp_damage_stats(check=args.check, write=args.write)
     return rc

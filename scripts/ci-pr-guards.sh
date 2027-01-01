@@ -106,6 +106,8 @@ run_npc_data_check() {
   python3 scripts/sync_acis_debuff_land_oracle_from_pin.py --check
   ./scripts/generate_acis_debuff_land_goldens.sh
   git diff --exit-code data/acis-debuff-land-goldens.json
+  ./scripts/generate_acis_magic_goldens.sh
+  git diff --exit-code data/acis-magic-goldens.json
   python3 scripts/gen_npc_ai_support.py "$mob" --check
   python3 tools/check_npc_guards.py "$mob" --self-test
   python3 scripts/gen_npc_beast_shot_counts.py --self-test

@@ -83,6 +83,9 @@ public sealed partial class ZoneWorld
         if (computation.Lost <= 0)
             return;
 
+        // aCis calculateDeathExpPenalty: updateKarmaLoss(lostExp) before removeExp.
+        ApplyKarmaLossFromDeathPenalty(player, computation.Lost);
+
         // PlayableStat.removeExp: exp never goes negative, and when it falls under the level's own floor the level
         // follows it down (Delevel, the reference default) instead of the bar being clipped.
         // Mobius setExpBeforeDeath(getExp()) before removeExp — resurrection restore uses this snapshot.

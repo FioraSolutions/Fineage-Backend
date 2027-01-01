@@ -422,6 +422,7 @@ public sealed partial class ZoneWorld
         if (NeedsStarterInventory(stored))
             GrantStarterKitBody(entity);
         RefreshGearSkills(entity);
+        SyncEnterStrifeGearSkills(entity);
         RefreshPlayerMaxima(entity, fanout: false);
         RestoreStoredEffects(entity, stored);
         int penalty = WeightPenaltyLevelOf(entity);
