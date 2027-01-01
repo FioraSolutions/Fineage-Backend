@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Xml.Linq;
 using Fineage.Game;
 using Xunit;
@@ -9,6 +10,16 @@ public sealed class AcisPvpDamageStatGoldenTests
 {
     static readonly string Root = AcisNpcImportTestsHelpers.RepoRoot();
     static readonly string SkillsDir = Path.Combine(Root, "ref", "acis-382-stable", "data", "xml", "skills");
+
+    [Fact]
+    public void Pvp_magical_passive_func_count_matches_pinned_acis_inventory()
+    {
+        using var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(Root, "data", "skill-passives.json")));
+        int count = doc.RootElement.GetProperty("skills").EnumerateArray().Count(row =>
+            row.GetProperty("effects").EnumerateArray()
+                .Any(e => e.GetProperty("stat").GetString() == "pvpMagicalDmg"));
+        Assert.Equal(51, count);
+    }
 
     [Theory]
     [InlineData(3013, "pvpMagicalDmg", "mul", 0x30, 1.0, 5)]
@@ -30,6 +41,21 @@ public sealed class AcisPvpDamageStatGoldenTests
         var jsonFunc = Assert.Single(row.Funcs, f => f.Stat == expectedStat && f.Op == 'm');
         Assert.Equal(firstValue, jsonFunc.Values[0], 3);
         Assert.Equal(order, jsonFunc.Order);
+    }
+
+    [Fact]
+    public void Aura_flare_1231_ma_down_syncs_half_pvpMagicalDmg_on_active_catalog_row()
+    {
+        const int skillId = 1231;
+        var catalog = SkillStatEffectCatalog.LoadDefault();
+        Assert.True(catalog.TryGet(skillId, out var row));
+        Assert.Equal(28, row.Levels);
+        var xml = LoadAcisSkill(skillId);
+        var funcEl = FindStatFuncElement(xml, "pvpMagicalDmg", "mul");
+        Assert.Equal("0x30", funcEl.Attribute("order")?.Value?.ToLowerInvariant());
+        var fn = Assert.Single(row.Funcs, f => f.Stat == CombatStat.PvpMagicalDmg && f.Op == 'm');
+        Assert.Equal(0.5, fn.ValueAt(1), 3);
+        Assert.Equal(0x30, fn.Order);
     }
 
     [Fact]
