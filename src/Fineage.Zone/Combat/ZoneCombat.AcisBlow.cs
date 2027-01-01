@@ -89,4 +89,39 @@ public static partial class ZoneCombat
         }
         return LethalOutcome.None;
     }
+
+    /// <summary>aCis <c>Formulas.calcBlowDamage</c> coefficient (<c>70. / defence</c>).</summary>
+    public const double AcisBlowDamageCoefficient = 70d;
+
+    /// <summary>
+    /// Pinned aCis <c>calcBlowDamage</c> before shield and random: power + soulshot/ssBoost, crit stat product,
+    /// <c>CRIT_VULN</c>, <c>DAGGER_WPN_VULN</c>, and <c>70 / defence</c>.
+    /// </summary>
+    public static double CalcAcisBlowDamage(
+        double power,
+        float ssBoost,
+        bool soulshot,
+        double critDamageMod,
+        double critDamageAdd,
+        in CombatStatMods targetDefenceMods,
+        double defence,
+        double defenceMultiplier,
+        double randomMultiplier,
+        double pvpBonus)
+    {
+        defence = Math.Max(1d, defence) * Math.Max(1e-6, defenceMultiplier);
+        double skillPower = power;
+        double damage = 0d;
+        if (soulshot && ssBoost > 0)
+            skillPower *= ssBoost;
+        damage += skillPower;
+        damage *= Math.Max(0d, critDamageMod);
+        damage += Math.Max(0d, critDamageAdd) * 6.5;
+        damage *= Math.Max(0d, targetDefenceMods.Apply(CombatStat.CritVuln, 1d));
+        damage = ApplyDaggerWeaponVulnerability(damage, targetDefenceMods);
+        damage *= AcisBlowDamageCoefficient / defence;
+        damage *= Math.Max(0d, randomMultiplier);
+        damage = ApplyPvpAttackerDamage(damage, pvpBonus);
+        return Math.Max(damage, 1d);
+    }
 }

@@ -176,7 +176,8 @@
    },
    "usingKinds": [
     "DUAL"
-   ]
+   ],
+   "ssBoost": 2.0
   },
   {
    "skillId": 3,
@@ -245,7 +246,8 @@
     "BLUNT",
     "BIGBLUNT",
     "BIGSWORD"
-   ]
+   ],
+   "ssBoost": 2.0
   },
   {
    "skillId": 5,
@@ -407,7 +409,8 @@
    },
    "usingKinds": [
     "DUAL"
-   ]
+   ],
+   "ssBoost": 2.0
   },
   {
    "skillId": 6,
@@ -599,7 +602,8 @@
     "DUAL",
     "BIGBLUNT",
     "BIGSWORD"
-   ]
+   ],
+   "ssBoost": 2.0
   },
   {
    "skillId": 7,
@@ -755,7 +759,8 @@
     "DUAL",
     "BIGBLUNT",
     "BIGSWORD"
-   ]
+   ],
+   "ssBoost": 2.0
   },
   {
    "skillId": 9,
@@ -935,7 +940,8 @@
     "DUAL",
     "BIGBLUNT",
     "BIGSWORD"
-   ]
+   ],
+   "ssBoost": 2.0
   },
   {
    "skillId": 16,
@@ -1238,7 +1244,8 @@
    },
    "usingKinds": [
     "DUALFIST"
-   ]
+   ],
+   "ssBoost": 2.0
   },
   {
    "skillId": 19,
@@ -1415,7 +1422,8 @@
    },
    "usingKinds": [
     "BOW"
-   ]
+   ],
+   "ssBoost": 2.0
   },
   {
    "skillId": 24,
@@ -1568,7 +1576,8 @@
    },
    "usingKinds": [
     "BOW"
-   ]
+   ],
+   "ssBoost": 2.0
   },
   {
    "skillId": 29,
@@ -1693,7 +1702,8 @@
    },
    "usingKinds": [
     "DUALFIST"
-   ]
+   ],
+   "ssBoost": 2.0
   },
   {
    "skillId": 30,
@@ -1873,7 +1883,8 @@
    },
    "usingKinds": [
     "DAGGER"
-   ]
+   ],
+   "ssBoost": 1.5
   },
   {
    "skillId": 35,
@@ -2023,7 +2034,8 @@
    },
    "usingKinds": [
     "DUALFIST"
-   ]
+   ],
+   "ssBoost": 2.0
   },
   {
    "skillId": 36,
@@ -2375,7 +2387,8 @@
    },
    "usingKinds": [
     "POLE"
-   ]
+   ],
+   "ssBoost": 2.0
   },
   {
    "skillId": 49,
@@ -2728,7 +2741,8 @@
    },
    "usingKinds": [
     "DUALFIST"
-   ]
+   ],
+   "ssBoost": 2.0
   },
   {
    "skillId": 56,
@@ -2853,7 +2867,8 @@
    },
    "usingKinds": [
     "BOW"
-   ]
+   ],
+   "ssBoost": 2.0
   },
   {
    "skillId": 70,
@@ -3127,7 +3142,8 @@
    "usingKinds": [
     "FIST",
     "DUALFIST"
-   ]
+   ],
+   "ssBoost": 2.0
   },
   {
    "skillId": 84,
@@ -3167,7 +3183,8 @@
    },
    "usingKinds": [
     "DUAL"
-   ]
+   ],
+   "ssBoost": 2.0
   },
   {
    "skillId": 98,
@@ -3207,7 +3224,8 @@
     64,
     68,
     72
-   ]
+   ],
+   "ssBoost": 2.0
   },
   {
    "skillId": 100,
@@ -3297,7 +3315,8 @@
    "usingKinds": [
     "BLUNT",
     "BIGBLUNT"
-   ]
+   ],
+   "ssBoost": 2.0
   },
   {
    "skillId": 101,
@@ -3486,7 +3505,8 @@
    },
    "usingKinds": [
     "BOW"
-   ]
+   ],
+   "ssBoost": 2.0
   },
   {
    "skillId": 105,
@@ -3691,7 +3711,8 @@
    },
    "usingKinds": [
     "DUALFIST"
-   ]
+   ],
+   "ssBoost": 2.0
   },
   {
    "skillId": 190,
@@ -3872,7 +3893,8 @@
     "BLUNT",
     "BIGBLUNT",
     "BIGSWORD"
-   ]
+   ],
+   "ssBoost": 2.0
   },
   {
    "skillId": 223,
@@ -4102,7 +4124,8 @@
     "DAGGER",
     "DUAL",
     "BIGSWORD"
-   ]
+   ],
+   "ssBoost": 2.0
   },
   {
    "skillId": 245,
@@ -4191,7 +4214,8 @@
    },
    "usingKinds": [
     "POLE"
-   ]
+   ],
+   "ssBoost": 2.0
   },
   {
    "skillId": 255,
@@ -4284,7 +4308,8 @@
     "BLUNT",
     "BIGBLUNT",
     "BIGSWORD"
-   ]
+   ],
+   "ssBoost": 2.0
   },
   {
    "skillId": 260,
@@ -4462,7 +4487,8 @@
    "usingKinds": [
     "BLUNT",
     "BIGBLUNT"
-   ]
+   ],
+   "ssBoost": 2.0
   },
   {
    "skillId": 261,
@@ -4588,7 +4614,8 @@
    },
    "usingKinds": [
     "DUAL"
-   ]
+   ],
+   "ssBoost": 2.0
   },
   {
    "skillId": 263,
@@ -4985,7 +5012,8 @@
    },
    "usingKinds": [
     "DUALFIST"
-   ]
+   ],
+   "ssBoost": 2.0
   },
   {
    "skillId": 281,
@@ -5162,7 +5190,8 @@
    },
    "usingKinds": [
     "DUALFIST"
-   ]
+   ],
+   "ssBoost": 2.0
   },
   {
    "skillId": 284,
@@ -5360,7 +5389,8 @@
    },
    "usingKinds": [
     "DUALFIST"
-   ]
+   ],
+   "ssBoost": 2.0
   },
   {
    "skillId": 289,
@@ -5639,7 +5669,8 @@
    "usingKinds": [
     "BIGBLUNT",
     "BIGSWORD"
-   ]
+   ],
+   "ssBoost": 2.0
   },
   {
    "skillId": 321,
@@ -5760,7 +5791,8 @@
       "isridingstrider": true
      }
     ]
-   }
+   },
+   "ssBoost": 2.0
   },
   {
    "skillId": 343,
@@ -5795,7 +5827,8 @@
    "halfLethal": 5,
    "usingKinds": [
     "BOW"
-   ]
+   ],
+   "ssBoost": 2.0
   },
   {
    "skillId": 344,
@@ -5832,7 +5865,8 @@
    },
    "usingKinds": [
     "DAGGER"
-   ]
+   ],
+   "ssBoost": 2.0
   },
   {
    "skillId": 345,
@@ -5865,7 +5899,8 @@
    },
    "usingKinds": [
     "DUAL"
-   ]
+   ],
+   "ssBoost": 2.0
   },
   {
    "skillId": 346,
@@ -5898,7 +5933,8 @@
    },
    "usingKinds": [
     "DUALFIST"
-   ]
+   ],
+   "ssBoost": 2.0
   },
   {
    "skillId": 347,
@@ -5930,7 +5966,8 @@
    },
    "usingKinds": [
     "POLE"
-   ]
+   ],
+   "ssBoost": 2.0
   },
   {
    "skillId": 348,
@@ -5964,7 +6001,8 @@
    "usingKinds": [
     "BLUNT",
     "BIGBLUNT"
-   ]
+   ],
+   "ssBoost": 2.0
   },
   {
    "skillId": 354,
@@ -5997,7 +6035,8 @@
    },
    "usingKinds": [
     "BOW"
-   ]
+   ],
+   "ssBoost": 2.0
   },
   {
    "skillId": 361,
@@ -6030,7 +6069,8 @@
    },
    "usingKinds": [
     "POLE"
-   ]
+   ],
+   "ssBoost": 2.0
   },
   {
    "skillId": 362,
@@ -6067,7 +6107,8 @@
     "BLUNT",
     "BIGBLUNT",
     "BIGSWORD"
-   ]
+   ],
+   "ssBoost": 2.0
   },
   {
    "skillId": 369,
@@ -6100,7 +6141,8 @@
    },
    "usingKinds": [
     "BOW"
-   ]
+   ],
+   "ssBoost": 2.0
   },
   {
    "skillId": 400,
@@ -6173,7 +6215,8 @@
     "BLUNT",
     "BIGBLUNT",
     "BIGSWORD"
-   ]
+   ],
+   "ssBoost": 2.0
   },
   {
    "skillId": 401,
@@ -6246,7 +6289,8 @@
     "BLUNT",
     "BIGBLUNT",
     "BIGSWORD"
-   ]
+   ],
+   "ssBoost": 2.0
   },
   {
    "skillId": 407,
@@ -6305,7 +6349,8 @@
     70,
     72,
     74
-   ]
+   ],
+   "ssBoost": 2.0
   },
   {
    "skillId": 408,
@@ -6373,7 +6418,8 @@
    },
    "usingKinds": [
     "DUAL"
-   ]
+   ],
+   "ssBoost": 2.0
   },
   {
    "skillId": 409,
@@ -25000,7 +25046,8 @@
    "effectRange": 400,
    "magicLevel": [
     80
-   ]
+   ],
+   "ssBoost": 2.0
   },
   {
    "skillId": 5136,
@@ -25023,7 +25070,8 @@
    "overHit": true,
    "magicLevel": [
     80
-   ]
+   ],
+   "ssBoost": 2.0
   },
   {
    "skillId": 5138,
@@ -25047,7 +25095,8 @@
    "effectRange": 400,
    "magicLevel": [
     80
-   ]
+   ],
+   "ssBoost": 2.0
   },
   {
    "skillId": 5139,
@@ -25095,7 +25144,8 @@
    "effectRange": 400,
    "magicLevel": [
     80
-   ]
+   ],
+   "ssBoost": 2.0
   },
   {
    "skillId": 5142,

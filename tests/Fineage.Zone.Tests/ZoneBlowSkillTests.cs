@@ -31,12 +31,12 @@ public sealed class ZoneBlowSkillTests
     }
 
     [Fact]
-    public void Fatal_blow_damage_with_soulshot_and_position()
+    public void Fatal_blow_damage_uses_acis_power_only_formula()
     {
-        var front = ZoneCombat.RollBlowDamage(new Seq(0, 999), BlowEffect.FatalBlow, 100, 50, 200, true, true, false, 0, 0, 1);
-        Assert.Equal((int)(77d * (200 + 100 * 1.458) / 50), front.Damage);
-        var behind = ZoneCombat.RollBlowDamage(new Seq(0, 999), BlowEffect.FatalBlow, 100, 50, 200, false, false, true, 0, 0, 1);
-        Assert.Equal((int)(77d * 300 / 50 * 1.2), behind.Damage);
+        var hit = ZoneCombat.RollBlowDamage(new Seq(0, 999), BlowEffect.FatalBlow, 100, 50, 200, true, true, false, 0, 0, 1);
+        Assert.Equal((int)(200 * 70 / 50), hit.Damage);
+        var withPos = ZoneCombat.RollBlowDamage(new Seq(0, 999), BlowEffect.FatalBlow, 100, 50, 200, false, false, true, 0, 0, 1);
+        Assert.Equal(hit.Damage, withPos.Damage);
     }
 
     [Fact]

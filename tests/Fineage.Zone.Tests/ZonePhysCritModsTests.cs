@@ -30,7 +30,7 @@ public sealed class ZonePhysCritModsTests
         var blow = ZoneCombat.RollBlowDamage(new Seq(0, 0), BlowEffect.Backstab, 100, 50, 200, true, false, true, 0, 20, 1.2,
             critDamageMod: 1.5);
         Assert.Equal(ZoneCombat.BlowOutcome.Critical, blow.Outcome);
-        Assert.Equal((int)(77d * 300 / 50 * 1.458 * 1.2 * 2 * 1.5), blow.Damage);
+        Assert.Equal((int)(200 * 1.5 * 70 / 50 * 2), blow.Damage);
 
         // hit, then crit; no random spread
         var melee = ZoneCombat.RollMelee(new Seq(0, 0, 0), 100, 50, 100, 0, 500, 0, false, 0, 0, 0, false, 1d, 1.5);
