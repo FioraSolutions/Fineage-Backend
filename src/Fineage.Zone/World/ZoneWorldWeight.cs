@@ -111,8 +111,31 @@ public sealed partial class ZoneWorld
     CombatStatMods? FoldWeightPenalty(ZoneEntity player, CombatStatMods? mods) =>
         FoldVirtualPassive(mods, WeightPenalty.SkillId, player.WeightPenaltyLevel);
 
-    CombatStatMods? FoldGradePenalty(ZoneEntity player, CombatStatMods? mods) =>
-        FoldVirtualPassive(mods, GradePenalty.SkillId, player.GradePenaltyLevel);
+    /// <summary>
+    /// aCis grade penalty stats (pinned <c>PcStat-expertise-penalty-excerpt.java</c>): armor piece count drives
+    /// run/cast speed ×0.84^n and evasion −2n; weapon boolean drives accuracy −20. Skill 4267 is a marker only — no funcs.
+    /// </summary>
+    CombatStatMods? FoldExpertisePenalty(ZoneEntity player, CombatStatMods? mods)
+    {
+        int armor = player.ArmorGradePenalty;
+        bool weapon = player.WeaponGradePenalty > 0;
+        if (armor <= 0 && !weapon)
+            return mods;
+
+        var target = mods is null || ReferenceEquals(mods, CombatStatMods.None) ? new CombatStatMods() : mods;
+        if (armor > 0)
+        {
+            double factor = GradePenalty.ArmorSpeedMultiplier(armor);
+            target.Add(new SkillStatFunc(CombatStat.RunSpd, 'm', new[] { factor }), 1);
+            target.Add(new SkillStatFunc(CombatStat.MAtkSpd, 'm', new[] { factor }), 1);
+            target.Add(new SkillStatFunc(CombatStat.Evasion, 's', new[] { (double)GradePenalty.ArmorEvasionSub(armor) }), 1);
+        }
+
+        if (weapon)
+            target.Add(new SkillStatFunc(CombatStat.Accuracy, 's', new[] { (double)GradePenalty.WeaponAccuracyPenalty }), 1);
+
+        return target;
+    }
 
     CombatStatMods? FoldDeathPenalty(ZoneEntity player, CombatStatMods? mods) =>
         FoldVirtualPassive(mods, DeathPenalty.SkillId,

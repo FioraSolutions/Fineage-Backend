@@ -1,55 +1,75 @@
 namespace Fineage.Game;
 
 /// <summary>
-/// Weapon and armor expertise penalties, each clamped to 0–4.
-/// Computed the way Mobius Interlude <c>refreshExpertisePenalty</c> does when
-/// <c>ExpertisePenalty</c> is true: the highest equipped crystal level above the
-/// Expertise rank, separately for weapons and for everything else, minus that rank
-/// and any penalty bonus. Arrows are ignored. Equipping is still allowed.
+/// aCis Interlude C6 grade expertise penalty (pinned
+/// <c>ref/acis-382-stable/java/grade-penalty/L2PcInstance-refreshExpertisePenalty-excerpt.java</c>).
 /// <para>
-/// <see cref="SkillLevel"/> is the level skill 4267 is added at
-/// (<c>Player.java:2059</c>: <c>addSkill(4267, Math.max(weaponPenalty, armorPenalty))</c>), and the zone folds that
-/// skill's funcs into the stat pipeline, so the penalty reaches attack speed, evasion, movement and regen.
+/// Weapon penalty is a boolean: any equipped weapon above <see cref="Expertise"/> index sets weapon penalty and applies
+/// accuracy −20 plus right-hand weapon SA suppression while active (stat fold + gear-skills listener).
+/// Armor penalty is a piece count 0–4 (full-body armor counts as 2), capped at <see cref="MaxArmorPieces"/>;
+/// each piece applies run speed and cast speed ×0.84 and evasion −2 per piece (folded in the zone via
+/// <c>FoldExpertisePenalty</c>, not skill 4267 funcs — aCis XML has no funcs on 4267).
 /// </para>
 /// </summary>
 public readonly record struct GradePenalty(int Weapon, int Armor)
 {
     public const int SkillId = 4267;
-    public const int MaxLevel = 4;
+    public const int MaxArmorPieces = 4;
 
-    /// <summary>Greater of the two penalties, or 0 when both are 0. This is skill 4267's level.</summary>
-    public int SkillLevel => Weapon == 0 && Armor == 0 ? 0 : Math.Max(Weapon, Armor);
+    /// <summary>aCis <c>Math.pow(0.84, armorPenalty)</c> on run speed and magic attack speed.</summary>
+    public const double ArmorSpeedFactorPerPiece = 0.84;
 
-    public static GradePenalty Compute(IEnumerable<ItemInstance> items, int expertiseLevel, int bonus, bool enabled)
+    /// <summary>aCis weapon penalty flat accuracy reduction.</summary>
+    public const int WeaponAccuracyPenalty = 20;
+
+    /// <summary>aCis armor penalty flat evasion per equipped over-grade piece.</summary>
+    public const int ArmorEvasionPerPiece = 2;
+
+    /// <summary>
+    /// Marker level for skill 4267 / protocol when any penalty is active (aCis always adds 4267 at level 1).
+    /// UserInfo still exposes separate weapon (0/1) and armor (0–4) counts.
+    /// </summary>
+    public int SkillLevel => Weapon > 0 || Armor > 0 ? 1 : 0;
+
+    public static double ArmorSpeedMultiplier(int armorPieceCount) =>
+        armorPieceCount <= 0 ? 1d : Math.Pow(ArmorSpeedFactorPerPiece, armorPieceCount);
+
+    public static int ArmorEvasionSub(int armorPieceCount) => ArmorEvasionPerPiece * armorPieceCount;
+
+    /// <summary>
+    /// Computes penalty from worn items vs <paramref name="expertiseIndex"/> (aCis <c>getExpertiseIndex()</c> /
+    /// Expertise skill 239 level). <paramref name="expertiseBonus"/> raises the allowed crystal rank (Mobius
+    /// <c>_expertisePenaltyBonus</c> on heroes and similar).
+    /// </summary>
+    public static GradePenalty Compute(
+        IEnumerable<ItemInstance> items,
+        int expertiseIndex,
+        int expertiseBonus,
+        bool enabled)
     {
         ArgumentNullException.ThrowIfNull(items);
         if (!enabled)
             return default;
 
-        int weaponCrystal = 0;
-        int armorCrystal = 0;
+        int allowedCrystal = expertiseIndex + expertiseBonus;
+        bool weaponPenalty = false;
+        int armorPenalty = 0;
         foreach (var item in items)
         {
             if (!item.IsEquipped || item.Template.EtcType == EtcItemType.Arrow)
                 continue;
 
             int crystal = (int)item.Template.Crystal;
-            if (crystal <= expertiseLevel)
+            if (crystal <= allowedCrystal)
                 continue;
 
             if (item.Template.Kind == ItemKind.Weapon)
-            {
-                if (crystal > weaponCrystal)
-                    weaponCrystal = crystal;
-            }
-            else if (crystal > armorCrystal)
-            {
-                armorCrystal = crystal;
-            }
+                weaponPenalty = true;
+            else
+                armorPenalty += item.Template.BodySlot == BodySlot.FullArmor ? 2 : 1;
         }
 
-        return new GradePenalty(Clamp(weaponCrystal - expertiseLevel - bonus), Clamp(armorCrystal - expertiseLevel - bonus));
+        armorPenalty = Math.Clamp(armorPenalty, 0, MaxArmorPieces);
+        return new GradePenalty(weaponPenalty ? 1 : 0, armorPenalty);
     }
-
-    static int Clamp(int value) => Math.Clamp(value, 0, MaxLevel);
 }

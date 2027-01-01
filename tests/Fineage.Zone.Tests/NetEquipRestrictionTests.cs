@@ -85,7 +85,7 @@ public sealed class NetEquipRestrictionTests
         Assert.Null(await actor.Use(actor.Slot(6611)));
         var (_, user) = LastGear(bench.Rec);
         Assert.Equal(6611, user.Paperdoll[7].ItemId);
-        Assert.Equal(4, user.WeaponGradePenalty);
+        Assert.Equal(1, user.WeaponGradePenalty);
         Assert.Equal(0, user.ArmorGradePenalty);
         // Mobius refreshExpertisePenalty sends EtcStatusUpdate: the icon has to agree with the UserInfo penalty.
         var etc = LastEtcStatus(bench.Rec);
@@ -156,7 +156,7 @@ public sealed class NetEquipRestrictionTests
     [Theory]
     [InlineData(19, 1, 0, 1)]
     [InlineData(20, 0, 0, 0)]
-    [InlineData(1, 4, 2, 4)]
+    [InlineData(1, 1, 1, 1)]
     [InlineData(76, 0, 0, 0)]
     public async Task Higher_grade_equips_and_UserInfo_carries_the_expertise_penalty(
         int level, int weapon, int armor, int skill)
@@ -224,9 +224,9 @@ public sealed class NetEquipRestrictionTests
 
         var worn = EnterSheet(bench, actor);
         Assert.Equal(SSword, worn.Paperdoll[7].ItemId);
-        Assert.Equal(4, worn.WeaponGradePenalty);
+        Assert.Equal(1, worn.WeaponGradePenalty);
         Assert.Equal(0, worn.ArmorGradePenalty);
-        Assert.Equal(4, bench.World.TryGetLivePlayer(actor.Session, out var live) ? live.GradePenaltyLevel : -1);
+        Assert.Equal(1, bench.World.TryGetLivePlayer(actor.Session, out var live) ? live.GradePenaltyLevel : -1);
     }
 
     [Theory]

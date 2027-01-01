@@ -1,4 +1,5 @@
 using Fineage.Game;
+using Fineage.Game.Services;
 using Fineage.Protocol;
 using Fineage.Zone.Combat;
 using Fineage.Zone.World;
@@ -7,20 +8,15 @@ using Xunit;
 namespace Fineage.Zone.Tests;
 
 /// <summary>
-/// Grade Penalty 4267 (<c>data/skill-passives.json:5004</c>) folded through the ordinary
-/// <see cref="CombatStatMods"/> pipeline, the same way Weight Penalty 4270 already is.
-/// <para>
-/// Mobius <c>Player.refreshExpertisePenalty</c> (<c>Player.java:2017-2068</c>) adds
-/// <c>addSkill(4267, Math.max(weaponPenalty, armorPenalty))</c>, so the penalty is a passive skill like any other and
-/// reaches attack speed, evasion, movement and regen through the stat calculators. Before this slice the server
-/// computed the penalty and published the <c>EtcStatusUpdate</c> flag, but never folded the skill, so a level-1
-/// character in D-grade gear ran and swung at full speed.
-/// </para>
+/// aCis C6 grade penalty folded via <see cref="ZoneWorld"/> <c>FoldExpertisePenalty</c>
+/// (pinned PcStat expertise hooks). Skill 4267 is marker-only in <c>skill-passives.json</c>.
 /// </summary>
 public sealed class GradePenaltySkillTests
 {
-    /// <summary>Elven Fighter 18: base run 125 / walk 90, DEX 35 → stat bonus 1.15.</summary>
     const float ElfDexBonus = 1.15f;
+    const int DGradeWeaponId = 69;
+    const int SpearWithSa = 15;
+    const int SpearSaSkillId = 3599;
 
     static async Task<(NetTestKit Kit, ZoneEntity Player)> SetupAsync()
     {
@@ -32,126 +28,70 @@ public sealed class GradePenaltySkillTests
         return (kit, player);
     }
 
-    /// <summary>Folds the live player's stats with the grade level forced to <paramref name="level"/>.</summary>
-    static (float Run, double RegHp, double PAtkSpd, double Evasion, double Accuracy) FoldedAt(
-        NetTestKit kit, ZoneEntity player, int level)
+    static (float Run, double MAtkSpd, double Evasion, double Accuracy) Folded(
+        NetTestKit kit, ZoneEntity player)
     {
-        int before = player.GradePenaltyLevel;
-        player.GradePenaltyLevel = level;
-        try
-        {
-            var mods = kit.World.PlayerStatMods(player);
-            return (kit.World.RunSpeedStat(player, mods),
-                mods.Apply(CombatStat.RegHp, 10d),
-                mods.Apply(CombatStat.PAtkSpd, 100d),
-                mods.Apply(CombatStat.Evasion, 100d),
-                mods.Apply(CombatStat.Accuracy, 100d));
-        }
-        finally
-        {
-            player.GradePenaltyLevel = before;
-        }
+        var mods = kit.World.PlayerStatMods(player);
+        return (kit.World.RunSpeedStat(player, mods),
+            mods.Apply(CombatStat.MAtkSpd, 333d),
+            mods.Apply(CombatStat.Evasion, 100d),
+            mods.Apply(CombatStat.Accuracy, 100d));
     }
 
     [Fact]
-    public void Catalog_carries_the_4267_funcs()
+    public void Skill_4267_catalog_has_no_stat_funcs()
     {
         var passives = SkillStatEffectCatalog.LoadPassives();
-        Assert.True(passives.TryGet(GradePenalty.SkillId, out var effect),
-            "Grade Penalty 4267 must be in data/skill-passives.json");
-        Assert.Equal(10, effect.Levels);
-
-        // Levels 1–4 are the ones the penalty can reach (GradePenalty.MaxLevel).
-        Assert.Equal([0.22d, 0.19d, 0.16d, 0.13d], effect.Funcs.Single(f => f.Stat == CombatStat.RunSpd).Values[..4]);
-
-        // Accuracy is a `sub` func carrying the magnitude 20, so the fold subtracts rather than multiplies.
-        var accuracy = effect.Funcs.Single(f => f.Stat == CombatStat.Accuracy);
-        Assert.Equal('s', accuracy.Op);
-        Assert.Equal(20d, accuracy.Values[0]);
+        Assert.True(passives.TryGet(GradePenalty.SkillId, out var effect));
+        Assert.Empty(effect.Funcs);
     }
 
     [Fact]
-    public async Task Level_zero_leaves_every_stat_untouched()
+    public async Task Level_zero_leaves_stats_untouched()
     {
         var (kit, player) = await SetupAsync();
         float baseRun = player.BaseRunSpeed * ElfDexBonus;
-
-        var at0 = FoldedAt(kit, player, 0);
-        Assert.Equal(baseRun, at0.Run, 3);
-        Assert.Equal(10d, at0.RegHp, 6);
-        Assert.Equal(100d, at0.PAtkSpd, 6);
-        Assert.Equal(100d, at0.Evasion, 6);
-        Assert.Equal(100d, at0.Accuracy, 6);
+        var at = Folded(kit, player);
+        Assert.Equal(baseRun, at.Run, 3);
+        Assert.Equal(333d, at.MAtkSpd, 3);
+        Assert.Equal(100d, at.Evasion, 3);
+        Assert.Equal(100d, at.Accuracy, 3);
     }
 
     [Theory]
-    [InlineData(1, 0.22d)]
-    [InlineData(2, 0.19d)]
-    [InlineData(3, 0.16d)]
-    [InlineData(4, 0.13d)]
-    public async Task Each_level_scales_speed_attack_and_regen(int level, double factor)
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    public async Task Armor_piece_count_scales_run_cast_and_evasion_per_acis(int pieces)
     {
         var (kit, player) = await SetupAsync();
         float baseRun = player.BaseRunSpeed * ElfDexBonus;
+        player.WeaponGradePenalty = 0;
+        player.ArmorGradePenalty = pieces;
+        ZoneWorld.InvalidatePlayerStatModsCache(player);
 
-        var at = FoldedAt(kit, player, level);
-        // runSpd, pAtkSpd, rEvas, regHp and regMp all share the same factor at these levels.
-        Assert.Equal(baseRun * (float)factor, at.Run, 3);
-        Assert.Equal(100d * factor, at.PAtkSpd, 6);
-        Assert.Equal(100d * factor, at.Evasion, 6);
-        Assert.Equal(10d * factor, at.RegHp, 6);
-        // Accuracy is a flat subtraction, not a multiplier.
-        Assert.Equal(80d, at.Accuracy, 6);
+        double factor = GradePenalty.ArmorSpeedMultiplier(pieces);
+        var at = Folded(kit, player);
+        Assert.Equal(baseRun * (float)factor, at.Run, 2);
+        Assert.Equal(333d * factor, at.MAtkSpd, 3);
+        Assert.Equal(100d - GradePenalty.ArmorEvasionSub(pieces), at.Evasion, 3);
+        Assert.Equal(100d, at.Accuracy, 3);
     }
 
-    /// <summary>
-    /// The penalty is a passive like any other, so it composes with buffs in Mobius order (MUL 20 then ADD 30)
-    /// instead of overwriting them.
-    /// </summary>
     [Fact]
-    public async Task Penalty_composes_with_a_speed_buff_instead_of_replacing_it()
+    public async Task Weapon_penalty_subtracts_twenty_accuracy()
     {
         var (kit, player) = await SetupAsync();
-        float baseRun = player.BaseRunSpeed * ElfDexBonus;
-
-        ZoneAbnormals.Apply(player.Abnormals, 1204, 1, 1200, kit.Now.ToUnixTimeMilliseconds(), 1);
-        try
-        {
-            var at2 = FoldedAt(kit, player, 2);
-            // Wind Walk's +20 lands after the ×0.19, exactly like 4270's ×0.5 case.
-            Assert.Equal(baseRun * 0.19f + 20f, at2.Run, 3);
-        }
-        finally
-        {
-            player.Abnormals.Clear();
-        }
+        player.WeaponGradePenalty = 1;
+        player.ArmorGradePenalty = 0;
+        ZoneWorld.InvalidatePlayerStatModsCache(player);
+        var at = Folded(kit, player);
+        Assert.Equal(80d, at.Accuracy, 3);
     }
 
-    /// <summary>
-    /// End to end: wearing gear above your expertise must move the live speed. This is the bug the slice fixes —
-    /// the penalty used to be computed and shipped to the client, but never reached the stat pipeline.
-    /// </summary>
     [Fact]
-    public async Task Wearing_out_of_grade_gear_slows_the_live_pawn()
-    {
-        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
-        var (session, player) = await kit.EnterAsync(classId: 18);
-        WeightPenaltyWorldTests.StripToPaperdoll(player);
-        float clean = player.RunSpeed;
-        Assert.Equal(0, player.GradePenaltyLevel);
-
-        // A level-1 character has expertise rank 0, so any D-grade weapon already sits above it.
-        Assert.Null(await kit.World.TryGiveItemAsync(session, DGradeWeaponId, 1, CancellationToken.None));
-        int weapon = player.Inventory!.FindByItemId(DGradeWeaponId)!.ObjectId;
-        Assert.Null(await kit.World.TryUseItemAsync(session, weapon, CancellationToken.None));
-
-        Assert.True(player.GradePenaltyLevel > 0, "equipping above expertise must set the grade level");
-        Assert.True(player.RunSpeed < clean, $"run speed {player.RunSpeed} should be below the clean {clean}");
-    }
-
-    /// <summary>Unequipping walks the level back to 0 and restores the clean speed.</summary>
-    [Fact]
-    public async Task Removing_the_gear_restores_the_clean_speed()
+    public async Task Wearing_out_of_grade_gear_recomputes_live_speed()
     {
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (session, player) = await kit.EnterAsync(classId: 18);
@@ -161,19 +101,70 @@ public sealed class GradePenaltySkillTests
         Assert.Null(await kit.World.TryGiveItemAsync(session, DGradeWeaponId, 1, CancellationToken.None));
         int weapon = player.Inventory!.FindByItemId(DGradeWeaponId)!.ObjectId;
         Assert.Null(await kit.World.TryUseItemAsync(session, weapon, CancellationToken.None));
-        Assert.True(player.RunSpeed < clean);
+
+        Assert.Equal(1, player.WeaponGradePenalty);
+        Assert.Equal(80d, kit.World.PlayerStatMods(player).Apply(CombatStat.Accuracy, 100d), 3);
+        Assert.True(player.RunSpeed <= clean + 0.01f);
+    }
+
+    [Fact]
+    public async Task Unequipping_clears_penalty_and_accuracy()
+    {
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
+        var (session, player) = await kit.EnterAsync(classId: 18);
+        WeightPenaltyWorldTests.StripToPaperdoll(player);
+
+        Assert.Null(await kit.World.TryGiveItemAsync(session, DGradeWeaponId, 1, CancellationToken.None));
+        int weapon = player.Inventory!.FindByItemId(DGradeWeaponId)!.ObjectId;
+        Assert.Null(await kit.World.TryUseItemAsync(session, weapon, CancellationToken.None));
 
         var worn = player.Inventory.Find(weapon);
-        Assert.NotNull(worn);
         Assert.NotNull(worn!.EquippedSlot);
-        Assert.Null(await kit.World.TryUnequipItemAsync(
-            session,
-            (int)worn.EquippedSlot.Value,
-            CancellationToken.None));
-        Assert.Equal(0, player.GradePenaltyLevel);
-        Assert.Equal(clean, player.RunSpeed, 3);
+        Assert.Null(await kit.World.TryUnequipItemAsync(session, (int)worn.EquippedSlot.Value, CancellationToken.None));
+
+        Assert.Equal(0, player.WeaponGradePenalty);
+        Assert.Equal(100d, kit.World.PlayerStatMods(player).Apply(CombatStat.Accuracy, 100d), 3);
     }
 
-    /// <summary>Bastard Sword: a real D-grade one-handed sword from <c>data/items.json</c>.</summary>
-    const int DGradeWeaponId = 69;
+    [Fact]
+    public async Task Level_twenty_learning_expertise_clears_d_grade_weapon_penalty()
+    {
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
+        var (session, player) = await kit.EnterAsync(classId: 18);
+        player.Level = 19;
+        WeightPenaltyWorldTests.StripToPaperdoll(player);
+
+        Assert.Null(await kit.World.TryGiveItemAsync(session, DGradeWeaponId, 1, CancellationToken.None));
+        int weapon = player.Inventory!.FindByItemId(DGradeWeaponId)!.ObjectId;
+        Assert.Null(await kit.World.TryUseItemAsync(session, weapon, CancellationToken.None));
+        Assert.Equal(1, player.WeaponGradePenalty);
+
+        player.Exp = kit.Game.Classes!.Experience.ExpToBeLevel(20);
+        player.Level = 19;
+        kit.World.ApplyQuestExp(player, 1, 0);
+
+        Assert.Equal(20, player.Level);
+        Assert.Equal(0, player.WeaponGradePenalty);
+        Assert.True(player.KnownSkills.ContainsKey(Expertise.SkillId));
+    }
+
+    [Fact]
+    public async Task Weapon_sa_is_stripped_while_penalized_and_returns_when_clear()
+    {
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
+        var (session, player) = await kit.EnterAsync(classId: 18);
+        WeightPenaltyWorldTests.StripToPaperdoll(player);
+
+        Assert.Null(await kit.World.TryGiveItemAsync(session, SpearWithSa, 1, CancellationToken.None));
+        int obj = player.Inventory!.FindByItemId(SpearWithSa)!.ObjectId;
+        Assert.Null(await kit.World.TryUseItemAsync(session, obj, CancellationToken.None));
+
+        player.WeaponGradePenalty = 1;
+        kit.World.RefreshGearSkills(player);
+        Assert.False(player.GearSkills.ContainsKey(SpearSaSkillId));
+
+        player.WeaponGradePenalty = 0;
+        kit.World.RefreshGearSkills(player);
+        Assert.True(player.GearSkills.ContainsKey(SpearSaSkillId));
+    }
 }

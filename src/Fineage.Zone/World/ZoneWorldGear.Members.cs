@@ -102,23 +102,36 @@ public sealed partial class ZoneWorld
     {
         if (player.Inventory == null)
             return;
+        bool weaponBefore = player.WeaponGradePenalty > 0;
         var penalty = GradePenalty.Compute(
             player.Inventory.Items,
-            Expertise.ForLevel(player.Level),
+            Expertise.IndexFor(player.Level, player.KnownSkills),
             player.ExpertiseBonus,
             _expertisePenalty);
         bool changed = penalty.Weapon != player.WeaponGradePenalty || penalty.Armor != player.ArmorGradePenalty;
         player.WeaponGradePenalty = penalty.Weapon;
         player.ArmorGradePenalty = penalty.Armor;
         player.GradePenaltyLevel = penalty.SkillLevel;
-        // Mobius refreshExpertisePenalty ends with sendPacket(new EtcStatusUpdate(this)). Without it the Net client
-        // keeps the previous grade-penalty flag, so the icon disagrees with the penalty UserInfo now reports.
-        if (changed)
+        // aCis refreshExpertisePenalty ends with EtcStatusUpdate; weapon SA is stripped/restored on the right hand.
+        if (!changed)
+            return;
+
+        FanoutNetEtcStatus(player);
+        bool weaponAfter = player.WeaponGradePenalty > 0;
+        if (weaponBefore != weaponAfter)
         {
-            FanoutNetEtcStatus(player);
-            // Skill 4267 folds pAtkSpd/mAtkSpd (skill-passives.json): the func list changed with the level (#1230).
-            MarkStatsDirty(player);
+            var gearBefore = new Dictionary<int, int>(player.GearSkills);
+            RefreshGearSkills(player);
+            if (NetBridge != null && player.Session is { InWorld: true }
+                && !SkillMapsEqual(gearBefore, player.GearSkills))
+            {
+                NetBridge.FanoutSkillList(
+                    [player.Session.ObjectId],
+                    Fineage.Zone.Net.NetEnterWorldProjector.BuildSkills(player, NowUnixMs()));
+            }
         }
+        else
+            MarkStatsDirty(player);
     }
 
     static string? Restriction(ZoneEntity player, ItemInstance item)
