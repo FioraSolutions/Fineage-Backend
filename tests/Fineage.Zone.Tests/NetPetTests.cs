@@ -3,6 +3,7 @@ using Fineage.Game.Economy;
 using Fineage.Net.Contract;
 using Fineage.Protocol;
 using System.Linq;
+using Fineage.Zone.Combat;
 using Fineage.Zone.Geo;
 using Fineage.Zone.Net;
 using Fineage.Zone.World;
@@ -179,7 +180,7 @@ public sealed class NetPetTests
         var summonCast = bench.Rec.Of(nameof(IWorldEventPublisher.FanoutMagicSkillUse))
             .Select(a => (MagicSkillUseMsg)a[1]!).Last(m => m.SkillId == ZoneWorld.PetSummonSkillId);
         Assert.Equal(summonCast.HitTimeMs + TestCatalogs.Game.Skills.Require(ZoneWorld.PetSummonSkillId).CoolTimeMsAt(1), summonCast.CastTimeMs);
-        Assert.Equal(390, wolf.MaxHp); // npc template at its own level, folded like Mobius (247 raw XML HP · CON bonus)
+        Assert.Equal(123, wolf.MaxHp); // aCis petdata lv15 hp 123.477… (PetStat.getMaxHp)
         Assert.Equal(wolf.MaxHp, wolf.CurHp);
         Assert.Equal(15, owner.Inventory.Find(CollarOf(owner))!.EnchantLevel);
 
@@ -227,7 +228,7 @@ public sealed class NetPetTests
         long need = bench.World.Pets.ByItem(WolfCollar)!.ExpForLevel(17) - wolf.Summon!.Pet!.Exp;
         bench.World.AddPetExp(owner.Player, need + 5);
         Assert.Equal(17, wolf.Level);
-        Assert.True(wolf.MaxHp > 390);
+        Assert.True(wolf.MaxHp > 123); // lv17 aCis petdata hp 141.287…
         Assert.Equal(17, owner.Inventory.Find(CollarOf(owner))!.EnchantLevel);
         long exp = wolf.Summon.Pet.Exp;
 
@@ -251,13 +252,13 @@ public sealed class NetPetTests
     public async Task Kill_exp_is_shared_with_the_pet_by_its_level_row()
     {
         var (bench, _) = Open();
-        var owner = await OwnerAsync(bench, "Sharer");
-        var wolf = await SummonAsync(bench, owner);
+        var owner = await OwnerAsync(bench, "Sharer", new StoredItem(BabyPanpipe, 1, -1));
+        var baby = await SummonAsync(bench, owner, BabyPanpipe);
         var solo = await bench.EnterAsync("solo", "Solo", level: 20, x: X, y: Y + 300, z: Z);
 
         var mob = bench.World.SpawnMonsterAt(Gremlin, X + 50, Y, Z);
         mob.DamageBy[owner.ObjectId] = mob.MaxHp;
-        long ownerExp0 = owner.Player.Exp, petExp0 = wolf.Summon!.Pet!.Exp;
+        long ownerExp0 = owner.Player.Exp, petExp0 = baby.Summon!.Pet!.Exp;
         bench.World.ApplyQuestKillReward(owner.Player, mob);
 
         var mob2 = bench.World.SpawnMonsterAt(Gremlin, X, Y + 350, Z);
@@ -267,9 +268,12 @@ public sealed class NetPetTests
         long full = solo.Player.Exp - soloExp0;
 
         Assert.True(full > 0);
-        Assert.Equal(Math.Round(full * 0.73), owner.Player.Exp - ownerExp0, 1d);
-        Assert.Equal(Math.Round(full * 0.27), wolf.Summon.Pet.Exp - petExp0, 1d);
-        Assert.Contains(Lines(bench), l => l.Id == ZoneWorld.SysMsgPetGainedExp);
+        int expType = baby.Summon.Pet.Template.At(baby.Level).ExpType;
+        var (expectedPet, _) = AcisPetExpSplitRules.Split(expType, full, 0, ownerDamage: 1, petDamage: 0);
+        Assert.Equal(expectedPet, baby.Summon.Pet.Exp - petExp0);
+        Assert.Equal(full - expectedPet, owner.Player.Exp - ownerExp0);
+        if (expectedPet > 0)
+            Assert.Contains(Lines(bench), l => l.Id == ZoneWorld.SysMsgPetGainedExp);
     }
 
     [Fact]

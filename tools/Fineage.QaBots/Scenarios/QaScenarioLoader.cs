@@ -12,19 +12,29 @@ public static class QaScenarioLoader
         .IgnoreUnmatchedProperties()
         .Build();
 
-    public static QaScenario Load(string path)
+    public static QaScenario Load(string path, bool allowRemoteEndpoints = false) =>
+        Load(path, allowRemoteEndpoints, requireLoadTestPassword: true);
+
+    public static QaScenario LoadForPanel(string path, bool allowRemoteEndpoints = false) =>
+        Load(path, allowRemoteEndpoints, requireLoadTestPassword: false);
+
+    static QaScenario Load(string path, bool allowRemoteEndpoints, bool requireLoadTestPassword)
     {
         var scenario = Yaml.Deserialize<QaScenario>(File.ReadAllText(path))
             ?? throw new InvalidOperationException($"empty scenario: {path}");
         if (string.IsNullOrWhiteSpace(scenario.Name))
             scenario.Name = Path.GetFileNameWithoutExtension(path);
-        Validate(scenario);
+        Validate(scenario, allowRemoteEndpoints, requireLoadTestPassword);
         return scenario;
     }
 
-    public static void Validate(QaScenario scenario)
+    public static void Validate(QaScenario scenario, bool allowRemoteEndpoints = false) =>
+        Validate(scenario, allowRemoteEndpoints, requireLoadTestPassword: true);
+
+    public static void Validate(QaScenario scenario, bool allowRemoteEndpoints, bool requireLoadTestPassword)
     {
-        QaLoopbackGuard.RefuseNonLoopback(scenario.LoginHost, $"scenario {scenario.Name}");
+        if (!allowRemoteEndpoints)
+            QaLoopbackGuard.RefuseNonLoopback(scenario.LoginHost, $"scenario {scenario.Name}");
 
         if (scenario.Steps.Count == 0)
         {
@@ -64,6 +74,9 @@ public static class QaScenarioLoader
 
         QaScenarioFleet.ValidateUniformStartingLevel(scenario);
 
-        scenario.Password = LoadTestEnvironment.RequirePassword();
+        if (requireLoadTestPassword)
+            scenario.Password = LoadTestEnvironment.RequirePassword();
+        else
+            scenario.Password = "";
     }
 }

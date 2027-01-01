@@ -163,7 +163,7 @@ public sealed partial class ZoneWorld
         int maxLoad = MaxLoadOf(player);
         if (maxLoad > 0)
         {
-            long load = CurrentLoadOf(player) - BonusWeightPenaltyOf(player);
+            long load = CurrentLoadOf(player);
             if (load * 100 / maxLoad >= 80)
             {
                 ShotNotice(session, SysMsgWeightLimit, "You have exceeded the weight limit.");

@@ -67,6 +67,11 @@
       "localCopy": "ref/acis-382-stable/java/vortex-mdot-pins/L2Effect.java",
       "note": "startEffectTask initialDelay = (_period - _periodFirstTime) * 1000 (#1480 PR2)"
     },
+    "CharEffectList.java": {
+      "path": "aCis_gameserver/java/net/sf/l2j/gameserver/model/CharEffectList.java",
+      "localCopy": "ref/acis-382-stable/java/vortex-mdot-pins/CharEffectList.java",
+      "note": "stackOrder/stackType groups + buff slot caps (P0-2)"
+    },
     "Party.java": {
       "path": "aCis_gameserver/java/net/sf/l2j/gameserver/model/group/Party.java",
       "localCopy": "ref/acis-382-stable/java/group/Party.java",

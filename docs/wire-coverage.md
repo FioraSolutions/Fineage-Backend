@@ -15,7 +15,7 @@ These are two different checks. Do not read a `yes` in the tables below, or a na
 | **Wire / contract agreement** | Fineage Login+Zone speak `PacketEnvelope` 1.0. Client and backend share `Fineage.Net.Contract`. Retail Interlude packets are mapped to `NetOpcode` names in this file and in the JSON map. | This file, [`data/retail-net-opcode-map.json`](data/retail-net-opcode-map.json), [`adr/0001-custom-net-wire.md`](adr/0001-custom-net-wire.md), `scripts/check-net-contract-sync.py` |
 | **Gameplay / behavioural parity** | A handler's behaviour matches Mobius CT_0 Interlude (and has evidence). | [`mobius-parity-matrix.md`](mobius-parity-matrix.md) only |
 
-**Wire mapping counts** (name present in the `Fineage opcode` column, not "the packet is implemented" and not "the behaviour is verified"): **387** retail packets map to at least one `NetOpcode`; **87** have no Fineage name yet (gap, n/a, or unused). Those 387 mappings collapse onto **243** distinct `NetOpcode` names, because several retail packets fold into one Fineage message.
+**Wire mapping counts** (name present in the `Fineage opcode` column, not "the packet is implemented" and not "the behaviour is verified"): **387** retail packets map to at least one `NetOpcode`; **87** have no Fineage name yet (gap, n/a, or unused). Those 387 mappings collapse onto **245** distinct `NetOpcode` names, because several retail packets fold into one Fineage message.
 
 Client and backend `NetOpcode` constants are **not** currently identical. Backend `NetOpcode` has **293** constants; the Unity client `dev` tree is behind, and the pending file list is [`data/net-contract-client-gap.txt`](data/net-contract-client-gap.txt). Backend CI compares the two trees with the client's `scripts/sync-net-contract.py`.
 
@@ -31,7 +31,7 @@ match a recount of the tables (enforced by `tools/check_retail_opcode_map.py`).
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | C2S | 158 | 115 | 29 | 11 | 3 | 93 | 28 | 34 | 3 |
 | C2S extended (0xD0) | 46 | 34 | 5 | 7 | 0 | 15 | 23 | 8 | 0 |
-| S2C | 270 | 186 | 54 | 23 | 7 | 218 | 6 | 39 | 7 |
+| S2C | 270 | 188 | 52 | 23 | 7 | 218 | 6 | 39 | 7 |
 
 **In-scope gaps:** server not fully implemented (partial+no) **134**, of which server absent (**no**) **42**. Client does not apply the mapped opcode (contract-only+no, excluding n/a) **134**, of which client absent (**no**) **77**.
 
@@ -490,7 +490,7 @@ Retail opcode ids below are Mobius `ClientPackets` / `ExClientPackets` / `Server
 | 0xfe/0x2b | EX_OLYMPIAD_MODE | ExOlympiadMode | yes | yes | OlympiadMatch |  |
 | 0xfe/0x2c | EX_OLYMPIAD_MATCH_END | ExOlympiadMatchEnd | yes | yes | OlympiadResult |  |
 | 0xfe/0x2d | EX_MAIL_ARRIVED | ExMailArrived | n/a | n/a |  | player mail is not a Fineage Net target |
-| 0xfe/0x2e | EX_STORAGE_MAX_COUNT | ExStorageMaxCount | partial | yes | InventoryUpdate | slot caps are server-side |
+| 0xfe/0x2e | EX_STORAGE_MAX_COUNT | ExStorageMaxCount | yes | yes | ExStorageMaxCount | enter burst # FIN-1038 |
 | 0xfe/0x30 | EX_MULTI_PARTY_COMMAND_CHANNEL_INFO | ExMultiPartyCommandChannelInfo | yes | contract | CommandChannelInfo |  |
 | 0xfe/0x31 | EX_PC_CAFE_POINT_INFO | ExPCCafePointInfo | yes | yes | ExPCCafePointInfo | PC cafe points #933 |
 | 0xfe/0x32 | EX_SET_COMPASS_ZONE_CODE | ExSetCompassZoneCode | no | no |  | zone rules are server-side (`ZoneTypeRegistry`); compass byte is still not sent |
@@ -499,7 +499,7 @@ Retail opcode ids below are Mobius `ClientPackets` / `ExClientPackets` / `Server
 | 0xfe/0x35 | EX_LIST_PARTY_MATCHING_WAITING_ROOM | ExListPartyMatchingWaitingRoom | no | no |  |  |
 | 0xfe/0x37 | EX_SHOW_ADVENTURER_GUIDE_BOOK | ExShowAdventurerGuideBook | no | no |  | Adventurer guide book packet still absent; RaidbossInfo HTML via Script host (#919) |
 | 0xfe/0x38 | EX_SHOW_SCREEN_MESSAGE | ExShowScreenMessage | partial | yes | SystemMessage |  |
-| 0xfe/0x39 | PLEDGE_SKILL_LIST | PledgeSkillList | partial | yes | SkillList | clan skills are on the skill list |
+| 0xfe/0x39 | PLEDGE_SKILL_LIST | PledgeSkillList | yes | yes | PledgeSkillList | enter burst when pledged # FIN-1038 |
 | 0xfe/0x3a | PLEDGE_SKILL_LIST_ADD | PledgeSkillListAdd | partial | yes | SkillList |  |
 | 0xfe/0x3b | PLEDGE_POWER_GRADE_LIST | PledgePowerGradeList | partial | yes | PledgeStatus |  |
 | 0xfe/0x3c | PLEDGE_RECEIVE_POWER_INFO | PledgeReceivePowerInfo | partial | yes | PledgeStatus |  |

@@ -1,5 +1,6 @@
 using Fineage.Game;
 using Fineage.Game.Services;
+using Fineage.Zone.Combat;
 using Fineage.Net.Contract;
 using Fineage.Protocol;
 using Fineage.Zone.Geo;
@@ -32,18 +33,15 @@ public sealed class PvpPkRulesTests
     }
 
     [Fact]
-    public void Karma_formulas_follow_mobius_ct0()
+    public void Karma_formulas_follow_acis_382()
     {
-        Assert.Equal(720, ZoneWorld.CalculateKarmaGain(0, isSummon: false));
-        Assert.Equal(43200, ZoneWorld.CalculateKarmaGain(180, isSummon: false));
-        // CT0 calculateKarmaLost: (int)((abs(exp / rate) / karmaLossMod) / 30), capped at held karma.
+        Assert.Equal(240, ZoneWorld.CalculateKarmaGain(1, isSummon: false));
+        Assert.Equal(14_400, ZoneWorld.CalculateKarmaGain(180, isSummon: false));
+        // aCis calculateKarmaLost: (int)(exp / karmaMods[level] / 15), capped at held karma (no rateXp).
         double mod1 = KarmaLossCatalog.LoadDefault().ModifierForLevel(1);
-        Assert.Equal(51, ZoneWorld.CalculateKarmaLost(1000, 1200, mod1, 1f));
-        Assert.Equal(25, ZoneWorld.CalculateKarmaLost(1000, 1200, mod1, 2f));
-        Assert.Equal(5, ZoneWorld.CalculateKarmaLost(5, 1_000_000, mod1, 1f));
-        // doDie tempfix: keep 3/4, under 200 → 0.
-        Assert.Equal(750, ZoneWorld.KarmaAfterDeath(1000));
-        Assert.Equal(0, ZoneWorld.KarmaAfterDeath(199));
+        int expectedLost = (int)(1200 / mod1 / ZoneWorld.KarmaLostDivisor);
+        Assert.Equal(expectedLost, ZoneWorld.CalculateKarmaLost(1000, 1200, mod1));
+        Assert.Equal(5, ZoneWorld.CalculateKarmaLost(5, 1_000_000, mod1));
     }
 
     [Fact]
@@ -93,7 +91,7 @@ public sealed class PvpPkRulesTests
     }
 
     [Fact]
-    public async Task A_dying_pk_keeps_three_quarters_of_its_karma_and_drops_by_karma_rates_even_equipped()
+    public async Task A_dying_pk_loses_karma_from_death_penalty_exp_and_drops_by_karma_rates_even_equipped()
     {
         var rules = DeathDropRules.Parse("""
             {
@@ -105,18 +103,19 @@ public sealed class PvpPkRulesTests
             }
             """);
         var (kit, killer, pk) = await PairAsync(drops: rules, rnd: new AlwaysLow());
-        pk.Karma = 1000;
+        const int karmaBefore = 1000;
+        pk.Karma = karmaBefore;
         pk.PkKills = 5;
         Assert.Null(await kit.World.TryGiveItemAsync(pk.Session!, 1864, 2, default));
 
         kit.World.KillPlayerByNpcOnStep(pk, killer);
 
-        Assert.Equal(750, pk.Karma);
+        Assert.True(pk.Karma < karmaBefore, "aCis updateKarmaLoss runs on death-penalty XP");
         Assert.Equal(0, pk.Inventory!.CountOf(1864));
         Assert.True(kit.World.GroundItemCount() >= 1);
         Assert.Equal(0, killer.PkKills); // killing a karma player is neither PvP nor PK (AwardPKKillPVPPoint=false)
         Assert.Equal(0, killer.Karma);
-        Assert.Equal(750, kit.Store.FindById(pk.Session!.Account, pk.ObjectId)!.Karma);
+        Assert.Equal(pk.Karma, kit.Store.FindById(pk.Session!.Account, pk.ObjectId)!.Karma);
     }
 
     [Fact]

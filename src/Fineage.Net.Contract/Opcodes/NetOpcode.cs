@@ -543,6 +543,10 @@ namespace Fineage.Net.Contract
         public const ushort RequestPCCafeCouponUse = unchecked((ushort)(NetOpcodeMobius.ExClientBase | 0x20));
         /// <summary>Zone → client: Mobius <c>ExPCCafePointInfo</c> (wire 0xFE 0x31). ServerPackets.java:257.</summary>
         public const ushort ExPCCafePointInfo = unchecked((ushort)(NetOpcodeMobius.ExServerBase | 0x31));
+        /// <summary>Zone → client: aCis <c>ExStorageMaxCount</c> (wire 0xFE 0x2E).</summary>
+        public const ushort ExStorageMaxCount = unchecked((ushort)(NetOpcodeMobius.ExServerBase | 0x2E));
+        /// <summary>Zone → client: aCis <c>PledgeSkillList</c> (wire 0xFE 0x39).</summary>
+        public const ushort PledgeSkillList = unchecked((ushort)(NetOpcodeMobius.ExServerBase | 0x39));
         /// <summary>
         /// Client → zone: retail / Mobius / aCis <c>Appearing</c>, opcode <c>0x30</c>, empty body.
         /// aCis <c>Appearing.java</c> replies with <c>UserInfo</c> after a client-local teleport.

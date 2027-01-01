@@ -4,14 +4,14 @@ using Xunit;
 
 namespace Fineage.Zone.Tests;
 
-/// <summary>Mobius PvP flag + karma/PK (#271).</summary>
+/// <summary>aCis C6 PvP flag + karma/PK (#271 / P0-3).</summary>
 public sealed class ZonePvpKarmaTests
 {
     [Fact]
-    public void CalculateKarmaGain_first_pk_is_720()
+    public void CalculateKarmaGain_first_pk_after_increment_is_240()
     {
-        Assert.Equal(720, ZoneWorld.CalculateKarmaGain(0, isSummon: false));
-        Assert.Equal(1080, ZoneWorld.CalculateKarmaGain(1, isSummon: false));
+        Assert.Equal(240, ZoneWorld.CalculateKarmaGain(1, isSummon: false));
+        Assert.Equal(360, ZoneWorld.CalculateKarmaGain(2, isSummon: false));
     }
 
     [Fact]
@@ -63,13 +63,13 @@ public sealed class ZonePvpKarmaTests
         var (_, victim) = await kit.EnterAsync(classId: 54, race: 4, x: killer.X + 20, y: killer.Y, z: killer.Z);
 
         kit.World.UpdatePvPKarmaOnKill(killer, victim);
-        Assert.Equal(720, killer.Karma);
+        Assert.Equal(240, killer.Karma);
         Assert.Equal(1, killer.PkKills);
         Assert.Equal(0, killer.PvpKills);
 
         var stored = kit.Store.FindById(killer.Session!.Account, killer.ObjectId);
         Assert.NotNull(stored);
-        Assert.Equal(720, stored!.Karma);
+        Assert.Equal(240, stored!.Karma);
         Assert.Equal(1, stored.PkKills);
     }
 
