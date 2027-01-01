@@ -7,6 +7,8 @@ using Fineage.QaBots.Reporting;
 using Fineage.QaBots.Scenarios;
 using Fineage.QaBots.Sdk;
 using Fineage.QaBots.Soak;
+using Fineage.QaBots.Supervisor;
+using Fineage.QaBots.Supervisor.LifeReview;
 
 namespace Fineage.QaBots;
 
@@ -39,6 +41,25 @@ public sealed class QaRunCoordinator
         var contexts = new List<QaBehaviorContext>();
         var clients = new List<FineageBotClient>();
         var metricsSampler = new ServerMetricsSampler();
+        TimeProvider time = options.TimeProvider ?? TimeProvider.System;
+        QaLifeReviewInterval lifeReviewInterval =
+            options.LifeReviewInterval ?? QaLifeReviewInterval.ParseFromEnvironment();
+        QaSupervisorHost? supervisorHost = options.SupervisorHost;
+        QaLifeReviewHost? lifeReviewHost = options.LifeReviewHost;
+        if (options.ReportDir is not null && supervisorHost is null && lifeReviewHost is null)
+        {
+            var hosts = QaSupervisorRunBootstrap.CreateHosts(options.ReportDir, lifeReviewInterval);
+            supervisorHost = hosts.Supervisor;
+            lifeReviewHost = hosts.LifeReview;
+        }
+        else if (lifeReviewHost is null && options.ReportDir is not null)
+        {
+            string reviewDir = Path.Combine(options.ReportDir, "supervisor-reviews");
+            string reviewReproDir = Path.Combine(options.ReportDir, "supervisor-review-repro");
+            lifeReviewHost = new QaLifeReviewHost(
+                new QaLifeReviewWriter(reviewDir),
+                new QaReproReportWriter(reviewReproDir));
+        }
 
         try
         {
@@ -65,9 +86,10 @@ public sealed class QaRunCoordinator
                 var trace = new QaTraceRingBuffer();
                 var channel = new QaActionChannel(client, trace);
                 var rng = new Random(scenario.Seed * 7919 + client.BotId * 31 + 17);
-                var ctx = new QaBehaviorContext(scenario, client, channel, rng, new QaInventoryLedger())
+                var ctx = new QaBehaviorContext(scenario, client, channel, rng, new QaInventoryLedger(), lifeReviewInterval)
                 {
-                    RunId = runId
+                    RunId = runId,
+                    RunTime = time
                 };
                 contexts.Add(ctx);
 
@@ -104,6 +126,7 @@ public sealed class QaRunCoordinator
                 {
                     ctx.CurrentStepId = step.Id;
                     ctx.CurrentStep = step;
+                    ctx.HighSignal.Record("behavior", step.Behavior, "start", time.GetUtcNow());
                     ctx.Ledger.Note(
                         QaInventoryChangeCause.UseItem,
                         $"step {step.Id} ({step.Behavior})");
@@ -131,13 +154,56 @@ public sealed class QaRunCoordinator
                 {
                     var (ctx, result) = finished;
                     var snap = await ctx.Channel.ObserveAsync(runCt);
+                    QaSupervisorBridge.RefreshSignals(ctx, time);
+                    string resultLabel = result switch
+                    {
+                        QaActionResult.Ok => "ok",
+                        QaActionResult.Refused => "refused",
+                        QaActionResult.Timeout => "timeout",
+                        _ => "unknown"
+                    };
+                    ctx.HighSignal.Record("behavior", step.Behavior, resultLabel, time.GetUtcNow());
+                    if (supervisorHost is not null)
+                    {
+                        QaSupervisorBridge.ObserveDisplacementStall(
+                            supervisorHost, ctx, snap, behavior, runId, commitSha, time);
+                        QaSupervisorBridge.ObserveDeathBurst(supervisorHost, ctx, snap, runId, commitSha, time);
+                    }
+
+                    QaLifeReviewBridge.ObserveAfterStep(
+                        lifeReviewHost, ctx, snap, behavior, runId, commitSha, time);
+
                     foreach (var finding in invariantRunner.CheckAll(ctx, snap))
+                    {
                         collector.Add(finding, ctx.Channel.Trace, snap);
+                        if (supervisorHost is not null)
+                            QaSupervisorBridge.ObserveInvariantFinding(
+                                supervisorHost, ctx, snap, finding, runId, commitSha);
+                    }
+
+                    if (result is QaActionResult.ConfigurationError(var cfgCode, var cfgDetail))
+                    {
+                        failure = $"step {step.Id} configuration_error {cfgCode}: {cfgDetail}";
+                        RecordStepFailure(collector, ctx, step.Id, cfgCode, cfgDetail, snap, stuck: false);
+                        goto Finish;
+                    }
+
+                    if (result is QaActionResult.Stopped(var stopReason, var stopDetail))
+                    {
+                        ctx.ProgressCounter++;
+                        ctx.Ledger.Note(
+                            QaInventoryChangeCause.UseItem,
+                            $"clean_stop {stopReason}: {stopDetail}");
+                        continue;
+                    }
 
                     if (result is QaActionResult.Refused(var code, var detail))
                     {
                         failure = $"step {step.Id} refused {code}: {detail}";
                         RecordStepFailure(collector, ctx, step.Id, code, detail, snap, stuck: false);
+                        if (supervisorHost is not null)
+                            QaSupervisorBridge.ObserveStepFailure(
+                                supervisorHost, ctx, snap, code, detail, runId, commitSha, time);
                         goto Finish;
                     }
 
@@ -148,6 +214,9 @@ public sealed class QaRunCoordinator
                             : $"{timeoutDetail}; {QaStepDiagnostics.DescribeFleet(stepTargets)}";
                         failure = $"step {step.Id} timeout: {enriched}";
                         RecordStepFailure(collector, ctx, step.Id, "timeout", enriched, snap, stuck: true);
+                        if (supervisorHost is not null)
+                            QaSupervisorBridge.ObserveStepFailure(
+                                supervisorHost, ctx, snap, "timeout", enriched, runId, commitSha, time);
                         goto Finish;
                     }
                 }
@@ -193,7 +262,24 @@ public sealed class QaRunCoordinator
                 failure = failure is null ? logFail.Message : $"{failure}; {logFail.Message}";
         }
 
-        return BuildReport(scenario, runId, commitSha, started, accounts, collector, failure);
+        await QaLifeReviewBridge.FlushAtRunEndAsync(
+            lifeReviewHost, contexts, runId, commitSha, time, ct);
+
+        if (supervisorHost is not null)
+            await supervisorHost.DrainAsync(QaSupervisorHost.DefaultDrainBudget, ct);
+        if (lifeReviewHost is not null)
+            await lifeReviewHost.DrainAsync(QaLifeReviewHost.DefaultDrainBudget, ct);
+
+        return BuildReport(
+            scenario,
+            runId,
+            commitSha,
+            started,
+            accounts,
+            collector,
+            failure,
+            supervisorHost: supervisorHost,
+            lifeReviewHost: lifeReviewHost);
     }
 
     static bool StepApplies(QaScenarioStep step, QaBehaviorContext ctx) =>
@@ -240,7 +326,9 @@ public sealed class QaRunCoordinator
         string? failure,
         QaPerfSummary? perf = null,
         QaZoneBaselineCheck? zoneBaseline = null,
-        QaRunnerHealthSummary? runnerHealth = null)
+        QaRunnerHealthSummary? runnerHealth = null,
+        QaSupervisorHost? supervisorHost = null,
+        QaLifeReviewHost? lifeReviewHost = null)
     {
         bool passed = failure is null && collector.Anomalies.Count == 0;
         if (perf is not null && !perf.GatesPassed && scenario.Soak)
@@ -266,7 +354,23 @@ public sealed class QaRunCoordinator
             InvariantSummary = new QaInvariantSummary(Checked: scenario.Soak ? 7 : 5, Failed: collector.Anomalies.Count),
             Perf = perf,
             ZoneBaseline = zoneBaseline,
-            RunnerHealth = runnerHealth
+            RunnerHealth = runnerHealth,
+            Supervisor = supervisorHost is null
+                ? null
+                : new QaSupervisorRunSummary(
+                    supervisorHost.DistinctFindingCount,
+                    supervisorHost.MergedDuplicateCount,
+                    supervisorHost.UnfinishedEvaluationCount,
+                    supervisorHost.SuppressedExternalCallCount,
+                    supervisorHost.CanceledInFlightCount,
+                    supervisorHost.ExternalCallsStarted,
+                    supervisorHost.ExternalCallsCompleted),
+            LifeReview = lifeReviewHost is null
+                ? null
+                : new QaLifeReviewRunSummary(
+                    lifeReviewHost.ReviewsWritten,
+                    lifeReviewHost.SuspiciousReviews,
+                    lifeReviewHost.UnfinishedEvaluationCount)
         };
     }
 }

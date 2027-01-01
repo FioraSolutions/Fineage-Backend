@@ -197,6 +197,9 @@ interface IWorldEventPublisher
     /// <summary>Refused <see cref="Fineage.Net.Contract.NetOpcode.AttackRequest"/>; watcher list is the attacker only. Called on the simulation thread.</summary>
     void FanoutAttackRefused(IReadOnlyList<int> watcherObjectIds, Fineage.Net.Contract.AttackRefusedNetMsg refused);
 
+    /// <summary>Mobius <c>ActionFailed</c> (retail 0x25) to unlock the client; does not alter movement or cast state.</summary>
+    void FanoutActionFailed(IReadOnlyList<int> watcherObjectIds);
+
     /// <summary>Mobius <c>AcquireSkillList</c>: the trainer's learnable rows. Called on the simulation thread.</summary>
     void FanoutAcquireSkillList(IReadOnlyList<int> watcherObjectIds, Fineage.Protocol.AcquireSkillListMsg list);
 

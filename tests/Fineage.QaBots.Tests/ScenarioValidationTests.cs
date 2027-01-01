@@ -112,6 +112,17 @@ public sealed class ScenarioValidationTests
         Assert.Contains(scenario.Steps, s => s.Behavior == "grind_hunting_ground");
     }
 
+    [Fact]
+    public void Local_autonomous_ti_mini_loads_autonomous_brain_step()
+    {
+        var scenario = QaScenarioLoader.Load(RepoScenario("local-autonomous-ti-mini.yaml"));
+        Assert.Equal("local-autonomous-ti-mini", scenario.Name);
+        Assert.Contains(scenario.Steps, s => s.Behavior == "autonomous_progression");
+        var step = scenario.Steps.Single(s => s.Id == "autonomous_grind");
+        Assert.Equal("ti_gremlins", step.HuntingGroundId);
+        Assert.Equal(30004, step.MerchantNpcTemplateId);
+    }
+
     const int AcisMoveHopLimit = 9900;
 
     static void AssertWaypointsUnderAcisMoveLimit(IReadOnlyList<QaWaypoint> path, int startX, int startY)

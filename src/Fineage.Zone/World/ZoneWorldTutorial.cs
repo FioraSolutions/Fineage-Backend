@@ -88,6 +88,9 @@ public sealed partial class ZoneWorld
                 case RadarOp radar:
                     AddRadarMarker(player, radar.X, radar.Y, radar.Z);
                     break;
+                case RemoveRadarOp remove:
+                    RemoveRadarMarker(player, remove.X, remove.Y, remove.Z);
+                    break;
             }
         }
     }
@@ -98,10 +101,17 @@ public sealed partial class ZoneWorld
     /// client applies as "replace the radar target".
     /// </summary>
     void AddRadarMarker(ZoneEntity player, int x, int y, int z) =>
+        SendQuestDirection(player, show: true, x, y, z);
+
+    /// <summary>Mobius <c>Radar.removeMarker(x, y, z)</c> (quest <c>removeRadar</c>): RadarControl delete at that point only.</summary>
+    void RemoveRadarMarker(ZoneEntity player, int x, int y, int z) =>
+        SendQuestDirection(player, show: false, x, y, z);
+
+    void SendQuestDirection(ZoneEntity player, bool show, int x, int y, int z) =>
         NetBridge?.FanoutQuestDirection([player.ObjectId], new QuestDirectionNetMsg
         {
             QuestId = 0,
-            Show = true,
+            Show = show,
             X = x,
             Y = y,
             Z = z

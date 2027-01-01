@@ -13,7 +13,7 @@ public readonly record struct PlayerCombatStats(
     int ShieldDefAngle = 0, double PReuse = 1d, double MReuse = 1d, double DReuse = 1d,
     double PhysicalMpConsumeRate = 1d, double MagicalMpConsumeRate = 1d, double DanceMpConsumeRate = 1d,
     double ReflectDam = 0d, double AbsorbDam = 0d, double HealEffect = 1d,
-    int SkillCritical = 0, double SkillCriticalProbability = 1d, int AtkCountMax = 1,
+    double SkillMastery = 0d, int AtkCountMax = 1,
     int PowerAttackAngle = ZoneCombat.DefaultPowerAttackAngle,
     double DarkRes = 0d, double HolyRes = 0d, double FireRes = 0d, double WaterRes = 0d,
     double WindRes = 0d, double EarthRes = 0d, double TransDam = 0d, double ManaShield = 0d,
@@ -97,8 +97,7 @@ public sealed partial class ZoneWorld
             ReflectDam: mods.Apply(CombatStat.ReflectDam, 0d),
             AbsorbDam: mods.Apply(CombatStat.AbsorbDam, 0d),
             HealEffect: mods.Apply(CombatStat.HealEffect, 1d),
-            SkillCritical: mods.Apply(CombatStat.SkillCritical, 0),
-            SkillCriticalProbability: mods.Apply(CombatStat.SkillCriticalProbability, 1d),
+            SkillMastery: PlayerSkillMastery(player, isNight, gate),
             // aCis L2Character.doAttackHitByPole: calcStat(Stats.ATTACK_COUNT_MAX, 0, …) − 1 extra targets (+ primary).
             AtkCountMax: (int)mods.Apply(CombatStat.AtkCountMax, 0),
             PowerAttackAngle: Math.Max(1, mods.Apply(CombatStat.PowerAttackAngle, ZoneCombat.DefaultPowerAttackAngle)),
@@ -265,6 +264,17 @@ public sealed partial class ZoneWorld
         foreach (var func in funcs)
             mods.Add(func, 1);
         return mods;
+    }
+
+    /// <summary>
+    /// aCis <c>calcStat(SKILL_MASTERY)</c> after passive funcs, then active effects (toggle 334 <c>mul</c> on 330 <c>add</c>).
+    /// </summary>
+    internal double PlayerSkillMastery(ZoneEntity player, bool isNight, StatFoldGateContext gate)
+    {
+        var passive = FoldLearnedClanAndGearPassives(player, null, isNight, gate);
+        double mastery = passive?.Apply(CombatStat.SkillMastery, 0d) ?? 0d;
+        var abnormal = FoldAbnormals(player, null);
+        return abnormal?.Apply(CombatStat.SkillMastery, mastery) ?? mastery;
     }
 
     CombatStatMods? FoldAbnormals(ZoneEntity player, CombatStatMods? mods)

@@ -328,7 +328,7 @@ public sealed partial class QuestMachine
                 case SoundOp sound:
                     plan.Sounds.Add(sound.Name);
                     break;
-                case TutorialUiOp or VoiceOp or RadarOp:
+                case TutorialUiOp or VoiceOp or RadarOp or RemoveRadarOp:
                     plan.ClientFx.Add(op);
                     break;
                 case StartTimerOp or CancelTimerOp:

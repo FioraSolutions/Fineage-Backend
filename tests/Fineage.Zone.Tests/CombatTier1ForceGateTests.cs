@@ -32,7 +32,7 @@ public sealed class CombatTier1ForceGateTests
         });
 
     static async Task<NetTestKit> KitAsync() =>
-        new(loadTestCombat: LoadTestCombatSettings.Disabled, OpenFieldMap(), "tier1", combatRandom: new AlwaysLandCombatRandom());
+        new(loadTestCombat: LoadTestCombatSettings.Disabled, OpenFieldMap(), "tier1", geo: GeoEngine.Empty, combatRandom: new AlwaysLandCombatRandom());
 
     static void PlaceField(NetTestKit kit, ZoneSession a, ZoneEntity aE, ZoneSession b, ZoneEntity bE, int gap = 40)
     {
