@@ -68,10 +68,11 @@ public sealed partial class QaActionChannel : IQaActionChannel
 
     public void RecordFailedGroundLoot(int groundObjectId, TimeSpan? ttl = null)
     {
-        TimeSpan ignoreTtl = ttl ?? QaGroundLootIgnore.StubbornLootIgnoreTtl;
-        IgnoreGroundLoot(groundObjectId, ignoreTtl);
+        _ = ttl;
         if (TryGetGroundItemPosition(groundObjectId, out int gx, out int gy, out int gz))
-            GroundLootIgnore.IgnorePosition(gx, gy, gz, Time, ignoreTtl);
+            GroundLootIgnore.RecordPickupFailed(groundObjectId, Time, gx, gy, gz);
+        else
+            GroundLootIgnore.RecordPickupFailed(groundObjectId, Time);
     }
 
     public bool TryGetGroundItemPosition(int groundObjectId, out int x, out int y, out int z) =>

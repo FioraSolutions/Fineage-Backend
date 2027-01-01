@@ -214,6 +214,12 @@ public sealed class BotMotorProtocol : IMotorProtocol
     public bool TryGetGroundItemPosition(int groundObjectId, out int x, out int y, out int z) =>
         _bot.ObservationLog.TryGetGroundItemPosition(groundObjectId, out x, out y, out z);
 
+    public bool IsGroundItemVisible(int groundObjectId) =>
+        _bot.ObservationLog.ListGroundItemsInRange(5000).Contains(groundObjectId);
+
+    public void RecordPickupFailed(int groundObjectId, int? x = null, int? y = null, int? z = null) =>
+        _groundLootIgnore.RecordPickupFailed(groundObjectId, Time, x, y, z);
+
     public bool ObserveInventoryGrew(long adenaBefore, int itemsBefore) =>
         ObserveInventoryGrewSince(adenaBefore, itemsBefore);
 

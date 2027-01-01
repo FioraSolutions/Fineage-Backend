@@ -8,7 +8,7 @@ public sealed class LootMotor
     public const int PickupEngageRange = 100;
     public const int MaxPickupAttemptsPerItem = 2;
     public static readonly TimeSpan MinPickupSpacing = QaPickupRequestPacer.MinSpacing;
-    static readonly TimeSpan DropWaitBudget = TimeSpan.FromSeconds(2);
+    static readonly TimeSpan DropWaitBudget = TimeSpan.FromSeconds(8);
 
     readonly IMotorProtocol _protocol;
     readonly MoveToMotor? _move;
@@ -45,7 +45,7 @@ public sealed class LootMotor
             bool progressed = false;
             foreach (int objectId in ground)
             {
-                if (abandoned.Contains(objectId))
+                if (abandoned.Contains(objectId) || _protocol.IsGroundLootIgnored(objectId))
                     continue;
 
                 int tryCount = attempts.GetValueOrDefault(objectId);
@@ -82,7 +82,7 @@ public sealed class LootMotor
                 attempts[objectId] = tryCount + 1;
                 progressed = true;
 
-                bool success = await WaitForPickupResultAsync(mark, adenaBefore, itemsBefore, ct);
+                bool success = await WaitForPickupResultAsync(mark, objectId, adenaBefore, itemsBefore, ct);
                 if (success)
                 {
                     _protocol.NotifyGroundLootPickupGain(objectId);
@@ -91,8 +91,19 @@ public sealed class LootMotor
                     continue;
                 }
 
+                int? failGx = null, failGy = null, failGz = null;
+                if (_protocol.TryGetGroundItemPosition(objectId, out int px, out int py, out int pz))
+                {
+                    failGx = px;
+                    failGy = py;
+                    failGz = pz;
+                }
+
+                _protocol.RecordPickupFailed(objectId, failGx, failGy, failGz);
                 int tries = attempts[objectId];
-                if (_protocol.ContainsRejectAfter(mark, out _) || tries >= MaxPickupAttemptsPerItem)
+                if (_protocol.IsGroundLootIgnored(objectId)
+                    || _protocol.ContainsRejectAfter(mark, out _)
+                    || tries >= MaxPickupAttemptsPerItem)
                 {
                     abandoned.Add(objectId);
                     _protocol.IgnoreGroundLoot(objectId, QaGroundLootIgnore.StubbornLootIgnoreTtl);
@@ -125,19 +136,27 @@ public sealed class LootMotor
         }
     }
 
-    async Task<bool> WaitForPickupResultAsync(int mark, long adenaBefore, int itemsBefore, CancellationToken ct)
+    async Task<bool> WaitForPickupResultAsync(
+        int mark,
+        int groundObjectId,
+        long adenaBefore,
+        int itemsBefore,
+        CancellationToken ct)
     {
-        DateTimeOffset pickupDeadline = _protocol.Time.GetUtcNow() + TimeSpan.FromSeconds(2);
+        DateTimeOffset pickupDeadline = _protocol.Time.GetUtcNow() + QaGroundLootIgnore.PickupGainWaitBudget;
         while (_protocol.Time.GetUtcNow() < pickupDeadline)
         {
             ct.ThrowIfCancellationRequested();
             if (_protocol.ObserveInventoryGrewSince(adenaBefore, itemsBefore))
+                return true;
+            if (!_protocol.IsGroundItemVisible(groundObjectId))
                 return true;
             if (_protocol.ContainsRejectAfter(mark, out _))
                 return false;
             await _protocol.DelayAsync(TimeSpan.FromMilliseconds(100), ct);
         }
 
-        return false;
+        return _protocol.ObserveInventoryGrewSince(adenaBefore, itemsBefore)
+            || !_protocol.IsGroundItemVisible(groundObjectId);
     }
 }

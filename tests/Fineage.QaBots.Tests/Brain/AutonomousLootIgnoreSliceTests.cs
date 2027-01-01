@@ -55,9 +55,10 @@ public sealed class AutonomousLootIgnoreSliceTests
 
         channel.RecordFailedGroundLoot(itemId);
         time.Advance(TimeSpan.FromSeconds(4));
-        Assert.Null(channel.PickNearestLootTarget(350));
+        Assert.Equal(itemId, channel.PickNearestLootTarget(350));
 
         channel.RecordFailedGroundLoot(itemId);
+        Assert.Null(channel.PickNearestLootTarget(350));
         time.Advance(TimeSpan.FromSeconds(30));
         Assert.Null(channel.PickNearestLootTarget(350));
         Assert.True(ignore.IsIgnored(itemId, time));
@@ -76,7 +77,9 @@ public sealed class AutonomousLootIgnoreSliceTests
 
         channel.RecordFailedGroundLoot(itemId);
         time.Advance(TimeSpan.FromSeconds(4));
+        Assert.False(ignore.IsIgnored(itemId, time));
 
+        channel.RecordFailedGroundLoot(itemId);
         Assert.Null(channel.PickNearestLootTarget(500));
         Assert.True(ignore.IsIgnored(itemId, time));
 

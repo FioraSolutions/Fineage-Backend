@@ -2,7 +2,10 @@ namespace Fineage.QaBots.Panel.Host;
 
 public static class QaPanelUi
 {
-    public const string Html = """
+    public static string BuildHtml(bool loopbackAuthOptional) =>
+        HtmlTemplate.Replace("__LOOPBACK_AUTH_OPTIONAL__", loopbackAuthOptional ? "true" : "false");
+
+    const string HtmlTemplate = """
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -106,6 +109,7 @@ public static class QaPanelUi
     </main>
   </div>
 <script>
+const loopbackAuthOptional = __LOOPBACK_AUTH_OPTIONAL__;
 const params = new URLSearchParams(location.search);
 let token = params.get('token') || sessionStorage.getItem('qaPanelToken') || '';
 if (params.has('token')) {
@@ -115,7 +119,11 @@ if (params.has('token')) {
 }
 const $ = (id) => document.getElementById(id);
 const loginError = $('loginError');
-function authHeaders() { return { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }; }
+function authHeaders() {
+  const h = { 'Content-Type': 'application/json' };
+  if (token) h['Authorization'] = 'Bearer ' + token;
+  return h;
+}
 const supDraft = { dirty: false };
 function markSupDirty() { supDraft.dirty = true; }
 ['supMode','supUrl','supModel','supCalls','supTokens'].forEach(id => {
@@ -143,8 +151,9 @@ $('loginBtn').onclick = async () => {
   catch (e) { showLoginError('Invalid or missing panel token. Set FINEAGE_QA_PANEL_TOKEN and try again.'); }
 };
 if (token) { $('tokenInput').value = token; showApp(); }
+else if (loopbackAuthOptional) showApp();
 async function tick() {
-  if (!token) return;
+  if (!token && !loopbackAuthOptional) return;
   try {
     const summary = await api('/api/summary');
     const bar = summary.summary;
@@ -186,7 +195,7 @@ async function tick() {
   }
   setTimeout(tick, 3000);
 }
-if (token) tick();
+if (token || loopbackAuthOptional) tick();
 document.body.addEventListener('click', async (ev) => {
   const btn = ev.target.closest('button[data-act]');
   if (!btn) return;

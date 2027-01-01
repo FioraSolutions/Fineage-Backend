@@ -31,6 +31,25 @@ public sealed class MoveToMotor
         if (MotorGeometry.IsArrived(snap.X, snap.Y, snap.Z, destX, destY, destZ))
             return MoveResult.Arrived("already within arrival tolerance");
 
+        var geoPath = QaGeoMovePlanner.TryPlanPath(snap.X, snap.Y, snap.Z, destX, destY, destZ);
+        if (geoPath is { Count: > 1 })
+        {
+            MoveResult? lastLeg = null;
+            foreach (var node in geoPath.Skip(1))
+            {
+                if (MotorGeometry.IsArrived(snap.X, snap.Y, snap.Z, node.X, node.Y, node.Z))
+                    continue;
+                lastLeg = await RunSingleLegAsync(node.X, node.Y, node.Z, ct, onInterrupted);
+                if (lastLeg.Kind is not MoveResultKind.Arrived)
+                    return lastLeg;
+                snap = _protocol.Observe();
+            }
+
+            if (MotorGeometry.IsArrived(snap.X, snap.Y, snap.Z, destX, destY, destZ))
+                return MoveResult.Arrived("geo path");
+            return await RunSingleLegAsync(destX, destY, destZ, ct, onInterrupted);
+        }
+
         var waypoints = StarterTempleExits.ResolveApproachWaypoints(snap.X, snap.Y, snap.Z, destX, destY, destZ);
         foreach (var wp in waypoints)
         {

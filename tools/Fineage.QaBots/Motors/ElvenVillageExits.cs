@@ -6,6 +6,7 @@ public static class ElvenVillageExits
     /// <summary>elf_town_peace1 southern gate toward elf_start_peace1 (data/peace-zones.json).</summary>
     public static readonly StarterTempleExits.Waypoint[] ElvenVillageToForestExit =
     [
+        new(44600, 46800, -3450),
         new(45366, 38626, -3450),
         new(44723, 39030, -3450),
     ];

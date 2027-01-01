@@ -109,6 +109,59 @@ public static class HuntingGroundSelector
     {
         HuntingGround ground = SelectNearestForPosition(x, y, z, playerLevel, preferredGroundId);
 
+        if (ElvenVillageExits.IsInsideElvenVillagePeace(x, y, z))
+        {
+            var probes = new List<(int Px, int Py, int Pz)> { (x, y, z) };
+            IReadOnlyList<StarterTempleExits.Waypoint> exitLegs =
+                ElvenVillageExits.ResolveApproachWaypoints(x, y, z, ground.HuntAnchorX, ground.HuntAnchorY, ground.HuntAnchorZ);
+            if (exitLegs.Count > 0)
+            {
+                StarterTempleExits.Waypoint gate = exitLegs[^1];
+                probes.Add((gate.X, gate.Y, gate.Z));
+            }
+
+            foreach ((int px, int py, int pz) in probes)
+            {
+                if (QaHuntingSpawnAnchorResolver.TryGetNearestReachableMobSpawn(
+                        ground,
+                        px,
+                        py,
+                        pz,
+                        playerLevel,
+                        out int elvenMob,
+                        out int eax,
+                        out int eay,
+                        out int eaz)
+                    && !ElvenVillageExits.IsInsideElvenVillagePeace(eax, eay, eaz))
+                {
+                    return new ResolvedHuntTarget(ground, elvenMob, eax, eay, eaz);
+                }
+            }
+
+            foreach ((int px, int py, int pz) in probes)
+            {
+                if (QaHuntingSpawnAnchorResolver.TryGetNearestOutdoorMobSpawn(
+                        ground,
+                        px,
+                        py,
+                        pz,
+                        playerLevel,
+                        out int elvenMob,
+                        out int eax,
+                        out int eay,
+                        out int eaz))
+                {
+                    return new ResolvedHuntTarget(ground, elvenMob, eax, eay, eaz);
+                }
+            }
+
+            if (exitLegs.Count > 0)
+            {
+                StarterTempleExits.Waypoint step = exitLegs[0];
+                return new ResolvedHuntTarget(ground, PrimaryMobId(ground), step.X, step.Y, step.Z);
+            }
+        }
+
         if (StarterTempleExits.IsInsideTalkingIslandMageStarter(x, y, z))
         {
             int exitX = -88576;

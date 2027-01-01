@@ -10,7 +10,7 @@ public sealed class QaGroundLootIgnore
 
     readonly Dictionary<int, DateTimeOffset> _ignoreUntil = new();
     readonly Dictionary<long, DateTimeOffset> _ignorePositionUntil = new();
-    readonly Dictionary<int, int> _pickupSendsWithoutGain = new();
+    readonly Dictionary<int, int> _pickupFailuresWithoutGain = new();
     readonly object _gate = new();
 
     public void Ignore(int groundObjectId, TimeSpan ttl, TimeProvider time) =>
@@ -38,23 +38,36 @@ public sealed class QaGroundLootIgnore
         lock (_gate)
         {
             _ignoreUntil.Remove(groundObjectId);
-            _pickupSendsWithoutGain.Remove(groundObjectId);
+            _pickupFailuresWithoutGain.Remove(groundObjectId);
         }
     }
 
-    /// <summary>Counts outbound pickup attempts for this session; blacklists after <see cref="MaxFailedPickupSendsBeforeBlacklist"/>.</summary>
+    public static readonly TimeSpan PickupGainWaitBudget = TimeSpan.FromSeconds(3);
+
     public void RecordPickupSent(int groundObjectId, TimeProvider time, int? x = null, int? y = null, int? z = null) =>
         RecordPickupSent(groundObjectId, time.GetUtcNow(), x, y, z);
 
     public void RecordPickupSent(int groundObjectId, DateTimeOffset now, int? x = null, int? y = null, int? z = null)
     {
+        _ = groundObjectId;
+        _ = now;
+        _ = x;
+        _ = y;
+        _ = z;
+    }
+
+    public void RecordPickupFailed(int groundObjectId, TimeProvider time, int? x = null, int? y = null, int? z = null) =>
+        RecordPickupFailed(groundObjectId, time.GetUtcNow(), x, y, z);
+
+    public void RecordPickupFailed(int groundObjectId, DateTimeOffset now, int? x = null, int? y = null, int? z = null)
+    {
         if (groundObjectId <= 0)
             return;
         lock (_gate)
         {
-            int sends = _pickupSendsWithoutGain.GetValueOrDefault(groundObjectId) + 1;
-            _pickupSendsWithoutGain[groundObjectId] = sends;
-            if (sends < MaxFailedPickupSendsBeforeBlacklist)
+            int fails = _pickupFailuresWithoutGain.GetValueOrDefault(groundObjectId) + 1;
+            _pickupFailuresWithoutGain[groundObjectId] = fails;
+            if (fails < MaxFailedPickupSendsBeforeBlacklist)
                 return;
 
             Ignore(groundObjectId, StubbornLootIgnoreTtl, now);
@@ -68,7 +81,7 @@ public sealed class QaGroundLootIgnore
         if (groundObjectId <= 0)
             return;
         lock (_gate)
-            _pickupSendsWithoutGain.Remove(groundObjectId);
+            _pickupFailuresWithoutGain.Remove(groundObjectId);
     }
 
     public bool IsIgnored(int groundObjectId, TimeProvider time) => IsIgnored(groundObjectId, time.GetUtcNow());

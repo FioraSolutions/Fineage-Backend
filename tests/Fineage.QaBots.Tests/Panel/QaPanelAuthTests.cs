@@ -42,4 +42,11 @@ public sealed class QaPanelAuthTests
     {
         QaPanelAuth.ValidateStartupBind("127.0.0.1:8787", panelToken: null);
     }
+
+    [Fact]
+    public void Loopback_missing_bearer_allowed_when_auth_disabled()
+    {
+        bool ok = QaPanelAuth.TryValidateBearer(null, "", out _, allowMissingOnLoopback: true);
+        Assert.True(ok);
+    }
 }

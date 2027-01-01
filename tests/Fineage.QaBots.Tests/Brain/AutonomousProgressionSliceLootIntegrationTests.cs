@@ -54,7 +54,7 @@ public sealed class AutonomousProgressionSliceLootIntegrationTests
         {
             Assert.Equal(itemId, channel.PickNearestLootTarget(350));
             ctx.AutonomousState.ActiveActionLabel = "loot";
-            ignore.RecordPickupSent(itemId, time, -71384, 258304, -3104);
+            ignore.RecordPickupFailed(itemId, time, -71384, 258304, -3104);
             time.Advance(TimeSpan.FromSeconds(4));
         }
 

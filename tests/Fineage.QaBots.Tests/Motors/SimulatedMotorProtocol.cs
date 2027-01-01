@@ -67,6 +67,7 @@ internal sealed class SimulatedMotorProtocol : IMotorProtocol
     public IReadOnlyList<DateTimeOffset> PickupSendTimes => _pickupSendTimes;
 
     public bool RejectAllPickups { get; set; }
+    public bool StuckGroundLoot { get; set; }
 
     public void AddGroundLoot(params int[] objectIds)
     {
@@ -206,6 +207,9 @@ internal sealed class SimulatedMotorProtocol : IMotorProtocol
             return Task.FromResult(true);
         }
 
+        if (StuckGroundLoot)
+            return Task.FromResult(true);
+
         if (_groundItems.Remove(groundObjectId))
         {
             _groundPositions.Remove(groundObjectId);
@@ -294,7 +298,11 @@ internal sealed class SimulatedMotorProtocol : IMotorProtocol
     {
         _ = maxRange;
         PruneIgnoredLoot();
-        return _groundItems.Where(id => !_ignoredGroundLoot.ContainsKey(id)).OrderBy(static id => id).ToList();
+        return _groundItems
+            .Where(id => !_ignoredGroundLoot.ContainsKey(id))
+            .Where(id => _sessionLootIgnore?.IsIgnored(id, _time) != true)
+            .OrderBy(static id => id)
+            .ToList();
     }
 
     public void IgnoreGroundLoot(int groundObjectId, TimeSpan ttl)
@@ -308,8 +316,15 @@ internal sealed class SimulatedMotorProtocol : IMotorProtocol
     public bool IsGroundLootIgnored(int groundObjectId)
     {
         PruneIgnoredLoot();
+        if (_sessionLootIgnore?.IsIgnored(groundObjectId, _time) == true)
+            return true;
         return _ignoredGroundLoot.ContainsKey(groundObjectId);
     }
+
+    public bool IsGroundItemVisible(int groundObjectId) => _groundItems.Contains(groundObjectId);
+
+    public void RecordPickupFailed(int groundObjectId, int? x = null, int? y = null, int? z = null) =>
+        _sessionLootIgnore?.RecordPickupFailed(groundObjectId, _time, x, y, z);
 
     void PruneIgnoredLoot()
     {

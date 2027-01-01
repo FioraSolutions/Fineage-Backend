@@ -39,6 +39,8 @@ public interface IMotorProtocol
     void IgnoreGroundLoot(int groundObjectId, TimeSpan ttl);
     bool IsGroundLootIgnored(int groundObjectId);
     bool TryGetGroundItemPosition(int groundObjectId, out int x, out int y, out int z);
+    bool IsGroundItemVisible(int groundObjectId);
+    void RecordPickupFailed(int groundObjectId, int? x = null, int? y = null, int? z = null);
     bool ObserveInventoryGrew(long adenaBefore, int itemsBefore);
     bool ObserveInventoryGrewSince(long adenaBefore, int itemsBefore);
 

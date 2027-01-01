@@ -44,6 +44,33 @@ public static class QaHuntingSpawnAnchorResolver
         return TryGetNearestMobSpawn(ground, fromX, fromY, fromZ, playerLevel, requireGeoReachable: true, out mobTemplateId, out x, out y, out z);
     }
 
+    public static bool TryGetNearestOutdoorMobSpawn(
+        HuntingGround ground,
+        int fromX,
+        int fromY,
+        int fromZ,
+        int playerLevel,
+        out int mobTemplateId,
+        out int x,
+        out int y,
+        out int z)
+    {
+        if (!TryGetNearestMobSpawn(
+                ground,
+                fromX,
+                fromY,
+                fromZ,
+                playerLevel,
+                requireGeoReachable: false,
+                out mobTemplateId,
+                out x,
+                out y,
+                out z))
+            return false;
+
+        return !ElvenVillageExits.IsInsideElvenVillagePeace(x, y, z);
+    }
+
     static bool TryGetNearestMobSpawn(
         HuntingGround ground,
         int fromX,
@@ -63,9 +90,13 @@ public static class QaHuntingSpawnAnchorResolver
             allowed = new HashSet<int>(ground.MobNpcIds);
 
         var ranked = new List<(int Dist, SpawnRow Row)>();
+        bool insideElvenVillage = ElvenVillageExits.IsInsideElvenVillagePeace(fromX, fromY, fromZ);
         foreach (SpawnRow row in EnumerateSpawnRows(ground))
         {
             if (!allowed.Contains(row.NpcId))
+                continue;
+            if (insideElvenVillage
+                && ElvenVillageExits.IsInsideElvenVillagePeace(row.X, row.Y, row.Z))
                 continue;
             ranked.Add((MotorGeometry.Distance2d(fromX, fromY, row.X, row.Y), row));
         }

@@ -390,7 +390,27 @@ public sealed class AutonomousProgressionExecutor
                     }
 
                     if (merchantDist > 300)
-                        await channel.Motors.MoveToAsync(mx, my, mz, ct).ConfigureAwait(false);
+                    {
+                        using var approachBudget = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                        approachBudget.CancelAfter(TimeSpan.FromSeconds(20));
+                        try
+                        {
+                            var move = await channel.Motors.MoveToAsync(mx, my, mz, approachBudget.Token)
+                                .ConfigureAwait(false);
+                            if (move.Kind is MoveResultKind.Blocked or MoveResultKind.Refused)
+                            {
+                                ctx.AutonomousState.ResupplyBlockedUntil =
+                                    ctx.RunTime.GetUtcNow() + QaResupplyCooldown.BuyFailureCooldown;
+                                return new QaActionResult.Ok($"buy deferred: merchant approach blocked ({move.Detail})");
+                            }
+                        }
+                        catch (OperationCanceledException) when (approachBudget.IsCancellationRequested && !ct.IsCancellationRequested)
+                        {
+                            ctx.AutonomousState.ResupplyBlockedUntil =
+                                ctx.RunTime.GetUtcNow() + QaResupplyCooldown.BuyFailureCooldown;
+                            return new QaActionResult.Ok("buy deferred: merchant_approach_timeout_20s");
+                        }
+                    }
                 }
             }
 
