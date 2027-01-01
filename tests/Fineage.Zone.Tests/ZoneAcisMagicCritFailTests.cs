@@ -190,7 +190,8 @@ public sealed class ZoneAcisMagicCritFailTests
     {
         const int DeathSpike = 1148;
         const int MobId = 9_301_512;
-        var rng = new ScriptedCombatRandom(999, 50, 5000);
+        // Match pre-hit draw count from Failed_magic_still_spends_spiritshot (shield/cast path), then half-fail branch rolls.
+        var rng = new ScriptedCombatRandom(999, 0, 0, 0, 999);
         var (bridge, rec) = NetBridgeRecorder.Create();
         var kit = new NetTestKit(LoadTestCombatSettings.Disabled, ParityMap(), "shot-1512", combatRandom: rng);
         kit.World.NetBridge = bridge;
