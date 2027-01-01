@@ -16,6 +16,7 @@ using Fineage.Zone.Punishment;
 using Fineage.Zone.Geo;
 using Fineage.Zone.SevenSigns;
 using Fineage.Zone.World;
+using Fineage.Accounts.Persistence;
 using Fineage.Zone.Persistence;
 
 if (args.Contains("--selftest"))
@@ -206,8 +207,11 @@ try
     var geo = GeoEngine.LoadDefault();
     // Composition root: the only place the environment is read for these two boot-time world flags; ZoneWorld
     // receives them explicitly and never consults the environment itself.
-    // #1589a: sim-thread IAccountStore Postgres opens are counted in fineage.accounts.sim_thread_postgres_access only.
-    // Error logs and failing tests wait for #1589b after #1586–#1588 migrate hot callers off the step thread.
+    // #1589: hot PostgresAccountStore pool opens on the simulation thread throw after lease/economy migration (#1586–#1588).
+    AccountsSimulationThreadGuard.OnPostgresAccessWhileSimulationActive = static operation =>
+        Console.Error.WriteLine(
+            $"[ZONE] Postgres account store I/O on the simulation thread ({operation}); "
+            + "see fineage.accounts.sim_thread_postgres_access");
     world = ZoneAoiSettings.CreateWorld(
         LoadTestCombatSettings.FromEnvironment(),
         ZoneGearSettings.ExpertisePenalty,

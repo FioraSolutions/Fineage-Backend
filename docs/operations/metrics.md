@@ -81,7 +81,7 @@ Debug load-run evidence (before/after scrape of a `bots-economy-hammer` run) is 
 | `fineage_npc_activation_backlog` | gauge | items | zone | `fineage.npc.activation.backlog` | src/Fineage.Zone/World/ZoneWorldNpcThink.cs (ActivationBacklog, wired in Program.cs) | NPC work waiting for its per-tick budget. Labels: `kind` | `Every_recorded_instrument_moves_the_families_the_inventory_names` |
 | `fineage_npc_activation_backlog_max` | gauge | items | zone | `fineage.npc.activation.backlog_max` | src/Fineage.Zone/World/ZoneWorldNpcThink.cs (ActivationBacklog, wired in Program.cs) | Largest per-tick-budget NPC backlog since start. Labels: `kind` | `Every_recorded_instrument_moves_the_families_the_inventory_names` |
 | `fineage_data_silent_fallback_total` | counter | count | zone | `fineage.data.silent_fallback` | Fineage.Zone/Program.cs | Silent fallbacks of required game data; target is zero. Labels: `kind` | `Every_recorded_instrument_moves_the_families_the_inventory_names` |
-| `fineage_accounts_sim_thread_postgres_access_total` | counter | count | zone | `fineage.accounts.sim_thread_postgres_access` | Fineage.Accounts/Persistence/AccountsSimulationThreadGuard.cs, PostgresAccountStore.cs | Postgres pool opens on the simulation thread while measuring #1589 migration. Labels: `operation` | `Every_recorded_instrument_moves_the_families_the_inventory_names` |
+| `fineage_accounts_sim_thread_postgres_access_total` | counter | count | zone | `fineage.accounts.sim_thread_postgres_access` | Fineage.Accounts/Persistence/AccountsSimulationThreadGuard.cs, PostgresAccountStore.cs | Hot Postgres pool opens on the simulation thread (#1589 enforcement). Labels: `operation` | `Every_recorded_instrument_moves_the_families_the_inventory_names` |
 
 ### Commands (zone)
 

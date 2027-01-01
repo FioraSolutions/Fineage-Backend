@@ -207,10 +207,10 @@ reachable from `ZoneWorld.RunStep` → `RegionTickScheduler.Step` → region bod
 - `EconomyPersistThreading.AssertNoBlockingWaitOnSimulationThread` throws when a step waits on the economy store.
 - `SimulationThreadMarker` marks the step thread; `WorldAffinity.Require` throws when a non-step thread touches
   the world.
-- `AccountsSimulationThreadGuard` pairs with that marker: every `PostgresAccountStore` pool open calls
-  `ReportPostgresAccess(operation)` and increments `fineage.accounts.sim_thread_postgres_access` when the step
-  marker is active (#1589a measurement only; zone does not log errors until hot paths migrate off the step in
-  #1586–#1588 and #1589b adds strict tests).
+- `AccountsSimulationThreadGuard` pairs with that marker: every hot `PostgresAccountStore` pool open calls
+  `AssertHotPostgresNotOnSimulationThread(operation)`, records `fineage.accounts.sim_thread_postgres_access`, and
+  throws (#1589). Boot `Open()` holds `EnterBootHotPostgresScope()` so import/hydration is allowlisted; session lease
+  I/O uses the same guard (#1586).
 - `TrackedLock` records its holder and waiters so `StepHangDiagnostics` can name a stuck lock in a watchdog report.
 
 ### 5.2 Synchronous I/O reachable from the step
