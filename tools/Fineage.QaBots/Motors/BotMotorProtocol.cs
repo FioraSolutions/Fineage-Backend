@@ -154,7 +154,13 @@ public sealed class BotMotorProtocol : IMotorProtocol
     public int? PickNearestGroundLoot(int maxRange) =>
         _bot.ObservationLog.TryPickNearestGroundItem(SelfObjectId, maxRange);
 
+    public IReadOnlyList<int> ListGroundLootInRange(int maxRange) =>
+        _bot.ObservationLog.ListGroundItemsInRange(maxRange);
+
     public bool ObserveInventoryGrew(long adenaBefore, int itemsBefore) =>
+        ObserveInventoryGrewSince(adenaBefore, itemsBefore);
+
+    public bool ObserveInventoryGrewSince(long adenaBefore, int itemsBefore) =>
         _bot.Bag.Adena > adenaBefore || _bot.Bag.Items.Count > itemsBefore;
 
     public bool TryPickAttackTarget(int? templateId, int maxRange, out int targetObjectId) =>

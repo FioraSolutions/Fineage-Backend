@@ -1,34 +1,72 @@
 namespace Fineage.QaBots.Motors;
 
-/// <summary>Indoor exit polylines for starter temples (Mobius creation-point halls).</summary>
+/// <summary>
+/// Indoor exit polylines for starter temples, transcribed from Fineage QA scenarios
+/// (smoke-2a-mini.yaml, smoke-2a-starters.yaml, q101-full.yaml walk_hall) and class spawns in data/classes.json.
+/// </summary>
 public static class StarterTempleExits
 {
     public sealed record Waypoint(int X, int Y, int Z);
 
-    /// <summary>Sedrick's Training Hall (human TI) — inside hall → door → courtyard toward village.</summary>
-    public static readonly Waypoint[] TalkingIslandHumanTemple =
+    /// <summary>Cedric's Training Hall interior spawn (-3104) → gremlin platform (-3148).</summary>
+    public static readonly Waypoint[] TalkingIslandHumanTempleExit =
     [
-        new(-71420, 258300, -3104),
-        new(-71540, 258360, -3112),
-        new(-71680, 258420, -3120),
-        new(-71880, 258480, -3128),
-        new(-72100, 258520, -3136),
+        new(-71384, 258304, -3104),
+        new(-71292, 258524, -3148),
     ];
 
-    public static bool IsInsideTalkingIslandStarterTemple(int x, int y, int z)
+    static readonly Waypoint[] ClassSpawnEnvelope =
+    [
+        new(-71338, 258271, -3104),
+        new(-71417, 258270, -3104),
+        new(-71453, 258305, -3104),
+        new(-71467, 258378, -3104),
+    ];
+
+    /// <summary>Still on the newbie hall floor (class creation z=-3104) before the yard at z=-3148.</summary>
+    public static bool IsInsideTalkingIslandHallInterior(int x, int y, int z)
     {
-        if (Math.Abs(z - -3104) > 96 && z > -3140)
+        if (z < -3116 || z > -3090)
             return false;
-        return x is >= -71700 and <= -71000 && y is >= 258200 and <= 258450;
+        const int margin = 96;
+        int minX = ClassSpawnEnvelope.Min(w => w.X) - margin;
+        int maxX = ClassSpawnEnvelope.Max(w => w.X) + margin;
+        int minY = ClassSpawnEnvelope.Min(w => w.Y) - margin;
+        int maxY = ClassSpawnEnvelope.Max(w => w.Y) + margin;
+        return x >= minX && x <= maxX && y >= minY && y <= maxY;
     }
 
-    /// <summary>When a move target lies outside the hall but we're still inside walls, walk exit waypoints first.</summary>
+    public static bool RequiresHallExit(int fromX, int fromY, int fromZ, int destX, int destY, int destZ) =>
+        IsInsideTalkingIslandHallInterior(fromX, fromY, fromZ)
+        && !IsInsideTalkingIslandHallInterior(destX, destY, destZ);
+
+    /// <summary>Forward waypoints only — skips legs already at or behind the bot along the exit polyline.</summary>
     public static IReadOnlyList<Waypoint> ResolveApproachWaypoints(int fromX, int fromY, int fromZ, int destX, int destY, int destZ)
     {
-        if (!IsInsideTalkingIslandStarterTemple(fromX, fromY, fromZ))
+        if (!RequiresHallExit(fromX, fromY, fromZ, destX, destY, destZ))
             return [];
-        if (IsInsideTalkingIslandStarterTemple(destX, destY, destZ))
+
+        int start = 0;
+        for (int i = 0; i < TalkingIslandHumanTempleExit.Length; i++)
+        {
+            var wp = TalkingIslandHumanTempleExit[i];
+            if (MotorGeometry.IsArrived(fromX, fromY, fromZ, wp.X, wp.Y, wp.Z))
+                start = i + 1;
+        }
+
+        if (start >= TalkingIslandHumanTempleExit.Length)
             return [];
-        return TalkingIslandHumanTemple;
+
+        var slice = new Waypoint[TalkingIslandHumanTempleExit.Length - start];
+        Array.Copy(TalkingIslandHumanTempleExit, start, slice, 0, slice.Length);
+        return slice;
+    }
+
+    /// <summary>Next catalog exit waypoint ahead of the bot (for stuck recovery), or null if none.</summary>
+    public static Waypoint? NextForwardExitWaypoint(int fromX, int fromY, int fromZ)
+    {
+        foreach (var wp in ResolveApproachWaypoints(fromX, fromY, fromZ, destX: -71292, destY: 258524, destZ: -3148))
+            return wp;
+        return null;
     }
 }

@@ -1,5 +1,3 @@
-using Fineage.Net.Contract;
-using Fineage.Protocol;
 using Fineage.QaBots.Motors;
 using Fineage.QaBots.Sdk;
 using Fineage.QaBots.Tests.Supervisor;
@@ -13,15 +11,18 @@ internal sealed class SimulatedMotorProtocol : IMotorProtocol
     bool _sitting;
     int _selfHp = 400;
     int _selfMaxHp = 400;
+    int _kills;
     long _adena = 100;
     int _itemCount;
     readonly List<MoveCommand> _moves = [];
     readonly Queue<SimAttack> _attacks = new();
     readonly HashSet<ulong> _damagedTargets = [];
     readonly Dictionary<int, SimEntity> _entities = new();
+    readonly HashSet<int> _groundItems = [];
     bool _respondToMoves = true;
     readonly Queue<MoveLeg> _pendingLegs = new();
     int _lastMoveStateFrame;
+    int _hpRegenPerTick = 8;
 
     public SimulatedMotorProtocol(FakeTimeProvider time)
     {
@@ -36,7 +37,7 @@ internal sealed class SimulatedMotorProtocol : IMotorProtocol
     public float MoveSpeed => MotorGeometry.DefaultMoveSpeed;
     public bool IsDisconnected { get; set; }
     public int FrameCount => _frameCount;
-    public int KillsBySelf => 0;
+    public int KillsBySelf => _kills;
     public bool IsSitting => _sitting;
     public IReadOnlyList<MoveCommand> Moves => _moves;
 
@@ -45,6 +46,24 @@ internal sealed class SimulatedMotorProtocol : IMotorProtocol
         var self = _entities[SelfObjectId];
         _entities[SelfObjectId] = self with { X = x, Y = y, Z = z };
     }
+
+    public void SetHp(int current, int max)
+    {
+        _selfHp = current;
+        _selfMaxHp = max;
+    }
+
+    public void SetSitting(bool sitting) => _sitting = sitting;
+
+    public void SetHpRegenPerTick(int regen) => _hpRegenPerTick = regen;
+
+    public void AddGroundLoot(params int[] objectIds)
+    {
+        foreach (int id in objectIds)
+            _groundItems.Add(id);
+    }
+
+    public void SignalKill() => _kills++;
 
     public void SetRespondToMoves(bool respond) => _respondToMoves = respond;
 
@@ -56,8 +75,6 @@ internal sealed class SimulatedMotorProtocol : IMotorProtocol
     }
 
     public void EnqueueIncomingAttack(int attackerObjectId) => _attacks.Enqueue(new SimAttack(attackerObjectId));
-
-    public void EnqueueSelfHpDrop() => _attacks.Enqueue(new SimAttack(0));
 
     public QaWorldSnapshot Observe()
     {
@@ -83,7 +100,12 @@ internal sealed class SimulatedMotorProtocol : IMotorProtocol
             _time.GetUtcNow());
     }
 
-    public void NoteObservationFrames() => _frameCount++;
+    public void NoteObservationFrames()
+    {
+        _frameCount++;
+        if (_sitting && _selfHp < _selfMaxHp)
+            _selfHp = Math.Min(_selfMaxHp, _selfHp + _hpRegenPerTick);
+    }
 
     public Task<bool> SendStandAsync(CancellationToken ct)
     {
@@ -129,16 +151,25 @@ internal sealed class SimulatedMotorProtocol : IMotorProtocol
 
     public Task<bool> SendUnstuckAsync(CancellationToken ct) => Task.FromResult(true);
 
+    public bool AutoKillOnAttack { get; set; }
+
     public Task<bool> SendSelectAndAttackAsync(int targetObjectId, CancellationToken ct)
     {
         _damagedTargets.Add((ulong)targetObjectId);
         _frameCount++;
+        if (AutoKillOnAttack)
+        {
+            SignalKill();
+            SetTargetAlive(targetObjectId, alive: false);
+        }
+
         return Task.FromResult(true);
     }
 
     public Task<bool> SendPickupAsync(int groundObjectId, CancellationToken ct)
     {
-        _itemCount++;
+        if (_groundItems.Remove(groundObjectId))
+            _itemCount++;
         return Task.FromResult(true);
     }
 
@@ -158,6 +189,7 @@ internal sealed class SimulatedMotorProtocol : IMotorProtocol
 
     public bool ContainsRejectAfter(int frameMark, out string? code)
     {
+        _ = frameMark;
         code = null;
         return false;
     }
@@ -186,11 +218,20 @@ internal sealed class SimulatedMotorProtocol : IMotorProtocol
 
     public int? PickNearestGroundLoot(int maxRange)
     {
+        var list = ListGroundLootInRange(maxRange);
+        return list.Count > 0 ? list[0] : null;
+    }
+
+    public IReadOnlyList<int> ListGroundLootInRange(int maxRange)
+    {
         _ = maxRange;
-        return null;
+        return _groundItems.OrderBy(static id => id).ToList();
     }
 
     public bool ObserveInventoryGrew(long adenaBefore, int itemsBefore) =>
+        ObserveInventoryGrewSince(adenaBefore, itemsBefore);
+
+    public bool ObserveInventoryGrewSince(long adenaBefore, int itemsBefore) =>
         _adena > adenaBefore || _itemCount > itemsBefore;
 
     public bool TryPickAttackTarget(int? templateId, int maxRange, out int targetObjectId)
@@ -203,6 +244,12 @@ internal sealed class SimulatedMotorProtocol : IMotorProtocol
 
     public bool IsAttackTargetAlive(int targetObjectId) =>
         _entities.TryGetValue(targetObjectId, out var e) && e.Alive;
+
+    public void SetTargetAlive(int targetObjectId, bool alive)
+    {
+        if (_entities.TryGetValue(targetObjectId, out var e))
+            _entities[targetObjectId] = e with { Alive = alive };
+    }
 
     public async Task DelayAsync(TimeSpan delay, CancellationToken ct)
     {

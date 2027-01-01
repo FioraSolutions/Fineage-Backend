@@ -1,9 +1,18 @@
 namespace Fineage.QaBots.Motors;
 
+public enum RestMotorOutcome
+{
+    Recovered,
+    InterruptedByAttack,
+    Dead,
+    Timeout,
+}
+
+public sealed record RestThresholds(double SitHpFraction, double StandHpFraction);
+
 public sealed class RestMotor
 {
-    public const double SitHpFraction = 0.40;
-    public const double StandHpFraction = 0.85;
+    public static readonly RestThresholds MotorDefaults = new(0.40, 0.85);
 
     readonly IMotorProtocol _protocol;
 
@@ -15,19 +24,42 @@ public sealed class RestMotor
     public async Task<bool> EnsureStandingAsync(CancellationToken ct) =>
         _protocol.IsSitting ? await _protocol.SendStandAsync(ct) : true;
 
-    public async Task<bool> TickRestAsync(CancellationToken ct, bool allowSit)
+    /// <summary>
+    /// Sit when below <see cref="RestThresholds.SitHpFraction"/>; remain seated until
+    /// <see cref="RestThresholds.StandHpFraction"/> unless attacked or dead.
+    /// </summary>
+    public async Task<RestMotorOutcome> RunRestSessionAsync(RestThresholds thresholds, CancellationToken ct)
     {
-        var snap = _protocol.Observe();
-        double hp = HpFraction(snap);
-        if (hp >= StandHpFraction)
-            return await EnsureStandingAsync(ct);
+        DateTimeOffset deadline = _protocol.Time.GetUtcNow() + TimeSpan.FromMinutes(3);
+        while (_protocol.Time.GetUtcNow() < deadline)
+        {
+            ct.ThrowIfCancellationRequested();
+            _protocol.NoteObservationFrames();
 
-        if (!allowSit || hp >= SitHpFraction || _protocol.PollIncomingAttack(out _))
-            return true;
+            var snap = _protocol.Observe();
+            if (snap.MaxHp > 0 && snap.CurHp <= 0)
+                return RestMotorOutcome.Dead;
 
-        if (_protocol.IsSitting)
-            return true;
+            if (_protocol.PollIncomingAttack(out _))
+                return RestMotorOutcome.InterruptedByAttack;
 
-        return await _protocol.SendSitAsync(ct);
+            double hp = HpFraction(snap);
+            if (hp >= thresholds.StandHpFraction)
+            {
+                await EnsureStandingAsync(ct);
+                return RestMotorOutcome.Recovered;
+            }
+
+            if (hp < thresholds.SitHpFraction)
+            {
+                if (!_protocol.IsSitting && !await _protocol.SendSitAsync(ct))
+                    return RestMotorOutcome.Timeout;
+            }
+
+            await _protocol.DelayAsync(TimeSpan.FromMilliseconds(250), ct);
+        }
+
+        return RestMotorOutcome.Timeout;
     }
+
 }

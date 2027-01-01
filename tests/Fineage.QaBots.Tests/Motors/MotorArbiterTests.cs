@@ -97,38 +97,28 @@ public sealed class MotorArbiterTests
         var proto = new SimulatedMotorProtocol(time);
         proto.SetPosition(0, 0, 0);
         var arbiter = new MotorArbiter(proto);
-        int concurrent = 0;
-        int maxConcurrent = 0;
+        var order = new List<int>();
+        var gate = new object();
 
-        async Task<MoveResult> SlowMove()
-        {
-            Interlocked.Increment(ref concurrent);
-            maxConcurrent = Math.Max(maxConcurrent, concurrent);
-            try
-            {
-                return await arbiter.RunSerializedProbeAsync(
-                    MotorPriority.Goal,
-                    async ct =>
-                    {
-                        await proto.DelayAsync(TimeSpan.FromMilliseconds(50), ct);
-                        return MoveResult.Arrived();
-                    },
-                    CancellationToken.None);
-            }
-            finally
-            {
-                Interlocked.Decrement(ref concurrent);
-            }
-        }
+        Task<MoveResult> RunProbeAsync(int id) =>
+            arbiter.RunSerializedProbeAsync(
+                MotorPriority.Goal,
+                async ct =>
+                {
+                    lock (gate)
+                        order.Add(id * 10 + 1);
+                    await proto.DelayAsync(TimeSpan.FromMilliseconds(80), ct);
+                    lock (gate)
+                        order.Add(id * 10 + 2);
+                    return MoveResult.Arrived();
+                },
+                CancellationToken.None);
 
-        var first = SlowMove();
-        await Task.Yield();
-        var second = SlowMove();
+        var first = RunProbeAsync(1);
+        var second = RunProbeAsync(2);
         await Task.WhenAll(first, second);
 
-        Assert.Equal(1, maxConcurrent);
-        Assert.Equal(MoveResultKind.Arrived, (await first).Kind);
-        Assert.Equal(MoveResultKind.Arrived, (await second).Kind);
+        Assert.Equal([11, 12, 21, 22], order);
     }
 
     [Fact]

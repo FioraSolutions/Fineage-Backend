@@ -215,20 +215,10 @@ public sealed class MoveToMotor
                 return null;
             case UnstuckStepKind.AlternateWaypoint:
                 {
-                    var wp = StarterTempleExits.TalkingIslandHumanTemple.FirstOrDefault();
-                    if (wp is not null)
-                        return await RunSingleLegAsync(wp.X, wp.Y, wp.Z, ct, onInterrupted);
+                    var wp = StarterTempleExits.NextForwardExitWaypoint(pos.X, pos.Y, pos.Z);
+                    if (wp is { } forward)
+                        return await RunSingleLegAsync(forward.X, forward.Y, forward.Z, ct, onInterrupted);
                     return null;
-                }
-            case UnstuckStepKind.AlternateTarget:
-                {
-                    var alt = UnstuckLadder.JitterTarget(destX, destY, destZ, 1);
-                    return await RunSingleLegAsync(alt.x, alt.y, alt.z, ct, onInterrupted);
-                }
-            case UnstuckStepKind.AlternateGround:
-                {
-                    var alt = UnstuckLadder.JitterTarget(destX, destY, destZ, 3);
-                    return await RunSingleLegAsync(alt.x, alt.y, alt.z, ct, onInterrupted);
                 }
             case UnstuckStepKind.UnstuckCommand:
                 await _protocol.SendUnstuckAsync(ct);

@@ -32,7 +32,9 @@ public interface IMotorProtocol
     int FrameCount { get; }
 
     int? PickNearestGroundLoot(int maxRange);
+    IReadOnlyList<int> ListGroundLootInRange(int maxRange);
     bool ObserveInventoryGrew(long adenaBefore, int itemsBefore);
+    bool ObserveInventoryGrewSince(long adenaBefore, int itemsBefore);
 
     bool TryPickAttackTarget(int? templateId, int maxRange, out int targetObjectId);
     bool IsAttackTargetAlive(int targetObjectId);

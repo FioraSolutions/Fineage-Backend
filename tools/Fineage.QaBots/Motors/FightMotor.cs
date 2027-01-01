@@ -5,9 +5,9 @@ public sealed class FightMotor
     public const int MeleePickRange = 450;
     static readonly TimeSpan HitWindow = TimeSpan.FromSeconds(5);
     static readonly TimeSpan BlacklistDuration = TimeSpan.FromSeconds(60);
+    static readonly TimeSpan PostDeathKillGrace = TimeSpan.FromSeconds(2);
 
     readonly IMotorProtocol _protocol;
-    readonly MoveToMotor _move;
     readonly LootMotor _loot;
     readonly RestMotor _rest;
     readonly ReactiveDefenseMotor _defense;
@@ -15,8 +15,8 @@ public sealed class FightMotor
 
     public FightMotor(IMotorProtocol protocol, MoveToMotor move)
     {
+        _ = move;
         _protocol = protocol;
-        _move = move;
         _loot = new LootMotor(protocol);
         _rest = new RestMotor(protocol);
         _defense = new ReactiveDefenseMotor(protocol);
@@ -25,7 +25,6 @@ public sealed class FightMotor
     public async Task<MoveResult> HuntOnceAsync(int? fightTemplateId, CancellationToken ct)
     {
         ExpireBlacklist();
-        await _rest.TickRestAsync(ct, allowSit: true);
 
         if (_protocol.IsDisconnected)
             return MoveResult.Refused("disconnect");
@@ -51,35 +50,70 @@ public sealed class FightMotor
         while (_protocol.Time.GetUtcNow() < killDeadline)
         {
             ct.ThrowIfCancellationRequested();
-            if (_protocol.PollIncomingAttack(out int attacker))
-            {
-                await _defense.DefendAsync(attacker > 0 ? attacker : null, ct);
-                continue;
-            }
-
-            if (_protocol.ObserveKillAfter(killsBefore))
-            {
-                await _loot.LootOwnDropsAsync(ct);
-                await _rest.TickRestAsync(ct, allowSit: true);
+            if (await TryCompleteKillCycleAsync(killsBefore, target, ct))
                 return MoveResult.Arrived("kill and loot cycle");
-            }
 
-            if (!_protocol.IsAttackTargetAlive(target))
-                return MoveResult.Arrived("target gone");
+            if (_protocol.PollIncomingAttack(out int attacker))
+                await HandleIncomingAttackAsync(target, attacker, ct);
 
             await _protocol.DelayAsync(TimeSpan.FromMilliseconds(200), ct);
         }
 
+        if (await TryCompleteKillCycleAsync(killsBefore, target, ct))
+            return MoveResult.Arrived("kill and loot cycle");
+
         return MoveResult.Blocked("kill not observed");
+    }
+
+    async Task<bool> TryCompleteKillCycleAsync(int killsBefore, int target, CancellationToken ct)
+    {
+        if (_protocol.ObserveKillAfter(killsBefore))
+        {
+            await _loot.LootOwnDropsAsync(ct);
+            if (HpNeedsPostKillRest())
+            {
+                await _rest.RunRestSessionAsync(RestMotor.MotorDefaults, ct);
+            }
+
+            return true;
+        }
+
+        if (!_protocol.IsAttackTargetAlive(target))
+        {
+            DateTimeOffset grace = _protocol.Time.GetUtcNow() + PostDeathKillGrace;
+            while (_protocol.Time.GetUtcNow() < grace)
+            {
+                ct.ThrowIfCancellationRequested();
+                if (_protocol.ObserveKillAfter(killsBefore))
+                {
+                    await _loot.LootOwnDropsAsync(ct);
+                    return true;
+                }
+
+                await _protocol.DelayAsync(TimeSpan.FromMilliseconds(100), ct);
+            }
+        }
+
+        return false;
+    }
+
+    bool HpNeedsPostKillRest()
+    {
+        double hp = RestMotor.HpFraction(_protocol.Observe());
+        return hp < RestMotor.MotorDefaults.StandHpFraction;
+    }
+
+    async Task HandleIncomingAttackAsync(int stickyTarget, int attackerObjectId, CancellationToken ct)
+    {
+        if (attackerObjectId > 0 && attackerObjectId != stickyTarget)
+            await _defense.DefendAsync(attackerObjectId, ct);
     }
 
     async Task<bool> AttackWithRetryAsync(int targetObjectId, CancellationToken ct)
     {
         if (await TryLandHitAsync(targetObjectId, ct))
             return true;
-        if (await TryLandHitAsync(targetObjectId, ct))
-            return true;
-        return false;
+        return await TryLandHitAsync(targetObjectId, ct);
     }
 
     async Task<bool> TryLandHitAsync(int targetObjectId, CancellationToken ct)
@@ -91,11 +125,7 @@ public sealed class FightMotor
         {
             ct.ThrowIfCancellationRequested();
             if (_protocol.PollIncomingAttack(out int attacker))
-            {
-                await _defense.DefendAsync(attacker > 0 ? attacker : null, ct);
-                mark = _protocol.FrameCount;
-                await _protocol.SendSelectAndAttackAsync(targetObjectId, ct);
-            }
+                await HandleIncomingAttackAsync(targetObjectId, attacker, ct);
 
             if (_protocol.ObserveHitOnTargetAfter(mark, targetObjectId))
                 return true;

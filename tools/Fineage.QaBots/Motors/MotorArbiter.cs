@@ -37,6 +37,52 @@ public sealed class MotorArbiter
             preempt => _fight.HuntOnceAsync(fightTemplateId, preempt),
             ct);
 
+    public Task<RestMotorOutcome> RunRestAsync(RestThresholds thresholds, CancellationToken ct) =>
+        RunExclusivePassiveAsync(
+            MotorPriority.Rest,
+            async token => await new RestMotor(_protocol).RunRestSessionAsync(thresholds, token),
+            ct);
+
+    public Task<int> RunLootAsync(CancellationToken ct) =>
+        RunExclusivePassiveAsync(
+            MotorPriority.LootOwnDrops,
+            async token => await new LootMotor(_protocol).LootOwnDropsAsync(token),
+            ct);
+
+    async Task<RestMotorOutcome> RunExclusivePassiveAsync(
+        MotorPriority priority,
+        Func<CancellationToken, Task<RestMotorOutcome>> motor,
+        CancellationToken outerCt)
+    {
+        RestMotorOutcome result = RestMotorOutcome.Timeout;
+        await RunExclusiveAsync(
+            priority,
+            async token =>
+            {
+                result = await motor(token);
+                return MoveResult.Arrived($"rest={result}");
+            },
+            outerCt);
+        return result;
+    }
+
+    async Task<int> RunExclusivePassiveAsync(
+        MotorPriority priority,
+        Func<CancellationToken, Task<int>> motor,
+        CancellationToken outerCt)
+    {
+        int result = 0;
+        await RunExclusiveAsync(
+            priority,
+            async token =>
+            {
+                result = await motor(token);
+                return MoveResult.Arrived($"loot={result}");
+            },
+            outerCt);
+        return result;
+    }
+
     async Task<MoveResult?> OnMoveInterruptedAsync(CancellationToken ct)
     {
         var defense = new ReactiveDefenseMotor(_protocol);
