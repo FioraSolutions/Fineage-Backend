@@ -508,6 +508,18 @@ public sealed class AutonomousProgressionExecutor
                 return new QaActionResult.Ok("npc kill confirmed");
             }
 
+            if (hunt.Kind is MoveResultKind.Blocked or MoveResultKind.Interrupted
+                && !QaHuntApproach.HasAttackTargetInRange(channel, mobId))
+            {
+                ctx.AutonomousState.ActiveActionLabel = "hunt_approach";
+                var approach = await QaHuntApproach.MoveTowardHuntAsync(ctx, channel, mobId, ct)
+                    .ConfigureAwait(false);
+                if (approach.Kind is MoveResultKind.Arrived)
+                    return new QaActionResult.Ok("hunt approach step");
+                if (approach.Kind is MoveResultKind.Blocked or MoveResultKind.Interrupted)
+                    return approach.ToActionResult();
+            }
+
             return result;
         }
         finally

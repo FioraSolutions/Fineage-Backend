@@ -155,8 +155,6 @@ public sealed class LootMotor
             ct.ThrowIfCancellationRequested();
             if (_protocol.ObserveInventoryGrewSince(adenaBefore, itemsBefore))
                 return true;
-            if (!_protocol.IsGroundItemVisible(groundObjectId))
-                return true;
             if (_protocol.ContainsRejectAfter(mark, out _))
                 return false;
             await _protocol.DelayAsync(TimeSpan.FromMilliseconds(100), ct);

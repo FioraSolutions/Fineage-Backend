@@ -60,6 +60,12 @@ public sealed class FightNpcBehavior : IQaBehavior
                 continue;
             }
 
+            if (!QaHuntApproach.HasAttackTargetInRange(channel, mobId))
+            {
+                ctx.AutonomousState.ActiveActionLabel = "hunt_approach";
+                await QaHuntApproach.MoveTowardHuntAsync(ctx, channel, mobId, ct).ConfigureAwait(false);
+            }
+
             await Task.Delay(500, ct);
         }
 

@@ -133,12 +133,16 @@ public sealed class QaGroundLootIgnore
             _ignorePositionUntil[PackPosition(gx, gy, gz)] = now + StubbornLootIgnoreTtl;
     }
 
+    /// <summary>Clears app-level attempt bookkeeping only after verified inventory growth (not visibility).</summary>
     public void RecordPickupGain(int groundObjectId)
     {
         if (groundObjectId <= 0)
             return;
         lock (_gate)
+        {
             _pickupSendsWithoutGain.Remove(groundObjectId);
+            _ignoreUntil.Remove(groundObjectId);
+        }
     }
 
     public int PickupSendCount(int groundObjectId)

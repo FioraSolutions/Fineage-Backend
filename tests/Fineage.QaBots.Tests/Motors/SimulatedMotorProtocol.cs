@@ -152,6 +152,8 @@ internal sealed class SimulatedMotorProtocol : IMotorProtocol
     {
         if (_sitting)
             return Task.FromResult(SendMoveOutcome.Refused);
+        if (HasPendingCombatApproach())
+            return Task.FromResult(SendMoveOutcome.Refused);
 
         _moves.Add(new MoveCommand(destX, destY, destZ));
         if (_respondToMoves)

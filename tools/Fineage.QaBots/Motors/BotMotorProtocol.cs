@@ -85,6 +85,12 @@ public sealed class BotMotorProtocol : IMotorProtocol
 
     public async Task<SendMoveOutcome> SendMoveAsync(int destX, int destY, int destZ, CancellationToken ct)
     {
+        if (HasPendingCombatApproach())
+        {
+            if (!await WaitForCombatPendingClearAsync(TimeSpan.FromSeconds(4), ct).ConfigureAwait(false))
+                return SendMoveOutcome.Refused;
+        }
+
         int mark = FrameCount;
         _trace.Record("out", nameof(NetOpcode.MoveInput), $"dest={destX},{destY},{destZ}", Time.GetUtcNow());
         await _bot.SendTrackedZoneAsync(
@@ -258,6 +264,20 @@ public sealed class BotMotorProtocol : IMotorProtocol
 
     public bool HasPendingCombatApproach() =>
         _bot.ObservationLog.Tracker.HasPending(NetOpcode.AttackRequest, Time.GetUtcNow());
+
+    async Task<bool> WaitForCombatPendingClearAsync(TimeSpan budget, CancellationToken ct)
+    {
+        DateTimeOffset deadline = Time.GetUtcNow() + budget;
+        while (Time.GetUtcNow() < deadline)
+        {
+            ct.ThrowIfCancellationRequested();
+            if (!HasPendingCombatApproach())
+                return true;
+            await DelayAsync(TimeSpan.FromMilliseconds(100), ct).ConfigureAwait(false);
+        }
+
+        return !HasPendingCombatApproach();
+    }
 
     public void IgnoreHuntTarget(int objectId, TimeSpan ttl) =>
         _unreachableHuntTargets.Ignore(objectId, ttl, Time);

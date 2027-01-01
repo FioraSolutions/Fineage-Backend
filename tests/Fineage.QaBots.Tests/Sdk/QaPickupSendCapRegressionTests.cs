@@ -79,6 +79,30 @@ public sealed class QaPickupSendCapRegressionTests
         }
 
         Assert.Equal(QaGroundLootIgnore.MaxFailedPickupSendsBeforeBlacklist, wirePickups);
+        Assert.Equal(QaGroundLootIgnore.MaxFailedPickupSendsBeforeBlacklist, bot.SessionPickupGate.WireSendCount(itemId));
         Assert.True(ignore.IsPickupBlocked(itemId, time));
+        Assert.True(bot.SessionPickupGate.IsBlocked(itemId, time.GetUtcNow()));
+    }
+
+    [Fact]
+    public async Task Repeated_loot_slices_on_stuck_item_stop_at_two_pickup_packets_total()
+    {
+        var time = new FakeTimeProvider();
+        var ignore = new QaGroundLootIgnore();
+        var proto = new SimulatedMotorProtocol(time, ignore) { StuckGroundLoot = true };
+        proto.SetPosition(-71080, 258580, -3104);
+        proto.AddGroundLootAt(1_162_021, -71073, 258582, -3104);
+        var loot = new LootMotor(proto);
+
+        for (int slice = 0; slice < 12; slice++)
+        {
+            if (ignore.IsPickupBlocked(1_162_021, time))
+                break;
+            await loot.LootOwnDropsAsync(CancellationToken.None);
+            time.Advance(TimeSpan.FromSeconds(2));
+        }
+
+        Assert.Equal(QaGroundLootIgnore.MaxFailedPickupSendsBeforeBlacklist, proto.PickupSendTimes.Count);
+        Assert.True(ignore.IsPickupBlocked(1_162_021, time));
     }
 }

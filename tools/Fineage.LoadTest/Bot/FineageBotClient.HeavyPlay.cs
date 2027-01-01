@@ -45,6 +45,8 @@ public sealed partial class FineageBotClient
     internal async Task ZoneWritePublicAsync(ushort opcode, byte[] payload, CancellationToken ct)
     {
         _lastSentOpcode = opcode;
+        if (!TryAcceptPickupZoneWrite(opcode, payload))
+            return;
         if (TestZoneWriteSink is { } sink)
         {
             await sink(opcode, payload, ct).ConfigureAwait(false);
