@@ -289,7 +289,7 @@ public sealed partial class ZoneWorld
 
         // teleToLocation(spawn) when too far away. Mobius fixes the position without clearing the spawn row, so the
         // pawn comes back to the spawn point and keeps its HP/aggression state for the next player.
-        if (DriftedBeyondMaxRange(npc) && npc.HomeSet)
+        if (MustReturnHome(npc) && npc.HomeSet)
         {
             npc.X = npc.HomeX;
             npc.Y = npc.HomeY;

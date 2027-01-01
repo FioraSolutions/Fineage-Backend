@@ -112,6 +112,7 @@ public sealed class SpawnCatalog
                     throw new InvalidDataException($"{map.Path} object {objectId} has negative respawnRandomSeconds.");
 
                 var period = SpawnPeriodOfDayParse.Parse(row.PeriodOfDay);
+                var territory = ParseTerritory(map.Path, objectId, row.Territory);
                 var def = FromTemplate(
                     objectId,
                     template,
@@ -126,7 +127,8 @@ public sealed class SpawnCatalog
                     Speed(row.WalkSpeed, template.WalkSpeed, 40f),
                     Math.Max(0, row.RespawnDelaySeconds),
                     Math.Max(0, row.RespawnRandomSeconds),
-                    periodOfDay: period);
+                    periodOfDay: period,
+                    spawnTerritory: territory);
                 if (row.Aggressive is bool aggressive)
                     def = def with { Aggressive = aggressive };
                 if (row.AggroRange is int aggroRange && aggroRange > 0)
@@ -158,7 +160,8 @@ public sealed class SpawnCatalog
         float? walkSpeed = null,
         int respawnDelaySeconds = 0,
         int respawnRandomSeconds = 0,
-        SpawnPeriodOfDay periodOfDay = SpawnPeriodOfDay.Any) => new(
+        SpawnPeriodOfDay periodOfDay = SpawnPeriodOfDay.Any,
+        SpawnTerritoryDefinition? spawnTerritory = null) => new(
         objectId,
         template.NpcId,
         string.IsNullOrWhiteSpace(name) ? template.Name : name,
@@ -212,7 +215,8 @@ public sealed class SpawnCatalog
         template.Rhand,
         template.Lhand,
         periodOfDay,
-        template.Lethalable);
+        template.Lethalable,
+        SpawnTerritory: spawnTerritory);
 
     public static SpawnCatalog LoadDefault()
     {
@@ -244,6 +248,31 @@ public sealed class SpawnCatalog
         if (row == null)
             return template > 0 ? template : fallbackWhenNonPositive;
         return row.Value > 0 ? row.Value : fallbackWhenNonPositive;
+    }
+
+    static SpawnTerritoryDefinition? ParseTerritory(string path, int objectId, TerritoryDto? dto)
+    {
+        if (dto == null)
+            return null;
+        if (dto.Nodes is not { Count: >= 3 })
+            throw new InvalidDataException($"{path} object {objectId} territory needs at least three nodes.");
+        var nodes = dto.Nodes.Select(n => (n.X, n.Y)).ToList();
+        IReadOnlyList<IReadOnlyList<(int X, int Y)>>? banned = null;
+        if (dto.Banned is { Count: > 0 })
+        {
+            banned = dto.Banned
+                .Select(ring =>
+                {
+                    if (ring is not { Count: >= 3 })
+                        throw new InvalidDataException($"{path} object {objectId} banned territory ring needs >= 3 nodes.");
+                    return (IReadOnlyList<(int X, int Y)>)ring.Select(n => (n.X, n.Y)).ToList();
+                })
+                .ToList();
+        }
+
+        var territory = new SpawnTerritoryDefinition(nodes, dto.MinZ, dto.MaxZ, banned);
+        territory.ValidateOrThrow($"{path} object {objectId}");
+        return territory;
     }
 
     static PendingMap ReadPending(string path)
@@ -287,7 +316,8 @@ public sealed class SpawnCatalog
                 row.RespawnRandomSeconds,
                 row.PeriodOfDay,
                 row.Aggressive,
-                row.AggroRange));
+                row.AggroRange,
+                row.Territory));
         }
 
         return new PendingMap(path, file.MapId.Trim(), file.Enabled, npcs);
@@ -311,7 +341,8 @@ public sealed class SpawnCatalog
         int RespawnRandomSeconds,
         string? PeriodOfDay,
         bool? Aggressive,
-        int? AggroRange);
+        int? AggroRange,
+        TerritoryDto? Territory);
 
     sealed class MapFileDto
     {
@@ -338,6 +369,21 @@ public sealed class SpawnCatalog
         public string? PeriodOfDay { get; set; }
         public bool? Aggressive { get; set; }
         public int? AggroRange { get; set; }
+        public TerritoryDto? Territory { get; set; }
+    }
+
+    sealed class TerritoryDto
+    {
+        public int MinZ { get; set; }
+        public int MaxZ { get; set; }
+        public List<NodeDto>? Nodes { get; set; }
+        public List<List<NodeDto>>? Banned { get; set; }
+    }
+
+    sealed class NodeDto
+    {
+        public int X { get; set; }
+        public int Y { get; set; }
     }
 }
 

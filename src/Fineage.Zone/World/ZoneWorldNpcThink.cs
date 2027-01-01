@@ -1,6 +1,7 @@
 using Fineage.Protocol;
 using Fineage.Zone.Combat;
 using Fineage.Zone.Simulation;
+using Fineage.Zone.Spawns;
 
 namespace Fineage.Zone.World;
 
@@ -363,7 +364,7 @@ public sealed partial class ZoneWorld
         long hdx = npc.X - (long)npc.HomeX;
         long hdy = npc.Y - (long)npc.HomeY;
         long homeDistSq = hdx * hdx + hdy * hdy;
-        if (homeDistSq > driftSq && NpcCanMove(npc))
+        if (MustReturnHome(npc) && NpcCanMove(npc))
         {
             ReturnHome(npc, now);
             return;
@@ -421,11 +422,15 @@ public sealed partial class ZoneWorld
         return WithinDrift(npc, destX, destY, driftSq);
     }
 
-    static bool WithinDrift(ZoneEntity npc, int destX, int destY, long driftSq)
+    bool WithinDrift(ZoneEntity npc, int destX, int destY, long driftSq)
     {
         long fdx = destX - (long)npc.HomeX;
         long fdy = destY - (long)npc.HomeY;
-        return fdx * fdx + fdy * fdy <= driftSq;
+        if (fdx * fdx + fdy * fdy > driftSq)
+            return false;
+        return !TryGetSpawnTerritory(npc.ObjectId, out var territory) ||
+               territory == null ||
+               SpawnTerritoryPlacement.Contains(territory, destX, destY);
     }
 
     sealed class RandomWalkStage(ZoneWorld world) : IRegionStage

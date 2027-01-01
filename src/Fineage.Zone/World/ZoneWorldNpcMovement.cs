@@ -110,7 +110,7 @@ public sealed partial class ZoneWorld
             ThinkActiveTownGuardReturnHome(npc, now);
             return;
         }
-        if (npc.ReturningHome || DriftedBeyondMaxRange(npc))
+        if (npc.ReturningHome || MustReturnHome(npc))
             ReturnHome(npc, now);
         else
             StopFightInPlace(npc);
@@ -317,7 +317,7 @@ public sealed partial class ZoneWorld
 
         long dx = npc.X - (long)npc.HomeX, dy = npc.Y - (long)npc.HomeY;
         int leash = Math.Max(_maxDriftRange, raid ? raidRange : range);
-        if (dx * dx + dy * dy <= (long)leash * leash)
+        if (dx * dx + dy * dy <= (long)leash * leash && !OutsideSpawnTerritory(npc))
             return false;
 
         if (restoreLife)
