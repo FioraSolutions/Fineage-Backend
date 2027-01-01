@@ -349,7 +349,7 @@ public sealed partial class ZoneWorld
         if (victims.Count == 0)
         {
             if (share.ShotsCaptured)
-                DischargeCastShots(player, share.Soulshot, share.Spiritshot);
+                DischargeCastShots(player, share.Soulshot, share.Spiritshot, template);
             FanoutSkillLaunched(player, combat.SkillId, hit.Level, [], []);
             ApplyFocusEnergyAfterCombatHit(player, combat.SkillId, hit.Level);
             return;
@@ -380,7 +380,7 @@ public sealed partial class ZoneWorld
         }
 
         if (share.ShotsCaptured)
-            DischargeCastShots(player, share.Soulshot, share.Spiritshot);
+            DischargeCastShots(player, share.Soulshot, share.Spiritshot, template);
 
         FanoutSkillLaunched(player, combat.SkillId, hit.Level, victims.ToArray(), rows);
         ApplyFocusEnergyAfterCombatHit(player, combat.SkillId, hit.Level);
