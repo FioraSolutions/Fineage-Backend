@@ -24,7 +24,7 @@ CANONICAL_STAT_NAMES: frozenset[str] = frozenset(
         "maxHp", "maxMp", "maxCp", "healEffect", "pReuse", "mReuse", "dReuse", "sDef", "rShld",
         "reflectDam", "reflectSkillPhysic", "reflectSkillMagic", "vengeancePdam", "vengeanceMdam", "absorbDam",
         "physicalMpConsumeRate", "magicalMpConsumeRate", "danceMpConsumeRate", "shieldDefAngle",
-        "skillCritical", "skillCriticalProbability", "atkCountMax", "powerAttackAngle", "pAtkRange",
+        "skillCritical", "skillCriticalProbability", "skillMastery", "atkCountMax", "powerAttackAngle", "pAtkRange",
         "breath", "fall", "cancelVuln", "debuffVuln", "bleedVuln", "poisonVuln", "stunVuln", "paralyzeVuln",
         "rootVuln", "sleepVuln", "derangementVuln", "holyPower", "firePower", "waterPower", "windPower",
         "earthPower", "darkPower", "darkRes", "holyRes", "fireRes", "waterRes", "windRes", "earthRes",

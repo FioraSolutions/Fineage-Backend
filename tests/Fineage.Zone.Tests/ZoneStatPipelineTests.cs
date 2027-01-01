@@ -239,13 +239,14 @@ public sealed class ZoneStatPipelineTests
     }
 
     [Fact]
-    public void Skill_mastery_uses_str_for_interlude_value_two()
+    public void Skill_mastery_formula_matches_acis_skill_mastery_stat()
     {
-        var always = new ScriptedRandom(0); // Next(100) == 0, so any chance > 0 lands
-        Assert.False(ZoneCombat.RollSkillMastery(always, 0, 1, 2, 2));
-        Assert.True(ZoneCombat.RollSkillMastery(always, 2, 1, 2, 99)); // STR path
-        Assert.True(ZoneCombat.RollSkillMastery(always, 4, 1, 99, 2)); // INT path
-        Assert.False(ZoneCombat.RollSkillMastery(always, 2, 1, 2, 2, isStatic: true));
+        var game = GameData.LoadDefault();
+        var skill = game.Skills.Find(3)!;
+        var always = new ScriptedRandom(0);
+        Assert.False(ZoneCombat.RollSkillMastery(always, 0, false, 2, 2, skill));
+        Assert.True(ZoneCombat.RollSkillMastery(always, 2, false, 2.5, 1, skill));
+        Assert.True(ZoneCombat.RollSkillMastery(always, 2, true, 1, 2.5, skill));
     }
 
     [Fact]
