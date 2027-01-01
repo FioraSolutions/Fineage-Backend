@@ -16,7 +16,7 @@ public static partial class ZoneCombat
     /// then <c>MAGIC_CRIT_DMG</c>, then the weapon random multiplier, truncated to int (0 = no hit). A failed magic-success roll never also crits.
     /// </summary>
     public static int MagicDamageFor(double baseDamage, MagicOutcome outcome, bool playerVsPlayer,
-        double magicCritDmg = 1d, double randomMultiplier = 1d)
+        double magicCritDmg = 1d, double randomMultiplier = 1d, double pvpAttackerMultiplier = 1d)
     {
         double damage = baseDamage;
         switch (outcome)
@@ -34,6 +34,7 @@ public static partial class ZoneCombat
         }
 
         damage *= randomMultiplier;
+        damage = ApplyPvpAttackerDamage(damage, pvpAttackerMultiplier);
         // Mobius MagicalDamage effect: (int) damage, and nothing happens when it truncates to 0 (a resisted 1.0 × 0.95 deals no damage).
         return Math.Max(0, (int)damage);
     }
@@ -47,7 +48,8 @@ public static partial class ZoneCombat
 
     public static (int Damage, MagicOutcome Outcome) RollMagicDamage(Random rnd, double mAtk, double mDef, double power,
         int casterLevel, int magicLevel, int targetLevel, int mCritRate, bool targetIsPlayer = false,
-        double magicCritDmg = 1d, bool casterIsPlayer = true, int randomPercent = 0)
+        double magicCritDmg = 1d, bool casterIsPlayer = true, int randomPercent = 0,
+        double pvpAttackerMultiplier = 1d)
     {
         bool mcrit = RollMCrit(rnd, Math.Min(mCritRate, MaxMCritRate));
         double baseDamage = MagicBaseDamage(mAtk, mDef, power);
@@ -68,7 +70,8 @@ public static partial class ZoneCombat
         }
 
         double random = randomPercent > 0 ? 1 + (rnd.Next(2 * randomPercent + 1) - randomPercent) / 100d : 1d;
-        return (MagicDamageFor(baseDamage, outcome, casterIsPlayer && targetIsPlayer, magicCritDmg, random), outcome);
+        return (MagicDamageFor(baseDamage, outcome, casterIsPlayer && targetIsPlayer, magicCritDmg, random,
+            pvpAttackerMultiplier), outcome);
     }
 
     public enum BlowOutcome { Failed, Hit, Critical }

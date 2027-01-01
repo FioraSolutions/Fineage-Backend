@@ -298,6 +298,37 @@ public sealed class EconomyConcurrencyTests
             entry.Transaction.Kind == LedgerTxKind.StoreSale && entry.Transaction.Postings.Any(p => p.InstanceIds.Contains(piece)));
     }
 
+    [Fact]
+    public async Task Seller_quitting_store_mid_purchase_races_with_buyer()
+    {
+        var rig = new Rig();
+        var bench = Boot(rig);
+        var seller = await bench.EnterAsync("psq", "PsQ",
+            items: [new StoredItem(Adena, 10, -1), new StoredItem(Harvester, 1, -1)], x: 0, y: 0, z: 0);
+        var buyer = await bench.EnterAsync("psq2", "PsQ2", items: [new StoredItem(Adena, 500, -1)], x: 15, y: 0, z: 0);
+        int piece = seller.Slot(Harvester);
+
+        await using (var live = new Live(bench))
+        {
+            Assert.Null(await live.Run(seller, new SetPrivateStoreSellCommand(new SetPrivateStoreSellMsg
+            {
+                Items = [new PrivateStoreSellRowMsg { InventoryObjectId = piece, Count = 1, Price = 120 }]
+            })));
+
+            var results = await Race(
+                () => live.Run(seller, new PrivateStoreQuitCommand()),
+                () => live.Run(buyer, new PrivateStoreBuyCommand(new PrivateStoreBuyMsg
+                {
+                    StoreObjectId = seller.ObjectId,
+                    Items = [new PrivateStoreSellRowMsg { InventoryObjectId = piece, Count = 1, Price = 120 }]
+                })));
+
+            bool sold = buyer.Inventory.Find(piece) != null;
+            Assert.True(sold != (results[0] == null), $"quit={results[0]} buy={results[1]} sold={sold}");
+            Assert.Equal(1, seller.Inventory.CountOf(Harvester) + buyer.Inventory.CountOf(Harvester));
+        }
+    }
+
     /// <summary>#1477 Case A: warehouse commit gated, then logout; reconcile only after detach.</summary>
     [Fact]
     public async Task Case_A_reconcile_flush_while_blocked_step_commit_then_logout_cleans_up()

@@ -12,7 +12,7 @@ namespace Fineage.Zone.Tests;
 
 /// <summary>
 /// Mobius CC move refusal over loopback Net: immobilized / sitting <c>MoveInput</c> gets one owner-only zero-length
-/// <c>MoveState</c> instead of <c>PositionCorrection</c> (#1394 / FIN-490).
+/// <c>MoveState</c> plus <c>ActionFailed</c> instead of <c>PositionCorrection</c> (#1394 / FIN-490 / #1481).
 /// </summary>
 [Collection(nameof(NetLoopbackWireCollection))]
 [Trait("Category", "Integration")]
@@ -53,6 +53,7 @@ public sealed class NetCcMoveRefusalTests
             .Select(f => NetCodec.DecodeMoveState(f.Payload))
             .Where(m => m.EntityValue == who.EntityValue).ToList();
         var move = Assert.Single(moves);
+        Assert.Contains(frames, f => f.Opcode == NetOpcode.ActionFailed);
         Assert.Equal(sx, move.OriginX);
         Assert.Equal(sx, move.DestX);
         Assert.Equal(sy, move.OriginY);

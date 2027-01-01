@@ -1,3 +1,5 @@
+using Fineage.QaBots.Brain;
+
 namespace Fineage.QaBots.Behaviors;
 
 public static class QaBehaviorCatalog
@@ -22,6 +24,7 @@ public static class QaBehaviorCatalog
         [new BuyMerchantSupplyBehavior().Name] = new BuyMerchantSupplyBehavior(),
         [new QaLoadtestRelocateBehavior().Name] = new QaLoadtestRelocateBehavior(),
         [new VerifySoulshotBehavior().Name] = new VerifySoulshotBehavior(),
+        [new AutonomousProgressionBehavior().Name] = new AutonomousProgressionBehavior(),
         [new GatekeeperTravelBehavior().Name] = new GatekeeperTravelBehavior(),
         [new PartyInviteBehavior().Name] = new PartyInviteBehavior(),
         [new PartyAnswerBehavior().Name] = new PartyAnswerBehavior(),
