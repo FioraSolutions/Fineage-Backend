@@ -36973,7 +36973,8 @@
             "hp": 75
           }
         }
-      ]
+      ],
+      "maxNegatedEffects": 5
     },
     {
       "skillId": 343,
@@ -46582,7 +46583,9 @@
       ],
       "acisSkillType": "CANCEL",
       "canBeReflected": true,
-      "acisCastRange": 600
+      "acisCastRange": 600,
+      "maxNegatedEffects": 5,
+      "effectPower": 80
     },
     {
       "skillId": 1059,
@@ -71718,7 +71721,9 @@
       "affectRange": 200,
       "acisSkillType": "WARRIOR_BANE",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "maxNegatedEffects": -1,
+      "effectPower": 40
     },
     {
       "skillId": 1345,
@@ -71748,7 +71753,9 @@
       "affectRange": 200,
       "acisSkillType": "MAGE_BANE",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "maxNegatedEffects": -1,
+      "effectPower": 40
     },
     {
       "skillId": 1346,
@@ -71914,7 +71921,9 @@
       ],
       "acisSkillType": "WARRIOR_BANE",
       "canBeReflected": true,
-      "acisCastRange": 600
+      "acisCastRange": 600,
+      "maxNegatedEffects": -1,
+      "effectPower": 80
     },
     {
       "skillId": 1351,
@@ -71944,7 +71953,9 @@
       ],
       "acisSkillType": "MAGE_BANE",
       "canBeReflected": true,
-      "acisCastRange": 600
+      "acisCastRange": 600,
+      "maxNegatedEffects": -1,
+      "effectPower": 80
     },
     {
       "skillId": 1352,
@@ -128412,7 +128423,8 @@
       "affectRange": 150,
       "acisSkillType": "MDAM",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "maxNegatedEffects": 20
     },
     {
       "skillId": 5043,

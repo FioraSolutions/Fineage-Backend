@@ -70,7 +70,7 @@ public readonly struct ZoneAbnormalApplyArgs
     }
 }
 
-public static class ZoneAbnormals
+public static partial class ZoneAbnormals
 {
     public static int RemainingSeconds(long nowUnixMs, ZoneAbnormalEntry entry)
     {

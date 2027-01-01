@@ -323,6 +323,9 @@ public sealed partial class ZoneWorld
         // RandomizeHate / AddHate) are the whole behaviour. They must never fall through to the attack handler
         // (which refuses skills missing skill-combat.json as skill_no_combat). Debuff handler when they carry an
         // abnormal, hostile-utility otherwise.
+        if (liveTemplate.AcisSkillType is "WARRIOR_BANE" or "MAGE_BANE")
+            return TrySkillUseHostileUtility(session, player, request, liveTemplate, liveLevelData, level, now);
+
         if (_skillEffects.TryGet(request.SkillId, out var hostileRows) && HasDerangementPayload(hostileRows))
         {
             if (liveTemplate.IsDebuffSkill)

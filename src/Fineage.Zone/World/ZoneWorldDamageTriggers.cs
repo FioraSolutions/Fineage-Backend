@@ -195,7 +195,8 @@ public sealed partial class ZoneWorld
                     if (!string.IsNullOrEmpty(effect.Slot) && effect.Rate > 0)
                     {
                         int ml = template != null && template.TryLevelData(level, out var ld) ? ld.MagicLevel : caster.Level;
-                        ApplyDispelByCategory(caster, target, effect.Slot, effect.Rate, Math.Max(1, effect.Max), ml);
+                        ApplyDispelByCategory(
+                            caster, target, effect.Slot, effect.Rate, Math.Max(1, effect.Max), ml, skillId, level);
                     }
                     break;
                 case "MagicalAttackMp":

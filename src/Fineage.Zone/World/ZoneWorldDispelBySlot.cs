@@ -24,7 +24,10 @@ public sealed partial class ZoneWorld
     {
         if (!_skillEffects.TryGet(skillId, out var rows))
             return;
+        var template = _game.Skills.Find(skillId);
+        bool acisBane = template?.AcisSkillType is "WARRIOR_BANE" or "MAGE_BANE";
         int removed = 0;
+        long now = NowUnixMs();
         foreach (var row in rows)
         {
             if (!row.Name.Equals("DispelBySlotProbability", StringComparison.OrdinalIgnoreCase))
@@ -32,6 +35,42 @@ public sealed partial class ZoneWorld
             int rate = row.Rate > 0 ? row.Rate : 100;
             if (caster != null && Rng(_combatRandom, caster).Next(100) >= rate)
                 continue;
+            if (acisBane && template != null && caster != null)
+            {
+                int cancelMl = template.TryLevelData(skillLevel, out var ld) ? ld.MagicLevel : 0;
+                if (cancelMl <= 0)
+                {
+                    throw new InvalidOperationException(
+                        $"skill {skillId} lv{skillLevel} missing magicLevel for aCis bane dispel");
+                }
+
+                double skillPower = template.EffectPowerAt(skillLevel);
+                if (skillPower <= 0)
+                {
+                    throw new InvalidOperationException(
+                        $"skill {skillId} lv{skillLevel} missing effectPower for aCis bane dispel");
+                }
+
+                var (minRate, maxRate) = ZoneCombat.AcisCancelRateBounds(template.AcisSkillType);
+                double cancelVuln = TargetAcisVulnMultiplier(target, "CANCEL", template.Trait);
+                var rnd = Rng(_combatRandom, caster);
+                int cap = ZoneCombat.AcisMaxNegatedCap(template.MaxNegatedEffects);
+                foreach (var (slot, count) in CleansedSlots([row], skillLevel))
+                    removed += ZoneAbnormals.DispelBySlotAcis(
+                        target.Abnormals,
+                        slot,
+                        count > 0 ? count : cap,
+                        cancelMl,
+                        skillPower,
+                        cancelVuln,
+                        minRate,
+                        maxRate,
+                        now,
+                        rnd,
+                        AcisDispelLookup);
+                continue;
+            }
+
             foreach (var (slot, count) in CleansedSlots([row], skillLevel))
                 removed += ZoneAbnormals.DispelBySlot(target.Abnormals, slot, count);
         }

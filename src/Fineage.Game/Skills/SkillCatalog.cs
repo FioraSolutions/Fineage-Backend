@@ -199,6 +199,7 @@ public sealed class SkillCatalog
                 AcisSkillType = (row.AcisSkillType ?? "").Trim().ToUpperInvariant(),
                 CanBeReflected = row.CanBeReflected,
                 AcisCastRange = row.AcisCastRange,
+                MaxNegatedEffects = row.MaxNegatedEffects ?? 5,
             });
         }
 
@@ -417,6 +418,7 @@ public sealed class SkillCatalog
         public bool StaticReuse { get; set; }
         public string? AcisSkillType { get; set; }
         public bool CanBeReflected { get; set; } = true;
+        public int? MaxNegatedEffects { get; set; }
         public int AcisCastRange { get; set; } = -1;
         public List<PlayerConditionDto>? PlayerConditions { get; set; }
         public List<LevelDto>? LevelData { get; set; }
