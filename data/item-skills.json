@@ -1,5 +1,5 @@
 {
-  "reference": "L2J Mobius CT0 Interlude: stats/items handler ItemSkills + item_skill, resolved against stats/skills (including skills/custom). Effects are flattened to what the zone executes: buff, healOverTime, heal, manaHeal, escapeTown, escapeClanHall, teleport, dispel, restoration, recovery. Mobius UseItem consumes one item on success.",
+  "reference": "L2J Mobius CT0 Interlude: stats/items handler ItemSkills + item_skill, resolved against stats/skills (including skills/custom), plus ref/acis-382-stable/data/xml/items overlays (C6 CP potions). Effects are flattened to what the zone executes: buff, healOverTime, heal, manaHeal, cpHeal, escapeTown, escapeClanHall, teleport, dispel, restoration, recovery. Mobius UseItem consumes one item on success.",
   "items": [
     {
       "itemId": 728,
@@ -908,6 +908,36 @@
           "name": "Greater Compressed Package of Blessed Spiritshots: S-grade",
           "itemId": 3952,
           "count": 1000
+        }
+      ]
+    },
+    {
+      "itemId": 5591,
+      "name": "CP Potion",
+      "etcType": "POTION",
+      "reuseDelayMs": 500,
+      "effects": [
+        {
+          "kind": "cpHeal",
+          "skillId": 2166,
+          "skillLevel": 1,
+          "name": "CP Gauge Potion",
+          "power": 50
+        }
+      ]
+    },
+    {
+      "itemId": 5592,
+      "name": "Greater CP Potion",
+      "etcType": "POTION",
+      "reuseDelayMs": 500,
+      "effects": [
+        {
+          "kind": "cpHeal",
+          "skillId": 2166,
+          "skillLevel": 2,
+          "name": "CP Gauge Potion",
+          "power": 200
         }
       ]
     },

@@ -124,7 +124,7 @@ public sealed partial class ZoneWorld
         {
             if (t.Kind == ZoneEntityKind.Player && IsPlayerSpawnShielded(t))
                 return;
-            int removed = ApplyDispelByCategoryForSkill(player, t, skillId, cancelMl);
+            int removed = ApplyDispelByCategoryForSkill(player, t, skillId, cancelMl, level);
             if (removed > 0)
             {
                 RefreshRunSpeed(t);
@@ -256,51 +256,6 @@ public sealed partial class ZoneWorld
         return null;
     }
 
-    /// <summary>Mobius calcCancelEffects / calcCancelStealEffects for buff/debuff categories on a live target.</summary>
-    int ApplyDispelByCategoryForSkill(ZoneEntity caster, ZoneEntity target, int skillId, int cancelMagicLevel)
-    {
-        if (!_skillEffects.TryDispelByCategoryRows(skillId, out var rows))
-            return 0;
-        int total = 0;
-        foreach (var row in rows)
-        {
-            if (string.IsNullOrWhiteSpace(row.Slot) || row.Rate <= 0 || row.Max <= 0)
-                continue;
-            total += ApplyDispelByCategory(caster, target, row.Slot, row.Rate, row.Max, cancelMagicLevel);
-        }
-        return total;
-    }
-
-    int ApplyDispelByCategory(ZoneEntity caster, ZoneEntity target, string slot, int rate, int max, int cancelMagicLevel)
-    {
-        bool wantBuff = string.Equals(slot, "buff", StringComparison.OrdinalIgnoreCase);
-        bool wantDebuff = string.Equals(slot, "debuff", StringComparison.OrdinalIgnoreCase);
-        var rnd = Rng(_combatRandom, caster);
-        return ZoneAbnormals.DispelByCategory(
-            target.Abnormals,
-            entry =>
-            {
-                var skill = _game.Skills.Require(entry.Id);
-                if (!skill.CanBeDispeled)
-                    return false;
-                if (wantBuff)
-                    return !skill.IsDebuff;
-                if (wantDebuff)
-                    return skill.IsDebuff;
-                return false;
-            },
-            entry =>
-            {
-                // Mobius debuff dispel (Cleanse): rate roll only. Buff cancel uses calcCancelSuccess.
-                if (wantDebuff)
-                    return rnd.Next(100) < Math.Clamp(rate, 0, 100);
-                var skill = _game.Skills.Require(entry.Id);
-                int buffMl = skill.TryLevelData(Math.Max(1, entry.SkillLevel), out var ld) ? ld.MagicLevel : 0;
-                return ZoneCombat.RollCancelSuccess(rnd, rate, cancelMagicLevel, buffMl);
-            },
-            max);
-    }
-
     /// <summary>Mobius SystemMessageId 144 THAT_IS_AN_INCORRECT_TARGET.</summary>
     public const int SysMsgIncorrectTarget = 144;
 
@@ -315,6 +270,16 @@ public sealed partial class ZoneWorld
     {
         if (string.Equals(template.TargetType, "SELF", StringComparison.OrdinalIgnoreCase))
             return player.ObjectId;
+
+        if (SkillDefinition.IsPartyMemberTarget(template.TargetType))
+        {
+            int partyMemberId = request.TargetObjectId > 0 ? request.TargetObjectId : session.SelectedTargetId;
+            if (partyMemberId <= 0)
+                return player.ObjectId;
+            if (!_byId.TryGetValue(partyMemberId, out var partyMember))
+                return 0;
+            return IsPartyMemberSkillTarget(player, partyMember) ? partyMemberId : 0;
+        }
 
         int requested = request.TargetObjectId > 0 ? request.TargetObjectId : session.SelectedTargetId;
         if (requested <= 0)

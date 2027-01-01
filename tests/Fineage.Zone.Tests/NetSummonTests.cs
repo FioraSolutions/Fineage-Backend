@@ -74,7 +74,7 @@ public sealed class NetSummonTests
         Assert.Equal(14111, kat!.NpcId);
         Assert.Equal(7, owner.Inventory.CountOf(CrystalD));
         Assert.Equal(owner.ObjectId, kat.Summon!.OwnerObjectId);
-        Assert.Equal(0.7, kat.Summon.ExpMultiplier, 3);
+        Assert.Equal(0.3f, kat.Summon.ExpPenalty, 3);
 
         var diffs = bench.Rec.Of(nameof(IWorldEventPublisher.FanoutKnownlistDiff));
         Assert.Contains(diffs, a => (int)a[0]! == watcher.ObjectId && ((IReadOnlyList<int>)a[1]!).Contains(kat.ObjectId));

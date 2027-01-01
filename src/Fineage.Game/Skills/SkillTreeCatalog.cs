@@ -70,7 +70,7 @@ public sealed class SkillTreeCatalog
                     skill.GetLevel,
                     skill.AutoGet,
                     skill.LearnedByNpc,
-                    Math.Max(0, skill.LevelUpSp),
+                    skill.LevelUpSp,
                     ParseItems(where, row.ClassId, skill),
                     ParsePrerequisites(where, row.ClassId, skill)));
             }

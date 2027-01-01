@@ -34,12 +34,17 @@ public sealed class ItemEquipSkillCatalog
         _byItem.TryGetValue(itemId, out skills!);
 
     /// <summary>Merge equip skills for every worn piece into <paramref name="target"/> (higher level wins).</summary>
-    public void CollectEquipped(PlayerInventory? inventory, Dictionary<int, int> target)
+    public void CollectEquipped(
+        PlayerInventory? inventory,
+        Dictionary<int, int> target,
+        ReadOnlySpan<PaperdollSlot> skipSlots = default)
     {
         if (inventory == null || _byItem.Count == 0)
             return;
         foreach (PaperdollSlot slot in Enum.GetValues<PaperdollSlot>())
         {
+            if (SkipSlot(skipSlots, slot))
+                continue;
             var item = inventory.GetEquipped(slot);
             if (item == null || !_byItem.TryGetValue(item.ItemId, out var skills))
                 continue;
@@ -52,6 +57,16 @@ public sealed class ItemEquipSkillCatalog
                     target[skill.Id] = level;
             }
         }
+    }
+
+    static bool SkipSlot(ReadOnlySpan<PaperdollSlot> skipSlots, PaperdollSlot slot)
+    {
+        foreach (var skip in skipSlots)
+        {
+            if (skip == slot)
+                return true;
+        }
+        return false;
     }
 
     public static ItemEquipSkillCatalog LoadDefault()

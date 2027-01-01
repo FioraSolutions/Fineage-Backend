@@ -43,6 +43,9 @@ readonly record struct EnterSelfSlot(ushort Opcode, object? Message, byte[]? Pay
 /// </summary>
 readonly record struct BodyFingerprint(
     int SkillCount,
+    int GearSkillCount,
+    int FriendCount,
+    int AbnormalCount,
     bool Hero,
     bool Noble,
     int ClanId,
@@ -69,7 +72,7 @@ readonly record struct BodyFingerprint(
     int WeaponEnchant,
     int PaperdollHash)
 {
-    public static BodyFingerprint Of(ZoneEntity entity, bool dangerArea = false)
+    public static BodyFingerprint Of(ZoneEntity entity, bool dangerArea = false, int friendCount = 0)
     {
         var inventory = entity.Inventory
             ?? throw new InvalidOperationException(
@@ -83,6 +86,9 @@ readonly record struct BodyFingerprint(
 
         return new BodyFingerprint(
             SkillCount: entity.KnownSkills.Count,
+            GearSkillCount: entity.GearSkills.Count,
+            FriendCount: friendCount,
+            AbnormalCount: entity.Abnormals.Count,
             Hero: entity.Hero,
             Noble: entity.Noble,
             ClanId: entity.ClanId,

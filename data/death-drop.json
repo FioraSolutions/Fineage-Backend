@@ -1,5 +1,5 @@
 {
-  "reference": "Mobius CT0 Rates.ini PlayerRateDrop* / KarmaRateDrop* and PVP.ini MinimumPKRequiredToDrop / ListOfNonDroppableItems",
+  "reference": "aCis 382-stable Config.java server.properties KarmaRateDrop* / PlayerRateDrop* and players.properties MinimumPKRequiredToDrop / ListOfNonDroppableItemsForPK",
   "playerDropLimit": 3,
   "playerRateDrop": 5,
   "playerRateDropItem": 70,
@@ -10,6 +10,6 @@
   "karmaRateDropItem": 50,
   "karmaRateDropEquip": 40,
   "karmaRateDropEquipWeapon": 10,
-  "karmaPkLimit": 6,
+  "karmaPkLimit": 5,
   "nonDroppableItemIds": [57, 1147, 425, 1146, 461, 10, 2368, 7, 6, 2370, 2369, 6842, 6611, 6612, 6613, 6614, 6615, 6616, 6617, 6618, 6619, 6620, 6621, 7694, 8181, 5575, 7694]
 }

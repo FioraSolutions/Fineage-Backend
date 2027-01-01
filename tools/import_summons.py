@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Servitor summon skills (Mobius CT_0 skill XML, effect "Summon") -> data/summons.json.
+"""Servitor summon skills -> data/summons.json.
 
-Per skill level: servitor npcId, the items the cast itself spends (itemConsumeId x itemConsumeCount), the upkeep item
-spent every consumeItemInterval seconds while it stays, its lifetime and the owner's exp multiplier.
-Values are transcribed as data; the behaviour lives in Fineage.Zone (ZoneWorldSummons).
+Mobius CT_0 stats/skills supply npcId, crystal costs, upkeep and lifetime. Servitor kill XP uses aCis
+<set name="expPenalty"> from ref/acis-382-stable/data/xml/skills (owner keeps 1 - penalty). See also
+tools/sync_acis_pet_summon_pr1.py to refresh penalties after XML pin updates.
 """
 import json
 import pathlib
@@ -11,6 +11,7 @@ import re
 import subprocess
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+ACIS_SKILLS = ROOT / "ref" / "acis-382-stable" / "data" / "xml" / "skills"
 MOBIUS = "/workspace/mobius"
 SKILLS = "L2J_Mobius_CT_0_Interlude/dist/game/data/stats/skills"
 NPCS = "L2J_Mobius_CT_0_Interlude/dist/game/data/stats/npcs"
@@ -33,6 +34,18 @@ def value(raw, tables, level, default=None):
 def tag(body, name):
     m = re.search(rf"<{name}>([^<]*)</{name}>", body)
     return m.group(1) if m else None
+
+
+def acis_exp_penalty(skill_id: int) -> float | None:
+    for path in ACIS_SKILLS.glob("*.xml"):
+        text = path.read_text(encoding="utf-8")
+        m = re.search(rf'<skill id="{skill_id}"[^>]*>.*?</skill>', text, re.S)
+        if not m:
+            continue
+        p = re.search(r'<set name="expPenalty" val="([^"]+)"', m.group(0))
+        if p:
+            return float(p.group(1))
+    return None
 
 
 def main():
@@ -60,6 +73,12 @@ def main():
                     "lifeTimeSec": int(value(tag(eff, "lifeTime"), tables, lv, 3600)),
                     "expMultiplier": float(value(tag(eff, "expMultiplier"), tables, lv, 1)),
                 })
+            sid = int(m.group(1))
+            penalty = acis_exp_penalty(sid)
+            if penalty is not None:
+                for row in levels:
+                    row["expPenalty"] = penalty
+                    row["expMultiplier"] = round(1.0 - penalty, 4)
             if levels and levels[0]["itemId"] == 0:
                 for row in levels:
                     row["itemCount"] = 0

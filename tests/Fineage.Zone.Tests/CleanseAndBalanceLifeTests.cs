@@ -1,5 +1,6 @@
 using Fineage.Protocol;
 using Fineage.Zone.Combat;
+using Fineage.Zone.Tests.Support;
 using Fineage.Zone.World;
 using Xunit;
 
@@ -8,6 +9,9 @@ namespace Fineage.Zone.Tests;
 /// <summary>Mobius Cleanse (DispelByCategory debuff) and Balance Life (RebalanceHP).</summary>
 public sealed class CleanseAndBalanceLifeTests
 {
+    static NetTestKit CleanseKit() =>
+        new(LoadTestCombatSettings.Disabled, Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting",
+            combatRandom: new AlwaysLandCombatRandom());
     const int Cleanse = 1409;
     const int BalanceLife = 1335;
     const int HolySpiritOre = 8874;
@@ -71,7 +75,7 @@ public sealed class CleanseAndBalanceLifeTests
     [Fact]
     public async Task Cleanse_on_self_removes_dispellable_debuffs_and_keeps_buffs()
     {
-        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
+        var kit = CleanseKit();
         var (session, player) = await kit.EnterAsync(classId: 10, level: 80);
         player.KnownSkills[Cleanse] = 1;
         player.CurMp = 500;
@@ -98,7 +102,7 @@ public sealed class CleanseAndBalanceLifeTests
     [Fact]
     public async Task Cleanse_on_friendly_party_member_removes_debuffs_and_cc()
     {
-        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
+        var kit = CleanseKit();
         var (leaderSession, leader, _, member) = await PartyPairAsync(kit);
         leader.KnownSkills[Cleanse] = 1;
         leader.CurMp = 500;
@@ -119,7 +123,7 @@ public sealed class CleanseAndBalanceLifeTests
     [Fact]
     public async Task Cleanse_refuses_monster_target_without_casting()
     {
-        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
+        var kit = CleanseKit();
         var mob = kit.World.FirstAttackableNpc()!;
         var (session, player) = await kit.EnterAsync(classId: 10, level: 80, x: mob.X, y: mob.Y, z: mob.Z);
         player.KnownSkills[Cleanse] = 1;
@@ -137,7 +141,7 @@ public sealed class CleanseAndBalanceLifeTests
     [InlineData(RaidCurseSilence)]
     public async Task Cleanse_leaves_raid_curse_when_not_dispellable(int raidCurseId)
     {
-        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
+        var kit = CleanseKit();
         var (leaderSession, leader, _, member) = await PartyPairAsync(kit);
         leader.KnownSkills[Cleanse] = 1;
         leader.CurMp = 500;

@@ -7855,7 +7855,8 @@
       "effectRange": 400,
       "acisSkillType": "SWEEP",
       "canBeReflected": true,
-      "acisCastRange": 20
+      "acisCastRange": 20,
+      "staticReuse": true
     },
     {
       "skillId": 44,
@@ -26514,7 +26515,8 @@
       "magicType": 2,
       "acisSkillType": "TAKECASTLE",
       "canBeReflected": true,
-      "acisCastRange": 85
+      "acisCastRange": 85,
+      "staticHitTime": true
     },
     {
       "skillId": 247,
@@ -26542,7 +26544,9 @@
       "magicType": 2,
       "acisSkillType": "SIEGEFLAG",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "staticReuse": true,
+      "staticHitTime": true
     },
     {
       "skillId": 248,
@@ -36566,7 +36570,9 @@
       "magicType": 2,
       "acisSkillType": "SIEGEFLAG",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "staticReuse": true,
+      "staticHitTime": true
     },
     {
       "skillId": 327,
@@ -36967,7 +36973,8 @@
             "hp": 75
           }
         }
-      ]
+      ],
+      "maxNegatedEffects": 5
     },
     {
       "skillId": 343,
@@ -38880,7 +38887,8 @@
       ],
       "acisSkillType": "BUFF",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "staticReuse": true
     },
     {
       "skillId": 396,
@@ -38910,7 +38918,8 @@
       ],
       "acisSkillType": "BUFF",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "staticReuse": true
     },
     {
       "skillId": 400,
@@ -41337,7 +41346,8 @@
       "channelingSkillId": 5104,
       "acisSkillType": "FUSION",
       "canBeReflected": true,
-      "acisCastRange": 400
+      "acisCastRange": 400,
+      "staticReuse": true
     },
     {
       "skillId": 427,
@@ -41368,7 +41378,8 @@
       "channelingSkillId": 5105,
       "acisSkillType": "FUSION",
       "canBeReflected": true,
-      "acisCastRange": 400
+      "acisCastRange": 400,
+      "staticReuse": true
     },
     {
       "skillId": 428,
@@ -41666,7 +41677,8 @@
       ],
       "acisSkillType": "BUFF",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "staticReuse": true
     },
     {
       "skillId": 439,
@@ -42453,7 +42465,9 @@
             "battleForce": 2
           }
         }
-      ]
+      ],
+      "staticReuse": true,
+      "staticHitTime": true
     },
     {
       "skillId": 455,
@@ -42506,7 +42520,9 @@
             "battleForce": 2
           }
         }
-      ]
+      ],
+      "staticReuse": true,
+      "staticHitTime": true
     },
     {
       "skillId": 456,
@@ -42559,7 +42575,9 @@
             "battleForce": 2
           }
         }
-      ]
+      ],
+      "staticReuse": true,
+      "staticHitTime": true
     },
     {
       "skillId": 457,
@@ -42612,7 +42630,9 @@
             "battleForce": 2
           }
         }
-      ]
+      ],
+      "staticReuse": true,
+      "staticHitTime": true
     },
     {
       "skillId": 458,
@@ -42665,7 +42685,9 @@
             "battleForce": 2
           }
         }
-      ]
+      ],
+      "staticReuse": true,
+      "staticHitTime": true
     },
     {
       "skillId": 459,
@@ -42718,7 +42740,9 @@
             "battleForce": 2
           }
         }
-      ]
+      ],
+      "staticReuse": true,
+      "staticHitTime": true
     },
     {
       "skillId": 460,
@@ -42771,7 +42795,9 @@
             "battleForce": 2
           }
         }
-      ]
+      ],
+      "staticReuse": true,
+      "staticHitTime": true
     },
     {
       "skillId": 461,
@@ -46557,7 +46583,9 @@
       ],
       "acisSkillType": "CANCEL",
       "canBeReflected": true,
-      "acisCastRange": 600
+      "acisCastRange": 600,
+      "maxNegatedEffects": 5,
+      "effectPower": 80
     },
     {
       "skillId": 1059,
@@ -70159,7 +70187,8 @@
       "magicType": 2,
       "acisSkillType": "DWARVEN_CRAFT",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "staticHitTime": true
     },
     {
       "skillId": 1322,
@@ -70184,7 +70213,8 @@
       "magicType": 2,
       "acisSkillType": "COMMON_CRAFT",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "staticHitTime": true
     },
     {
       "skillId": 1323,
@@ -71691,7 +71721,9 @@
       "affectRange": 200,
       "acisSkillType": "WARRIOR_BANE",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "maxNegatedEffects": -1,
+      "effectPower": 40
     },
     {
       "skillId": 1345,
@@ -71721,7 +71753,9 @@
       "affectRange": 200,
       "acisSkillType": "MAGE_BANE",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "maxNegatedEffects": -1,
+      "effectPower": 40
     },
     {
       "skillId": 1346,
@@ -71887,7 +71921,9 @@
       ],
       "acisSkillType": "WARRIOR_BANE",
       "canBeReflected": true,
-      "acisCastRange": 600
+      "acisCastRange": 600,
+      "maxNegatedEffects": -1,
+      "effectPower": 80
     },
     {
       "skillId": 1351,
@@ -71917,7 +71953,9 @@
       ],
       "acisSkillType": "MAGE_BANE",
       "canBeReflected": true,
-      "acisCastRange": 600
+      "acisCastRange": 600,
+      "maxNegatedEffects": -1,
+      "effectPower": 80
     },
     {
       "skillId": 1352,
@@ -72660,7 +72698,8 @@
       "magicType": 1,
       "acisSkillType": "BUFF",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "staticReuse": true
     },
     {
       "skillId": 1375,
@@ -72712,7 +72751,8 @@
       ],
       "acisSkillType": "MUTE",
       "canBeReflected": false,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "staticReuse": true
     },
     {
       "skillId": 1376,
@@ -72764,7 +72804,8 @@
       ],
       "acisSkillType": "FEAR",
       "canBeReflected": false,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "staticReuse": true
     },
     {
       "skillId": 1380,
@@ -75399,7 +75440,8 @@
       ],
       "acisSkillType": "BUFF",
       "canBeReflected": true,
-      "acisCastRange": 400
+      "acisCastRange": 400,
+      "staticReuse": true
     },
     {
       "skillId": 1411,
@@ -75773,7 +75815,8 @@
             "spellForce": 3
           }
         }
-      ]
+      ],
+      "staticReuse": true
     },
     {
       "skillId": 1420,
@@ -75834,7 +75877,8 @@
             "spellForce": 3
           }
         }
-      ]
+      ],
+      "staticReuse": true
     },
     {
       "skillId": 1421,
@@ -75895,7 +75939,8 @@
             "spellForce": 3
           }
         }
-      ]
+      ],
+      "staticReuse": true
     },
     {
       "skillId": 1422,
@@ -75948,7 +75993,8 @@
             "spellForce": 3
           }
         }
-      ]
+      ],
+      "staticReuse": true
     },
     {
       "skillId": 1423,
@@ -76009,7 +76055,8 @@
             "spellForce": 3
           }
         }
-      ]
+      ],
+      "staticReuse": true
     },
     {
       "skillId": 1424,
@@ -76062,7 +76109,8 @@
             "spellForce": 2
           }
         }
-      ]
+      ],
+      "staticReuse": true
     },
     {
       "skillId": 1425,
@@ -76116,7 +76164,8 @@
             "spellForce": 2
           }
         }
-      ]
+      ],
+      "staticReuse": true
     },
     {
       "skillId": 1426,
@@ -76169,7 +76218,8 @@
             "spellForce": 2
           }
         }
-      ]
+      ],
+      "staticReuse": true
     },
     {
       "skillId": 1427,
@@ -76226,7 +76276,8 @@
             "spellForce": 2
           }
         }
-      ]
+      ],
+      "staticReuse": true
     },
     {
       "skillId": 1428,
@@ -76279,7 +76330,8 @@
             "spellForce": 3
           }
         }
-      ]
+      ],
+      "staticReuse": true
     },
     {
       "skillId": 1429,
@@ -76385,7 +76437,8 @@
       ],
       "acisSkillType": "BUFF",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "staticReuse": true
     },
     {
       "skillId": 2011,
@@ -76506,7 +76559,8 @@
       "magicType": 2,
       "acisSkillType": "RECALL",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "staticHitTime": true
     },
     {
       "skillId": 2014,
@@ -76530,7 +76584,8 @@
       "magicType": 2,
       "acisSkillType": "RESURRECT",
       "canBeReflected": true,
-      "acisCastRange": 400
+      "acisCastRange": 400,
+      "staticHitTime": true
     },
     {
       "skillId": 2025,
@@ -76849,7 +76904,8 @@
       "magicType": 2,
       "acisSkillType": "RECALL",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "staticHitTime": true
     },
     {
       "skillId": 2042,
@@ -77007,7 +77063,8 @@
       "magicType": 2,
       "acisSkillType": "COREDONE",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "staticHitTime": true
     },
     {
       "skillId": 2049,
@@ -77031,7 +77088,8 @@
       "magicType": 2,
       "acisSkillType": "RESURRECT",
       "canBeReflected": true,
-      "acisCastRange": 400
+      "acisCastRange": 400,
+      "staticHitTime": true
     },
     {
       "skillId": 2060,
@@ -77904,7 +77962,8 @@
       ],
       "acisSkillType": "DRAIN_SOUL",
       "canBeReflected": true,
-      "acisCastRange": 300
+      "acisCastRange": 300,
+      "staticHitTime": true
     },
     {
       "skillId": 2097,
@@ -77948,7 +78007,8 @@
       "effectRange": 400,
       "acisSkillType": "SOW",
       "canBeReflected": true,
-      "acisCastRange": 40
+      "acisCastRange": 40,
+      "staticHitTime": true
     },
     {
       "skillId": 2098,
@@ -77974,7 +78034,8 @@
       "effectRange": 400,
       "acisSkillType": "HARVEST",
       "canBeReflected": true,
-      "acisCastRange": 20
+      "acisCastRange": 20,
+      "staticHitTime": true
     },
     {
       "skillId": 2099,
@@ -77998,7 +78059,8 @@
       "magicType": 2,
       "acisSkillType": "RECALL",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "staticHitTime": true
     },
     {
       "skillId": 2100,
@@ -78022,7 +78084,8 @@
       "magicType": 2,
       "acisSkillType": "RECALL",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "staticHitTime": true
     },
     {
       "skillId": 2104,
@@ -78799,6 +78862,48 @@
       ]
     },
     {
+      "skillId": 2166,
+      "name": "CP Gauge Potion",
+      "levels": 2,
+      "passive": false,
+      "operateType": "A1",
+      "targetType": "SELF",
+      "castRange": 40,
+      "reuseDelayMs": 50,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 0,
+          "power": 50,
+          "abnormalLevel": 1,
+          "coolTimeMs": 0,
+          "hitTimeMs": 0
+        },
+        {
+          "level": 2,
+          "mpConsume": 0,
+          "power": 200,
+          "abnormalLevel": 1,
+          "coolTimeMs": 0,
+          "hitTimeMs": 0
+        }
+      ],
+      "magicType": 2,
+      "acisSkillType": "COMBATPOINTHEAL",
+      "canBeReflected": true,
+      "acisCastRange": -1,
+      "castConditionBlocks": [
+        {
+          "msgId": 113,
+          "addSkillName": true,
+          "condition": {
+            "op": "player",
+            "flying": false
+          }
+        }
+      ]
+    },
+    {
       "skillId": 2168,
       "name": "Raid Blessing",
       "levels": 6,
@@ -78872,7 +78977,8 @@
             "flying": false
           }
         }
-      ]
+      ],
+      "staticHitTime": true
     },
     {
       "skillId": 2169,
@@ -79070,7 +79176,8 @@
             "clanhall": -1
           }
         }
-      ]
+      ],
+      "staticHitTime": true
     },
     {
       "skillId": 2179,
@@ -79094,7 +79201,8 @@
       "magicType": 2,
       "acisSkillType": "RESURRECT",
       "canBeReflected": true,
-      "acisCastRange": 400
+      "acisCastRange": 400,
+      "staticHitTime": true
     },
     {
       "skillId": 2190,
@@ -80772,7 +80880,8 @@
       "magicType": 2,
       "acisSkillType": "TELEPORT",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "staticHitTime": true
     },
     {
       "skillId": 2214,
@@ -80868,7 +80977,8 @@
       "magicType": 2,
       "acisSkillType": "TELEPORT",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "staticHitTime": true
     },
     {
       "skillId": 2217,
@@ -82050,7 +82160,8 @@
             "flying": false
           }
         }
-      ]
+      ],
+      "staticHitTime": true
     },
     {
       "skillId": 2234,
@@ -82111,7 +82222,8 @@
             ]
           }
         }
-      ]
+      ],
+      "staticHitTime": true
     },
     {
       "skillId": 2248,
@@ -82147,7 +82259,8 @@
             "flying": false
           }
         }
-      ]
+      ],
+      "staticHitTime": true
     },
     {
       "skillId": 2249,
@@ -82183,7 +82296,8 @@
             "flying": false
           }
         }
-      ]
+      ],
+      "staticHitTime": true
     },
     {
       "skillId": 2250,
@@ -82219,7 +82333,8 @@
             "flying": false
           }
         }
-      ]
+      ],
+      "staticHitTime": true
     },
     {
       "skillId": 2251,
@@ -82255,7 +82370,8 @@
             "flying": false
           }
         }
-      ]
+      ],
+      "staticHitTime": true
     },
     {
       "skillId": 2252,
@@ -82291,7 +82407,8 @@
             "flying": false
           }
         }
-      ]
+      ],
+      "staticHitTime": true
     },
     {
       "skillId": 2253,
@@ -82327,7 +82444,8 @@
             "flying": false
           }
         }
-      ]
+      ],
+      "staticHitTime": true
     },
     {
       "skillId": 2260,
@@ -83532,7 +83650,8 @@
             "flying": false
           }
         }
-      ]
+      ],
+      "staticHitTime": true
     },
     {
       "skillId": 2279,
@@ -83582,7 +83701,8 @@
             "flying": false
           }
         }
-      ]
+      ],
+      "staticHitTime": true
     },
     {
       "skillId": 2280,
@@ -83618,7 +83738,8 @@
             "flying": false
           }
         }
-      ]
+      ],
+      "staticHitTime": true
     },
     {
       "skillId": 2281,
@@ -83654,7 +83775,8 @@
             "flying": false
           }
         }
-      ]
+      ],
+      "staticHitTime": true
     },
     {
       "skillId": 2282,
@@ -83690,7 +83812,8 @@
             "flying": false
           }
         }
-      ]
+      ],
+      "staticHitTime": true
     },
     {
       "skillId": 2283,
@@ -83726,7 +83849,8 @@
             "flying": false
           }
         }
-      ]
+      ],
+      "staticHitTime": true
     },
     {
       "skillId": 2284,
@@ -83762,7 +83886,8 @@
             "flying": false
           }
         }
-      ]
+      ],
+      "staticHitTime": true
     },
     {
       "skillId": 2285,
@@ -83798,7 +83923,8 @@
             "flying": false
           }
         }
-      ]
+      ],
+      "staticHitTime": true
     },
     {
       "skillId": 2286,
@@ -83862,7 +83988,8 @@
       "magicType": 2,
       "acisSkillType": "BUFF",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "staticHitTime": true
     },
     {
       "skillId": 2310,
@@ -83888,7 +84015,8 @@
       "magicType": 2,
       "acisSkillType": "BUFF",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "staticHitTime": true
     },
     {
       "skillId": 2311,
@@ -83914,7 +84042,8 @@
       "magicType": 2,
       "acisSkillType": "BUFF",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "staticHitTime": true
     },
     {
       "skillId": 2312,
@@ -83940,7 +84069,8 @@
       "magicType": 2,
       "acisSkillType": "BUFF",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "staticHitTime": true
     },
     {
       "skillId": 2313,
@@ -83966,7 +84096,8 @@
       "magicType": 2,
       "acisSkillType": "BUFF",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "staticHitTime": true
     },
     {
       "skillId": 2314,
@@ -83992,7 +84123,8 @@
       "magicType": 2,
       "acisSkillType": "BUFF",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "staticHitTime": true
     },
     {
       "skillId": 2315,
@@ -84018,7 +84150,8 @@
       "magicType": 2,
       "acisSkillType": "BUFF",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "staticHitTime": true
     },
     {
       "skillId": 2316,
@@ -84044,7 +84177,8 @@
       "magicType": 2,
       "acisSkillType": "BUFF",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "staticHitTime": true
     },
     {
       "skillId": 2317,
@@ -84070,7 +84204,8 @@
       "magicType": 2,
       "acisSkillType": "BUFF",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "staticHitTime": true
     },
     {
       "skillId": 2318,
@@ -84096,7 +84231,8 @@
       "magicType": 2,
       "acisSkillType": "BUFF",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "staticHitTime": true
     },
     {
       "skillId": 2319,
@@ -84122,7 +84258,8 @@
       "magicType": 2,
       "acisSkillType": "BUFF",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "staticHitTime": true
     },
     {
       "skillId": 2323,
@@ -86636,7 +86773,8 @@
       ],
       "acisSkillType": "MDAM",
       "canBeReflected": true,
-      "acisCastRange": 900
+      "acisCastRange": 900,
+      "staticReuse": true
     },
     {
       "skillId": 3167,
@@ -86755,7 +86893,8 @@
       ],
       "acisSkillType": "MDAM",
       "canBeReflected": true,
-      "acisCastRange": 900
+      "acisCastRange": 900,
+      "staticReuse": true
     },
     {
       "skillId": 3168,
@@ -86874,7 +87013,8 @@
       ],
       "acisSkillType": "MDAM",
       "canBeReflected": true,
-      "acisCastRange": 900
+      "acisCastRange": 900,
+      "staticReuse": true
     },
     {
       "skillId": 3169,
@@ -86993,7 +87133,8 @@
       ],
       "acisSkillType": "MDAM",
       "canBeReflected": true,
-      "acisCastRange": 900
+      "acisCastRange": 900,
+      "staticReuse": true
     },
     {
       "skillId": 3170,
@@ -87112,7 +87253,8 @@
       ],
       "acisSkillType": "MDAM",
       "canBeReflected": true,
-      "acisCastRange": 900
+      "acisCastRange": 900,
+      "staticReuse": true
     },
     {
       "skillId": 3171,
@@ -87231,7 +87373,8 @@
       ],
       "acisSkillType": "MDAM",
       "canBeReflected": true,
-      "acisCastRange": 900
+      "acisCastRange": 900,
+      "staticReuse": true
     },
     {
       "skillId": 3172,
@@ -87350,7 +87493,8 @@
       ],
       "acisSkillType": "MDAM",
       "canBeReflected": true,
-      "acisCastRange": 900
+      "acisCastRange": 900,
+      "staticReuse": true
     },
     {
       "skillId": 3173,
@@ -87470,7 +87614,8 @@
       "affectRange": 200,
       "acisSkillType": "MDAM",
       "canBeReflected": true,
-      "acisCastRange": 500
+      "acisCastRange": 500,
+      "staticReuse": true
     },
     {
       "skillId": 3174,
@@ -87590,7 +87735,8 @@
       "affectRange": 200,
       "acisSkillType": "MDAM",
       "canBeReflected": true,
-      "acisCastRange": 500
+      "acisCastRange": 500,
+      "staticReuse": true
     },
     {
       "skillId": 3175,
@@ -87710,7 +87856,8 @@
       "affectRange": 200,
       "acisSkillType": "MDAM",
       "canBeReflected": true,
-      "acisCastRange": 500
+      "acisCastRange": 500,
+      "staticReuse": true
     },
     {
       "skillId": 3176,
@@ -87830,7 +87977,8 @@
       "affectRange": 200,
       "acisSkillType": "MDAM",
       "canBeReflected": true,
-      "acisCastRange": 500
+      "acisCastRange": 500,
+      "staticReuse": true
     },
     {
       "skillId": 3177,
@@ -87950,7 +88098,8 @@
       "affectRange": 200,
       "acisSkillType": "MDAM",
       "canBeReflected": true,
-      "acisCastRange": 500
+      "acisCastRange": 500,
+      "staticReuse": true
     },
     {
       "skillId": 3178,
@@ -88070,7 +88219,8 @@
       "affectRange": 200,
       "acisSkillType": "MDAM",
       "canBeReflected": true,
-      "acisCastRange": 500
+      "acisCastRange": 500,
+      "staticReuse": true
     },
     {
       "skillId": 3179,
@@ -88190,7 +88340,8 @@
       "affectRange": 200,
       "acisSkillType": "MDAM",
       "canBeReflected": true,
-      "acisCastRange": 500
+      "acisCastRange": 500,
+      "staticReuse": true
     },
     {
       "skillId": 3180,
@@ -88309,7 +88460,8 @@
       "affectRange": 200,
       "acisSkillType": "MDAM",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "staticReuse": true
     },
     {
       "skillId": 3181,
@@ -88428,7 +88580,8 @@
       "affectRange": 200,
       "acisSkillType": "MDAM",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "staticReuse": true
     },
     {
       "skillId": 3182,
@@ -88547,7 +88700,8 @@
       "affectRange": 200,
       "acisSkillType": "MDAM",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "staticReuse": true
     },
     {
       "skillId": 3183,
@@ -88666,7 +88820,8 @@
       "affectRange": 200,
       "acisSkillType": "MDAM",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "staticReuse": true
     },
     {
       "skillId": 3184,
@@ -88785,7 +88940,8 @@
       "affectRange": 200,
       "acisSkillType": "MDAM",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "staticReuse": true
     },
     {
       "skillId": 3185,
@@ -88904,7 +89060,8 @@
       "affectRange": 200,
       "acisSkillType": "MDAM",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "staticReuse": true
     },
     {
       "skillId": 3186,
@@ -89023,7 +89180,8 @@
       "affectRange": 200,
       "acisSkillType": "MDAM",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "staticReuse": true
     },
     {
       "skillId": 3542,
@@ -90195,7 +90353,9 @@
             ]
           }
         }
-      ]
+      ],
+      "staticReuse": true,
+      "staticHitTime": true
     },
     {
       "skillId": 3627,
@@ -90241,7 +90401,9 @@
             ]
           }
         }
-      ]
+      ],
+      "staticReuse": true,
+      "staticHitTime": true
     },
     {
       "skillId": 3628,
@@ -90287,7 +90449,9 @@
             ]
           }
         }
-      ]
+      ],
+      "staticReuse": true,
+      "staticHitTime": true
     },
     {
       "skillId": 3629,
@@ -90472,7 +90636,8 @@
             "olympiad": false
           }
         }
-      ]
+      ],
+      "staticReuse": true
     },
     {
       "skillId": 3633,
@@ -128300,7 +128465,8 @@
       "affectRange": 150,
       "acisSkillType": "MDAM",
       "canBeReflected": true,
-      "acisCastRange": -1
+      "acisCastRange": -1,
+      "maxNegatedEffects": 20
     },
     {
       "skillId": 5043,

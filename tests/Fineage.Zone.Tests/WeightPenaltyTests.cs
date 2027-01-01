@@ -2,6 +2,7 @@ using Fineage.Game;
 using Fineage.Game.Quests;
 using Fineage.Net.Contract;
 using Fineage.Protocol;
+using Fineage.QaBots.Oracle;
 using Fineage.Zone;
 using Fineage.Zone.Combat;
 using Fineage.Zone.Net;
@@ -11,9 +12,9 @@ using Xunit;
 namespace Fineage.Zone.Tests;
 
 /// <summary>
-/// Pure overload maths from Mobius <c>Player.refreshOverloaded()</c> (<c>Player.java:1970-2015</c>) and the load limit
-/// it is measured against (<c>Creature.getMaxLoad()</c>, <c>Creature.java:6278-6288</c>):
-/// <c>weightproc = (load - bonusWeightPenalty) * 1000 / maxLoad</c> with Java integer division, then
+/// Pure overload maths from pinned aCis <c>Player.refreshOverloaded</c>
+/// (<c>ref/acis-382-stable/java/player/Player-maxLoad-weight-excerpt.java</c>):
+/// <c>weightproc = load * 1000 / maxLoad</c> with Java integer division, then
 /// <c>&lt;500 / &lt;666 / &lt;800 / &lt;1000 / else</c> → levels 0/1/2/3/4.
 /// </summary>
 public sealed class WeightPenaltyMathTests
@@ -78,24 +79,26 @@ public sealed class WeightPenaltyMathTests
         Assert.False(WeightPenalty.IsOverloaded(0, 0));
     }
 
-    [Fact]
-    public void Base_max_load_is_con_bonus_times_69000_times_alt_weight_limit()
+    [Theory]
+    [InlineData(0, 31_000)]
+    [InlineData(36, 88_366)]
+    [InlineData(43, 108_674)]
+    [InlineData(59, 174_374)]
+    [InlineData(60, 176_000)]
+    public void Base_max_load_matches_the_acis_pin(int con, int expectedFromPin)
     {
-        // Elven Fighter CON 36 → stat bonus 1.28 (data/stat-bonuses.json): 1.28 * 69000 = 88320.
-        Assert.Equal(88_320, WeightPenalty.BaseMaxLoad(1.28));
-        Assert.Equal(88_320, WeightPenalty.BaseMaxLoad(1.28, 1.0));
-        Assert.Equal(88_320, WeightPenalty.BaseMaxLoad(1.28, WeightPenalty.DefaultAltWeightLimit));
+        Assert.Equal(expectedFromPin, PinnedAcisMaxLoadFormulas.BaseBeforeSkills(con));
+        Assert.Equal(expectedFromPin, WeightPenalty.BaseMaxLoad(con));
+        Assert.Equal(expectedFromPin, Fineage.Game.Services.WarehouseRules.MaxLoad(con));
+    }
 
-        // Config.ALT_WEIGHT_LIMIT multiplies before the floor (Creature.java:6284).
-        Assert.Equal(176_640, WeightPenalty.BaseMaxLoad(1.28, 2.0));
-        Assert.Equal(88_322, WeightPenalty.BaseMaxLoad(1.28, 1.00003)); // 88322.64 floored
-        Assert.Equal(0, WeightPenalty.BaseMaxLoad(0));
-
-        Assert.Equal(4270, WeightPenalty.SkillId);
-        Assert.Equal(4, WeightPenalty.MaxLevel);
-        Assert.Equal(1, WeightPenalty.DefaultAltWeightLimit);
-        Assert.Equal(WeightPenalty.BaseMaxLoad(1.28), Fineage.Game.Services.WarehouseRules.MaxLoad(1.28));
-        Assert.Equal(69_000, Fineage.Game.Services.WarehouseRules.BaseMaxLoad);
+    [Fact]
+    public void Alt_weight_limit_multiplies_the_acis_base_before_passives()
+    {
+        int con = 36;
+        int baseOne = PinnedAcisMaxLoadFormulas.BaseBeforeSkills(con, 1);
+        Assert.Equal(88_366, baseOne);
+        Assert.Equal(baseOne * 2, WeightPenalty.BaseMaxLoad(con, 2.0));
     }
 
     [Fact]
@@ -336,9 +339,8 @@ public sealed class WeightPenaltyWorldTests
     static long MinLoadFor(NetTestKit kit, ZoneEntity player, int permille)
     {
         int max = kit.World.MaxLoadOf(player);
-        long bonus = kit.World.BonusWeightPenaltyOf(player);
-        long load = bonus + (long)permille * max / 1000;
-        while (WeightPenalty.WeightPercent(load, max, bonus) < permille)
+        long load = (long)permille * max / 1000;
+        while (WeightPenalty.WeightPercent(load, max) < permille)
             load++;
         return load;
     }
@@ -352,11 +354,12 @@ public sealed class WeightPenaltyWorldTests
         var (session, player) = await kit.EnterAsync(classId: 18);
 
         Assert.Equal(
-            WeightPenalty.Level(player.Inventory!.TotalWeight, kit.World.MaxLoadOf(player), kit.World.BonusWeightPenaltyOf(player)),
+            PinnedAcisMaxLoadFormulas.WeightPenaltyLevel(
+                player.Inventory!.TotalWeight, kit.World.MaxLoadOf(player)),
             player.WeightPenaltyLevel);
 
         // Official Interlude initialEquipment.xml for an elven fighter is Squire's Sword + Dagger + Squire's
-        // Shirt/Pants + Tutorial Guide: 7821 of an 88320 limit (~9%), so a brand-new character is at level 0.
+        // Shirt/Pants + Tutorial Guide: 7821 of an 88366 limit (~9%), so a brand-new character is at level 0.
         Assert.Equal(7_821L, player.Inventory.TotalWeight);
         Assert.Equal(0, player.WeightPenaltyLevel);
         Assert.NotNull(session);
@@ -519,8 +522,8 @@ public sealed class WeightPenaltyWorldTests
         var (_, player) = await kit.EnterAsync(classId: 18);
 
         int baseLoad = kit.World.MaxLoadOf(player);
-        Assert.Equal(WeightPenalty.BaseMaxLoad(1.28, ZoneWeightSettings.AltWeightLimit), baseLoad);
-        Assert.Equal(88_320, baseLoad); // AltWeightLimit is 1 unless the env overrides it
+        Assert.Equal(PinnedAcisMaxLoadFormulas.BaseBeforeSkills(36, ZoneWeightSettings.AltWeightLimit), baseLoad);
+        Assert.Equal(88_366, baseLoad);
 
         // Weight Limit 150 is a real passive in the regenerated catalog: weightLimit ×2 at level 1.
         player.KnownSkills[150] = 1;
@@ -537,26 +540,24 @@ public sealed class WeightPenaltyWorldTests
     }
 
     [Fact]
-    public async Task Bonus_weight_penalty_comes_from_the_armor_set_passive()
+    public async Task Armor_set_passive_adds_to_max_load_on_acis()
     {
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (_, player) = await kit.EnterAsync(classId: 18);
 
-        // Creature.java:6294 calcStat(Stat.WEIGHT_PENALTY, 1): the default is 1, not 0.
-        Assert.Equal(1L, kit.World.BonusWeightPenaltyOf(player));
-
-        // Composite Heavy Armor Set 3512 adds 5795 (data/stats/skills/03500-03599.xml).
+        int plain = kit.World.MaxLoadOf(player);
+        // Composite Heavy Armor Set 3512: <add stat="maxLoad" val="5795"/> on the aCis pin datapack.
         player.KnownSkills[3512] = 1;
         try
         {
-            Assert.Equal(5_796L, kit.World.BonusWeightPenaltyOf(player));
+            Assert.Equal(plain + 5_795, kit.World.MaxLoadOf(player));
         }
         finally
         {
             player.KnownSkills.Remove(3512);
         }
 
-        Assert.Equal(1L, kit.World.BonusWeightPenaltyOf(player));
+        Assert.Equal(plain, kit.World.MaxLoadOf(player));
     }
 
     [Fact]
@@ -627,7 +628,7 @@ public sealed class WeightPenaltyWorldTests
 /// </summary>
 public sealed class WeightPenaltyRegenTests
 {
-    /// <summary>Clean baseline: official Interlude paperdoll only (6651 of 88320 ≈ 8%), so the penalty level is 0.</summary>
+    /// <summary>Clean baseline: official Interlude paperdoll only (~8% of aCis max), so the penalty level is 0.</summary>
     static async Task<(NetTestKit Kit, ZoneEntity Player)> SetupAsync()
     {
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);

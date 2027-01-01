@@ -59,10 +59,14 @@ public sealed partial class ZoneWorld
             return null;
         }
 
-        if (wasLeader)
+        if (wasLeader && party.MemberIds.Count > 0)
         {
-            party.LeaderObjectId = party.MemberIds[0];
-            _party.NotifyRosterMetadataChanged();
+            // aCis Party.java removePartyMember disbands when the leader leaves voluntarily; on disconnect we keep
+            // the party and promote the next member so spoil/ground loot (Party.distributeItem) and the membership
+            // catalog do not stall. Mobius/Fineage net-protocol: leadership passes to member index 0 (leader-first roster).
+            PromotePartyLeader(party, party.MemberIds[0]);
+            if (kind == PartyLeaveKind.Disconnected)
+                _party.Resync(party);
         }
 
         if (wasLeader && (PartyRules.AllowLeaderLeaveWithoutDisband || kind == PartyLeaveKind.Disconnected))
@@ -132,6 +136,15 @@ public sealed partial class ZoneWorld
             PartyId = partyId,
             Members = rows
         });
+
+    /// <summary>Mobius <c>Party.changePartyLeader</c>: leader id and roster index 0 stay aligned for BY_TURN loot.</summary>
+    void PromotePartyLeader(ZoneParty party, int newLeaderObjectId)
+    {
+        party.LeaderObjectId = newLeaderObjectId;
+        party.MemberIds.Remove(newLeaderObjectId);
+        party.MemberIds.Insert(0, newLeaderObjectId);
+        _party.NotifyRosterMetadataChanged();
+    }
 
     void FanPartyJoinResult(IReadOnlyList<int> watchers, int response) =>
         NetBridge?.FanoutPartyJoinResult(watchers, new PartyJoinResultMsg { Response = response });

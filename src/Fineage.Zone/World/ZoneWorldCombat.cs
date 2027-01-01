@@ -690,10 +690,17 @@ public sealed partial class ZoneWorld
         if (ps.Weapon == Fineage.Game.WeaponType.Bow)
         {
             var bow = player.Inventory?.GetEquipped(PaperdollSlot.RHand)?.Template;
-            if (bow != null && EnsureBowArrow(player, bow) == null)
+            if (bow != null)
             {
-                OutOfArrows(session);
-                return AttackOutcome.Refused();
+                if (EnsureBowArrow(player, bow) == null)
+                {
+                    OutOfArrows(session);
+                    return AttackOutcome.Refused();
+                }
+
+                // aCis Creature.doAttack: weaponItem.getMpConsume() after arrows + bow reuse, before doAttackHitByBow.
+                if (!TryPayBowShotMp(session, player, bow))
+                    return AttackOutcome.Refused();
             }
         }
         // Mobius doAttack (Creature.java:1122): the Attack packet and the damage rolls use the charge at swing
