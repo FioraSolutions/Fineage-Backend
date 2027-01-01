@@ -25,6 +25,7 @@ public sealed class QaPanelSecretsStoreTests
         Assert.True(snap.ApiKeyConfigured);
         Assert.Equal(QaPanelSecretsStore.MaskApiKey(key), snap.ApiKeyHint);
         Assert.DoesNotContain("abcdefghijklmnop", snap.ApiKeyHint!, StringComparison.Ordinal);
+        Assert.Empty(snap.Bots);
 
         Assert.Equal(key, store.ReadApiKey());
         store.ClearApiKey();

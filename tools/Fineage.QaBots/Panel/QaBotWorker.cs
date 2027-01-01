@@ -1,4 +1,5 @@
 using Fineage.LoadTest.Bot;
+using Fineage.LoadTest.Models;
 using Fineage.QaBots;
 using Fineage.QaBots.Behaviors;
 using Fineage.QaBots.Invariants;
@@ -138,8 +139,12 @@ public sealed class QaBotWorker : IAsyncDisposable
             throw new InvalidOperationException($"{env.FailureCode}: {env.Detail}");
 
         string runId = $"{_config.RunId}-b{BotId}";
-        var (loadScenario, peers) = QaFleetBootstrap.BuildLoadScenario(scenario, runId);
-        loadScenario.BotCount = scenario.BotCount;
+        LoadScenario loadScenario = QaPanelFleetBootstrap.BuildLoadScenario(
+            scenario,
+            runId,
+            _config.AccountMode,
+            _config.Credentials);
+        var peers = new BotPeerDirectory();
         var gatekeepers = QaFleetBootstrap.ResolveGatekeepers(loadScenario);
         var stats = new BotStats { BotId = BotId };
         await using var client = new FineageBotClient(loadScenario, BotId, stats, peers, gatekeepers)

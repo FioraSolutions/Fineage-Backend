@@ -17,7 +17,7 @@ var secrets = new QaPanelSecretsStore(secretsPath);
 var hourly = new QaPanelHourlyBudget();
 var supervisorRuntime = new QaPanelSupervisorRuntime(secrets, hourly);
 var feed = new QaPanelEventFeed();
-var orchestratorConfig = QaOrchestratorConfig.LoadFromEnvironment();
+var orchestratorConfig = QaOrchestratorConfig.Load(secrets);
 await using var orchestrator = new QaBotOrchestrator(orchestratorConfig, supervisorRuntime, feed);
 
 var cts = new CancellationTokenSource();
@@ -126,7 +126,13 @@ app.MapPut("/api/supervisor/settings", ([FromBody] QaPanelSupervisorSettingsDto 
 app.MapGet("/api/secrets", () =>
 {
     QaPanelSecretsSnapshot snap = secrets.Read();
-    return Results.Json(new { configured = snap.ApiKeyConfigured, hint = snap.ApiKeyHint });
+    return Results.Json(new
+    {
+        configured = snap.ApiKeyConfigured,
+        hint = snap.ApiKeyHint,
+        bots = snap.Bots,
+        accountMode = orchestratorConfig.AccountMode.ToString()
+    });
 });
 
 app.MapPut("/api/secrets/api-key", ([FromBody] ApiKeyDto body) =>
