@@ -314,9 +314,14 @@ public sealed partial class ZoneWorld
         // CC immobilize: no chase and no swing. ImmobileBuff: no chase, but adjacent melee still runs (Mobius).
         if (MobAttackThinkStoppedByImmobilize(npc, player))
             return;
+
+        double meleeDist = PlanarDistance(npc, player);
+        // aCis CAST CHECK (short/long damage skills) before the melee-range gate.
+        if (!summonTarget && MobThinkAttackCastPhase(npc, player, meleeDist, now))
+            return;
+
         // aCis 382 AttackableAI.thinkAttack melee gate: dynamic range, then LOS; chase uses live pawn offset / pathfind.
         var think = MobMeleeThinkRangeFor(npc, player);
-        double meleeDist = PlanarDistance(npc, player);
         bool inMeleeReach = meleeDist <= think.Range;
         bool los = CanSeeTarget(npc, player);
         if (!inMeleeReach)
@@ -337,6 +342,9 @@ public sealed partial class ZoneWorld
             StopTimedMove(npc);
             BroadcastNpcMove(npc, npc.X, npc.Y, npc.Z);
         }
+        // aCis FLEE CHECK runs before the melee swing, not behind NextMobAttackMs.
+        if (npc.CastingUntilMs <= now && MobTryAcisMeleeFlee(npc, player, meleeDist, now))
+            return;
         // NextMobAttackMs: think delays (first strike, target switch, skill reuse); the swing in flight is the attack
         // state (Mobius isAttackingNow), whose ready-to-act timer brings the mob back here at its end.
         if (now < npc.NextMobAttackMs || npc.CastingUntilMs > now || !CanStartSwing(npc, now))
@@ -359,9 +367,6 @@ public sealed partial class ZoneWorld
         if (TryNpcSilenceSkill(npc, player, now))
             return;
         if (TryNpcDebuffSkill(npc, player, now))
-            return;
-        // Mobius AttackableAI: skill chance before the melee swing.
-        if (TryNpcSkillInsteadOfMelee(npc, player, now))
             return;
         NpcMeleeSwing(npc, player, now);
     }

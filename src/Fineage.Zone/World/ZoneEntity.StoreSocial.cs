@@ -124,6 +124,13 @@ sealed partial class ZoneEntity
         init => EnsureNpcTemplate().Lhand = value;
     }
 
+    /// <summary>aCis <c>getAiType()</c> for mob thinkAttack flee/cast policy.</summary>
+    public Npcs.NpcAiType NpcAiType
+    {
+        get => NpcTemplate?.NpcAiType ?? Npcs.NpcAiType.Default;
+        init => EnsureNpcTemplate().NpcAiType = value;
+    }
+
     /// <summary>Mobius NPC <c>collisionRadius</c>; 0 when unknown (range checks then use the default NPC radius).</summary>
     public int CollisionRadius
     {

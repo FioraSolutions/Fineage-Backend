@@ -92,6 +92,7 @@
     <Content Include="..\..\data\event-drops.json" Link="data\event-drops.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\data\cursed-weapons.json" Link="data\cursed-weapons.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\data\npc-ai-support.json" Link="data\npc-ai-support.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\data\npc-ai-types.json" Link="data\npc-ai-types.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\data\npc-scripts.json" Link="data\npc-scripts.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\data\npc-script-area-actors.json" Link="data\npc-script-area-actors.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\data\npc-location-info.json" Link="data\npc-location-info.json" CopyToOutputDirectory="PreserveNewest" />

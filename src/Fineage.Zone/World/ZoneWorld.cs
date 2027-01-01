@@ -116,6 +116,8 @@ public sealed partial class ZoneWorld
     readonly SkillCombatCatalog _skillCombat;
     /// <summary>Mobius AISkillScope HEAL/BUFF/DEBUFF rows (data/npc-ai-support.json).</summary>
     readonly Fineage.Zone.Npcs.NpcAiSupportCatalog _npcAiSupport;
+    /// <summary>aCis &lt;ai type="..."&gt; (data/npc-ai-types.json).</summary>
+    readonly Fineage.Zone.Npcs.NpcAiTypeCatalog _npcAiTypes;
     /// <summary>Mobius private minions (data/npc-minions.json).</summary>
     readonly Fineage.Zone.Npcs.NpcMinionCatalog _minions;
     readonly SkillStatEffectCatalog _passives;
@@ -270,6 +272,7 @@ public sealed partial class ZoneWorld
         SkillStatEffectCatalog? statEffects = null,
         SkillCombatCatalog? skillCombat = null,
         Fineage.Zone.Npcs.NpcAiSupportCatalog? npcAiSupport = null,
+        Fineage.Zone.Npcs.NpcAiTypeCatalog? npcAiTypes = null,
         SkillStatEffectCatalog? passives = null,
         SkillDefenceTraitCatalog? defenceTraits = null,
         SkillDotCatalog? skillDots = null,
@@ -330,6 +333,7 @@ public sealed partial class ZoneWorld
         _privatesSpawnBudget = ZoneSimulationSettings.PrivatesSpawnBudgetPerTick;
         _skillCombat = skillCombat ?? SkillCombatCatalog.LoadDefault();
         _npcAiSupport = npcAiSupport ?? Fineage.Zone.Npcs.NpcAiSupportCatalog.LoadDefault();
+        _npcAiTypes = npcAiTypes ?? Fineage.Zone.Npcs.NpcAiTypeCatalog.LoadDefault();
         _minions = Fineage.Zone.Npcs.NpcMinionCatalog.LoadDefault();
         _statEffects = statEffects ?? SkillStatEffectCatalog.LoadDefault();
         _passives = passives ?? SkillStatEffectCatalog.LoadPassives();
