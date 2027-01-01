@@ -989,16 +989,6 @@
    ]
   },
   {
-   "skillId": 112,
-   "effects": [
-    {
-     "name": "DefenceTrait",
-     "BOW": "#trait_bow",
-     "scope": "GENERAL"
-    }
-   ]
-  },
-  {
    "skillId": 113,
    "effects": [
     {
@@ -18406,11 +18396,6 @@
     {
      "name": "Buff",
      "scope": "GENERAL"
-    },
-    {
-     "name": "DefenceTrait",
-     "BOW": "90",
-     "scope": "GENERAL"
     }
    ]
   },
@@ -18419,11 +18404,6 @@
    "effects": [
     {
      "name": "Buff",
-     "scope": "GENERAL"
-    },
-    {
-     "name": "DefenceTrait",
-     "BOW": "-10",
      "scope": "GENERAL"
     }
    ]

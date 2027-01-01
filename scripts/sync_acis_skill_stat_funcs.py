@@ -39,6 +39,7 @@ from skill_stat_func_core import (  # noqa: E402
     load_acis_skill_index,
     normalize_effects_for_write,
     split_combat_and_base_stat_effects,
+    WEAPON_VULN_STAT_NAMES,
 )
 
 _TRAIT_VULN_OVERLAP = {
@@ -68,6 +69,19 @@ _STAT_TO_EFFECT_NAME: dict[str, str] = {
     "maxHp": "MaxHp",
     "maxMp": "MaxMp",
     "maxCp": "MaxCp",
+}
+
+# Mobius skill-effects.json DefenceTrait weapon keys superseded by aCis *WpnVuln in skill-stat-effects.json.
+_WPN_VULN_STAT_TO_EFFECT_TRAIT: dict[str, tuple[str, ...]] = {
+    "bowWpnVuln": ("BOW",),
+    "swordWpnVuln": ("SWORD",),
+    "bluntWpnVuln": ("BLUNT",),
+    "daggerWpnVuln": ("DAGGER",),
+    "dualWpnVuln": ("DUAL",),
+    "dualFistWpnVuln": ("DUALFIST", "FIST"),
+    "poleWpnVuln": ("POLE",),
+    "bigSwordWpnVuln": ("SWORD", "BIGSWORD"),
+    "bigBluntWpnVuln": ("BLUNT", "BIGBLUNT"),
 }
 
 _STAT_EFFECTS_REFERENCE = (
@@ -195,6 +209,68 @@ def _strip_double_skill_effects(
         doc["skills"] = sorted(rows, key=lambda r: int(r["skillId"]))
         SKILL_EFFECTS_JSON.write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n")
         print(f"stripped duplicate skill-effects rows for {stripped} skills")
+    return violations
+
+
+def _strip_wpn_vuln_defence_trait_overlap(
+    stat_by_id: dict[int, dict],
+    write: bool,
+) -> list[tuple[int, str]]:
+    """Strip Mobius DefenceTrait weapon keys when the same skill has aCis *WpnVuln stat funcs."""
+    doc = json.loads(SKILL_EFFECTS_JSON.read_text())
+    rows: list[dict] = doc.get("skills", [])
+    by_id = {int(r["skillId"]): r for r in rows}
+    violations: list[tuple[int, str]] = []
+    touched = 0
+    for sid in sorted(stat_by_id):
+        stats = _stats_in_row(stat_by_id[sid]) & WEAPON_VULN_STAT_NAMES
+        if not stats:
+            continue
+        trait_keys: set[str] = set()
+        for stat in stats:
+            trait_keys.update(_WPN_VULN_STAT_TO_EFFECT_TRAIT.get(stat, ()))
+        if not trait_keys:
+            continue
+        eff_row = by_id.get(sid)
+        if not eff_row:
+            continue
+        before = eff_row.get("effects") or []
+        changed = False
+        after: list[dict] = []
+        for e in before:
+            if (e.get("name") or "") != "DefenceTrait":
+                after.append(e)
+                continue
+            overlap = {k for k in trait_keys if k in e}
+            if not overlap:
+                after.append(e)
+                continue
+            if not write:
+                violations.append(
+                    (sid, f"skill-effects DefenceTrait {sorted(overlap)} overlaps *WpnVuln stat sync")
+                )
+                after.append(e)
+                continue
+            trimmed = {k: v for k, v in e.items() if k not in overlap}
+            meta = {k for k in trimmed if k in ("name", "scope")}
+            if len(trimmed) <= len(meta):
+                changed = True
+                continue
+            after.append(trimmed)
+            changed = True
+        if not changed:
+            continue
+        touched += 1
+        if write:
+            if after:
+                eff_row["effects"] = after
+            else:
+                rows = [r for r in rows if int(r["skillId"]) != sid]
+                by_id.pop(sid, None)
+    if write and touched:
+        doc["skills"] = sorted(rows, key=lambda r: int(r["skillId"]))
+        SKILL_EFFECTS_JSON.write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n")
+        print(f"stripped DefenceTrait weapon overlap for {touched} skills in skill-effects.json")
     return violations
 
 
@@ -425,9 +501,14 @@ def sync_stat_effects(check: bool, write: bool) -> int:
 
     all_touched = set(changed) | set(inserts)
     double_violations = _strip_double_skill_effects(all_touched, by_id, write=False)
+    wpn_trait_violations = _strip_wpn_vuln_defence_trait_overlap(by_id, write=False)
     if double_violations and check:
         print("DOUBLE_EFFECT skill-effects vs skill-stat-effects:", file=sys.stderr)
         for sid, msg in double_violations[:40]:
+            print(f"  skill {sid}: {msg}", file=sys.stderr)
+    if wpn_trait_violations and check:
+        print("WPN_VULN vs DefenceTrait (skill-effects):", file=sys.stderr)
+        for sid, msg in wpn_trait_violations[:40]:
             print(f"  skill {sid}: {msg}", file=sys.stderr)
 
     if inserts:
@@ -438,18 +519,20 @@ def sync_stat_effects(check: bool, write: bool) -> int:
             print(f"  skill {sid} effects: {len(have)} -> {len(want)} funcs")
         if len(diffs) > 15:
             print(f"  ... {len(diffs) - 15} more effect diffs")
-    if not inserts and not changed and not double_violations:
+    if not inserts and not changed and not double_violations and not wpn_trait_violations:
         print("stat-effects: OK (in-scope rows match aCis)")
 
     rc = 0
-    if check and (changed or inserts or double_violations):
+    if check and (changed or inserts or double_violations or wpn_trait_violations):
         rc = 1
     if write and (changed or inserts):
         doc["reference"] = _STAT_EFFECTS_REFERENCE
         doc["skills"] = sorted(rows, key=lambda r: int(r["skillId"]))
         STAT_EFFECTS_JSON.write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n")
         print(f"wrote {STAT_EFFECTS_JSON}")
+    if write and (changed or inserts or wpn_trait_violations):
         _strip_double_skill_effects(all_touched, by_id, write=True)
+        _strip_wpn_vuln_defence_trait_overlap(by_id, write=True)
     return rc
 
 

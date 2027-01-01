@@ -56,10 +56,12 @@ public sealed class ZoneWeaponTraitTests
     [Fact]
     public void Catalog_bow_weak_point_on_magical_eye()
     {
-        // 21012 Magical Eye — Bow Weak Point lv1 (0.89) × CT 0 race passive (1.01) → 0.8989 → bonus 1.1011
+        // 21012 Magical Eye — aCis Bow Weak Point skill 4276 lv1 → bowWpnVuln 1.11 (Mobius bow defenceTrait stripped).
         var npc = NpcCatalog.LoadDefault().Get(21012);
-        Assert.Equal(0.8989, npc.DefenceTraits!["bow"], 4);
-        Assert.Equal(1.1011, ZoneCombat.WeaponTraitBonus(WeaponType.Bow, npc.DefenceTraits), 4);
+        Assert.NotNull(npc.WeaponVulnMul);
+        Assert.Equal(1.11, npc.WeaponVulnMul!["bowWpnVuln"], 4);
+        if (npc.DefenceTraits != null)
+            Assert.False(npc.DefenceTraits.ContainsKey("bow"));
     }
 
     [Fact]
