@@ -118,6 +118,12 @@ jobs:
       - name: Restore and build
         run: dotnet build ${{ matrix.project }} --configuration Release
 
+      - name: Fetch geodata for QaBots navigation tests
+        if: matrix.id == 'qa-bots'
+        run: |
+          chmod +x scripts/fetch-geodata.sh
+          ./scripts/fetch-geodata.sh
+
       - name: Fast unit tests
         run: >-
           dotnet test ${{ matrix.project }}
@@ -147,6 +153,11 @@ jobs:
 
       - name: Restore and build QaBots tests
         run: dotnet build tests/Fineage.QaBots.Tests/Fineage.QaBots.Tests.csproj --configuration Release
+
+      - name: Fetch geodata for QaBots navigation tests
+        run: |
+          chmod +x scripts/fetch-geodata.sh
+          ./scripts/fetch-geodata.sh
 
       - name: QaBots fast unit tests
         run: >-

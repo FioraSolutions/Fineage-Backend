@@ -1,4 +1,5 @@
 using Fineage.QaBots.Behaviors;
+using Fineage.QaBots.Navigation;
 using Fineage.QaBots.Oracle;
 using Fineage.QaBots.Scenarios;
 using Fineage.QaBots.Sdk;
@@ -63,61 +64,18 @@ public static class QaHuntApproach
             : null;
         TimeProvider? time = ctx.Channel is QaActionChannel qaTime ? qaTime.Time : null;
 
-        if (QaGeoEngine.TryResolveForwardPathStep(
-                snap.X,
-                snap.Y,
-                snap.Z,
-                anchorX,
-                anchorY,
-                anchorZ,
-                out stepX,
-                out stepY,
-                out stepZ,
-                failedMoveCoordinates: failedMoves,
-                time: time))
-        {
-            return !MotorGeometry.IsArrived(snap.X, snap.Y, snap.Z, stepX, stepY, stepZ);
-        }
-
-        if (TryResolveExitPolylineStep(snap, anchorX, anchorY, anchorZ, failedMoves, time, out stepX, out stepY, out stepZ))
-            return true;
-
-        stepX = anchorX;
-        stepY = anchorY;
-        stepZ = QaGeoEngine.SnapGroundZ(anchorX, anchorY, anchorZ);
+        var hunt = HuntingGroundSelector.ResolveHuntTarget(
+            snap.X,
+            snap.Y,
+            snap.Z,
+            snap.Level,
+            ctx.CurrentStep?.HuntingGroundId ?? ctx.Scenario.HuntingGroundId,
+            failedMoves,
+            time);
+        stepX = hunt.StepX;
+        stepY = hunt.StepY;
+        stepZ = hunt.StepZ;
         return !MotorGeometry.IsArrived(snap.X, snap.Y, snap.Z, stepX, stepY, stepZ);
-    }
-
-    static bool TryResolveExitPolylineStep(
-        QaWorldSnapshot snap,
-        int ultimateX,
-        int ultimateY,
-        int ultimateZ,
-        QaFailedMoveCoordinateIgnore? failedMoves,
-        TimeProvider? time,
-        out int stepX,
-        out int stepY,
-        out int stepZ)
-    {
-        stepX = stepY = stepZ = 0;
-        IReadOnlyList<StarterTempleExits.Waypoint> legs =
-            ElvenVillageExits.IsInsideElvenVillagePeace(snap.X, snap.Y, snap.Z)
-                ? ElvenVillageExits.ResolveApproachWaypoints(snap.X, snap.Y, snap.Z, ultimateX, ultimateY, ultimateZ)
-                : StarterTempleExits.ResolveApproachWaypoints(snap.X, snap.Y, snap.Z, ultimateX, ultimateY, ultimateZ);
-        TimeProvider clock = time ?? TimeProvider.System;
-        foreach (StarterTempleExits.Waypoint leg in legs)
-        {
-            if (failedMoves?.IsIgnored(leg.X, leg.Y, clock) == true)
-                continue;
-            stepZ = QaGeoEngine.SnapGroundZ(leg.X, leg.Y, leg.Z);
-            if (MotorGeometry.IsArrived(snap.X, snap.Y, snap.Z, leg.X, leg.Y, stepZ))
-                continue;
-            stepX = leg.X;
-            stepY = leg.Y;
-            return true;
-        }
-
-        return false;
     }
 
     public static (int X, int Y, int Z) ResolveApproachAnchor(

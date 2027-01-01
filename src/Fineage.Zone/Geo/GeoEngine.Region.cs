@@ -256,5 +256,44 @@ public sealed partial class GeoEngine
                     }
             }
         }
+
+        /// <summary>Every walkable layer at a geo cell (flat/complex → one layer).</summary>
+        internal int FillLayers(int lx, int ly, Span<GeoCellLayer> dest, int geoX, int geoY)
+        {
+            int b = (lx >> 3) * RegionBlocks + (ly >> 3);
+            int off = _offset[b];
+            int cell = ((lx & 7) << 3) + (ly & 7);
+            switch (_type[b])
+            {
+                case Flat:
+                    if (dest.Length < 1)
+                        return 0;
+                    dest[0] = new GeoCellLayer(geoX, geoY, 0, _arr[off], All);
+                    return 1;
+                case Complex:
+                    if (dest.Length < 1)
+                        return 0;
+                    {
+                        short v = _arr[off + cell];
+                        dest[0] = new GeoCellLayer(geoX, geoY, 0, Height(v), (byte)(v & 0x0F));
+                        return 1;
+                    }
+                default:
+                    {
+                        int p = off;
+                        for (int i = 0; i < cell; i++)
+                            p += 1 + _arr[p];
+                        int layers = _arr[p++];
+                        int count = Math.Min(layers, dest.Length);
+                        for (int l = 0; l < count; l++)
+                        {
+                            short v = _arr[p + l];
+                            dest[l] = new GeoCellLayer(geoX, geoY, l, Height(v), (byte)(v & 0x0F));
+                        }
+
+                        return count;
+                    }
+            }
+        }
     }
 }

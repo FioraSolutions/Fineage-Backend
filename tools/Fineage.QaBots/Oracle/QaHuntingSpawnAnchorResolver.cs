@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Fineage.QaBots.Motors;
+using Fineage.QaBots.Navigation;
 
 namespace Fineage.QaBots.Oracle;
 
@@ -90,7 +91,7 @@ public static class QaHuntingSpawnAnchorResolver
                 out z))
             return false;
 
-        return !ElvenVillageExits.IsInsideElvenVillagePeace(x, y, z);
+        return !QaElvenVillagePeace.Contains(x, y, z);
     }
 
     static bool TryGetNearestMobSpawn(
@@ -112,13 +113,18 @@ public static class QaHuntingSpawnAnchorResolver
             allowed = new HashSet<int>(ground.MobNpcIds);
 
         var ranked = new List<(int Dist, SpawnRow Row)>();
-        bool insideElvenVillage = ElvenVillageExits.IsInsideElvenVillagePeace(fromX, fromY, fromZ);
+        bool insideElvenVillage = QaElvenVillagePeace.Contains(fromX, fromY, fromZ);
         foreach (SpawnRow row in EnumerateSpawnRows(ground))
         {
             if (!allowed.Contains(row.NpcId))
                 continue;
-            if (insideElvenVillage
-                && ElvenVillageExits.IsInsideElvenVillagePeace(row.X, row.Y, row.Z))
+            if (insideElvenVillage && QaElvenVillagePeace.Contains(row.X, row.Y, row.Z))
+                continue;
+            if (QaTiMageStarterPeace.Contains(row.X, row.Y, row.Z))
+                continue;
+            if (string.Equals(ground.Id, "ti_einhovant_outskirts", StringComparison.Ordinal)
+                && row.X == -86706
+                && row.Y == 252106)
                 continue;
             ranked.Add((MotorGeometry.Distance2d(fromX, fromY, row.X, row.Y), row));
         }
@@ -127,8 +133,7 @@ public static class QaHuntingSpawnAnchorResolver
         foreach ((int _, SpawnRow row) in ranked)
         {
             if (requireGeoReachable
-                && !QaGeoEngine.IsStraightMoveReachable(fromX, fromY, fromZ, row.X, row.Y, row.Z)
-                && !QaGeoEngine.HasPath(fromX, fromY, fromZ, row.X, row.Y, row.Z))
+                && !QaGeoNavigation.HasRoute(fromX, fromY, fromZ, Navigation.PathGoal.Point(row.X, row.Y, row.Z)))
                 continue;
 
             mobTemplateId = row.NpcId;

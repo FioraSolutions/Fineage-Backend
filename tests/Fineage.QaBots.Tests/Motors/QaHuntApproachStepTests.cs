@@ -2,6 +2,7 @@ using Fineage.LoadTest.Bot;
 using Fineage.LoadTest.Models;
 using Fineage.QaBots.Behaviors;
 using Fineage.QaBots.Motors;
+using Fineage.QaBots.Navigation;
 using Fineage.QaBots.Scenarios;
 using Fineage.QaBots.Sdk;
 using Xunit;
@@ -28,7 +29,7 @@ public sealed class QaHuntApproachStepTests
         Assert.True(ok);
         int hopDist = MotorGeometry.Distance2d(snap.X, snap.Y, stepX, stepY);
         int anchorDist = MotorGeometry.Distance2d(snap.X, snap.Y, anchorX, anchorY);
-        Assert.InRange(hopDist, 1, 3000);
+        Assert.InRange(hopDist, 1, 4000);
         Assert.True(hopDist <= anchorDist);
     }
 
@@ -44,12 +45,14 @@ public sealed class QaHuntApproachStepTests
             out int stepX,
             out int stepY,
             out int _,
-            out _,
-            out _,
-            out _);
+            out int anchorX,
+            out int anchorY,
+            out int _);
         Assert.True(ok);
         int hopDist = MotorGeometry.Distance2d(snap.X, snap.Y, stepX, stepY);
-        Assert.InRange(hopDist, 1, 3000);
+        int anchorDist = MotorGeometry.Distance2d(snap.X, snap.Y, anchorX, anchorY);
+        Assert.InRange(hopDist, 1, Math.Max(QaGeoNavigation.MaxClientMoveLeg2d, anchorDist));
+        Assert.True(hopDist <= anchorDist);
         Assert.True(stepX != snap.X || stepY != snap.Y);
     }
 

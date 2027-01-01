@@ -10,6 +10,7 @@
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Fineage.Zone.Tests" />
+    <InternalsVisibleTo Include="Fineage.QaBots.Tests" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Fineage.Game\Fineage.Game.csproj" />

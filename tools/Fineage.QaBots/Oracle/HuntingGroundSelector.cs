@@ -1,18 +1,28 @@
 using Fineage.QaBots.Motors;
+using Fineage.QaBots.Navigation;
 
 namespace Fineage.QaBots.Oracle;
 
 public readonly record struct ResolvedHuntTarget(
     HuntingGround Ground,
     int MobTemplateId,
-    int AnchorX,
-    int AnchorY,
-    int AnchorZ);
+    int DestX,
+    int DestY,
+    int DestZ,
+    int StepX,
+    int StepY,
+    int StepZ)
+{
+    public int AnchorX => DestX;
+    public int AnchorY => DestY;
+    public int AnchorZ => DestZ;
+};
 
 /// <summary>Picks a <see cref="HuntingGroundCatalog"/> band for the player's level (data-only brain).</summary>
 public static class HuntingGroundSelector
 {
     public const int PreferredGroundMaxDetour2d = 12_000;
+
     public static HuntingGround Require(string groundId)
     {
         foreach (var ground in HuntingGroundCatalog.All)
@@ -55,16 +65,6 @@ public static class HuntingGroundSelector
         int playerLevel,
         string? preferredGroundId = null)
     {
-        if (StarterTempleExits.IsInsideTalkingIslandMageStarter(x, y, z)
-            && playerLevel >= 1
-            && playerLevel <= 5)
-            return Require("ti_einhovant_outskirts");
-
-        if (ElvenVillageExits.IsInsideElvenVillagePeace(x, y, z)
-            && playerLevel >= 4
-            && playerLevel <= 12)
-            return Require("elven_starting");
-
         HuntingGround? nearest = null;
         int nearestDist = int.MaxValue;
         foreach (var ground in HuntingGroundCatalog.All)
@@ -110,175 +110,42 @@ public static class HuntingGroundSelector
         TimeProvider? time = null)
     {
         HuntingGround ground = SelectNearestForPosition(x, y, z, playerLevel, preferredGroundId);
+        (int mobId, int destX, int destY, int destZ) = ResolveOutdoorDestination(ground, x, y, z, playerLevel);
 
-        if (ElvenVillageExits.IsInsideElvenVillagePeace(x, y, z))
+        if (!TryResolveApproachStep(x, y, z, destX, destY, destZ, out int stepX, out int stepY, out int stepZ)
+            && !QaGeoNavigation.TryCapMoveStep(x, y, z, destX, destY, destZ, out stepX, out stepY, out stepZ))
         {
-            return ResolvePeaceZoneExitStep(
-                ground,
-                x,
-                y,
-                z,
-                playerLevel,
-                ElvenVillageExits.ResolveApproachWaypoints,
-                ResolveElvenOutdoorPathDestination,
-                failedMoveCoordinates,
-                time);
+            stepX = destX;
+            stepY = destY;
+            stepZ = destZ;
         }
 
-        if (StarterTempleExits.IsInsideTalkingIslandMageStarter(x, y, z) || QaTiMageStarterPeace.Contains(x, y, z))
-        {
-            if (StarterTempleExits.IsNearTalkingIslandMageSchoolExit(x, y, z)
-                && TryResolveOutdoorMageHuntTarget(ground, x, y, z, playerLevel, out ResolvedHuntTarget outdoorExit))
-            {
-                return outdoorExit;
-            }
-
-            return ResolvePeaceZoneExitStep(
-                ground,
-                x,
-                y,
-                z,
-                playerLevel,
-                StarterTempleExits.ResolveMageStarterExitForward,
-                ResolveMageOutdoorPathDestination,
-                failedMoveCoordinates,
-                time);
-        }
-
-        if (QaHuntingSpawnAnchorResolver.TryGetNearestReachableMobSpawn(ground, x, y, z, playerLevel, out int mob, out int ax, out int ay, out int az))
-            return new ResolvedHuntTarget(ground, mob, ax, ay, az);
-
-        if (QaHuntingSpawnAnchorResolver.TryGetNearestMobSpawn(ground, x, y, out mob, out ax, out ay, out az))
-            return new ResolvedHuntTarget(ground, mob, ax, ay, az);
-
-        return new ResolvedHuntTarget(
-            ground,
-            PrimaryMobId(ground),
-            ground.HuntAnchorX,
-            ground.HuntAnchorY,
-            ground.HuntAnchorZ);
-    }
-
-    static bool TryResolveOutdoorMageHuntTarget(
-        HuntingGround ground,
-        int fromX,
-        int fromY,
-        int fromZ,
-        int playerLevel,
-        out ResolvedHuntTarget target)
-    {
-        target = default;
-        if (QaHuntingSpawnAnchorResolver.TryGetNearestReachableMobSpawn(
-                ground,
-                fromX,
-                fromY,
-                fromZ,
-                playerLevel,
-                out int mob,
-                out int ax,
-                out int ay,
-                out int az)
-            && !QaTiMageStarterPeace.Contains(ax, ay, az))
-        {
-            target = new ResolvedHuntTarget(ground, mob, ax, ay, az);
-            return true;
-        }
-
-        if (QaHuntingSpawnAnchorResolver.TryGetNearestMobSpawn(
-                ground,
-                fromX,
-                fromY,
-                fromZ,
-                playerLevel,
-                out mob,
-                out ax,
-                out ay,
-                out az)
-            && !QaTiMageStarterPeace.Contains(ax, ay, az))
-        {
-            target = new ResolvedHuntTarget(ground, mob, ax, ay, az);
-            return true;
-        }
-
-        return false;
-    }
-
-    delegate IReadOnlyList<StarterTempleExits.Waypoint> ResolveExitLegs(
-        int fromX,
-        int fromY,
-        int fromZ,
-        int destX,
-        int destY,
-        int destZ);
-
-    delegate (int MobTemplateId, int DestX, int DestY, int DestZ) PathDestinationResolver(
-        HuntingGround ground,
-        int fromX,
-        int fromY,
-        int fromZ,
-        int playerLevel);
-
-    static ResolvedHuntTarget ResolvePeaceZoneExitStep(
-        HuntingGround ground,
-        int x,
-        int y,
-        int z,
-        int playerLevel,
-        ResolveExitLegs resolveExitLegs,
-        PathDestinationResolver resolvePathDestination,
-        Sdk.QaFailedMoveCoordinateIgnore? failedMoveCoordinates,
-        TimeProvider? time)
-    {
-        (int mobId, int destX, int destY, int destZ) = resolvePathDestination(ground, x, y, z, playerLevel);
-        if (QaGeoEngine.TryResolveForwardPathStep(
-                x,
-                y,
-                z,
-                destX,
-                destY,
-                destZ,
-                out int gx,
-                out int gy,
-                out int gz,
-                failedMoveCoordinates,
-                time))
-        {
-            return new ResolvedHuntTarget(ground, mobId, gx, gy, gz);
-        }
-
-        IReadOnlyList<StarterTempleExits.Waypoint> exitLegs = resolveExitLegs(x, y, z, destX, destY, destZ);
         TimeProvider clock = time ?? TimeProvider.System;
-        foreach (StarterTempleExits.Waypoint step in exitLegs)
+        if (failedMoveCoordinates?.IsIgnored(stepX, stepY, clock) == true)
         {
-            if (failedMoveCoordinates?.IsIgnored(step.X, step.Y, clock) == true)
-                continue;
-            int stepZ = QaGeoEngine.SnapGroundZ(step.X, step.Y, step.Z);
-            return new ResolvedHuntTarget(ground, mobId, step.X, step.Y, stepZ);
+            if (failedMoveCoordinates.IsIgnored(destX, destY, clock))
+            {
+                if (TryResolveApproachStep(x, y, z, destX, destY, destZ, out stepX, out stepY, out stepZ))
+                    return new ResolvedHuntTarget(ground, mobId, destX, destY, destZ, stepX, stepY, stepZ);
+            }
+            else
+            {
+                return new ResolvedHuntTarget(ground, mobId, destX, destY, destZ, destX, destY, destZ);
+            }
         }
 
-        if (failedMoveCoordinates?.IsIgnored(destX, destY, clock) != true)
-            return new ResolvedHuntTarget(ground, mobId, destX, destY, destZ);
-
-        if (QaGeoEngine.TryResolveForwardPathStep(
-                x,
-                y,
-                z,
-                destX,
-                destY,
-                destZ,
-                out int ux,
-                out int uy,
-                out int uz,
-                failedMoveCoordinates: null,
-                time))
-        {
-            return new ResolvedHuntTarget(ground, mobId, ux, uy, uz);
-        }
-
-        return new ResolvedHuntTarget(ground, mobId, destX, destY, destZ);
+        return new ResolvedHuntTarget(ground, mobId, destX, destY, destZ, stepX, stepY, stepZ);
     }
 
-    static (int MobTemplateId, int DestX, int DestY, int DestZ) ResolveElvenOutdoorPathDestination(
+    static bool TryResolveApproachStep(int x, int y, int z, int destX, int destY, int destZ, out int stepX, out int stepY, out int stepZ)
+    {
+        if (QaGeoNavigation.TryPlanNextLeg(x, y, z, PathGoal.Point(destX, destY, destZ), out stepX, out stepY, out stepZ))
+            return true;
+
+        return QaGeoNavigation.TryCapMoveStep(x, y, z, destX, destY, destZ, out stepX, out stepY, out stepZ);
+    }
+
+    static (int MobTemplateId, int DestX, int DestY, int DestZ) ResolveOutdoorDestination(
         HuntingGround ground,
         int fromX,
         int fromY,
@@ -294,25 +161,12 @@ public static class HuntingGroundSelector
                 out int mob,
                 out int ax,
                 out int ay,
-                out int az)
-            && !ElvenVillageExits.IsInsideElvenVillagePeace(ax, ay, az))
+                out int az))
+            return (mob, ax, ay, az);
+
+        if (QaHuntingSpawnAnchorResolver.TryGetNearestMobSpawn(ground, fromX, fromY, out mob, out ax, out ay, out az))
             return (mob, ax, ay, az);
 
         return (PrimaryMobId(ground), ground.HuntAnchorX, ground.HuntAnchorY, ground.HuntAnchorZ);
-    }
-
-    static (int MobTemplateId, int DestX, int DestY, int DestZ) ResolveMageOutdoorPathDestination(
-        HuntingGround ground,
-        int fromX,
-        int fromY,
-        int fromZ,
-        int playerLevel)
-    {
-        if (TryResolveOutdoorMageHuntTarget(ground, fromX, fromY, fromZ, playerLevel, out ResolvedHuntTarget outdoor))
-            return (outdoor.MobTemplateId, outdoor.AnchorX, outdoor.AnchorY, outdoor.AnchorZ);
-
-        StarterTempleExits.Waypoint onward = StarterTempleExits.TalkingIslandMageStarterExit[^1];
-        int onwardZ = QaGeoEngine.SnapGroundZ(onward.X, onward.Y, onward.Z);
-        return (PrimaryMobId(ground), onward.X, onward.Y, onwardZ);
     }
 }
