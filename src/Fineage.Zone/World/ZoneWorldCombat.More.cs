@@ -1,4 +1,5 @@
 using Fineage.Game;
+using Fineage.Game.Services;
 using Fineage.Protocol;
 using Fineage.Zone.Combat;
 using Fineage.Zone.Drops;
@@ -57,6 +58,17 @@ public sealed partial class ZoneWorld
         }
         return ZoneCombat.DefaultNpcCollision;
     }
+
+    /// <summary>
+    /// aCis 382 C6 party loot/XP/adena proximity: <c>Party.java</c> distributeAdena / getRandomMember / getNextLooter
+    /// and <c>L2Attackable.java</c> reward members use <c>MathUtil.checkIfInRange(Config.PARTY_RANGE, …, true)</c>
+    /// (3D distance ≤ PARTY_RANGE + both collision radii).
+    /// </summary>
+    bool InPartyLootRange(ZoneEntity target, ZoneEntity member) =>
+        ZoneCombat.InPartyKillRange(
+            target.X, target.Y, target.Z, CollisionRadiusOf(target),
+            member.X, member.Y, member.Z, CollisionRadiusOf(member),
+            PartyLootRules.PartyRange);
 
     Fineage.Zone.Npcs.NpcCatalog? _npcCollisionCatalog;
 

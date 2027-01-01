@@ -108,6 +108,7 @@ public sealed partial class ZoneWorld
         int outOfRangeCount = 0;
         foreach (int memberId in roster.MemberIds)
         {
+            // aCis L2Attackable.java:384-385 — skip null/dead before ALT_PARTY_RANGE / rewardedMembers.
             if (!_byId.TryGetValue(memberId, out var member) || member.Kind != ZoneEntityKind.Player ||
                 member.Session == null || member.Dead)
                 continue;
