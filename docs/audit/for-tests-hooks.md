@@ -115,7 +115,7 @@ cover them.
 | `ApplyQuestAttackHit` | `src/Fineage.Zone/World/ZoneWorldQuests.cs:285` | <summary>Test hook: one landed hit by <paramref name="attacker"/> on <paramref name="npc"/>.</summary> |
 | `PendingRequests` | `src/Fineage.Zone/World/ZoneWorldRequests.cs:109` | <summary>Test hook: the pending asks on the board, ascending target order.</summary> |
 | `AdvanceSevenSignsAsync` | `src/Fineage.Zone/World/ZoneWorldSevenSigns.cs:32` | <summary>Admin and test hook: runs the Seven Signs actor now; true when the period moved on.</summary> |
-| `DischargeSoulshot` | `src/Fineage.Zone/World/ZoneWorldShots.cs:263` | <summary>Test seam: fire the soulshot charge as a swing would, then run the auto recharge.</summary> |
+| `DischargeSoulshot` | `src/Fineage.Zone/World/ZoneWorldShots.cs:265` | <summary>Test seam: fire the soulshot charge as a swing would, then run the auto recharge.</summary> |
 | `AdvanceSieges` | `src/Fineage.Zone/World/ZoneWorldSiege.Battle.cs:576` | <summary>Test hook: one simulation pass of the siege timers.</summary> |
 | `SpawnSiegeArtifact` | `src/Fineage.Zone/World/ZoneWorldSiege.Structures.cs:587` | <summary>Test hook: place the holy artifact of <paramref name="castleId"/> next to the given point.</summary> |
 | `LoadCastleDoorsFromTable` | `src/Fineage.Zone/World/ZoneWorldSiege.Structures.cs:603` | <summary>Test hook: worlds with injected geo start without doors; give them a door table and spawn the gates.</summary> |
