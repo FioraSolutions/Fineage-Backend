@@ -4,6 +4,7 @@ using Fineage.Game.Skills;
 using Fineage.Zone.Combat;
 using Fineage.Zone.Geo;
 using Fineage.Zone.Spawns;
+using Fineage.Zone.Tests.Support;
 using Fineage.Zone.World;
 using Xunit;
 
@@ -222,7 +223,7 @@ public sealed class ZoneAcisVortexMdotTests
             }),
             mapId: "vortex-mdot",
             geo: GeoEngine.Empty,
-            combatRandom: new AlwaysLandRandom());
+            combatRandom: new AlwaysLandCombatRandom());
     }
 
     static async Task<BenchPlayer> EnterCasterAsync(WorldBench bench, int skillId)
@@ -278,12 +279,5 @@ public sealed class ZoneAcisVortexMdotTests
     sealed class MutableClock
     {
         public long NowMs = 1_800_000_000_000;
-    }
-
-    sealed class AlwaysLandRandom : Random
-    {
-        public override int Next(int maxValue) => 0;
-        public override int Next(int minValue, int maxValue) => minValue;
-        public override double NextDouble() => 0d;
     }
 }
