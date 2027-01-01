@@ -47,11 +47,13 @@ public static class TradeRules
     public static bool OfferStillValid(
         bool found,
         bool equipped,
+        bool canDropTradeStore,
         bool stackable,
         long offeredCount,
-        long availableCount)
+        long availableCount,
+        bool augmented = false)
     {
-        if (!found || equipped || availableCount < offeredCount)
+        if (!found || equipped || !canDropTradeStore || augmented || availableCount < offeredCount)
             return false;
         if (!stackable && offeredCount != 1)
             return false;
