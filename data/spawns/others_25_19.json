@@ -1,7 +1,7 @@
 {
   "mapId": "others_25_19",
   "enabled": true,
-  "comment": "Mobius CT 0 Interlude spawns/Others/25_19.xml. Fixed rows keep Mobius x/y/z/heading. Territory rows are one spawn per count, placed inside the polygon at minZ (no geodata). Day and night rows are both present. Raid bosses are left to data/raidbosses.json. Name, title, type, attackable, hp, and speeds come from data/npcs.json.",
+  "comment": "Mobius CT 0 Interlude spawns/Others/25_19.xml. Fixed rows keep Mobius x/y/z/heading. Territory rows store the Mobius/aCis polygon; runtime spawn and leash use SpawnTerritoryPlacement. Day and night rows are both present. Raid bosses are left to data/raidbosses.json. Name, title, type, attackable, hp, and speeds come from data/npcs.json.",
   "npcs": [
     {
       "objectId": 92912,
@@ -901,7 +901,41 @@
       "z": -3884,
       "heading": 0,
       "respawnDelaySeconds": 27,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3884,
+        "maxZ": -3484,
+        "nodes": [
+          {
+            "x": 181148,
+            "y": 39136
+          },
+          {
+            "x": 184384,
+            "y": 39796
+          },
+          {
+            "x": 184796,
+            "y": 40692
+          },
+          {
+            "x": 184360,
+            "y": 41684
+          },
+          {
+            "x": 181972,
+            "y": 42140
+          },
+          {
+            "x": 179656,
+            "y": 40760
+          },
+          {
+            "x": 178868,
+            "y": 39556
+          }
+        ]
+      }
     },
     {
       "objectId": 93002,
@@ -931,7 +965,29 @@
       "z": -4060,
       "heading": 0,
       "respawnDelaySeconds": 27,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -4060,
+        "maxZ": -3460,
+        "nodes": [
+          {
+            "x": 182780,
+            "y": 36696
+          },
+          {
+            "x": 184268,
+            "y": 37492
+          },
+          {
+            "x": 184460,
+            "y": 39704
+          },
+          {
+            "x": 181168,
+            "y": 39068
+          }
+        ]
+      }
     },
     {
       "objectId": 93005,

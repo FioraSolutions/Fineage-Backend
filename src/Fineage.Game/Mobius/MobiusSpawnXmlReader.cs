@@ -28,20 +28,17 @@ public static class MobiusSpawnXmlReader
         var list = new List<MobiusSpawnTerritoryRow>();
         foreach (var spawn in doc.Root.Elements("spawn"))
         {
-            string zone = (string?)spawn.Attribute("zone") ?? "unknown";
-            var territory = spawn.Element("territory");
-            int minZ = (int?)territory?.Attribute("minZ") ?? 0;
-            int maxZ = (int?)territory?.Attribute("maxZ") ?? 0;
-            var nodes = territory?.Elements("node")
-                .Select(n => ((int?)n.Attribute("x") ?? 0, (int?)n.Attribute("y") ?? 0))
-                .ToList() ?? [];
+            string zone = (string?)spawn.Attribute("zone") ?? (string?)spawn.Attribute("name") ?? "unknown";
+            if (!TryReadTerritory(spawn, out int minZ, out int maxZ, out var nodes))
+                continue;
 
-            var npcs = spawn.Elements("npc").Select(n => new MobiusSpawnNpcRow(
-                (int?)n.Attribute("id") ?? 0,
-                (int?)n.Attribute("count") ?? 1,
-                ParseSeconds(n.Attribute("respawnDelay")?.Value),
-                ParseSeconds(n.Attribute("respawnRandom")?.Value),
-                zone)).Where(n => n.NpcId > 0).ToList();
+            var npcs = spawn.Elements("npc").Concat(spawn.Elements("group").SelectMany(g => g.Elements("npc")))
+                .Select(n => new MobiusSpawnNpcRow(
+                    (int?)n.Attribute("id") ?? 0,
+                    (int?)n.Attribute("count") ?? 1,
+                    ParseDuration(n.Attribute("respawnTime")?.Value ?? n.Attribute("respawnDelay")?.Value),
+                    ParseDuration(n.Attribute("respawnRandom")?.Value ?? n.Attribute("randomRespawn")?.Value),
+                    zone)).Where(n => n.NpcId > 0).ToList();
 
             if (npcs.Count > 0)
                 list.Add(new MobiusSpawnTerritoryRow(zone, minZ, maxZ, nodes, npcs));
@@ -50,13 +47,50 @@ public static class MobiusSpawnXmlReader
         return list;
     }
 
-    static int ParseSeconds(string? text)
+    static bool TryReadTerritory(XElement spawn, out int minZ, out int maxZ, out List<(int X, int Y)> nodes)
+    {
+        minZ = 0;
+        maxZ = 0;
+        nodes = [];
+        XElement? territory = spawn.Element("territory");
+        var wrapper = spawn.Element("territories");
+        if (wrapper != null)
+            territory = wrapper.Elements("territory").FirstOrDefault();
+        if (territory == null)
+            return false;
+
+        minZ = (int?)territory.Attribute("minZ") ?? 0;
+        maxZ = (int?)territory.Attribute("maxZ") ?? 0;
+        nodes = territory.Elements("node")
+            .Select(n => ((int?)n.Attribute("x") ?? 0, (int?)n.Attribute("y") ?? 0))
+            .ToList();
+        return nodes.Count > 0;
+    }
+
+    static int ParseDuration(string? text)
     {
         if (string.IsNullOrWhiteSpace(text))
             return 0;
-        if (int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var whole))
+        string cleaned = text.Trim().ToLowerInvariant();
+        if (int.TryParse(cleaned, NumberStyles.Integer, CultureInfo.InvariantCulture, out var whole))
             return whole;
-        if (double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var seconds))
+        (string suffix, int scale)[] units =
+        [
+            ("sec", 1),
+            ("min", 60),
+            ("hour", 3600),
+            ("day", 86_400),
+        ];
+        foreach (var (suffix, scale) in units)
+        {
+            if (!cleaned.EndsWith(suffix, StringComparison.Ordinal))
+                continue;
+            string number = cleaned[..^suffix.Length];
+            if (double.TryParse(number, NumberStyles.Float, CultureInfo.InvariantCulture, out var value))
+                return (int)Math.Round(value * scale);
+        }
+
+        if (double.TryParse(cleaned, NumberStyles.Float, CultureInfo.InvariantCulture, out var seconds))
             return (int)Math.Round(seconds);
         return 0;
     }

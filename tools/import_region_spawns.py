@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Convert Mobius CT 0 Interlude region spawn XML into Fineage spawn JSON.
+"""Convert Mobius CT 0 Interlude (aCis-style) region spawn XML into Fineage spawn JSON.
 
 Town and village NPC files already live in data/spawns and are skipped.
-Territory rows become one fixed spawn per count, spread inside the polygon.
-Z is the territory minZ (this server has no geodata). Fixed x/y/z rows are copied.
-Raid bosses stay on the boss schedule and are not duplicated here.
+Territory rows emit one spawn per <c>count</c> with the polygon in <c>territory</c>;
+the zone samples placement at runtime (see SpawnTerritoryPlacement). Fixed x/y/z rows
+are copied verbatim. Raid bosses stay on the boss schedule and are not duplicated here.
 
 Usage:
   python3 tools/import_region_spawns.py /path/to/L2J_Mobius_CT_0_Interlude
@@ -291,6 +291,162 @@ def read_ring(node: ET.Element) -> list[tuple[int, int]]:
     return [(int(child.attrib["x"]), int(child.attrib["y"])) for child in node if local(child.tag) == "node"]
 
 
+def parse_duration_seconds(text: str | None) -> int:
+    if text is None:
+        return 0
+    cleaned = text.strip().lower()
+    if not cleaned:
+        return 0
+    if cleaned.isdigit():
+        return int(cleaned)
+    multipliers = (("sec", 1), ("min", 60), ("hour", 3600), ("day", 86_400))
+    for suffix, scale in multipliers:
+        if cleaned.endswith(suffix):
+            number = cleaned[: -len(suffix)].strip()
+            if not number:
+                raise ValueError(f"invalid duration {text!r}")
+            return int(round(float(number) * scale))
+    return int(round(float(cleaned)))
+
+
+def npc_respawn_seconds(npc: ET.Element) -> tuple[int, int]:
+    delay_text = npc.attrib.get("respawnTime") or npc.attrib.get("respawnDelay")
+    jitter_text = npc.attrib.get("respawnRandom") or npc.attrib.get("randomRespawn")
+    return parse_duration_seconds(delay_text), parse_duration_seconds(jitter_text)
+
+
+def parse_territories_block(container: ET.Element) -> tuple[list[ET.Element], list[ET.Element]]:
+    """aCis Interlude C6 / Mobius spawns.xsd: <territories> or legacy direct <territory> children."""
+    wrappers = child_nodes(container, "territories")
+    if wrappers:
+        wrapper = wrappers[0]
+        poly = [node for node in wrapper if local(node.tag) == "territory"]
+        banned = [node for node in wrapper if local(node.tag) == "banned_territory"]
+        return poly, banned
+    return child_nodes(container, "territory"), child_nodes(container, "banned_territory")
+
+
+def npc_elements_in_spawn(spawn: ET.Element) -> list[ET.Element]:
+    npcs = child_nodes(spawn, "npc")
+    for group in child_nodes(spawn, "group"):
+        npcs.extend(child_nodes(group, "npc"))
+    return npcs
+
+
+def territory_to_dict(territory: ET.Element, banned: list[list[tuple[int, int]]]) -> dict:
+    poly = read_ring(territory)
+    payload: dict = {
+        "minZ": int(territory.attrib["minZ"]),
+        "maxZ": int(territory.attrib["maxZ"]),
+        "nodes": [{"x": x, "y": y} for x, y in poly],
+    }
+    if banned:
+        payload["banned"] = [[{"x": x, "y": y} for x, y in ring] for ring in banned]
+    return payload
+
+
+def ring_centroid(poly: list[tuple[int, int]]) -> tuple[int, int]:
+    xs = [point[0] for point in poly]
+    ys = [point[1] for point in poly]
+    return int(round(sum(xs) / len(xs))), int(round(sum(ys) / len(ys)))
+
+
+def row_in_territory(row: dict, poly: list[tuple[int, int]], banned: list[list[tuple[int, int]]], min_z: int) -> bool:
+    if int(row["z"]) != min_z:
+        return False
+    x, y = int(row["x"]), int(row["y"])
+    if not point_in_poly(x, y, poly):
+        return False
+    return not any(point_in_poly(x, y, ban) for ban in banned)
+
+
+def apply_territories_from_tree(
+    relative: str,
+    tree: ET.Element,
+    rows: list[dict],
+    *,
+    include_bosses: bool,
+    templates: set[int],
+    names: dict[int, str],
+    bosses: set[int],
+    check_only: bool,
+) -> tuple[int, list[str]]:
+    problems: list[str] = []
+    patched = 0
+    claimed: set[int] = set()
+    for spawn_index, spawn in enumerate(child_nodes(tree, "spawn")):
+        zone = spawn.attrib.get("zone") or spawn.attrib.get("name") or f"spawn{spawn_index}"
+        poly_els, banned_els = parse_territories_block(spawn)
+        if not poly_els:
+            continue
+        territory_el = poly_els[0]
+        poly = read_ring(territory_el)
+        banned = [read_ring(node) for node in banned_els]
+        min_z = int(territory_el.attrib["minZ"])
+        terr = territory_to_dict(territory_el, banned)
+        for npc_index, npc in enumerate(npc_elements_in_spawn(spawn)):
+            if "x" in npc.attrib:
+                continue
+            npc_id = int(npc.attrib["id"])
+            count = int(npc.attrib.get("count", "1"))
+            if count < 1:
+                raise SystemExit(f"{relative} npc {npc_id} has count {count}")
+            if not include_bosses and npc_id in bosses:
+                continue
+            if npc_id not in templates or not names.get(npc_id):
+                continue
+            delay, jitter = npc_respawn_seconds(npc)
+            pool = [
+                row
+                for row in rows
+                if int(row.get("objectId") or 0) not in claimed
+                and not row.get("territory")
+                and int(row["npcId"]) == npc_id
+                and int(row.get("respawnDelaySeconds") or 0) == delay
+                and int(row.get("respawnRandomSeconds") or 0) == jitter
+                and row_in_territory(row, poly, banned, min_z)
+            ]
+            pool.sort(key=lambda row: int(row.get("objectId") or 0))
+            if len(pool) < count:
+                represented = any(
+                    int(row["npcId"]) == npc_id
+                    and int(row.get("respawnDelaySeconds") or 0) == delay
+                    and int(row.get("respawnRandomSeconds") or 0) == jitter
+                    and row_in_territory(row, poly, banned, min_z)
+                    for row in rows
+                )
+                if not represented:
+                    continue
+                problems.append(
+                    f"{relative} zone {zone} npc {npc_id}: expected {count} rows in territory, found {len(pool)}"
+                )
+                continue
+            pool = pool[:count]
+            if check_only:
+                if len(pool) != count:
+                    problems.append(
+                        f"{relative} zone {zone} npc {npc_id}: expected {count} unclaimed rows, found {len(pool)}"
+                    )
+                else:
+                    for row in pool:
+                        claimed.add(int(row["objectId"]))
+                    patched += count
+                continue
+            for row in pool:
+                row["territory"] = terr
+                claimed.add(int(row["objectId"]))
+                patched += 1
+    return patched, problems
+
+
+SPAWN_COMMENT_TAIL = (
+    "Fixed rows keep Mobius x/y/z/heading. Territory rows store the Mobius/aCis polygon; "
+    "runtime spawn and leash use SpawnTerritoryPlacement. Day and night rows are both present. "
+    "Raid bosses are left to data/raidbosses.json. Name, title, type, attackable, hp, and speeds "
+    "come from data/npcs.json."
+)
+
+
 def convert(root: Path, repo: Path) -> None:
     spawns_dir = root / "dist" / "game" / "data" / "spawns"
     if not spawns_dir.is_dir():
@@ -329,10 +485,9 @@ def convert(root: Path, repo: Path) -> None:
         tree = ET.parse(path).getroot()
         for spawn_index, spawn in enumerate(child_nodes(tree, "spawn")):
             zone = spawn.attrib.get("zone") or spawn.attrib.get("name") or f"spawn{spawn_index}"
-            territories = child_nodes(spawn, "territory")
-            banned = [read_ring(node) for node in child_nodes(spawn, "banned_territory")]
-            occupied: list[tuple[int, int]] = []
-            for npc_index, npc in enumerate(child_nodes(spawn, "npc")):
+            poly_els, banned_els = parse_territories_block(spawn)
+            banned = [read_ring(node) for node in banned_els]
+            for npc_index, npc in enumerate(npc_elements_in_spawn(spawn)):
                 npc_id = int(npc.attrib["id"])
                 count = int(npc.attrib.get("count", "1"))
                 if count < 1:
@@ -344,8 +499,7 @@ def convert(root: Path, repo: Path) -> None:
                     bucket = skipped_missing if npc_id not in templates else skipped_empty_name
                     bucket[npc_id] = bucket.get(npc_id, 0) + count
                     continue
-                delay = int(npc.attrib.get("respawnDelay", "0"))
-                jitter = int(npc.attrib.get("respawnRandom", "0"))
+                delay, jitter = npc_respawn_seconds(npc)
                 if "x" in npc.attrib:
                     x = int(npc.attrib["x"])
                     y = int(npc.attrib["y"])
@@ -354,20 +508,27 @@ def convert(root: Path, repo: Path) -> None:
                     for _ in range(count):
                         rows.append(spawn_row(allocator.take(), npc_id, x, y, z, heading, delay, jitter))
                     continue
-                if not territories:
+                if not poly_els:
                     raise SystemExit(f"{relative} zone {zone} npc {npc_id} has no coordinates")
-                territory = territories[0]
+                territory = poly_els[0]
                 poly = read_ring(territory)
                 z = int(territory.attrib["minZ"])
-                placed = place_in_territory(
-                    poly,
-                    banned,
-                    count,
-                    f"{relative}|{zone}|{npc_id}|{npc_index}",
-                    occupied,
-                )
-                for x, y in placed:
-                    rows.append(spawn_row(allocator.take(), npc_id, x, y, z, 0, delay, jitter))
+                terr = territory_to_dict(territory, banned)
+                anchor_x, anchor_y = ring_centroid(poly)
+                for _ in range(count):
+                    rows.append(
+                        spawn_row(
+                            allocator.take(),
+                            npc_id,
+                            anchor_x,
+                            anchor_y,
+                            z,
+                            0,
+                            delay,
+                            jitter,
+                            territory=terr,
+                        )
+                    )
 
         if not rows:
             deferred.append(relative)
@@ -376,14 +537,7 @@ def convert(root: Path, repo: Path) -> None:
         payload = {
             "mapId": map_id,
             "enabled": True,
-            "comment": (
-                f"Mobius CT 0 Interlude spawns/{relative}. "
-                "Fixed rows keep Mobius x/y/z/heading. "
-                "Territory rows are one spawn per count, placed inside the polygon at minZ "
-                "(no geodata). Day and night rows are both present. "
-                "Raid bosses are left to data/raidbosses.json. "
-                "Name, title, type, attackable, hp, and speeds come from data/npcs.json."
-            ),
+            "comment": f"Mobius CT 0 Interlude spawns/{relative}. {SPAWN_COMMENT_TAIL}",
             "npcs": rows,
         }
         destination.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
@@ -400,8 +554,19 @@ def convert(root: Path, repo: Path) -> None:
         print(f"spawn {map_id} count={count} source={relative}")
 
 
-def spawn_row(object_id: int, npc_id: int, x: int, y: int, z: int, heading: int, delay: int, jitter: int) -> dict:
-    return {
+def spawn_row(
+    object_id: int,
+    npc_id: int,
+    x: int,
+    y: int,
+    z: int,
+    heading: int,
+    delay: int,
+    jitter: int,
+    *,
+    territory: dict | None = None,
+) -> dict:
+    row = {
         "objectId": object_id,
         "npcId": npc_id,
         "x": x,
@@ -411,6 +576,9 @@ def spawn_row(object_id: int, npc_id: int, x: int, y: int, z: int, heading: int,
         "respawnDelaySeconds": delay,
         "respawnRandomSeconds": jitter,
     }
+    if territory is not None:
+        row["territory"] = territory
+    return row
 
 
 def main() -> None:

@@ -1,7 +1,7 @@
 {
   "mapId": "others_25_20",
   "enabled": true,
-  "comment": "Mobius CT 0 Interlude spawns/Others/25_20.xml. Fixed rows keep Mobius x/y/z/heading. Territory rows are one spawn per count, placed inside the polygon at minZ (no geodata). Day and night rows are both present. Raid bosses are left to data/raidbosses.json. Name, title, type, attackable, hp, and speeds come from data/npcs.json.",
+  "comment": "Mobius CT 0 Interlude spawns/Others/25_20.xml. Fixed rows keep Mobius x/y/z/heading. Territory rows store the Mobius/aCis polygon; runtime spawn and leash use SpawnTerritoryPlacement. Day and night rows are both present. Raid bosses are left to data/raidbosses.json. Name, title, type, attackable, hp, and speeds come from data/npcs.json.",
   "npcs": [
     {
       "objectId": 93044,
@@ -81,7 +81,33 @@
       "z": -3456,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3456,
+        "maxZ": -3006,
+        "nodes": [
+          {
+            "x": 163944,
+            "y": 67316
+          },
+          {
+            "x": 166248,
+            "y": 67240
+          },
+          {
+            "x": 167016,
+            "y": 68020
+          },
+          {
+            "x": 166108,
+            "y": 69692
+          },
+          {
+            "x": 163920,
+            "y": 69628
+          }
+        ]
+      }
     },
     {
       "objectId": 93052,
@@ -121,7 +147,29 @@
       "z": -2800,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -2800,
+        "maxZ": -2350,
+        "nodes": [
+          {
+            "x": 163968,
+            "y": 86276
+          },
+          {
+            "x": 164848,
+            "y": 87272
+          },
+          {
+            "x": 164444,
+            "y": 88740
+          },
+          {
+            "x": 163980,
+            "y": 88340
+          }
+        ]
+      }
     },
     {
       "objectId": 93056,
@@ -181,7 +229,29 @@
       "z": -2800,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -2800,
+        "maxZ": -2350,
+        "nodes": [
+          {
+            "x": 163968,
+            "y": 86276
+          },
+          {
+            "x": 164848,
+            "y": 87272
+          },
+          {
+            "x": 164444,
+            "y": 88740
+          },
+          {
+            "x": 163980,
+            "y": 88340
+          }
+        ]
+      }
     },
     {
       "objectId": 93062,
@@ -221,7 +291,33 @@
       "z": -2472,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -2472,
+        "maxZ": -2072,
+        "nodes": [
+          {
+            "x": 165084,
+            "y": 87168
+          },
+          {
+            "x": 166520,
+            "y": 87708
+          },
+          {
+            "x": 166500,
+            "y": 88852
+          },
+          {
+            "x": 166092,
+            "y": 89056
+          },
+          {
+            "x": 164792,
+            "y": 88724
+          }
+        ]
+      }
     },
     {
       "objectId": 93066,
