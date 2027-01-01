@@ -1,0 +1,47 @@
+using Fineage.QaBots.Sdk;
+
+namespace Fineage.QaBots.Motors;
+
+/// <summary>Protocol surface the motors use; simulated in unit tests.</summary>
+public interface IMotorProtocol
+{
+    int SelfObjectId { get; }
+    TimeProvider Time { get; }
+    QaWorldSnapshot Observe();
+    bool IsDisconnected { get; }
+    float MoveSpeed { get; }
+
+    bool IsSitting { get; }
+    void NoteObservationFrames();
+
+    Task<bool> SendStandAsync(CancellationToken ct);
+    Task<bool> SendSitAsync(CancellationToken ct);
+    Task<SendMoveOutcome> SendMoveAsync(int destX, int destY, int destZ, CancellationToken ct);
+    Task<bool> SendUnstuckAsync(CancellationToken ct);
+
+    Task<bool> SendSelectAndAttackAsync(int targetObjectId, CancellationToken ct);
+    Task<bool> SendPickupAsync(int groundObjectId, CancellationToken ct);
+
+    bool ContainsMoveStateAfter(int frameMark);
+    bool ContainsRejectAfter(int frameMark, out string? code);
+    bool PollIncomingAttack(out int attackerObjectId);
+    bool PollSelfHpDrop();
+    bool ObserveKillAfter(int killsBefore);
+    bool ObserveHitOnTargetAfter(int frameMark, int targetObjectId);
+    int KillsBySelf { get; }
+    int FrameCount { get; }
+
+    int? PickNearestGroundLoot(int maxRange);
+    bool ObserveInventoryGrew(long adenaBefore, int itemsBefore);
+
+    bool TryPickAttackTarget(int? templateId, int maxRange, out int targetObjectId);
+    bool IsAttackTargetAlive(int targetObjectId);
+
+    Task DelayAsync(TimeSpan delay, CancellationToken ct);
+}
+
+public enum SendMoveOutcome
+{
+    Sent,
+    Refused,
+}

@@ -1,0 +1,170 @@
+using Fineage.LoadTest.Bot;
+using Fineage.Net.Contract;
+using Fineage.Protocol;
+using Fineage.QaBots.Sdk;
+
+namespace Fineage.QaBots.Motors;
+
+public sealed class BotMotorProtocol : IMotorProtocol
+{
+    readonly FineageBotClient _bot;
+    readonly QaTraceRingBuffer _trace;
+    readonly MotorWorldMonitor _monitor;
+    int _observedFrameMark;
+
+    public BotMotorProtocol(FineageBotClient bot, QaTraceRingBuffer trace, TimeProvider? time = null)
+    {
+        _bot = bot;
+        _trace = trace;
+        Time = time ?? TimeProvider.System;
+        _monitor = new MotorWorldMonitor(bot.ObservationLog);
+    }
+
+    public TimeProvider Time { get; }
+    public int SelfObjectId => _bot.SelfObjectId;
+    public bool IsDisconnected => _bot.Stats.Disconnected;
+    public float MoveSpeed => MotorGeometry.DefaultMoveSpeed;
+    public int FrameCount => _bot.ObservationLog.FrameCount;
+    public int KillsBySelf => _bot.ObservationLog.Tracker.KillsBySelf;
+
+    public bool IsSitting => _monitor.IsSitting;
+
+    public void NoteObservationFrames() => _observedFrameMark = FrameCount;
+
+    public QaWorldSnapshot Observe() => QaWorldProjector.Project(_bot);
+
+    public async Task<bool> SendStandAsync(CancellationToken ct)
+    {
+        if (!IsSitting)
+            return true;
+        return await SendToggleSitStandAsync(ct);
+    }
+
+    public Task<bool> SendSitAsync(CancellationToken ct) => SendToggleSitStandAsync(ct);
+
+    async Task<bool> SendToggleSitStandAsync(CancellationToken ct)
+    {
+        int mark = FrameCount;
+        _trace.Record("out", nameof(NetOpcode.RequestActionUse), "action=sit/stand", Time.GetUtcNow());
+        await _bot.SendZoneAsync(
+            NetOpcode.RequestActionUse,
+            NetCodec.EncodeActionUse(new ActionUseNetMsg { ActionId = 0 }),
+            ct);
+        DateTimeOffset deadline = Time.GetUtcNow() + TimeSpan.FromSeconds(4);
+        while (Time.GetUtcNow() < deadline)
+        {
+            ct.ThrowIfCancellationRequested();
+            if (ContainsOpcodeAfter(mark, NetOpcode.ChangeWaitType, NetOpcode.SocialAction))
+                return true;
+            if (ContainsRejectAfter(mark, out _))
+                return false;
+            await DelayAsync(TimeSpan.FromMilliseconds(100), ct);
+        }
+
+        return false;
+    }
+
+    public async Task<SendMoveOutcome> SendMoveAsync(int destX, int destY, int destZ, CancellationToken ct)
+    {
+        int mark = FrameCount;
+        _trace.Record("out", nameof(NetOpcode.MoveInput), $"dest={destX},{destY},{destZ}", Time.GetUtcNow());
+        await _bot.SendTrackedZoneAsync(
+            NetOpcode.MoveInput,
+            NetCodec.EncodeMoveInput(new MoveInputMsg { DestX = destX, DestY = destY, DestZ = destZ }),
+            ct);
+        if (ContainsRejectAfter(mark, out _))
+            return SendMoveOutcome.Refused;
+        return SendMoveOutcome.Sent;
+    }
+
+    public async Task<bool> SendUnstuckAsync(CancellationToken ct)
+    {
+        int mark = FrameCount;
+        _trace.Record("out", nameof(NetOpcode.BypassUserCmd), "unstuck", Time.GetUtcNow());
+        await _bot.SendZoneAsync(
+            NetOpcode.BypassUserCmd,
+            NetCodec.EncodeBypassUserCmd(new BypassUserCmdNetMsg { CommandId = UserCommandProtocol.Unstuck }),
+            ct);
+        DateTimeOffset deadline = Time.GetUtcNow() + TimeSpan.FromSeconds(8);
+        while (Time.GetUtcNow() < deadline)
+        {
+            ct.ThrowIfCancellationRequested();
+            if (ContainsOpcodeAfter(mark, NetOpcode.MagicSkillUse, NetOpcode.TeleportToLocation))
+                return true;
+            if (ContainsRejectAfter(mark, out _))
+                return false;
+            await DelayAsync(TimeSpan.FromMilliseconds(200), ct);
+        }
+
+        return false;
+    }
+
+    public async Task<bool> SendSelectAndAttackAsync(int targetObjectId, CancellationToken ct)
+    {
+        _trace.Record("out", nameof(NetOpcode.SelectTarget), $"target={targetObjectId}", Time.GetUtcNow());
+        await _bot.SendZoneAsync(
+            NetOpcode.SelectTarget,
+            NetCodec.EncodeSelectTarget(new SelectTargetNetMsg { TargetObjectId = targetObjectId }),
+            ct);
+        _trace.Record("out", nameof(NetOpcode.AttackRequest), $"target={targetObjectId}", Time.GetUtcNow());
+        await _bot.SendTrackedZoneAsync(
+            NetOpcode.AttackRequest,
+            NetCodec.EncodeAttackRequest(new AttackRequestNetMsg { TargetObjectId = targetObjectId }),
+            ct,
+            targetObjectId);
+        return true;
+    }
+
+    public async Task<bool> SendPickupAsync(int groundObjectId, CancellationToken ct)
+    {
+        _trace.Record("out", nameof(NetOpcode.PickupRequest), $"ground={groundObjectId}", Time.GetUtcNow());
+        await _bot.SendZoneAsync(
+            NetOpcode.PickupRequest,
+            NetCodec.EncodePickupRequest(new PickupRequestNetMsg { GroundObjectId = groundObjectId }),
+            ct);
+        return true;
+    }
+
+    public bool ContainsMoveStateAfter(int frameMark) =>
+        _bot.ObservationLog.ContainsOpcodeAfter(frameMark, NetOpcode.MoveState);
+
+    public bool ContainsRejectAfter(int frameMark, out string? code) =>
+        _bot.ObservationLog.ContainsRejectAfter(frameMark, out code);
+
+    public bool PollIncomingAttack(out int attackerObjectId)
+    {
+        _monitor.Refresh(_bot.ObservationLog, _observedFrameMark);
+        return _monitor.TryTakeIncomingAttack(out attackerObjectId);
+    }
+
+    public bool PollSelfHpDrop()
+    {
+        _monitor.Refresh(_bot.ObservationLog, _observedFrameMark);
+        return _monitor.TryTakeSelfHpDrop();
+    }
+
+    public bool ObserveKillAfter(int killsBefore) => KillsBySelf > killsBefore;
+
+    public bool ObserveHitOnTargetAfter(int frameMark, int targetObjectId)
+    {
+        _monitor.Refresh(_bot.ObservationLog, frameMark);
+        return _monitor.SawDamageToTarget(targetObjectId);
+    }
+
+    public int? PickNearestGroundLoot(int maxRange) =>
+        _bot.ObservationLog.TryPickNearestGroundItem(SelfObjectId, maxRange);
+
+    public bool ObserveInventoryGrew(long adenaBefore, int itemsBefore) =>
+        _bot.Bag.Adena > adenaBefore || _bot.Bag.Items.Count > itemsBefore;
+
+    public bool TryPickAttackTarget(int? templateId, int maxRange, out int targetObjectId) =>
+        _bot.ObservationLog.TryPickAttackTarget(templateId, maxRange, out targetObjectId);
+
+    public bool IsAttackTargetAlive(int targetObjectId) =>
+        _bot.ObservationLog.IsLiveAttackTarget(targetObjectId);
+
+    public Task DelayAsync(TimeSpan delay, CancellationToken ct) => Task.Delay(delay, Time, ct);
+
+    bool ContainsOpcodeAfter(int frameMark, params ushort[] opcodes) =>
+        _bot.ObservationLog.ContainsOpcodeAfter(frameMark, opcodes);
+}
