@@ -13,7 +13,8 @@ one without this check going red and the reviewer seeing a new line in the basel
 and the guard can never disagree about which hooks exist.
 
 Hook identity = path + member name, not line number: moving a hook in a file is not a new hook. Overloads of one
-name in one file count once, and the doc lists every declaration line.
+name in one file count once. The committed audit doc lists paths only (no line numbers), so unrelated edits that
+shift lines do not churn the markdown; ``--check`` prints ``file:line`` in its failure output when a line helps.
 """
 from __future__ import annotations
 
@@ -356,6 +357,24 @@ def _rules():
 RULES = _rules()
 
 
+def path_only(loc: str) -> str:
+    """``src/foo.cs:42`` → ``src/foo.cs`` (committed doc never stores line numbers)."""
+    head, _, tail = loc.rpartition(":")
+    return head if tail.isdigit() else loc
+
+
+def unique_paths(locs: list[str]) -> list[str]:
+    out: list[str] = []
+    seen: set[str] = set()
+    for loc in locs:
+        path = path_only(loc)
+        if path in seen:
+            continue
+        seen.add(path)
+        out.append(path)
+    return out
+
+
 def declarations() -> list[dict]:
     """Every ``*ForTest``/``*ForTests`` declaration in src/, one entry per declaration line."""
     out: list[dict] = []
@@ -681,6 +700,8 @@ def cmd_write_doc() -> int:
     add("`*ForTests` — methods, properties, fields, constructors. This file is generated from the same scan as the")
     add("guard: `python3 scripts/check-for-tests-hooks.py --write-doc`; `--check`")
     add("(`.github/workflows/for-tests-hooks.yml`) fails when a new one appears. The count may only go down.")
+    add("Locations in the tables are **paths only** (no line numbers), so line churn elsewhere in a file does not")
+    add("rewrite this document; `--check` prints `file:line` when it fails on a new hook.")
     add("")
     add("A hook is not a category of its own. It is the visible end of a **missing seam** — no clock, no random")
     add("source, no persistence port — or of a test reaching into world internals instead of using the entry a")
@@ -734,11 +755,11 @@ def cmd_write_doc() -> int:
     if seams:
         add("### Declared as a test seam in the docstring, with no shipping caller")
         add("")
-        add("| member | file:line | what the docstring says |")
+        add("| member | file | what the docstring says |")
         add("|---|---|---|")
-        for seam in sorted(seams, key=lambda s: (s["file"], s["line"])):
+        for seam in sorted(seams, key=lambda s: (s["file"], s["name"])):
             note = seam["note"].replace("|", "\\|")
-            add(f"| `{seam['name']}` | `{seam['file']}:{seam['line']}` | {note} |")
+            add(f"| `{seam['name']}` | `{seam['file']}` | {note} |")
         add("")
     if setters:
         add("### Settable state members that only tests assign")
@@ -747,11 +768,11 @@ def cmd_write_doc() -> int:
         add("production value comes from a default initializer or an env var — those only need the setter closed. The")
         add("rest are the same kind of seam as a `*ForTests` setter, just without the name.")
         add("")
-        add("| member | file:line | written by |")
+        add("| member | file | written by |")
         add("|---|---|---|")
-        for setter in sorted(setters, key=lambda s: (s["file"], s["line"])):
-            tests = ", ".join(f"`{t.split('/')[-1]}`" for t in setter["tests"][:2])
-            add(f"| `{setter['name']}` | `{setter['file']}:{setter['line']}` | {tests} |")
+        for setter in sorted(setters, key=lambda s: (s["file"], s["name"])):
+            tests = ", ".join(f"`{path_only(t).split('/')[-1]}`" for t in unique_paths(setter["tests"])[:2])
+            add(f"| `{setter['name']}` | `{setter['file']}` | {tests} |")
         add("")
 
     # ---- dangerous
@@ -762,13 +783,13 @@ def cmd_write_doc() -> int:
     add("durability path, a **public** mutator any assembly can call), so they go first; every other batch is")
     add("cosmetic next to them.")
     add("")
-    add("| hook | file:line | production use | what it changes | how to remove | S/M/L |")
+    add("| hook | file | production use | what it changes | how to remove | S/M/L |")
     add("|---|---|---|---|---|---|")
-    for row in sorted((r for r in rows if r["shunt"] == "dangerous"), key=lambda r: (r["file"], r["lines"][0])):
-        sites = ", ".join(f"`{s}`" for s in row["prod"][:3]) or "—"
+    for row in sorted((r for r in rows if r["shunt"] == "dangerous"), key=lambda r: (r["file"], r["name"])):
+        sites = ", ".join(f"`{s}`" for s in unique_paths(row["prod"])[:3]) or "—"
         note = NOTES.get(row["name"], "production reads or mutates state through the hook")
         tag, text = row["removal"]
-        add(f"| `{row['name']}` | `{row['file']}:{row['lines'][0]}` | {sites} | {note} | ({tag}) {text} | {row['size']} |")
+        add(f"| `{row['name']}` | `{row['file']}` | {sites} | {note} | ({tag}) {text} | {row['size']} |")
     add("")
 
     # ---- dead
@@ -778,11 +799,11 @@ def cmd_write_doc() -> int:
     add("shrinks the baseline immediately. «Only another hook calls it» still counts as dead: a chain of hooks that")
     add("only tests start is a hook chain, not production.")
     add("")
-    add("| hook | file:line | called from another hook |")
+    add("| hook | file | called from another hook |")
     add("|---|---|---|")
-    for row in sorted(dead, key=lambda r: (r["file"], r["lines"][0])):
+    for row in sorted(dead, key=lambda r: (r["file"], r["name"])):
         via = ", ".join(f"`{n}`" for n in row["callers"]) or "—"
-        add(f"| `{row['name']}` | `{row['file']}:{row['lines'][0]}` | {via} |")
+        add(f"| `{row['name']}` | `{row['file']}` | {via} |")
     add("")
 
     # ---- full inventory
@@ -791,20 +812,20 @@ def cmd_write_doc() -> int:
     add("`tests` is how many test/tool files name the hook (up to three listed).")
     add("")
     for key in ("dangerous", "time", "random", "persistence", "network", "combat", "fixture", "state"):
-        group = sorted((r for r in rows if r["shunt"] == key), key=lambda r: (r["file"], r["lines"][0]))
+        group = sorted((r for r in rows if r["shunt"] == key), key=lambda r: (r["file"], r["name"]))
         if not group:
             continue
         add(f"### {SHUNTS[key][0]} (`{key}`) — {len(group)}")
         add("")
         add(f"**What they stand in for:** {SHUNTS[key][1]}.")
         add("")
-        add("| hook | file:line | tests using it | substitutes | how it leaves `src/` | S/M/L |")
+        add("| hook | file | tests using it | substitutes | how it leaves `src/` | S/M/L |")
         add("|---|---|---|---|---|---|")
         for row in group:
             tests = row["usage"]
             tests_cell = f"{len(tests)}: " + ", ".join(f"`{t.split('/')[-1]}`" for t in tests[:3]) if tests else "—"
             tag, text = row["removal"]
-            add(f"| `{row['name']}` | `{row['file']}:{row['lines'][0]}` | {tests_cell} | "
+            add(f"| `{row['name']}` | `{row['file']}` | {tests_cell} | "
                 f"{substitutes_of(row['name'], key)} | ({tag}) {text} | {row['size']} |")
         add("")
 
@@ -864,10 +885,11 @@ def cmd_write_doc() -> int:
     add("  pairs with `docs/audit/for-tests-hooks.baseline.txt`. A new pair fails. A **removed** pair also fails until")
     add("  the baseline is rewritten in the same commit, so the file always equals the code and a shrink cannot be")
     add("  silently reverted later.")
+    add("- This markdown audit lists paths only; hook identity and the baseline use `file:name`, not line numbers.")
     add("- `.github/workflows/for-tests-hooks.yml` runs it on every PR that touches `src/`, the baseline or the script,")
     add("  and on push to `dev`.")
     add("- Why a script and not a unit test: the scan is about `src/` alone, needs no build, runs in under a second")
-    add("  and names the file, line and shunt in its failure message.")
+    add("  and names `file:line`, the shunt and size in its failure message when a new hook appears.")
     add("")
 
     text = "\n".join(lines) + "\n"
