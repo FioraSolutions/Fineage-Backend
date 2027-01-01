@@ -25,6 +25,8 @@ on:
       - 'data/cubics.json'
       - 'ref/acis-382-stable/**'
       - 'tools/acis-debuff-land-oracle/**'
+      - 'tools/acis-magic-oracle/**'
+      - 'data/acis-magic-goldens.json'
       - 'scripts/sync_acis_debuff_land_oracle_from_pin.py'
       - 'scripts/generate_acis_debuff_land_goldens.sh'
       - 'data/acis-debuff-land-goldens.json'
