@@ -8,6 +8,7 @@ public sealed class FightMotor
     static readonly TimeSpan PostDeathKillGrace = TimeSpan.FromSeconds(2);
 
     readonly IMotorProtocol _protocol;
+    readonly MoveToMotor _move;
     readonly LootMotor _loot;
     readonly RestMotor _rest;
     readonly ReactiveDefenseMotor _defense;
@@ -16,12 +17,16 @@ public sealed class FightMotor
     public FightMotor(IMotorProtocol protocol, MoveToMotor move)
     {
         _protocol = protocol;
+        _move = move;
         _loot = new LootMotor(protocol, move);
         _rest = new RestMotor(protocol);
         _defense = new ReactiveDefenseMotor(protocol);
     }
 
-    public async Task<MoveResult> HuntOnceAsync(int? fightTemplateId, CancellationToken ct)
+    public async Task<MoveResult> HuntOnceAsync(
+        int? fightTemplateId,
+        CancellationToken ct,
+        (int X, int Y, int Z)? approachAnchor = null)
     {
         ExpireBlacklist();
 
@@ -33,7 +38,17 @@ public sealed class FightMotor
             return MoveResult.Dead();
 
         if (!_protocol.TryPickAttackTarget(fightTemplateId, MeleePickRange, out int target) || IsBlacklisted(target))
+        {
+            if (approachAnchor is { } anchor)
+            {
+                var approach = await _move.RunAsync(anchor.X, anchor.Y, anchor.Z, ct).ConfigureAwait(false);
+                if (approach.Kind is MoveResultKind.Arrived)
+                    return MoveResult.Arrived("approaching hunt anchor");
+                return approach;
+            }
+
             return MoveResult.Arrived("no suitable target");
+        }
 
         await _rest.EnsureStandingAsync(ct);
 

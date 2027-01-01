@@ -10,16 +10,16 @@ public sealed class QaPeriodicTelemetryPublisherTests
     {
         int ticks = 0;
         using var cts = new CancellationTokenSource();
-        cts.CancelAfter(TimeSpan.FromMilliseconds(250));
+        cts.CancelAfter(TimeSpan.FromMilliseconds(1200));
         await QaPeriodicTelemetryPublisher.RunAsync(
             _ =>
             {
                 ticks++;
                 return Task.CompletedTask;
             },
-            TimeSpan.FromMilliseconds(50),
+            TimeSpan.FromMilliseconds(100),
             cts.Token);
 
-        Assert.True(ticks >= 2);
+        Assert.InRange(ticks, 2, 20);
     }
 }

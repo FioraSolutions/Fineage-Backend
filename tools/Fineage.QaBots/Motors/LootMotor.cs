@@ -7,7 +7,7 @@ public sealed class LootMotor
     public const int LootRange = 400;
     public const int PickupEngageRange = 100;
     public const int MaxPickupAttemptsPerItem = 2;
-    public static readonly TimeSpan MinPickupSpacing = TimeSpan.FromMilliseconds(400);
+    public static readonly TimeSpan MinPickupSpacing = QaPickupRequestPacer.MinSpacing;
     static readonly TimeSpan DropWaitBudget = TimeSpan.FromSeconds(2);
 
     readonly IMotorProtocol _protocol;
@@ -90,19 +90,24 @@ public sealed class LootMotor
                     continue;
                 }
 
-                if (_protocol.ContainsRejectAfter(mark, out _))
+                int tries = attempts[objectId];
+                if (_protocol.ContainsRejectAfter(mark, out _) || tries >= MaxPickupAttemptsPerItem)
                 {
                     abandoned.Add(objectId);
                     _protocol.IgnoreGroundLoot(objectId, QaGroundLootIgnore.DefaultIgnoreTtl);
                 }
-                else if (tryCount >= MaxPickupAttemptsPerItem)
-                    _protocol.IgnoreGroundLoot(objectId, QaGroundLootIgnore.DefaultIgnoreTtl);
             }
 
             if (!progressed)
             {
                 await _protocol.DelayAsync(TimeSpan.FromMilliseconds(150), ct);
             }
+        }
+
+        foreach (var (objectId, tries) in attempts)
+        {
+            if (tries > 0 && !abandoned.Contains(objectId))
+                _protocol.IgnoreGroundLoot(objectId, QaGroundLootIgnore.DefaultIgnoreTtl);
         }
 
         return picked;

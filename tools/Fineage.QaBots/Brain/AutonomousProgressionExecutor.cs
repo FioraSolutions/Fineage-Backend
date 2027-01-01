@@ -141,12 +141,13 @@ public sealed class AutonomousProgressionExecutor
             return true;
         }
 
-        if (channel.PickNearestLootTarget(350) is > 0)
+        if (channel.PickNearestLootTarget(350) is int lootId)
         {
             ctx.AutonomousState.ActiveActionLabel = "loot";
             int picked = await motors.RunLootAsync(ct);
             if (picked > 0)
                 return true;
+            channel.RecordFailedGroundLoot(lootId);
             return false;
         }
 
@@ -301,6 +302,9 @@ public sealed class AutonomousProgressionExecutor
         BuyMerchantSupplyBehavior buy,
         CancellationToken ct)
     {
+        ctx.AutonomousState.ActiveActionLabel = "buy_soulshots";
+        DateTimeOffset? priorDeadline = ctx.ActionDeadline;
+        ctx.ActionDeadline = ctx.RunTime.GetUtcNow() + QaResupplyCooldown.BuyActionBudget;
         var prior = ctx.CurrentStep;
         ctx.CurrentStep = new QaScenarioStep
         {
@@ -311,11 +315,18 @@ public sealed class AutonomousProgressionExecutor
         };
         try
         {
-            return await buy.ExecuteAsync(ctx, ct);
+            QaActionResult result = await buy.ExecuteAsync(ctx, ct);
+            if (result is QaActionResult.Ok)
+                return result;
+
+            ctx.AutonomousState.ResupplyBlockedUntil =
+                ctx.RunTime.GetUtcNow() + QaResupplyCooldown.BuyFailureCooldown;
+            return new QaActionResult.Ok($"buy deferred: {result}");
         }
         finally
         {
             ctx.CurrentStep = prior;
+            ctx.ActionDeadline = priorDeadline;
         }
     }
 
@@ -355,7 +366,8 @@ public sealed class AutonomousProgressionExecutor
         try
         {
             int killsBefore = ctx.Bot.ObservationLog.Tracker.KillsBySelf;
-            var hunt = await channel.Motors.HuntOnceAsync(mobId, ct);
+            var approachAnchor = QaHuntApproach.ResolveApproachAnchor(ctx, snap, mobId);
+            var hunt = await channel.Motors.HuntOnceAsync(mobId, ct, approachAnchor);
             var result = hunt.ToActionResult();
             if (ctx.Bot.ObservationLog.Tracker.KillsBySelf > killsBefore)
             {

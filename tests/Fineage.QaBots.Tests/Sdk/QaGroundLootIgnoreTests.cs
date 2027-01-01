@@ -1,3 +1,5 @@
+using Fineage.LoadTest.Bot;
+using Fineage.LoadTest.Models;
 using Fineage.QaBots.Motors;
 using Fineage.QaBots.Sdk;
 using Fineage.QaBots.Tests.Motors;
@@ -14,10 +16,10 @@ public sealed class QaGroundLootIgnoreTests
         var time = new FakeTimeProvider();
         var ignore = new QaGroundLootIgnore();
 
-        ignore.Ignore(9001, TimeSpan.FromSeconds(60), time);
+        ignore.Ignore(9001, QaGroundLootIgnore.DefaultIgnoreTtl, time);
         Assert.True(ignore.IsIgnored(9001, time));
 
-        time.Advance(TimeSpan.FromSeconds(59));
+        time.Advance(TimeSpan.FromSeconds(119));
         Assert.True(ignore.IsIgnored(9001, time));
 
         time.Advance(TimeSpan.FromSeconds(2));
@@ -40,5 +42,19 @@ public sealed class QaGroundLootIgnoreTests
         int second = await loot.LootOwnDropsAsync(CancellationToken.None);
         Assert.Equal(0, second);
         Assert.Equal(pickupsAfterFirst, proto.PickupSendTimes.Count);
+    }
+
+    [Fact]
+    public void Channel_and_motor_protocol_share_one_ignore_store()
+    {
+        var ignore = new QaGroundLootIgnore();
+        var time = new FakeTimeProvider();
+        var load = new LoadScenario { Name = "loot", BotCount = 1 };
+        var bot = new FineageBotClient(load, 0, new BotStats(), new BotPeerDirectory());
+        var channel = new QaActionChannel(bot, new QaTraceRingBuffer(), ignore, time: time);
+        channel.RecordFailedGroundLoot(8801);
+
+        Assert.True(ignore.IsIgnored(8801, time));
+        Assert.True(channel.Motors.Protocol.IsGroundLootIgnored(8801));
     }
 }

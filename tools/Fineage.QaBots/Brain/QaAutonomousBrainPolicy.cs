@@ -45,7 +45,14 @@ public sealed class QaAutonomousBrainPolicyState
     public int LastShotStack { get; set; }
     public QaAutonomousBrainMode? LastMode { get; set; }
     public int StateSwitchesWithoutProgress { get; set; }
+    public DateTimeOffset ResupplyBlockedUntil { get; set; }
     public List<QaBrainImportantEvent> ImportantEvents { get; } = [];
+}
+
+public static class QaResupplyCooldown
+{
+    public static readonly TimeSpan BuyFailureCooldown = TimeSpan.FromMinutes(3);
+    public static readonly TimeSpan BuyActionBudget = TimeSpan.FromSeconds(30);
 }
 
 public sealed class QaAutonomousBrainConfig
@@ -214,6 +221,18 @@ public static class QaAutonomousBrainPolicy
 
             if (canAffordBuy)
             {
+                if (state.ResupplyBlockedUntil > DateTimeOffset.UtcNow)
+                {
+                    state.AutoSoulshotEnabled = false;
+                    return FinalizeDecision(
+                        new QaAutonomousBrainDecision(QaAutonomousBrainMode.Hunt, "resupply_cooldown"),
+                        snapshot,
+                        config,
+                        state,
+                        shotStack,
+                        ref terminal);
+                }
+
                 if (snapshot.Inventory.Bag.Count >= config.MaxInventoryBagSlots)
                 {
                     terminal = new QaActionResult.Stopped(

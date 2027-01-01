@@ -3,7 +3,7 @@ namespace Fineage.QaBots.Sdk;
 /// <summary>Cross-call cooldown for ground loot the bot cannot pick up (reject, not owner, cap attempts).</summary>
 public sealed class QaGroundLootIgnore
 {
-    public static readonly TimeSpan DefaultIgnoreTtl = TimeSpan.FromSeconds(60);
+    public static readonly TimeSpan DefaultIgnoreTtl = TimeSpan.FromSeconds(120);
 
     readonly Dictionary<int, DateTimeOffset> _ignoreUntil = new();
     readonly object _gate = new();

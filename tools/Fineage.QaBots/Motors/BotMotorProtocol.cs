@@ -13,17 +13,20 @@ public sealed class BotMotorProtocol : IMotorProtocol
     int _observedFrameMark;
 
     readonly QaGroundLootIgnore _groundLootIgnore;
+    readonly QaPickupRequestPacer _pickupPacer;
 
     public BotMotorProtocol(
         FineageBotClient bot,
         QaTraceRingBuffer trace,
         TimeProvider? time = null,
-        QaGroundLootIgnore? groundLootIgnore = null)
+        QaGroundLootIgnore? groundLootIgnore = null,
+        QaPickupRequestPacer? pickupPacer = null)
     {
         _bot = bot;
         _trace = trace;
         Time = time ?? TimeProvider.System;
         _groundLootIgnore = groundLootIgnore ?? new QaGroundLootIgnore();
+        _pickupPacer = pickupPacer ?? new QaPickupRequestPacer(Time);
         _monitor = new MotorWorldMonitor(bot.ObservationLog);
     }
 
@@ -124,11 +127,12 @@ public sealed class BotMotorProtocol : IMotorProtocol
 
     public async Task<bool> SendPickupAsync(int groundObjectId, CancellationToken ct)
     {
+        await _pickupPacer.WaitForSlotAsync(ct).ConfigureAwait(false);
         _trace.Record("out", nameof(NetOpcode.PickupRequest), $"ground={groundObjectId}", Time.GetUtcNow());
         await _bot.SendZoneAsync(
             NetOpcode.PickupRequest,
             NetCodec.EncodePickupRequest(new PickupRequestNetMsg { GroundObjectId = groundObjectId }),
-            ct);
+            ct).ConfigureAwait(false);
         return true;
     }
 

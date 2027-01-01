@@ -1,5 +1,7 @@
 using Fineage.Net.Contract;
 using Fineage.QaBots.Behaviors;
+using Fineage.QaBots.Motors;
+using Fineage.QaBots.Oracle;
 
 namespace Fineage.QaBots.Sdk;
 
@@ -54,7 +56,16 @@ public sealed partial class QaActionChannel
                 continue;
             }
 
-            await Task.Delay(200, ct);
+            if (QaNpcAnchorCatalog.TryGet(merchantNpcTemplateId, out int ax, out int ay, out int az))
+            {
+                MoveResult move = await Motors.MoveToAsync(ax, ay, az, ct).ConfigureAwait(false);
+                if (move.Kind is MoveResultKind.Refused)
+                    return new QaActionResult.Refused("move_refused", "could not walk to merchant anchor");
+            }
+            else
+            {
+                await Task.Delay(200, ct).ConfigureAwait(false);
+            }
         }
 
         if (merchantObjectId == 0)

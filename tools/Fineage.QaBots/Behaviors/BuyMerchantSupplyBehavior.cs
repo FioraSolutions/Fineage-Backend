@@ -33,7 +33,7 @@ public sealed class BuyMerchantSupplyBehavior : IQaBehavior
             itemId,
             count,
             ctx.Ledger,
-            ctx.CommandBudget,
+            ctx.EffectiveCommandBudget,
             ct);
         if (buy is not QaActionResult.Ok)
             return buy;

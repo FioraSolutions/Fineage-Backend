@@ -28,7 +28,9 @@ public sealed class FightNpcBehavior : IQaBehavior
                 return new QaActionResult.Refused("disconnect", "zone session closed during fight step");
 
             int killsBefore = ctx.Bot.ObservationLog.Tracker.KillsBySelf;
-            var hunt = await channel.Motors.HuntOnceAsync(fightTemplate, ct);
+            QaWorldSnapshot observe = await channel.ObserveAsync(ct);
+            var approachAnchor = QaHuntApproach.ResolveApproachAnchor(ctx, observe, fightTemplate);
+            var hunt = await channel.Motors.HuntOnceAsync(fightTemplate, ct, approachAnchor);
             var result = hunt.ToActionResult();
             if (result is QaActionResult.Refused or QaActionResult.ConfigurationError)
                 return result;

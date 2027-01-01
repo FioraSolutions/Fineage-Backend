@@ -12,16 +12,25 @@ public sealed partial class QaActionChannel : IQaActionChannel
     readonly BotMotorProtocol _motorProtocol;
     readonly List<QaPendingCommand> _pending = [];
 
-    public QaActionChannel(FineageBotClient bot, QaTraceRingBuffer trace, QaGroundLootIgnore? groundLootIgnore = null)
+    public QaActionChannel(
+        FineageBotClient bot,
+        QaTraceRingBuffer trace,
+        QaGroundLootIgnore? groundLootIgnore = null,
+        QaPickupRequestPacer? pickupPacer = null,
+        TimeProvider? time = null)
     {
         _bot = bot;
         Trace = trace;
+        Time = time ?? TimeProvider.System;
         GroundLootIgnore = groundLootIgnore ?? new QaGroundLootIgnore();
-        _motorProtocol = new BotMotorProtocol(_bot, trace, groundLootIgnore: GroundLootIgnore);
+        PickupPacer = pickupPacer ?? new QaPickupRequestPacer(Time);
+        _motorProtocol = new BotMotorProtocol(_bot, trace, Time, GroundLootIgnore, PickupPacer);
         Motors = new MotorArbiter(_motorProtocol);
     }
 
     public QaGroundLootIgnore GroundLootIgnore { get; }
+
+    public QaPickupRequestPacer PickupPacer { get; }
 
     public MotorArbiter Motors { get; }
 
@@ -46,9 +55,15 @@ public sealed partial class QaActionChannel : IQaActionChannel
         return null;
     }
 
-    internal TimeProvider Time { get; } = TimeProvider.System;
+    internal TimeProvider Time { get; }
 
     void PruneGroundLootIgnores() => GroundLootIgnore.Prune(Time);
+
+    public void IgnoreGroundLoot(int groundObjectId, TimeSpan? ttl = null) =>
+        GroundLootIgnore.Ignore(groundObjectId, ttl ?? QaGroundLootIgnore.DefaultIgnoreTtl, Time);
+
+    public void RecordFailedGroundLoot(int groundObjectId, TimeSpan? ttl = null) =>
+        IgnoreGroundLoot(groundObjectId, ttl);
 
     public int BotId => _bot.BotId;
     public QaTraceRingBuffer Trace { get; }
@@ -140,11 +155,7 @@ public sealed partial class QaActionChannel : IQaActionChannel
         long adenaBefore = _bot.Bag.Adena;
         int itemsBefore = _bot.Bag.Items.Count;
         TrackPending("pickup", budget, $"ground={groundObjectId}");
-        Trace.Record("out", nameof(NetOpcode.PickupRequest), $"ground={groundObjectId}", DateTimeOffset.UtcNow);
-        await _bot.SendZoneAsync(
-            NetOpcode.PickupRequest,
-            NetCodec.EncodePickupRequest(new PickupRequestNetMsg { GroundObjectId = groundObjectId }),
-            ct);
+        await SendPickupRequestAsync(groundObjectId, ct).ConfigureAwait(false);
         return await WaitUntilAsync(
             budget,
             ct,

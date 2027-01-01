@@ -20,6 +20,8 @@ public sealed class MotorArbiter
 
     public StuckPositionLog StuckLog => _move.StuckLog;
 
+    public IMotorProtocol Protocol => _protocol;
+
     public async Task<MoveResult> MoveToAsync(int x, int y, int z, CancellationToken ct, MotorPriority priority = MotorPriority.Goal)
     {
         return await RunExclusiveAsync(
@@ -31,10 +33,13 @@ public sealed class MotorArbiter
             ct);
     }
 
-    public async Task<MoveResult> HuntOnceAsync(int? fightTemplateId, CancellationToken ct) =>
+    public async Task<MoveResult> HuntOnceAsync(
+        int? fightTemplateId,
+        CancellationToken ct,
+        (int X, int Y, int Z)? approachAnchor = null) =>
         await RunExclusiveAsync(
             MotorPriority.Goal,
-            preempt => _fight.HuntOnceAsync(fightTemplateId, preempt),
+            preempt => _fight.HuntOnceAsync(fightTemplateId, preempt, approachAnchor),
             ct);
 
     public Task<RestMotorOutcome> RunRestAsync(RestThresholds thresholds, CancellationToken ct) =>

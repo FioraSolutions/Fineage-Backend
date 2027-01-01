@@ -22,7 +22,7 @@ public static class QaNpcAnchorCatalog
 
     static readonly (int TemplateId, int X, int Y, int Z)[] Anchors =
     [
-        (30004, -81579, 150196, -3120),
+        (30004, -84204, 240403, -3720),
         (30008, -84169, 244693, -3729),
         (30009, -84108, 244604, -3728),
         (30017, -84169, 244693, -3729),
