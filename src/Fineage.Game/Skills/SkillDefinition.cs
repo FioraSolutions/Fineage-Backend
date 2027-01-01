@@ -37,7 +37,10 @@ public sealed class SkillDefinition
     /// <summary>aCis <c>staticHitTime</c>: catalog hit/cool without cast-speed or shot-speed changes.</summary>
     public bool StaticHitTime { get; init; }
 
-    /// <summary>aCis <c>staticReuse</c>: spirit shot discharge skips auto-recharge behaviour tied to reuse.</summary>
+    /// <summary>
+    /// aCis <c>staticReuse</c>: catalog reuse at cast begin; spirit shot stays charged after effect
+    /// (<c>setChargedShot(..., isStaticReuse())</c>).
+    /// </summary>
     public bool StaticReuse { get; init; }
 
     /// <summary>Mobius effectRange (escape range at launch); 0 = use <see cref="CastRange"/>.</summary>
@@ -266,9 +269,20 @@ public sealed class SkillDefinition
         return targetType.Equals("SELF", StringComparison.OrdinalIgnoreCase)
             || targetType.Equals("ONE", StringComparison.OrdinalIgnoreCase)
             || targetType.Equals("PARTY", StringComparison.OrdinalIgnoreCase)
+            || targetType.Equals("PARTY_MEMBER", StringComparison.OrdinalIgnoreCase)
             || targetType.Equals("SERVITOR", StringComparison.OrdinalIgnoreCase)
             || targetType.Equals("PET", StringComparison.OrdinalIgnoreCase);
     }
+
+    /// <summary>aCis <c>TARGET_PARTY</c> — caster-centered fan-out within <c>skillRadius</c>.</summary>
+    public static bool IsPartyAffectTarget(string? targetType) =>
+        !string.IsNullOrWhiteSpace(targetType) &&
+        targetType.Equals("PARTY", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>aCis <c>TARGET_PARTY_MEMBER</c> — one living party mate (or self / own summon).</summary>
+    public static bool IsPartyMemberTarget(string? targetType) =>
+        !string.IsNullOrWhiteSpace(targetType) &&
+        targetType.Equals("PARTY_MEMBER", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// aCis <c>TARGET_CORPSE_CLAN</c> / <c>TARGET_CORPSE_ALLY</c> / <c>TARGET_AURA_CORPSE_MOB</c>: caster-centered

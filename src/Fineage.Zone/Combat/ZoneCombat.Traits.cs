@@ -202,6 +202,19 @@ public static partial class ZoneCombat
     }
 
     /// <summary>
+    /// aCis <c>L2Character.beginCast</c>: <paramref name="staticReuse"/> skills keep catalog reuse with no
+    /// <c>MAGIC_REUSE_RATE</c> / <c>P_REUSE</c> or atk-spd scaling (pinned reuse excerpt).
+    /// </summary>
+    public static int AcisSkillReuseMs(int baseMs, bool magic, bool staticReuse, int mAtkSpd, int pAtkSpd, double reuseMul = 1d)
+    {
+        if (baseMs <= 0)
+            return 0;
+        if (staticReuse)
+            return baseMs;
+        return SkillReuseMs(baseMs, magic, mAtkSpd, pAtkSpd, reuseMul);
+    }
+
+    /// <summary>
     /// Interlude reuse scaling: reuse · reuseMul · 333 / (magic ? Cspd : Pspd).
     /// <paramref name="reuseMul"/> is Mobius <c>pReuse</c> / <c>mReuse</c> / <c>dReuse</c> (default 1).
     /// </summary>

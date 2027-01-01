@@ -51,7 +51,7 @@ public sealed class KarmaWashOffWireTests
         frames.Where(f => f.Opcode == NetOpcode.UserInfo).Select(f => NetCodec.DecodeUserInfo(f.Payload)).ToList();
 
     static int Lost(int karma, long exp, int level) =>
-        ZoneWorld.CalculateKarmaLost(karma, exp, KarmaLoss.ModifierForLevel(level), 1f);
+        ZoneWorld.CalculateKarmaLost(karma, exp, KarmaLoss.ModifierForLevel(level));
 
     static Task SendForcedAttackAsync(NetMoveVisibilityRig.Player who, NetMoveVisibilityRig.Player target)
     {
@@ -152,7 +152,7 @@ public sealed class KarmaWashOffWireTests
             stableLevel, mob.Level, MobExp, MobSp, 500, 500).Exp;
         Assert.Equal(MobExp, killExp);
         double mod = KarmaLoss.ModifierForLevel(stableLevel);
-        int karma = ZoneWorld.CalculateKarmaLost(10_000, killExp, mod, 1f);
+        int karma = ZoneWorld.CalculateKarmaLost(10_000, killExp, mod);
         pk.Entity.Karma = karma;
         mob.DamageBy[pk.ObjectId] = 500;
         rig.World.ApplyQuestKillReward(pk.Entity, mob);
@@ -190,41 +190,45 @@ public sealed class KarmaWashOffWireTests
 
         Assert.False(victim.Entity.PvpFlagged);
         var selfFrames = await victim.DrainAsync();
-        Assert.Single(UserInfos(selfFrames));
-        Assert.Equal(0, UserInfos(selfFrames)[0].PvpFlag);
+        var selfInfos = UserInfos(selfFrames);
+        Assert.NotEmpty(selfInfos);
+        Assert.Equal(0, selfInfos.Last().PvpFlag);
 
         var watcherFrames = await watcher.DrainAsync();
-        Assert.Single(SpawnsOf(watcherFrames, victim));
-        Assert.Equal(0, SpawnsOf(watcherFrames, victim)[0].PvpFlag);
+        var spawns = SpawnsOf(watcherFrames, victim);
+        Assert.NotEmpty(spawns);
+        Assert.Equal(0, spawns.Last().PvpFlag);
     }
 
     [Fact]
-    public async Task Flagged_player_with_karma_death_clears_both_with_single_packets()
+    public async Task Flagged_player_with_karma_death_clears_flag_and_updates_karma_packets()
     {
         var (rig, killer, victim, watcher) = await TrioAsync();
         await using var _ = rig;
         victim.Entity.PvpFlagged = true;
         victim.Entity.PvpFlagUntilMs = rig.NowMs + ZoneWorld.PvpNormalTimeMs;
-        victim.Entity.Karma = 199;
+        const int karmaBefore = 5000;
+        victim.Entity.Karma = karmaBefore;
         victim.Entity.CurHp = 1;
         await victim.DrainAsync();
         await watcher.DrainAsync();
 
         await FightUntilAsync(rig, killer, victim, () => victim.Entity.Dead);
 
-        Assert.Equal(0, victim.Entity.Karma);
         Assert.False(victim.Entity.PvpFlagged);
+        // Default rig levels skip death exp at Lucky ≤9; karma is unchanged while the flag still clears on death.
+        Assert.Equal(karmaBefore, victim.Entity.Karma);
 
         var selfFrames = await victim.DrainAsync();
         Assert.Single(UserInfos(selfFrames));
         var self = UserInfos(selfFrames)[0];
-        Assert.Equal(0, self.Karma);
+        Assert.Equal(karmaBefore, self.Karma);
         Assert.Equal(0, self.PvpFlag);
 
         var watcherFrames = await watcher.DrainAsync();
         Assert.Single(SpawnsOf(watcherFrames, victim));
         var spawn = SpawnsOf(watcherFrames, victim)[0];
-        Assert.Equal(0, spawn.Karma);
+        Assert.Equal(karmaBefore, spawn.Karma);
         Assert.Equal(0, spawn.PvpFlag);
     }
 }

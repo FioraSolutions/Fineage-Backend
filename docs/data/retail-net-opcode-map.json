@@ -9,7 +9,7 @@
     "packets": 474,
     "mapped": 387,
     "unmapped": 87,
-    "uniqueFineageOpcodes": 243,
+    "uniqueFineageOpcodes": 245,
     "counts": {
       "c2s": {
         "packets": 158,
@@ -35,8 +35,8 @@
       },
       "s2c": {
         "packets": 270,
-        "serverYes": 186,
-        "serverPartial": 54,
+        "serverYes": 188,
+        "serverPartial": 52,
         "serverNo": 23,
         "serverNA": 7,
         "clientYes": 218,
@@ -4916,12 +4916,12 @@
       "retailOpcode": "0xfe/0x2e",
       "mobiusEnum": "EX_STORAGE_MAX_COUNT",
       "mobiusClass": "ExStorageMaxCount",
-      "serverHandler": "partial",
+      "serverHandler": "yes",
       "clientHandler": "yes",
       "fineageOpcodes": [
-        "InventoryUpdate"
+        "ExStorageMaxCount"
       ],
-      "gap": "slot caps are server-side"
+      "gap": "enter burst # FIN-1038"
     },
     {
       "direction": "s2c",
@@ -5016,12 +5016,12 @@
       "retailOpcode": "0xfe/0x39",
       "mobiusEnum": "PLEDGE_SKILL_LIST",
       "mobiusClass": "PledgeSkillList",
-      "serverHandler": "partial",
+      "serverHandler": "yes",
       "clientHandler": "yes",
       "fineageOpcodes": [
-        "SkillList"
+        "PledgeSkillList"
       ],
-      "gap": "clan skills are on the skill list"
+      "gap": "enter burst when pledged # FIN-1038"
     },
     {
       "direction": "s2c",

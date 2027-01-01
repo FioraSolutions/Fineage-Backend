@@ -7,6 +7,7 @@ using Fineage.Zone.Combat;
 using Fineage.Zone.Geo;
 using Fineage.Zone.Net;
 using Fineage.Zone.Spawns;
+using Fineage.Zone.Tests.Support;
 using Fineage.Zone.World;
 using Xunit;
 
@@ -41,12 +42,6 @@ public sealed class QueuedNukeAutoSpiritshotRechargeTests
             ])
         });
 
-    sealed class AlwaysHit : Random
-    {
-        public override int Next(int maxValue) => 0;
-        public override int Next(int minValue, int maxValue) => minValue;
-    }
-
     static int ExpectedPlayerMagicHitMs(ZoneWorld world, ZoneEntity player, SkillDefinition template, int level, bool spiritCharged) =>
         MagicHitMs(world.PlayerStats(player).MAtkSpd, world.PlayerStats(player).PAtkSpd, template, level, spiritCharged);
 
@@ -67,7 +62,7 @@ public sealed class QueuedNukeAutoSpiritshotRechargeTests
     static async Task<(NetTestKit Kit, ZoneSession Session, ZoneEntity Player, NetBridgeRecorder Rec)> MageWithAutoSpiritAsync()
     {
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Map(), "queued-nuke-1531",
-            combatRandom: new AlwaysHit());
+            combatRandom: new AlwaysLandCombatRandom());
         var (session, player) = await kit.EnterAsync(classId: 25, race: 1, level: 70);
         player.KnownSkills[DeathSpike] = 1;
         player.Inventory!.Add(2508, 10);
@@ -171,7 +166,7 @@ public sealed class QueuedNukeAutoSpiritshotRechargeTests
         var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled,
             clock: () => clock.Now,
             geo: GeoEngine.Empty,
-            combatRandom: new AlwaysHit());
+            combatRandom: new AlwaysLandCombatRandom());
         var owner = await bench.EnterAsync(items: [new StoredItem(57, 1000, -1)], level: 45,
             x: BenchX, y: BenchY, z: BenchZ);
         owner.Player.KnownSkills[SummonNightshade] = 1;

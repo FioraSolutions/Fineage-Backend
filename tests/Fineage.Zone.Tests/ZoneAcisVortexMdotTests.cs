@@ -192,7 +192,7 @@ public sealed class ZoneAcisVortexMdotTests
         await bench.World.LeaveAsync(me.Session, CancellationToken.None);
         var stored = bench.Store.FindById("mdot", me.Session.ObjectId)!.Effects;
         Assert.NotNull(stored);
-        var row = Assert.Single(stored!.Where(e => e.SkillId == FireVortex));
+        var row = Assert.Single(stored!, e => e.SkillId == FireVortex);
         Assert.Equal(4, row.MdotTicksRemaining);
 
         var again = await bench.EnterAsync(account: "mdot", name: "MdotHero", level: 76);

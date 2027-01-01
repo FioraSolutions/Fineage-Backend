@@ -265,7 +265,7 @@ public sealed partial class ZoneWorld
         SetCollarLevel(owner, pet, entity.Level);
         if (stored == null && owner.Session is { } spawnSession)
             QueuePetUpsert(spawnSession, owner, BuildStoredPetRow(owner, entity, pet));
-        SendSummonInfo(entity);
+        RefreshPetHungryGait(owner, entity, pet);
         SendPetInventory(owner, entity);
         SendPlayerActionState(owner);
         ZoneLog.Info($"pet spawn owner={owner.ObjectId} collar={collar.ObjectId} npc={npc.NpcId} lv{entity.Level} object={objectId} new={stored == null}");
@@ -275,31 +275,24 @@ public sealed partial class ZoneWorld
     const string PetKilledText =
         "Your pet has been killed! Make sure you resurrect your pet within 20 minutes or your pet and all of it's items will disappear forever!";
 
-    static double LevelMod(int level) => (level + 89) / 100d;
-
     /// <summary>
-    /// Pet stats at <paramref name="level"/>: the npc template is the pet at its template level; other levels scale it
-    /// by the Mobius <c>org_*</c> level row (× level modifier for P.Atk / P.Def / M.Def, × its square for M.Atk, the
-    /// same curve Mobius applies on top of the row).
+    /// Pet stats at <paramref name="level"/> from the aCis <c>petdata</c> row (<c>PetStat.getMaxHp</c> and siblings read
+    /// <c>PetDataEntry</c> directly, pinned <c>ref/acis-382-stable/java/PetStat.java</c>).
     /// </summary>
     void ApplyPetLevel(ZoneEntity s, PetState pet, NpcTemplate npc, int level, bool refillVitals = false)
     {
         int hp = s.CurHp, mp = s.CurMp;
         bool dead = s.Dead || hp <= 0;
         var at = pet.Template.At(level);
-        var baseRow = pet.Template.At(npc.Level);
-        double m = LevelMod(level), m0 = LevelMod(npc.Level);
-        static double Scale(double template, double now, double then, double mod) =>
-            then > 0 && now > 0 ? template * now / then * mod : template;
         s.Level = level;
-        s.MaxHp = Math.Max(1, (int)Math.Round(Scale(npc.Hp, at.Hp, baseRow.Hp, 1)));
-        s.MaxMp = Math.Max(1, (int)Math.Round(Scale(npc.Mp, at.Mp, baseRow.Mp, 1)));
-        s.PAtk = Scale(npc.PAtk, at.PAtk, baseRow.PAtk, m / m0);
-        s.PDef = Scale(npc.PDef, at.PDef, baseRow.PDef, m / m0);
-        s.MDef = Scale(npc.MDef, at.MDef, baseRow.MDef, m / m0);
-        s.MAtk = Scale(npc.MAtk, at.MAtk, baseRow.MAtk, m * m / (m0 * m0));
-        s.HpRegen = Scale(npc.HpRegen, at.HpRegen, baseRow.HpRegen, 1);
-        s.MpRegen = Scale(npc.MpRegen, at.MpRegen, baseRow.MpRegen, 1);
+        s.MaxHp = Math.Max(1, (int)Math.Round(at.Hp));
+        s.MaxMp = Math.Max(1, (int)Math.Round(at.Mp));
+        s.PAtk = at.PAtk;
+        s.PDef = at.PDef;
+        s.MDef = at.MDef;
+        s.MAtk = at.MAtk;
+        s.HpRegen = at.HpRegen;
+        s.MpRegen = at.MpRegen;
         s.Summon!.Skills = PetSkillsAt(pet.Template, level);
         ApplyEquippedPetGear(s, pet, npc);
         if (refillVitals)
@@ -360,8 +353,6 @@ public sealed partial class ZoneWorld
         info.MaxFeed = pet.Template.At(s.Level).MaxMeal;
         info.Load = (int)Math.Min(int.MaxValue, pet.Inventory.TotalWeight);
         info.MaxLoad = pet.Template.Load;
-        if (pet.Fed <= 0)
-            info.RunSpeed /= 2;
     }
 
     void SendPetInventory(ZoneEntity owner, ZoneEntity summon)
@@ -407,7 +398,7 @@ public sealed partial class ZoneWorld
 
             if (PetHungry(s, pet))
                 SelfLine(session, SysMsgPetVeryHungry, "Your pet is very hungry.");
-            SendSummonInfo(s);
+            RefreshPetHungryGait(owner, s, pet);
             return true;
         }
 
@@ -450,8 +441,22 @@ public sealed partial class ZoneWorld
             }
         }
 
-        SendSummonInfo(s);
+        RefreshPetHungryGait(owner, s, pet);
         return true;
+    }
+
+    /// <summary>aCis <c>L2PetInstance.FeedTask</c>: hungry pets walk instead of run; well-fed pets run again.</summary>
+    void RefreshPetHungryGait(ZoneEntity owner, ZoneEntity s, PetState pet)
+    {
+        bool shouldRun = !PetHungry(s, pet);
+        if (s.Running != shouldRun)
+        {
+            s.Running = shouldRun;
+            if (NetWatchersOf(s) is { Count: > 0 })
+                FanoutNetMoveType(s);
+        }
+
+        SendSummonInfo(s);
     }
 
     string ItemName(string? locale, int itemId)
@@ -534,18 +539,24 @@ public sealed partial class ZoneWorld
     // ---------------------------------------------------------------- exp
 
     /// <summary>
-    /// Mobius <c>Player.addExpAndSp</c>: with a living pet within party range, the owner keeps the level row's
-    /// <c>get_exp_type</c> % of the exp / SP and the pet earns the rest.
+    /// aCis <c>PlayerStat.addExpAndSp</c> pet share (pinned <c>PlayerStat.java</c>): subtract the pet portion so owner +
+    /// pet total is exact.
     /// </summary>
-    (double Exp, double Sp) SharePetExp(ZoneEntity player, double exp, double sp)
+    (double Exp, double Sp) SharePetExp(ZoneEntity player, double exp, double sp, ZoneEntity? killedNpc)
     {
-        if (exp <= 0 || PetEntityOf(player) is not { } s || PetOf(s) is not { } pet ||
+        if (exp <= 0 && sp <= 0)
+            return (exp, sp);
+        if (PetEntityOf(player) is not { } s || PetOf(s) is not { } pet || s.Dead || s.CurHp <= 0 ||
             !ZoneCombat.Within(player.X, player.Y, s.X, s.Y, QuestPartyRange) || s.InstanceId != player.InstanceId)
             return (exp, sp);
-        double kept = Math.Clamp(pet.Template.At(s.Level).OwnerExpTaken / 100d, 0, 1);
-        if (!s.Dead && s.CurHp > 0)
-            AddPetExp(player, s, pet, (long)Math.Round(exp * (1 - kept)));
-        return (exp * kept, sp * kept);
+
+        long ownerDamage = killedNpc?.DamageBy.GetValueOrDefault(player.ObjectId) ?? 0;
+        long petDamage = killedNpc?.DamageBy.GetValueOrDefault(s.ObjectId) ?? 0;
+        var (petExp, petSp) = AcisPetExpSplitRules.Split(
+            pet.Template.At(s.Level).ExpType, exp, sp, ownerDamage, petDamage);
+        if (petExp != 0)
+            AddPetExp(player, s, pet, petExp);
+        return (exp - petExp, sp - petSp);
     }
 
     void AddPetExp(ZoneEntity owner, ZoneEntity s, PetState pet, long gained)
@@ -579,6 +590,7 @@ public sealed partial class ZoneWorld
             FanoutVitals(s, StatusFor(s));
             SetCollarLevel(owner, pet, level);
             SavePetVitals(owner, s);
+            BroadcastPetPeerRefresh(s, owner.ObjectId);
         }
         SendSummonInfo(s);
     }
@@ -1076,7 +1088,11 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>Mobius <c>Summon.broadcastNpcInfo</c>: peers get a fresh EntitySpawn with the new name.</summary>
-    void BroadcastPetName(ZoneEntity summon, int ownerObjectId)
+    void BroadcastPetName(ZoneEntity summon, int ownerObjectId) =>
+        BroadcastPetPeerRefresh(summon, ownerObjectId);
+
+    /// <summary>aCis <c>broadcastNpcInfo</c>: level and other pawn fields seen by knownlist watchers.</summary>
+    void BroadcastPetPeerRefresh(ZoneEntity summon, int ownerObjectId)
     {
         if (NetBridge == null)
             return;

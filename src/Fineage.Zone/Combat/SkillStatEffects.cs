@@ -20,7 +20,7 @@ public static class SkillStatEffects
         Func<string[], bool>? wearingSlot = null,
         CombatStatMods? mods = null) =>
         catalog.Collect(
-            abnormals.Select(a => new SkillStatSource(a.Id, a.SkillLevel, a.Value)),
+            abnormals.Where(a => a.StackInUse).Select(a => new SkillStatSource(a.Id, a.SkillLevel, a.Value)),
             static id => ZoneHotPathLogs.SkillStatEffectsMissing(id),
             position,
             wearing,
@@ -36,9 +36,23 @@ public static class SkillStatEffects
         Func<string[], bool>? wearingSlot = null,
         CombatStatMods? mods = null) =>
         catalog.CollectPositional(
-            abnormals.Select(a => new SkillStatSource(a.Id, a.SkillLevel, a.Value)),
+            abnormals.Where(a => a.StackInUse).Select(a => new SkillStatSource(a.Id, a.SkillLevel, a.Value)),
             position,
             wearing,
             wearingSlot,
+            mods);
+
+    public static NpcRaceStatMods? CollectNpcRace(
+        SkillStatEffectCatalog catalog,
+        IEnumerable<ZoneAbnormalEntry> abnormals,
+        Func<string[], bool>? wearing = null,
+        Func<string[], bool>? wearingSlot = null,
+        double hpPercent = 100d,
+        NpcRaceStatMods? mods = null) =>
+        catalog.CollectNpcRace(
+            abnormals.Select(a => new SkillStatSource(a.Id, a.SkillLevel, a.Value)),
+            wearing,
+            wearingSlot,
+            hpPercent,
             mods);
 }
