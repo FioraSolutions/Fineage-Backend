@@ -101,21 +101,15 @@ public sealed partial class ZoneWorld
     /// client applies as "replace the radar target".
     /// </summary>
     void AddRadarMarker(ZoneEntity player, int x, int y, int z) =>
-        SendQuestDirection(player, show: true, x, y, z);
+        SendQuestDirection(player, QuestDirectionWire.MobiusShowRadarAdd, x, y, z);
 
     /// <summary>Mobius <c>Radar.removeMarker(x, y, z)</c> (quest <c>removeRadar</c>): RadarControl delete at that point only.</summary>
     void RemoveRadarMarker(ZoneEntity player, int x, int y, int z) =>
-        SendQuestDirection(player, show: false, x, y, z);
+        SendQuestDirection(player, QuestDirectionWire.MobiusShowRadarDelete, x, y, z);
 
-    void SendQuestDirection(ZoneEntity player, bool show, int x, int y, int z) =>
-        NetBridge?.FanoutQuestDirection([player.ObjectId], new QuestDirectionNetMsg
-        {
-            QuestId = 0,
-            Show = show,
-            X = x,
-            Y = y,
-            Z = z
-        });
+    void SendQuestDirection(ZoneEntity player, int mobiusShowRadar, int x, int y, int z) =>
+        NetBridge?.FanoutQuestDirection([player.ObjectId],
+            QuestDirectionWire.FromMobiusRadarControl(mobiusShowRadar, questId: 0, x, y, z));
 
     /// <summary>
     /// Mobius <c>PlayerStatus.setCurrentHp</c>: after any HP change, at or under 30% of max HP the Q255 tutorial hears
