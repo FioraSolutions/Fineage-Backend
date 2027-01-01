@@ -1,4 +1,5 @@
 using Fineage.Protocol;
+using Fineage.Zone.Geo;
 using Fineage.Zone.NpcHtml;
 using Fineage.Zone.Spawns;
 using Fineage.Zone.World;
@@ -110,6 +111,7 @@ public sealed class NpcTalkReplyTests
             spawns: spawns,
             html: catalog,
             bypasses: BypassRegistry.CreateDefault(catalog),
+            geo: GeoEngine.Empty,
             clock: clock == null ? null : () => clock.Now
 );
         var actor = await bench.EnterAsync("talker", "Talker",
