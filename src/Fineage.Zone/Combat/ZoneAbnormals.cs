@@ -1,6 +1,74 @@
+using Fineage.Game.Skills;
 using Fineage.Protocol;
 
 namespace Fineage.Zone.Combat;
+
+public readonly struct ZoneAbnormalApplyArgs
+{
+    public int EffectId { get; init; }
+    public int AbnormalLevel { get; init; }
+    public int DurationSeconds { get; init; }
+    public long NowUnixMs { get; init; }
+    public int SkillLevel { get; init; }
+    public string MobiusSlot { get; init; }
+    public int EffectorObjectId { get; init; }
+    public string StackType { get; init; }
+    public float StackOrder { get; init; }
+    public bool IsDebuff { get; init; }
+    public string AcisSkillType { get; init; }
+    public bool IsHerb { get; init; }
+    public bool IsSevenSigns { get; init; }
+    public int MaxBuffCount { get; init; }
+    public EffectListSlotPolicy.SkillResolver SkillResolver { get; init; }
+
+    public static ZoneAbnormalApplyArgs FromCatalog(
+        AcisSkillEffectStackCatalog catalog,
+        int effectId,
+        int skillLevel,
+        int abnormalLevel,
+        int durationSeconds,
+        long nowUnixMs,
+        string mobiusSlot,
+        int effectorObjectId,
+        SkillDefinition? template,
+        EffectListSlotPolicy.SkillResolver skillResolver,
+        int maxBuffCount,
+        bool isHerb,
+        bool isSevenSigns)
+    {
+        string stackType = "none";
+        float stackOrder = 0;
+        bool isDebuff = template?.IsDebuff ?? false;
+        string acisSkillType = template?.AcisSkillType ?? "";
+        if (catalog.TryGet(effectId, skillLevel, out var row))
+        {
+            stackType = row.StackType;
+            stackOrder = row.StackOrder;
+            isDebuff = row.IsDebuff;
+            if (row.AcisSkillType.Length > 0)
+                acisSkillType = row.AcisSkillType;
+        }
+
+        return new ZoneAbnormalApplyArgs
+        {
+            EffectId = effectId,
+            AbnormalLevel = abnormalLevel,
+            DurationSeconds = durationSeconds,
+            NowUnixMs = nowUnixMs,
+            SkillLevel = skillLevel,
+            MobiusSlot = mobiusSlot ?? "",
+            EffectorObjectId = effectorObjectId,
+            StackType = stackType,
+            StackOrder = stackOrder,
+            IsDebuff = isDebuff,
+            AcisSkillType = acisSkillType,
+            IsHerb = isHerb,
+            IsSevenSigns = isSevenSigns,
+            MaxBuffCount = maxBuffCount,
+            SkillResolver = skillResolver
+        };
+    }
+}
 
 public static class ZoneAbnormals
 {
@@ -15,8 +83,6 @@ public static class ZoneAbnormals
     public static AbnormalEffectMsg ToWire(long nowUnixMs, ZoneAbnormalEntry entry, string visual = "") => new()
     {
         Id = entry.Id,
-        // Client skillgrp / buff-bar lookups use Value as the skill level. An applied
-        // abnormal should never go out as 0 (AddDataCellToTime would drop the icon).
         Value = entry.Value > 0 ? entry.Value : Math.Max(1, entry.SkillLevel),
         DurationSeconds = RemainingSeconds(nowUnixMs, entry),
         Slot = entry.Slot ?? "",
@@ -24,11 +90,59 @@ public static class ZoneAbnormals
     };
 
     /// <summary>
-    /// Mobius <c>EffectList.add</c>: an empty/NONE slot replaces only the same skill id (different
-    /// skills stack). A named <paramref name="slot"/> (<c>abnormalType</c>) is exclusive — an equal
-    /// or higher <paramref name="value"/> (<c>abnormalLevel</c>) replaces the occupant and a lower
-    /// level is rejected. Returns false when the incoming effect is not applied.
+    /// aCis <c>CharEffectList.addEffectFromQueue</c> + stack groups. Returns false when the effect is not applied.
     /// </summary>
+    public static bool Apply(IList<ZoneAbnormalEntry> list, in ZoneAbnormalApplyArgs args)
+    {
+        if (args.EffectId <= 0 || args.DurationSeconds <= 0)
+            return false;
+
+        if (args.IsDebuff && RejectsDuplicateDebuff(list, args))
+            return false;
+
+        if (!args.IsDebuff)
+        {
+            RemoveSameSkillBuff(list, args);
+            if (EffectListSlotPolicy.TryPrepareBuffSlot(
+                    list,
+                    args.StackType,
+                    args.AcisSkillType,
+                    args.IsHerb,
+                    args.IsSevenSigns,
+                    args.MaxBuffCount,
+                    args.SkillResolver))
+                return false;
+        }
+        else
+        {
+            RemoveSameSkillBuff(list, args);
+        }
+
+        long expires = args.NowUnixMs + args.DurationSeconds * 1000L;
+        var entry = new ZoneAbnormalEntry
+        {
+            Id = args.EffectId,
+            Value = args.AbnormalLevel,
+            SkillLevel = args.SkillLevel,
+            Slot = args.MobiusSlot ?? "",
+            StackType = NormalizeStackType(args.StackType),
+            StackOrder = args.StackOrder,
+            StackInUse = true,
+            ExpiresAtUnixMs = expires,
+            EffectorObjectId = args.EffectorObjectId
+        };
+
+        if (IsNoneStack(entry.StackType))
+        {
+            list.Add(entry);
+            return true;
+        }
+
+        InsertStacked(list, entry);
+        return true;
+    }
+
+    /// <summary>Test / legacy entry point without buff-cap policy (max buffs unlimited).</summary>
     public static bool Apply(
         IList<ZoneAbnormalEntry> list,
         int effectId,
@@ -37,41 +151,25 @@ public static class ZoneAbnormals
         long nowUnixMs,
         int skillLevel = 0,
         string slot = "",
-        int effectorObjectId = 0)
-    {
-        if (effectId <= 0 || durationSeconds <= 0)
-            return false;
-
-        long expires = nowUnixMs + durationSeconds * 1000L;
-        if (!string.IsNullOrWhiteSpace(slot))
+        int effectorObjectId = 0,
+        string stackType = "none",
+        float stackOrder = 0,
+        bool isDebuff = false) =>
+        Apply(list, new ZoneAbnormalApplyArgs
         {
-            int bySlot = FindIndexBySlot(list, slot);
-            if (bySlot >= 0)
-            {
-                if (value < list[bySlot].Value)
-                    return false;
-                list.RemoveAt(bySlot);
-            }
-        }
-        else
-        {
-            int index = FindIndex(list, effectId);
-            if (index >= 0)
-                list.RemoveAt(index);
-        }
-
-        list.Add(new ZoneAbnormalEntry
-        {
-            Id = effectId,
-            Value = value,
+            EffectId = effectId,
+            AbnormalLevel = value,
+            DurationSeconds = durationSeconds,
+            NowUnixMs = nowUnixMs,
             SkillLevel = skillLevel,
-            Slot = slot ?? "",
-            ExpiresAtUnixMs = expires,
-            NextDotAtUnixMs = 0,
-            EffectorObjectId = effectorObjectId
+            MobiusSlot = slot,
+            EffectorObjectId = effectorObjectId,
+            StackType = stackType,
+            StackOrder = stackOrder,
+            IsDebuff = isDebuff,
+            MaxBuffCount = int.MaxValue,
+            SkillResolver = default
         });
-        return true;
-    }
 
     public static bool TickExpired(IList<ZoneAbnormalEntry> list, long nowUnixMs)
     {
@@ -80,7 +178,11 @@ public static class ZoneAbnormals
         {
             if (list[i].ExpiresAtUnixMs <= nowUnixMs)
             {
+                bool wasLeader = list[i].StackInUse;
+                string stackType = list[i].StackType;
                 list.RemoveAt(i);
+                if (wasLeader && !IsNoneStack(stackType))
+                    PromoteStackLeader(list, stackType);
                 changed = true;
             }
         }
@@ -88,11 +190,6 @@ public static class ZoneAbnormals
         return changed;
     }
 
-    /// <summary>
-    /// Mobius <c>DispelByCategory</c> / <c>Formulas.calcCancelEffects</c> for slot=buff|debuff.
-    /// Walks abnormals newest-first; <paramref name="isCategory"/> filters; <paramref name="roll"/> is
-    /// calcCancelSuccess. Removes up to <paramref name="max"/>.
-    /// </summary>
     public static int DispelByCategory(
         IList<ZoneAbnormalEntry> list,
         Func<ZoneAbnormalEntry, bool> isCategory,
@@ -107,17 +204,12 @@ public static class ZoneAbnormals
             var entry = list[i];
             if (!isCategory(entry) || !roll(entry))
                 continue;
-            list.RemoveAt(i);
+            RemoveAt(list, i);
             removed++;
         }
         return removed;
     }
 
-    /// <summary>
-    /// Mobius <c>EffectDispelBySlot</c>: removes up to <paramref name="count"/> abnormals of
-    /// <paramref name="slot"/> (POISON, BLEEDING, STUN, …). Slot comes from the skill's Mobius
-    /// <c>abnormalType</c> (see <c>skills.json</c>).
-    /// </summary>
     public static int DispelBySlot(IList<ZoneAbnormalEntry> list, string slot, int count)
     {
         if (string.IsNullOrWhiteSpace(slot) || count <= 0)
@@ -128,7 +220,7 @@ public static class ZoneAbnormals
             if (list[i].Slot is { Length: > 0 } entrySlot &&
                 string.Equals(entrySlot, slot, StringComparison.OrdinalIgnoreCase))
             {
-                list.RemoveAt(i);
+                RemoveAt(list, i);
                 removed++;
             }
         }
@@ -141,27 +233,137 @@ public static class ZoneAbnormals
         int index = FindIndex(list, skillId);
         if (index < 0)
             return false;
-        list.RemoveAt(index);
+        RemoveAt(list, index);
         return true;
     }
+
+    static void RemoveAt(IList<ZoneAbnormalEntry> list, int index)
+    {
+        var entry = list[index];
+        bool wasLeader = entry.StackInUse;
+        string stackType = entry.StackType;
+        list.RemoveAt(index);
+        if (wasLeader && !IsNoneStack(stackType))
+            PromoteStackLeader(list, stackType);
+    }
+
+    static bool RejectsDuplicateDebuff(IList<ZoneAbnormalEntry> list, in ZoneAbnormalApplyArgs args)
+    {
+        foreach (var e in list)
+        {
+            if (e.Id == args.EffectId &&
+                string.Equals(e.StackType, NormalizeStackType(args.StackType), StringComparison.OrdinalIgnoreCase) &&
+                e.StackOrder == args.StackOrder)
+                return true;
+        }
+
+        return false;
+    }
+
+    static void RemoveSameSkillBuff(IList<ZoneAbnormalEntry> list, in ZoneAbnormalApplyArgs args)
+    {
+        for (int i = list.Count - 1; i >= 0; i--)
+        {
+            var e = list[i];
+            if (e.Id != args.EffectId)
+                continue;
+            if (string.Equals(e.StackType, NormalizeStackType(args.StackType), StringComparison.OrdinalIgnoreCase) &&
+                e.StackOrder == args.StackOrder)
+                RemoveAt(list, i);
+        }
+    }
+
+    static void InsertStacked(IList<ZoneAbnormalEntry> list, ZoneAbnormalEntry incoming)
+    {
+        float incomingOrder = incoming.StackOrder;
+        int leaderIndex = -1;
+        float bestOrder = float.MinValue;
+        for (int i = 0; i < list.Count; i++)
+        {
+            var e = list[i];
+            if (!string.Equals(e.StackType, incoming.StackType, StringComparison.OrdinalIgnoreCase))
+                continue;
+            if (e.StackOrder > bestOrder)
+            {
+                bestOrder = e.StackOrder;
+                leaderIndex = i;
+            }
+        }
+
+        if (leaderIndex < 0)
+        {
+            incoming.StackInUse = true;
+            list.Add(incoming);
+            return;
+        }
+
+        if (incomingOrder > bestOrder)
+        {
+            for (int i = 0; i < list.Count; i++)
+            {
+                if (string.Equals(list[i].StackType, incoming.StackType, StringComparison.OrdinalIgnoreCase))
+                    list[i].StackInUse = false;
+            }
+            incoming.StackInUse = true;
+            list.Add(incoming);
+            return;
+        }
+
+        if (Math.Abs(incomingOrder - bestOrder) < 0.0001f)
+        {
+            for (int i = 0; i < list.Count; i++)
+            {
+                var e = list[i];
+                if (!string.Equals(e.StackType, incoming.StackType, StringComparison.OrdinalIgnoreCase))
+                    continue;
+                if (Math.Abs(e.StackOrder - bestOrder) < 0.0001f)
+                    RemoveAt(list, i);
+            }
+            incoming.StackInUse = true;
+            list.Add(incoming);
+            return;
+        }
+
+        incoming.StackInUse = false;
+        list.Add(incoming);
+    }
+
+    static void PromoteStackLeader(IList<ZoneAbnormalEntry> list, string stackType)
+    {
+        int leader = -1;
+        float best = float.MinValue;
+        for (int i = 0; i < list.Count; i++)
+        {
+            var e = list[i];
+            if (!string.Equals(e.StackType, stackType, StringComparison.OrdinalIgnoreCase))
+                continue;
+            e.StackInUse = false;
+            if (e.StackOrder > best)
+            {
+                best = e.StackOrder;
+                leader = i;
+            }
+        }
+
+        if (leader >= 0)
+            list[leader].StackInUse = true;
+    }
+
+    static string NormalizeStackType(string? stackType)
+    {
+        if (string.IsNullOrWhiteSpace(stackType))
+            return "none";
+        return stackType.Trim();
+    }
+
+    static bool IsNoneStack(string stackType) =>
+        stackType.Length == 0 || string.Equals(stackType, "none", StringComparison.OrdinalIgnoreCase);
 
     static int FindIndex(IList<ZoneAbnormalEntry> list, int effectId)
     {
         for (int i = 0; i < list.Count; i++)
         {
             if (list[i].Id == effectId)
-                return i;
-        }
-
-        return -1;
-    }
-
-    static int FindIndexBySlot(IList<ZoneAbnormalEntry> list, string slot)
-    {
-        for (int i = 0; i < list.Count; i++)
-        {
-            if (list[i].Slot is { Length: > 0 } entrySlot &&
-                string.Equals(entrySlot, slot, StringComparison.OrdinalIgnoreCase))
                 return i;
         }
 
