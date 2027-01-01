@@ -157,6 +157,9 @@ public sealed class BotMotorProtocol : IMotorProtocol
     public IReadOnlyList<int> ListGroundLootInRange(int maxRange) =>
         _bot.ObservationLog.ListGroundItemsInRange(maxRange);
 
+    public bool TryGetGroundItemPosition(int groundObjectId, out int x, out int y, out int z) =>
+        _bot.ObservationLog.TryGetGroundItemPosition(groundObjectId, out x, out y, out z);
+
     public bool ObserveInventoryGrew(long adenaBefore, int itemsBefore) =>
         ObserveInventoryGrewSince(adenaBefore, itemsBefore);
 

@@ -15,9 +15,8 @@ public sealed class FightMotor
 
     public FightMotor(IMotorProtocol protocol, MoveToMotor move)
     {
-        _ = move;
         _protocol = protocol;
-        _loot = new LootMotor(protocol);
+        _loot = new LootMotor(protocol, move);
         _rest = new RestMotor(protocol);
         _defense = new ReactiveDefenseMotor(protocol);
     }

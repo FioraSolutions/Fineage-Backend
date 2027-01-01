@@ -33,6 +33,7 @@ public interface IMotorProtocol
 
     int? PickNearestGroundLoot(int maxRange);
     IReadOnlyList<int> ListGroundLootInRange(int maxRange);
+    bool TryGetGroundItemPosition(int groundObjectId, out int x, out int y, out int z);
     bool ObserveInventoryGrew(long adenaBefore, int itemsBefore);
     bool ObserveInventoryGrewSince(long adenaBefore, int itemsBefore);
 

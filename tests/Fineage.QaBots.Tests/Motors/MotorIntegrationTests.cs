@@ -17,7 +17,8 @@ public sealed class MotorIntegrationTests
 
         Assert.False(proto.IsSitting);
         var task = rest.RunRestSessionAsync(new RestThresholds(0.40, 0.85), CancellationToken.None);
-        await Task.Yield();
+        for (int i = 0; i < 50 && !proto.IsSitting && !task.IsCompleted; i++)
+            await Task.Delay(1);
         Assert.True(proto.IsSitting);
 
         var outcome = await task;

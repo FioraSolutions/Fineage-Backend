@@ -19,6 +19,9 @@ internal sealed class SimulatedMotorProtocol : IMotorProtocol
     readonly HashSet<ulong> _damagedTargets = [];
     readonly Dictionary<int, SimEntity> _entities = new();
     readonly HashSet<int> _groundItems = [];
+    readonly Dictionary<int, (int X, int Y, int Z)> _groundPositions = [];
+    readonly List<DateTimeOffset> _pickupSendTimes = [];
+    int _lastRejectFrame;
     bool _respondToMoves = true;
     readonly Queue<MoveLeg> _pendingLegs = new();
     int _lastMoveStateFrame;
@@ -57,10 +60,24 @@ internal sealed class SimulatedMotorProtocol : IMotorProtocol
 
     public void SetHpRegenPerTick(int regen) => _hpRegenPerTick = regen;
 
+    public IReadOnlyList<DateTimeOffset> PickupSendTimes => _pickupSendTimes;
+
+    public bool RejectAllPickups { get; set; }
+
     public void AddGroundLoot(params int[] objectIds)
     {
+        var self = _entities[SelfObjectId];
         foreach (int id in objectIds)
+        {
             _groundItems.Add(id);
+            _groundPositions.TryAdd(id, (self.X, self.Y, self.Z));
+        }
+    }
+
+    public void AddGroundLootAt(int objectId, int x, int y, int z)
+    {
+        _groundItems.Add(objectId);
+        _groundPositions[objectId] = (x, y, z);
     }
 
     public void SignalKill() => _kills++;
@@ -168,8 +185,20 @@ internal sealed class SimulatedMotorProtocol : IMotorProtocol
 
     public Task<bool> SendPickupAsync(int groundObjectId, CancellationToken ct)
     {
+        _pickupSendTimes.Add(_time.GetUtcNow());
+        _frameCount++;
+        if (RejectAllPickups)
+        {
+            _lastRejectFrame = _frameCount;
+            return Task.FromResult(true);
+        }
+
         if (_groundItems.Remove(groundObjectId))
+        {
+            _groundPositions.Remove(groundObjectId);
             _itemCount++;
+        }
+
         return Task.FromResult(true);
     }
 
@@ -189,8 +218,27 @@ internal sealed class SimulatedMotorProtocol : IMotorProtocol
 
     public bool ContainsRejectAfter(int frameMark, out string? code)
     {
-        _ = frameMark;
+        if (_lastRejectFrame > frameMark)
+        {
+            code = "pickup_rejected";
+            return true;
+        }
+
         code = null;
+        return false;
+    }
+
+    public bool TryGetGroundItemPosition(int groundObjectId, out int x, out int y, out int z)
+    {
+        if (_groundPositions.TryGetValue(groundObjectId, out var pos))
+        {
+            x = pos.X;
+            y = pos.Y;
+            z = pos.Z;
+            return true;
+        }
+
+        x = y = z = 0;
         return false;
     }
 

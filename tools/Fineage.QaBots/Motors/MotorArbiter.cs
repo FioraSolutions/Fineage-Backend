@@ -46,7 +46,7 @@ public sealed class MotorArbiter
     public Task<int> RunLootAsync(CancellationToken ct) =>
         RunExclusivePassiveAsync(
             MotorPriority.LootOwnDrops,
-            async token => await new LootMotor(_protocol).LootOwnDropsAsync(token),
+            async token => await new LootMotor(_protocol, _move).LootOwnDropsAsync(token),
             ct);
 
     async Task<RestMotorOutcome> RunExclusivePassiveAsync(

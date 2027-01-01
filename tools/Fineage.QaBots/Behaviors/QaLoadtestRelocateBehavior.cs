@@ -13,6 +13,11 @@ public sealed class QaLoadtestRelocateBehavior : IQaBehavior
 
     public async Task<QaActionResult> ExecuteAsync(QaBehaviorContext ctx, CancellationToken ct)
     {
+        if (!ctx.Scenario.RequireLoadtestSpawnRelocate)
+            return new QaActionResult.Refused(
+                "loadtest_relocate_disabled",
+                "panel and retail scenarios must walk; loadtest teleport is not enabled");
+
         var wp = ctx.CurrentStep?.Waypoints is { Count: > 0 } wps
             ? wps[0]
             : new QaWaypoint

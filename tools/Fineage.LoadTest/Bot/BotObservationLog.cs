@@ -130,6 +130,25 @@ public sealed class BotObservationLog
         }
     }
 
+    public bool TryGetGroundItemPosition(int groundObjectId, out int x, out int y, out int z)
+    {
+        lock (_stateGate)
+        {
+            if (_tracker.Entities.TryGetValue((ulong)groundObjectId, out var ent)
+                && !ent.Despawned
+                && ent.Kind == EntityKindNet.Item)
+            {
+                x = ent.X;
+                y = ent.Y;
+                z = ent.Z;
+                return true;
+            }
+        }
+
+        x = y = z = 0;
+        return false;
+    }
+
     static int Distance(int x1, int y1, int x2, int y2)
     {
         long dx = x1 - x2;
