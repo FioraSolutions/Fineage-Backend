@@ -1,5 +1,5 @@
 {
- "reference": "Combat stat functions (mul/add/sub/set on pAtk, pDef, mAtk, mDef, pAtkSpd, mAtkSpd, accCombat, rEvas, critRate, runSpd, mCritRate, mCritPower, critDmg, critDmgAdd, critRatePos, critDmgPos, blowRate, pSkillEvas) inside <for><effect> of non-passive skills, transcribed from L2J Mobius CT 0 Interlude dist/game/data/stats/skills. values are per skill level (index 0 = level 1). 'position' = Mobius <player front|behind> condition (side = neither); 'using' = the skill's <using kind> weapon/armor gate. Enchant routes and non-combat stats are not included.",
+ "reference": "Combat stat functions inside <for> / nested <effect> of non-passive Interlude skills, transcribed from pinned ref/acis-382-stable/data/xml/skills. values are per skill level (index 0 = level 1). 'order' is the aCis func order attribute (0x10 SET, 0x30 MUL, 0x40 ADD). 'position' = <player front|behind> (side = neither); 'using' = <using kind> on the func or skill weapon gate.",
  "skills": [
   {
    "skillId": 4,
@@ -12,7 +12,8 @@
      "values": [
       40.0,
       66.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -34,7 +35,8 @@
       1.15,
       1.23,
       1.3
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -44,14 +46,20 @@
    "levels": 1,
    "effects": [
     {
+     "stat": "runSpd",
+     "op": "mul",
+     "values": [
+      0.7
+     ],
+     "order": 48
+    },
+    {
      "stat": "pAtk",
      "op": "mul",
      "values": [
       1.2
      ],
-     "using": [
-      "DUALFIST"
-     ]
+     "order": 48
     },
     {
      "stat": "critDmg",
@@ -59,19 +67,7 @@
      "values": [
       1.2
      ],
-     "using": [
-      "DUALFIST"
-     ]
-    },
-    {
-     "stat": "runSpd",
-     "op": "mul",
-     "values": [
-      0.7
-     ],
-     "using": [
-      "DUALFIST"
-     ]
+     "order": 48
     }
    ],
    "using": [
@@ -89,7 +85,8 @@
      "values": [
       1.08,
       1.12
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -104,7 +101,8 @@
      "values": [
       1.2,
       1.25
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -120,7 +118,8 @@
       1.07,
       1.11,
       1.15
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "rEvas",
@@ -129,7 +128,8 @@
       2.0,
       4.0,
       6.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -144,9 +144,7 @@
      "values": [
       1.2
      ],
-     "using": [
-      "DUALFIST"
-     ]
+     "order": 48
     },
     {
      "stat": "accCombat",
@@ -154,9 +152,7 @@
      "values": [
       3.0
      ],
-     "using": [
-      "DUALFIST"
-     ]
+     "order": 64
     }
    ],
    "using": [
@@ -175,7 +171,8 @@
       10.0,
       15.0,
       20.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -190,7 +187,8 @@
      "values": [
       1.08,
       1.12
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -200,17 +198,16 @@
    "levels": 2,
    "effects": [
     {
-     "stat": "pAtk",
-     "op": "mul",
+     "stat": "accCombat",
+     "op": "add",
      "values": [
-      1.15,
-      1.2
+      2.0,
+      4.0
      ],
+     "order": 64,
      "using": [
-      "BOW",
-      "DAGGER",
-      "FIST",
-      "DUALFIST"
+      "BIGSWORD",
+      "BIGBLUNT"
      ]
     },
     {
@@ -220,40 +217,41 @@
       1.45,
       1.55
      ],
+     "order": 48,
      "using": [
       "SWORD",
-      "BLUNT",
-      "POLE"
+      "BLUNT"
      ]
     },
     {
      "stat": "pAtk",
      "op": "mul",
      "values": [
-      1.07,
-      1.06
+      1.55,
+      1.64
      ],
+     "order": 48,
      "using": [
-      "SWORD",
-      "BLUNT"
-     ],
-     "usingSlot": [
-      "lrhand"
+      "BIGSWORD",
+      "BIGBLUNT"
      ]
     },
     {
-     "stat": "accCombat",
-     "op": "add",
+     "stat": "pAtk",
+     "op": "mul",
      "values": [
-      2.0,
-      4.0
+      1.15,
+      1.2
      ],
+     "order": 48,
      "using": [
-      "SWORD",
-      "BLUNT"
-     ],
-     "usingSlot": [
-      "lrhand"
+      "DUALFIST",
+      "DUAL",
+      "FIST",
+      "ETC",
+      "POLE",
+      "BOW",
+      "DAGGER"
      ]
     },
     {
@@ -262,7 +260,8 @@
      "values": [
       0.8,
       0.8
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "rEvas",
@@ -270,7 +269,8 @@
      "values": [
       3.0,
       3.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -283,33 +283,32 @@
      "stat": "runSpd",
      "op": "mul",
      "values": [
-      0.8,
-      0.8,
-      0.8,
-      0.8,
-      0.8,
       0.7,
       0.7,
       0.7,
       0.7,
       0.7,
-      0.7,
-      0.7,
-      0.7,
-      0.7,
-      0.7,
-      0.7,
-      0.7,
-      0.7,
-      0.7,
-      0.7
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5
      ],
-     "using": [
-      "DUALFIST"
-     ]
+     "order": 48
     }
    ],
    "using": [
+    "FIST",
     "DUALFIST"
    ]
   },
@@ -317,27 +316,9 @@
    "skillId": 96,
    "name": "Bleed",
    "levels": 6,
-   "effects": [
-    {
-     "stat": "runSpd",
-     "op": "mul",
-     "values": [
-      0.8,
-      0.8,
-      0.8,
-      0.8,
-      0.8,
-      0.8
-     ],
-     "using": [
-      "DAGGER",
-      "DUALDAGGER"
-     ]
-    }
-   ],
+   "effects": [],
    "using": [
-    "DAGGER",
-    "DUALDAGGER"
+    "DAGGER"
    ]
   },
   {
@@ -360,7 +341,8 @@
       0.77,
       0.77,
       0.77
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -376,6 +358,7 @@
       1.08,
       1.12
      ],
+     "order": 48,
      "using": [
       "BOW"
      ]
@@ -391,7 +374,45 @@
      "stat": "runSpd",
      "op": "mul",
      "values": [
-      0.8,
+      0.7,
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5
+     ],
+     "order": 48
+    }
+   ]
+  },
+  {
+   "skillId": 105,
+   "name": "Freezing Strike",
+   "levels": 24,
+   "effects": [
+    {
+     "stat": "runSpd",
+     "op": "mul",
+     "values": [
+      0.7,
+      0.7,
+      0.7,
+      0.7,
+      0.7,
+      0.7,
+      0.7,
+      0.7,
+      0.7,
       0.7,
       0.7,
       0.7,
@@ -407,44 +428,8 @@
       0.7,
       0.7,
       0.7
-     ]
-    }
-   ]
-  },
-  {
-   "skillId": 105,
-   "name": "Freezing Strike",
-   "levels": 24,
-   "effects": [
-    {
-     "stat": "runSpd",
-     "op": "mul",
-     "values": [
-      0.8,
-      0.8,
-      0.8,
-      0.8,
-      0.8,
-      0.8,
-      0.8,
-      0.8,
-      0.8,
-      0.8,
-      0.8,
-      0.8,
-      0.8,
-      0.8,
-      0.8,
-      0.8,
-      0.8,
-      0.8,
-      0.8,
-      0.8,
-      0.8,
-      0.8,
-      0.8,
-      0.8
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -454,21 +439,12 @@
    "levels": 1,
    "effects": [
     {
-     "stat": "pAtk",
-     "op": "mul",
-     "values": [
-      1.3
-     ],
-     "using": [
-      "DUALFIST"
-     ]
-    },
-    {
      "stat": "pDef",
      "op": "mul",
      "values": [
       1.3
      ],
+     "order": 48,
      "using": [
       "DUALFIST"
      ]
@@ -479,23 +455,33 @@
      "values": [
       1.3
      ],
+     "order": 48,
      "using": [
       "DUALFIST"
      ]
     },
     {
-     "stat": "critDmg",
+     "stat": "runSpd",
      "op": "mul",
      "values": [
-      1.1
+      0.7
      ],
+     "order": 48,
+     "using": [
+      "DUALFIST"
+     ]
+    },
+    {
+     "stat": "rEvas",
+     "op": "sub",
+     "values": [
+      9.0
+     ],
+     "order": 64,
      "using": [
       "DUALFIST"
      ]
     }
-   ],
-   "using": [
-    "DUALFIST"
    ]
   },
   {
@@ -509,7 +495,8 @@
      "values": [
       1800.0,
       3600.0
-     ]
+     ],
+     "order": 64
     },
     {
      "stat": "mDef",
@@ -517,7 +504,17 @@
      "values": [
       1350.0,
       2700.0
-     ]
+     ],
+     "order": 64
+    },
+    {
+     "stat": "cancelVuln",
+     "op": "addMul",
+     "values": [
+      80.0,
+      80.0
+     ],
+     "order": 64
     }
    ]
   },
@@ -527,20 +524,22 @@
    "levels": 2,
    "effects": [
     {
-     "stat": "pSkillEvas",
-     "op": "add",
-     "values": [
-      25.0,
-      40.0
-     ]
-    },
-    {
      "stat": "rEvas",
      "op": "add",
      "values": [
       20.0,
       25.0
-     ]
+     ],
+     "order": 64
+    },
+    {
+     "stat": "cancelVuln",
+     "op": "addMul",
+     "values": [
+      80.0,
+      80.0
+     ],
+     "order": 64
     }
    ]
   },
@@ -570,7 +569,8 @@
       0.77,
       0.77,
       0.77
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -597,7 +597,28 @@
       0.77,
       0.77,
       0.77
-     ]
+     ],
+     "order": 48
+    }
+   ]
+  },
+  {
+   "skillId": 121,
+   "name": "Battle Roar",
+   "levels": 6,
+   "effects": [
+    {
+     "stat": "maxHp",
+     "op": "mul",
+     "values": [
+      1.1,
+      1.15,
+      1.2,
+      1.25,
+      1.3,
+      1.35
+     ],
+     "order": 48
     }
    ]
   },
@@ -625,7 +646,8 @@
       0.77,
       0.77,
       0.77
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -641,7 +663,8 @@
       1.15,
       1.23,
       1.3
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -668,7 +691,8 @@
       0.7,
       0.7,
       0.7
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -683,7 +707,8 @@
      "values": [
       0.8,
       0.8
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pAtkSpd",
@@ -691,7 +716,8 @@
      "values": [
       1.05,
       1.1
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -707,7 +733,8 @@
       6.0,
       8.0,
       10.0
-     ]
+     ],
+     "order": 64
     },
     {
      "stat": "pDef",
@@ -716,7 +743,8 @@
       0.9,
       0.9,
       0.9
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -732,7 +760,8 @@
       2.0,
       2.5,
       3.0
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -749,6 +778,7 @@
       1.4,
       1.5
      ],
+     "order": 48,
      "using": [
       "BOW",
       "DUALFIST"
@@ -762,9 +792,12 @@
       2.5,
       3.0
      ],
+     "order": 48,
      "using": [
       "SWORD",
+      "BIGSWORD",
       "BLUNT",
+      "BIGBLUNT",
       "POLE"
      ]
     },
@@ -776,12 +809,10 @@
       1.25,
       1.34
      ],
+     "order": 48,
      "using": [
-      "SWORD",
-      "BLUNT"
-     ],
-     "usingSlot": [
-      "lrhand"
+      "BIGSWORD",
+      "BIGBLUNT"
      ]
     },
     {
@@ -792,12 +823,10 @@
       4.0,
       6.0
      ],
+     "order": 64,
      "using": [
-      "SWORD",
-      "BLUNT"
-     ],
-     "usingSlot": [
-      "lrhand"
+      "BIGSWORD",
+      "BIGBLUNT"
      ]
     }
    ]
@@ -812,7 +841,8 @@
      "op": "add",
      "values": [
       10.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -823,11 +853,12 @@
    "effects": [
     {
      "stat": "darkRes",
-     "op": "add",
+     "op": "addMul",
      "values": [
       7.0,
       10.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -841,7 +872,8 @@
      "op": "mul",
      "values": [
       0.6
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -855,7 +887,8 @@
      "op": "mul",
      "values": [
       1.25
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -863,7 +896,16 @@
    "skillId": 226,
    "name": "Relax",
    "levels": 1,
-   "effects": []
+   "effects": [
+    {
+     "stat": "regHp",
+     "op": "add",
+     "values": [
+      5.0
+     ],
+     "order": 64
+    }
+   ]
   },
   {
    "skillId": 230,
@@ -874,9 +916,10 @@
      "stat": "runSpd",
      "op": "add",
      "values": [
-      22.0,
+      20.0,
       33.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -890,7 +933,8 @@
      "op": "add",
      "values": [
       3.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -904,7 +948,8 @@
      "op": "mul",
      "values": [
       1.25
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -918,7 +963,8 @@
      "op": "mul",
      "values": [
       1.2
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -932,7 +978,8 @@
      "op": "add",
      "values": [
       3.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -946,7 +993,8 @@
      "op": "mul",
      "values": [
       1.3
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -960,7 +1008,8 @@
      "op": "add",
      "values": [
       20.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -971,10 +1020,11 @@
    "effects": [
     {
      "stat": "critRate",
-     "op": "mul",
+     "op": "basemul",
      "values": [
-      2.0
-     ]
+      1.0
+     ],
+     "order": 48
     }
    ]
   },
@@ -985,10 +1035,11 @@
    "effects": [
     {
      "stat": "darkRes",
-     "op": "add",
+     "op": "addMul",
      "values": [
       20.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -1003,9 +1054,7 @@
      "values": [
       1.12
      ],
-     "using": [
-      "DUAL"
-     ]
+     "order": 48
     }
    ],
    "using": [
@@ -1023,9 +1072,7 @@
      "values": [
       4.0
      ],
-     "using": [
-      "DUAL"
-     ]
+     "order": 64
     }
    ],
    "using": [
@@ -1043,9 +1090,7 @@
      "values": [
       1.2
      ],
-     "using": [
-      "DUAL"
-     ]
+     "order": 48
     }
    ],
    "using": [
@@ -1063,9 +1108,7 @@
      "values": [
       1.35
      ],
-     "using": [
-      "DUAL"
-     ]
+     "order": 48
     }
    ],
    "using": [
@@ -1083,9 +1126,7 @@
      "values": [
       1.15
      ],
-     "using": [
-      "DUAL"
-     ]
+     "order": 48
     }
    ],
    "using": [
@@ -1103,9 +1144,15 @@
      "values": [
       1.3
      ],
-     "using": [
-      "DUAL"
-     ]
+     "order": 48
+    },
+    {
+     "stat": "cancel",
+     "op": "sub",
+     "values": [
+      30.0
+     ],
+     "order": 64
     }
    ],
    "using": [
@@ -1122,49 +1169,19 @@
      "op": "add",
      "values": [
       20.0
-     ]
+     ],
+     "order": 64
     }
+   ],
+   "using": [
+    "DUAL"
    ]
   },
   {
    "skillId": 279,
    "name": "Lightning Strike",
    "levels": 5,
-   "effects": [
-    {
-     "stat": "pAtkSpd",
-     "op": "mul",
-     "values": [
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5
-     ]
-    },
-    {
-     "stat": "runSpd",
-     "op": "mul",
-     "values": [
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5
-     ]
-    },
-    {
-     "stat": "mAtkSpd",
-     "op": "mul",
-     "values": [
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5
-     ]
-    }
-   ]
+   "effects": []
   },
   {
    "skillId": 282,
@@ -1172,28 +1189,27 @@
    "levels": 1,
    "effects": [
     {
-     "stat": "accCombat",
-     "op": "add",
-     "values": [
-      6.0
-     ],
-     "using": [
-      "DUALFIST"
-     ]
-    },
-    {
      "stat": "pAtkSpd",
      "op": "mul",
      "values": [
       1.2
      ],
+     "order": 48,
+     "using": [
+      "DUALFIST"
+     ]
+    },
+    {
+     "stat": "accCombat",
+     "op": "add",
+     "values": [
+      6.0
+     ],
+     "order": 64,
      "using": [
       "DUALFIST"
      ]
     }
-   ],
-   "using": [
-    "DUALFIST"
    ]
   },
   {
@@ -1203,12 +1219,53 @@
    "effects": [
     {
      "stat": "cancelVuln",
-     "op": "sub",
+     "op": "addMul",
      "values": [
+      40.0,
+      40.0,
+      40.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "stunVuln",
+     "op": "addMul",
+     "values": [
+      40.0,
       60.0,
+      80.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "rootVuln",
+     "op": "addMul",
+     "values": [
+      40.0,
       60.0,
-      60.0
-     ]
+      80.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "sleepVuln",
+     "op": "addMul",
+     "values": [
+      40.0,
+      60.0,
+      80.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "paralyzeVuln",
+     "op": "addMul",
+     "values": [
+      40.0,
+      60.0,
+      80.0
+     ],
+     "order": 64
     }
    ]
   },
@@ -1225,7 +1282,19 @@
       161.1,
       212.1,
       256.5
-     ]
+     ],
+     "order": 64
+    },
+    {
+     "stat": "rShld",
+     "op": "mul",
+     "values": [
+      1.5,
+      1.5,
+      1.5,
+      1.5
+     ],
+     "order": 48
     }
    ]
   },
@@ -1240,9 +1309,35 @@
      "values": [
       6.0
      ],
-     "using": [
-      "DUALFIST"
-     ]
+     "order": 64,
+     "hpBelow": 60
+    },
+    {
+     "stat": "pAtk",
+     "op": "mul",
+     "values": [
+      1.43
+     ],
+     "order": 48,
+     "hpBelow": 60
+    },
+    {
+     "stat": "critRate",
+     "op": "add",
+     "values": [
+      100.0
+     ],
+     "order": 64,
+     "hpBelow": 60
+    },
+    {
+     "stat": "critRate",
+     "op": "add",
+     "values": [
+      300.0
+     ],
+     "order": 64,
+     "hpBelow": 30
     }
    ],
    "using": [
@@ -1267,6 +1362,7 @@
       1.08,
       1.12
      ],
+     "order": 48,
      "using": [
       "DUAL"
      ]
@@ -1277,7 +1373,8 @@
      "values": [
       1.05,
       1.1
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pvpPhysSkillsDmg",
@@ -1285,7 +1382,8 @@
      "values": [
       1.05,
       1.1
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -1295,21 +1393,12 @@
    "levels": 1,
    "effects": [
     {
-     "stat": "pAtkSpd",
+     "stat": "pAtk",
      "op": "mul",
      "values": [
-      1.3
+      0.7
      ],
-     "using": [
-      "DUALFIST"
-     ]
-    },
-    {
-     "stat": "runSpd",
-     "op": "mul",
-     "values": [
-      1.3
-     ],
+     "order": 48,
      "using": [
       "DUALFIST"
      ]
@@ -1320,13 +1409,33 @@
      "values": [
       12.0
      ],
+     "order": 64,
+     "using": [
+      "DUALFIST"
+     ]
+    },
+    {
+     "stat": "runSpd",
+     "op": "mul",
+     "values": [
+      1.3
+     ],
+     "order": 48,
+     "using": [
+      "DUALFIST"
+     ]
+    },
+    {
+     "stat": "accCombat",
+     "op": "sub",
+     "values": [
+      9.0
+     ],
+     "order": 64,
      "using": [
       "DUALFIST"
      ]
     }
-   ],
-   "using": [
-    "DUALFIST"
    ]
   },
   {
@@ -1342,7 +1451,8 @@
       1.15,
       1.2,
       1.25
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -1356,7 +1466,8 @@
      "op": "mul",
      "values": [
       1.3
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -1370,7 +1481,8 @@
      "op": "add",
      "values": [
       20.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -1381,10 +1493,11 @@
    "effects": [
     {
      "stat": "fireRes",
-     "op": "add",
+     "op": "addMul",
      "values": [
       30.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -1395,11 +1508,15 @@
    "effects": [
     {
      "stat": "waterRes",
-     "op": "add",
+     "op": "addMul",
      "values": [
       30.0
-     ]
+     ],
+     "order": 64
     }
+   ],
+   "using": [
+    "DUAL"
    ]
   },
   {
@@ -1409,10 +1526,11 @@
    "effects": [
     {
      "stat": "windRes",
-     "op": "add",
+     "op": "addMul",
      "values": [
       30.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -1423,11 +1541,15 @@
    "effects": [
     {
      "stat": "earthRes",
-     "op": "add",
+     "op": "addMul",
      "values": [
       30.0
-     ]
+     ],
+     "order": 64
     }
+   ],
+   "using": [
+    "DUAL"
    ]
   },
   {
@@ -1440,8 +1562,12 @@
      "op": "add",
      "values": [
       8.0
-     ]
+     ],
+     "order": 64
     }
+   ],
+   "using": [
+    "DUAL"
    ]
   },
   {
@@ -1451,11 +1577,15 @@
    "effects": [
     {
      "stat": "damageZoneVuln",
-     "op": "sub",
+     "op": "addMul",
      "values": [
       30.0
-     ]
+     ],
+     "order": 64
     }
+   ],
+   "using": [
+    "DUAL"
    ]
   },
   {
@@ -1487,7 +1617,8 @@
       542.0,
       576.0,
       609.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -1500,15 +1631,16 @@
      "stat": "pAtk",
      "op": "add",
      "values": [
-      124.0,
-      134.0,
-      145.0,
-      155.0,
-      166.0,
-      177.0,
-      188.0,
-      199.0
+      110.0,
+      119.0,
+      129.0,
+      138.0,
+      148.0,
+      158.0,
+      167.0,
+      177.0
      ],
+     "order": 64,
      "using": [
       "BOW"
      ]
@@ -1517,15 +1649,16 @@
      "stat": "accCombat",
      "op": "add",
      "values": [
+      1.0,
       3.0,
       3.0,
-      4.0,
-      4.0,
-      5.0,
-      5.0,
-      6.0,
-      6.0
+      3.0,
+      3.0,
+      3.0,
+      3.0,
+      3.0
      ],
+     "order": 64,
      "using": [
       "BOW"
      ]
@@ -1543,13 +1676,29 @@
       1.2,
       1.2
      ],
+     "order": 48,
+     "using": [
+      "BOW"
+     ]
+    },
+    {
+     "stat": "pAtkRange",
+     "op": "add",
+     "values": [
+      300.0,
+      300.0,
+      300.0,
+      300.0,
+      300.0,
+      300.0,
+      300.0,
+      300.0
+     ],
+     "order": 64,
      "using": [
       "BOW"
      ]
     }
-   ],
-   "using": [
-    "BOW"
    ]
   },
   {
@@ -1567,6 +1716,7 @@
       1.25,
       1.3
      ],
+     "order": 48,
      "using": [
       "POLE"
      ]
@@ -1581,6 +1731,7 @@
       5.0,
       6.0
      ],
+     "order": 64,
      "using": [
       "POLE"
      ]
@@ -1595,6 +1746,7 @@
       1.0,
       1.0
      ],
+     "order": 64,
      "using": [
       "POLE"
      ]
@@ -1611,15 +1763,44 @@
      "op": "mul",
      "values": [
       0.6
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "shieldDefAngle",
      "op": "set",
      "values": [
       360.0
-     ]
+     ],
+     "order": 16
     }
+   ]
+  },
+  {
+   "skillId": 321,
+   "name": "Blinding Blow",
+   "levels": 10,
+   "effects": [
+    {
+     "stat": "runSpd",
+     "op": "add",
+     "values": [
+      40.0,
+      40.0,
+      40.0,
+      40.0,
+      40.0,
+      40.0,
+      40.0,
+      40.0,
+      40.0,
+      40.0
+     ],
+     "order": 64
+    }
+   ],
+   "using": [
+    "DAGGER"
    ]
   },
   {
@@ -1632,12 +1813,13 @@
      "op": "add",
      "values": [
       446.0,
-      469.0,
+      468.0,
       491.0,
       514.0,
       537.0,
       560.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -1651,21 +1833,24 @@
      "op": "add",
      "values": [
       7000.0
-     ]
+     ],
+     "order": 64
     },
     {
      "stat": "mDef",
      "op": "add",
      "values": [
       6000.0
-     ]
+     ],
+     "order": 64
     },
     {
      "stat": "cancelVuln",
-     "op": "sub",
+     "op": "addMul",
      "values": [
       100.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -1684,6 +1869,29 @@
    ]
   },
   {
+   "skillId": 335,
+   "name": "Fortitude",
+   "levels": 1,
+   "effects": [
+    {
+     "stat": "paralyzeVuln",
+     "op": "addMul",
+     "values": [
+      30.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "stunVuln",
+     "op": "addMul",
+     "values": [
+      30.0
+     ],
+     "order": 64
+    }
+   ]
+  },
+  {
    "skillId": 336,
    "name": "Arcane Wisdom",
    "levels": 1,
@@ -1693,7 +1901,16 @@
      "op": "mul",
      "values": [
       0.9
-     ]
+     ],
+     "order": 48
+    },
+    {
+     "stat": "magicalMpConsumeRate",
+     "op": "mul",
+     "values": [
+      0.7
+     ],
+     "order": 48
     }
    ]
   },
@@ -1703,11 +1920,20 @@
    "levels": 1,
    "effects": [
     {
+     "stat": "magicalMpConsumeRate",
+     "op": "mul",
+     "values": [
+      1.1
+     ],
+     "order": 48
+    },
+    {
      "stat": "mAtk",
      "op": "mul",
      "values": [
       1.3
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -1721,7 +1947,24 @@
      "op": "mul",
      "values": [
       1.2
-     ]
+     ],
+     "order": 48
+    },
+    {
+     "stat": "mReuse",
+     "op": "mul",
+     "values": [
+      0.9
+     ],
+     "order": 48
+    },
+    {
+     "stat": "magicalMpConsumeRate",
+     "op": "mul",
+     "values": [
+      1.1
+     ],
+     "order": 48
     }
    ]
   },
@@ -1735,35 +1978,40 @@
      "op": "mul",
      "values": [
       1.25
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "mDef",
      "op": "mul",
      "values": [
       1.25
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pAtkSpd",
      "op": "mul",
      "values": [
       0.8
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "runSpd",
      "op": "mul",
      "values": [
       0.9
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "accCombat",
      "op": "sub",
      "values": [
       4.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -1773,25 +2021,52 @@
    "levels": 1,
    "effects": [
     {
+     "stat": "reflectDam",
+     "op": "add",
+     "values": [
+      30.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "reflectSkillPhysic",
+     "op": "add",
+     "values": [
+      30.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "reflectSkillMagic",
+     "op": "add",
+     "values": [
+      30.0
+     ],
+     "order": 64
+    },
+    {
      "stat": "pAtkSpd",
      "op": "mul",
      "values": [
       0.8
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "runSpd",
      "op": "mul",
      "values": [
       0.9
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "accCombat",
      "op": "sub",
      "values": [
       4.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -1860,29 +2135,33 @@
      "stat": "mReuse",
      "op": "mul",
      "values": [
-      0.7
-     ]
+      0.8
+     ],
+     "order": 48
     },
     {
      "stat": "pReuse",
      "op": "mul",
      "values": [
-      0.7
-     ]
+      0.8
+     ],
+     "order": 48
     },
     {
      "stat": "magicalMpConsumeRate",
      "op": "mul",
      "values": [
-      0.95
-     ]
+      0.9
+     ],
+     "order": 48
     },
     {
      "stat": "physicalMpConsumeRate",
      "op": "mul",
      "values": [
-      0.95
-     ]
+      0.9
+     ],
+     "order": 48
     }
    ]
   },
@@ -1897,6 +2176,7 @@
      "values": [
       30.0
      ],
+     "order": 64,
      "using": [
       "SHIELD"
      ]
@@ -1907,6 +2187,7 @@
      "values": [
       10.0
      ],
+     "order": 64,
      "using": [
       "SHIELD"
      ]
@@ -1924,6 +2205,7 @@
      "values": [
       10.0
      ],
+     "order": 64,
      "using": [
       "SHIELD"
      ]
@@ -1934,6 +2216,7 @@
      "values": [
       30.0
      ],
+     "order": 64,
      "using": [
       "SHIELD"
      ]
@@ -1949,11 +2232,9 @@
      "stat": "runSpd",
      "op": "mul",
      "values": [
-      0.7
+      0.5
      ],
-     "using": [
-      "BOW"
-     ]
+     "order": 48
     }
    ],
    "using": [
@@ -1967,14 +2248,11 @@
    "effects": [
     {
      "stat": "critRate",
-     "op": "mul",
+     "op": "basemul",
      "values": [
-      0.7
+      -0.3
      ],
-     "using": [
-      "DAGGER",
-      "DUALDAGGER"
-     ]
+     "order": 48
     },
     {
      "stat": "blowRate",
@@ -1982,10 +2260,7 @@
      "values": [
       1.6
      ],
-     "using": [
-      "DAGGER",
-      "DUALDAGGER"
-     ]
+     "order": 48
     },
     {
      "stat": "critDmgPos",
@@ -1993,10 +2268,7 @@
      "values": [
       0.7
      ],
-     "using": [
-      "DAGGER",
-      "DUALDAGGER"
-     ],
+     "order": 48,
      "position": "front"
     },
     {
@@ -2005,16 +2277,12 @@
      "values": [
       1.9
      ],
-     "using": [
-      "DAGGER",
-      "DUALDAGGER"
-     ],
+     "order": 48,
      "position": "behind"
     }
    ],
    "using": [
-    "DAGGER",
-    "DUALDAGGER"
+    "DAGGER"
    ]
   },
   {
@@ -2023,45 +2291,35 @@
    "levels": 1,
    "effects": [
     {
-     "stat": "critRatePos",
-     "op": "mul",
+     "stat": "critRate",
+     "op": "basemul",
      "values": [
-      0.7
+      -0.3
      ],
-     "using": [
-      "DAGGER",
-      "DUALDAGGER"
-     ],
+     "order": 48,
      "position": "front"
     },
     {
-     "stat": "critRatePos",
-     "op": "mul",
+     "stat": "critRate",
+     "op": "basemul",
      "values": [
-      1.3
+      0.3
      ],
-     "using": [
-      "DAGGER",
-      "DUALDAGGER"
-     ],
+     "order": 48,
      "position": "side"
     },
     {
-     "stat": "critRatePos",
-     "op": "mul",
+     "stat": "critRate",
+     "op": "basemul",
      "values": [
-      1.6
+      0.6
      ],
-     "using": [
-      "DAGGER",
-      "DUALDAGGER"
-     ],
+     "order": 48,
      "position": "behind"
     }
    ],
    "using": [
-    "DAGGER",
-    "DUALDAGGER"
+    "DAGGER"
    ]
   },
   {
@@ -2075,10 +2333,7 @@
      "values": [
       0.7
      ],
-     "using": [
-      "DAGGER",
-      "DUALDAGGER"
-     ],
+     "order": 48,
      "position": "front"
     },
     {
@@ -2087,10 +2342,7 @@
      "values": [
       1.3
      ],
-     "using": [
-      "DAGGER",
-      "DUALDAGGER"
-     ],
+     "order": 48,
      "position": "side"
     },
     {
@@ -2099,16 +2351,12 @@
      "values": [
       1.6
      ],
-     "using": [
-      "DAGGER",
-      "DUALDAGGER"
-     ],
+     "order": 48,
      "position": "behind"
     }
    ],
    "using": [
-    "DAGGER",
-    "DUALDAGGER"
+    "DAGGER"
    ]
   },
   {
@@ -2122,9 +2370,7 @@
      "values": [
       0.7
      ],
-     "using": [
-      "POLE"
-     ]
+     "order": 48
     },
     {
      "stat": "mDef",
@@ -2132,9 +2378,7 @@
      "values": [
       0.7
      ],
-     "using": [
-      "POLE"
-     ]
+     "order": 48
     }
    ],
    "using": [
@@ -2152,10 +2396,7 @@
      "values": [
       0.7
      ],
-     "using": [
-      "BLUNT",
-      "SWORD"
-     ]
+     "order": 48
     },
     {
      "stat": "mDef",
@@ -2163,15 +2404,14 @@
      "values": [
       0.7
      ],
-     "using": [
-      "BLUNT",
-      "SWORD"
-     ]
+     "order": 48
     }
    ],
    "using": [
+    "SWORD",
     "BLUNT",
-    "SWORD"
+    "BIGBLUNT",
+    "BIGSWORD"
    ]
   },
   {
@@ -2184,14 +2424,16 @@
      "op": "mul",
      "values": [
       1.2
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "magicalMpConsumeRate",
      "op": "mul",
      "values": [
       0.9
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -2205,14 +2447,24 @@
      "op": "mul",
      "values": [
       0.7
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "physicalMpConsumeRate",
      "op": "mul",
      "values": [
       0.8
-     ]
+     ],
+     "order": 48
+    },
+    {
+     "stat": "danceMpConsumeRate",
+     "op": "mul",
+     "values": [
+      0.8
+     ],
+     "order": 48
     }
    ]
   },
@@ -2225,11 +2477,9 @@
      "stat": "mCritRate",
      "op": "mul",
      "values": [
-      2.0
+      3.0
      ],
-     "using": [
-      "DUAL"
-     ]
+     "order": 48
     }
    ],
    "using": [
@@ -2247,13 +2497,63 @@
      "values": [
       0.5
      ],
-     "using": [
-      "DUAL"
-     ]
+     "order": 48
     }
    ],
    "using": [
     "DUAL"
+   ]
+  },
+  {
+   "skillId": 368,
+   "name": "Vengeance",
+   "levels": 1,
+   "effects": [
+    {
+     "stat": "pDef",
+     "op": "add",
+     "values": [
+      5400.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "mDef",
+     "op": "add",
+     "values": [
+      4050.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "cancelVuln",
+     "op": "addMul",
+     "values": [
+      80.0
+     ],
+     "order": 64
+    }
+   ],
+   "using": [
+    "SHIELD"
+   ]
+  },
+  {
+   "skillId": 369,
+   "name": "Evade Shot",
+   "levels": 1,
+   "effects": [
+    {
+     "stat": "rEvas",
+     "op": "add",
+     "values": [
+      6.0
+     ],
+     "order": 64
+    }
+   ],
+   "using": [
+    "BOW"
    ]
   },
   {
@@ -2262,25 +2562,36 @@
    "levels": 1,
    "effects": [
     {
-     "stat": "mDef",
-     "op": "add",
-     "values": [
-      4050.0
-     ]
-    },
-    {
      "stat": "pDef",
      "op": "add",
      "values": [
       5400.0
-     ]
+     ],
+     "order": 64
+    },
+    {
+     "stat": "mDef",
+     "op": "add",
+     "values": [
+      4050.0
+     ],
+     "order": 64
     },
     {
      "stat": "runSpd",
      "op": "add",
      "values": [
       5.0
-     ]
+     ],
+     "order": 64
+    },
+    {
+     "stat": "cancelVuln",
+     "op": "addMul",
+     "values": [
+      80.0
+     ],
+     "order": 64
     }
    ]
   },
@@ -2361,28 +2672,27 @@
    "effects": [
     {
      "stat": "critRate",
-     "op": "mul",
+     "op": "basemul",
      "values": [
-      0.7,
-      0.7,
-      0.7,
-      0.7,
-      0.7,
-      0.6,
-      0.6,
-      0.6,
-      0.6,
-      0.5
+      -0.3,
+      -0.3,
+      -0.3,
+      -0.3,
+      -0.3,
+      -0.4,
+      -0.4,
+      -0.4,
+      -0.4,
+      -0.5
      ],
-     "using": [
-      "SWORD",
-      "BLUNT"
-     ]
+     "order": 48
     }
    ],
    "using": [
     "SWORD",
-    "BLUNT"
+    "BLUNT",
+    "BIGBLUNT",
+    "BIGSWORD"
    ]
   },
   {
@@ -2399,23 +2709,20 @@
       0.75,
       0.75,
       0.75,
-      0.7,
-      0.7,
-      0.7,
-      0.7,
-      0.65
+      0.75,
+      0.75,
+      0.75,
+      0.75,
+      0.75
      ],
-     "using": [
-      "SWORD",
-      "BLUNT",
-      "DUAL"
-     ]
+     "order": 48
     }
    ],
    "using": [
     "SWORD",
     "BLUNT",
-    "DUAL"
+    "BIGBLUNT",
+    "BIGSWORD"
    ]
   },
   {
@@ -2511,49 +2818,52 @@
      "stat": "runSpd",
      "op": "mul",
      "values": [
-      0.9,
-      0.9,
-      0.9,
-      0.85,
-      0.85,
-      0.8,
-      0.8,
-      0.75,
-      0.75,
-      0.7
-     ]
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5
+     ],
+     "order": 48
     },
     {
      "stat": "pAtkSpd",
      "op": "mul",
      "values": [
-      0.9,
-      0.9,
-      0.9,
-      0.85,
-      0.85,
       0.8,
       0.8,
-      0.75,
-      0.75,
-      0.7
-     ]
+      0.8,
+      0.8,
+      0.8,
+      0.8,
+      0.8,
+      0.8,
+      0.8,
+      0.8
+     ],
+     "order": 48
     },
     {
      "stat": "mAtkSpd",
      "op": "mul",
      "values": [
-      0.9,
-      0.9,
-      0.9,
-      0.85,
-      0.85,
       0.8,
       0.8,
-      0.75,
-      0.75,
-      0.7
-     ]
+      0.8,
+      0.8,
+      0.8,
+      0.8,
+      0.8,
+      0.8,
+      0.8,
+      0.8
+     ],
+     "order": 48
     }
    ]
   },
@@ -2566,43 +2876,66 @@
      "stat": "mAtk",
      "op": "mul",
      "values": [
-      0.9,
-      0.9,
-      0.9,
-      0.85,
-      0.85,
-      0.8,
-      0.8,
-      0.75,
-      0.75,
-      0.7
+      0.65,
+      0.65,
+      0.65,
+      0.65,
+      0.65,
+      0.65,
+      0.65,
+      0.65,
+      0.65,
+      0.65
      ],
-     "using": [
-      "DUAL"
-     ]
+     "order": 48
     },
     {
      "stat": "pAtk",
      "op": "mul",
      "values": [
-      0.9,
-      0.9,
-      0.9,
-      0.85,
-      0.85,
-      0.8,
-      0.8,
-      0.75,
-      0.75,
-      0.7
+      0.65,
+      0.65,
+      0.65,
+      0.65,
+      0.65,
+      0.65,
+      0.65,
+      0.65,
+      0.65,
+      0.65
      ],
-     "using": [
-      "DUAL"
-     ]
+     "order": 48
     }
    ],
    "using": [
     "DUAL"
+   ]
+  },
+  {
+   "skillId": 409,
+   "name": "Critical Blow",
+   "levels": 10,
+   "effects": [
+    {
+     "stat": "blowRate",
+     "op": "mul",
+     "values": [
+      1.4,
+      1.4,
+      1.4,
+      1.4,
+      1.4,
+      1.4,
+      1.4,
+      1.4,
+      1.4,
+      1.4
+     ],
+     "order": 16
+    }
+   ],
+   "using": [
+    "DAGGER"
    ]
   },
   {
@@ -2618,15 +2951,11 @@
       1.15,
       1.2
      ],
-     "using": [
-      "DAGGER",
-      "DUALDAGGER"
-     ]
+     "order": 48
     }
    ],
    "using": [
-    "DAGGER",
-    "DUALDAGGER"
+    "DAGGER"
    ]
   },
   {
@@ -2635,31 +2964,14 @@
    "levels": 3,
    "effects": [
     {
-     "stat": "rEvas",
-     "op": "sub",
-     "values": [
-      12.0,
-      8.0,
-      4.0
-     ]
-    },
-    {
-     "stat": "pDef",
+     "stat": "pAtk",
      "op": "mul",
      "values": [
       0.55,
-      0.7,
-      0.85
-     ]
-    },
-    {
-     "stat": "mDef",
-     "op": "mul",
-     "values": [
       0.55,
-      0.7,
-      0.85
-     ]
+      0.55
+     ],
+     "order": 80
     },
     {
      "stat": "accCombat",
@@ -2668,16 +2980,38 @@
       12.0,
       12.0,
       12.0
-     ]
+     ],
+     "order": 64
     },
     {
-     "stat": "pAtk",
+     "stat": "rEvas",
+     "op": "sub",
+     "values": [
+      12.0,
+      8.0,
+      4.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "pDef",
      "op": "mul",
      "values": [
       0.55,
+      0.7,
+      0.85
+     ],
+     "order": 80
+    },
+    {
+     "stat": "mDef",
+     "op": "mul",
+     "values": [
       0.55,
-      0.55
-     ]
+      0.7,
+      0.85
+     ],
+     "order": 80
     }
    ]
   },
@@ -2690,17 +3024,18 @@
      "stat": "accCombat",
      "op": "sub",
      "values": [
+      1.0,
+      2.0,
+      3.0,
+      4.0,
+      5.0,
       6.0,
-      6.0,
-      6.0,
-      6.0,
-      6.0,
+      7.0,
+      8.0,
       9.0,
-      9.0,
-      9.0,
-      9.0,
-      12.0
-     ]
+      10.0
+     ],
+     "order": 64
     }
    ]
   },
@@ -2718,10 +3053,11 @@
       73.0,
       78.0,
       83.0,
-      89.0,
+      88.0,
       94.0,
       100.0
      ],
+     "order": 64,
      "using": [
       "BOW"
      ]
@@ -2739,13 +3075,29 @@
       1.2,
       1.2
      ],
+     "order": 48,
+     "using": [
+      "BOW"
+     ]
+    },
+    {
+     "stat": "pAtkRange",
+     "op": "sub",
+     "values": [
+      300.0,
+      300.0,
+      300.0,
+      300.0,
+      300.0,
+      300.0,
+      300.0,
+      300.0
+     ],
+     "order": 64,
      "using": [
       "BOW"
      ]
     }
-   ],
-   "using": [
-    "BOW"
    ]
   },
   {
@@ -2766,6 +3118,7 @@
       0.8,
       0.8
      ],
+     "order": 48,
      "using": [
       "BOW"
      ]
@@ -2776,13 +3129,14 @@
      "values": [
       124.0,
       134.0,
-      155.0,
+      145.0,
       155.0,
       166.0,
       177.0,
       188.0,
       199.0
      ],
+     "order": 64,
      "using": [
       "BOW"
      ]
@@ -2800,6 +3154,7 @@
       3.0,
       3.0
      ],
+     "order": 64,
      "using": [
       "BOW"
      ]
@@ -2808,22 +3163,20 @@
      "stat": "critDmg",
      "op": "mul",
      "values": [
-      1.2,
-      1.2,
-      1.2,
-      1.2,
-      1.2,
-      1.2,
+      1.15,
+      1.15,
+      1.15,
+      1.17,
+      1.17,
+      1.17,
       1.2,
       1.2
      ],
+     "order": 48,
      "using": [
       "BOW"
      ]
     }
-   ],
-   "using": [
-    "BOW"
    ]
   },
   {
@@ -2835,10 +3188,11 @@
      "stat": "physicalMpConsumeRate",
      "op": "mul",
      "values": [
-      0.7,
-      0.6,
-      0.5
-     ]
+      0.9,
+      0.8,
+      0.7
+     ],
+     "order": 48
     }
    ]
   },
@@ -2854,7 +3208,8 @@
       0.9,
       0.8,
       0.7
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -2945,6 +3300,7 @@
       4.0,
       5.0
      ],
+     "order": 64,
      "using": [
       "POLE"
      ]
@@ -2957,15 +3313,6 @@
    "levels": 3,
    "effects": [
     {
-     "stat": "runSpd",
-     "op": "add",
-     "values": [
-      1.0,
-      1.0,
-      1.0
-     ]
-    },
-    {
      "stat": "accCombat",
      "op": "add",
      "values": [
@@ -2973,6 +3320,7 @@
       3.0,
       4.0
      ],
+     "order": 64,
      "using": [
       "POLE"
      ]
@@ -2985,22 +3333,51 @@
    "levels": 3,
    "effects": [
     {
+     "stat": "fireRes",
+     "op": "addMul",
+     "values": [
+      3.0,
+      5.0,
+      10.0
+     ],
+     "order": 64
+    },
+    {
      "stat": "firePower",
      "op": "add",
      "values": [
-      10.0,
       15.0,
-      20.0
-     ]
+      23.0,
+      30.0
+     ],
+     "order": 64
+    }
+   ]
+  },
+  {
+   "skillId": 424,
+   "name": "War Frenzy",
+   "levels": 3,
+   "effects": [
+    {
+     "stat": "stunVuln",
+     "op": "addMul",
+     "values": [
+      10.0,
+      20.0,
+      30.0
+     ],
+     "order": 64
     },
     {
-     "stat": "fireRes",
-     "op": "mul",
+     "stat": "sleepVuln",
+     "op": "addMul",
      "values": [
-      0.85,
-      0.77,
-      0.7
-     ]
+      20.0,
+      40.0,
+      60.0
+     ],
+     "order": 64
     }
    ]
   },
@@ -3015,6 +3392,7 @@
      "values": [
       6.0
      ],
+     "order": 64,
      "using": [
       "DUALFIST"
      ]
@@ -3025,6 +3403,7 @@
      "values": [
       100.0
      ],
+     "order": 64,
      "using": [
       "DUALFIST"
      ]
@@ -3035,13 +3414,11 @@
      "values": [
       1.3
      ],
+     "order": 48,
      "using": [
       "DUALFIST"
      ]
     }
-   ],
-   "using": [
-    "DUALFIST"
    ]
   },
   {
@@ -3054,7 +3431,8 @@
      "op": "add",
      "values": [
       40.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -3068,7 +3446,8 @@
      "op": "mul",
      "values": [
       0.2
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -3076,28 +3455,18 @@
    "skillId": 442,
    "name": "Sonic Barrier",
    "levels": 1,
-   "effects": [
-    {
-     "stat": "cancelVuln",
-     "op": "sub",
-     "values": [
-      100.0
-     ]
-    }
+   "effects": [],
+   "using": [
+    "DUAL"
    ]
   },
   {
    "skillId": 443,
    "name": "Force Barrier",
    "levels": 1,
-   "effects": [
-    {
-     "stat": "cancelVuln",
-     "op": "sub",
-     "values": [
-      100.0
-     ]
-    }
+   "effects": [],
+   "using": [
+    "DUALFIST"
    ]
   },
   {
@@ -3109,8 +3478,9 @@
      "stat": "pSkillEvas",
      "op": "add",
      "values": [
-      90.0
-     ]
+      100.0
+     ],
+     "order": 64
     }
    ]
   },
@@ -3124,7 +3494,8 @@
      "op": "add",
      "values": [
       100.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -3139,8 +3510,12 @@
      "values": [
       40.0,
       66.0
-     ]
+     ],
+     "order": 64
     }
+   ],
+   "using": [
+    "DUAL"
    ]
   },
   {
@@ -3162,7 +3537,8 @@
       247.0,
       310.0,
       375.5
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -3178,7 +3554,8 @@
       1.15,
       1.23,
       1.3
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -3194,7 +3571,8 @@
       1.08,
       1.12,
       1.15
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -3210,7 +3588,8 @@
       1.15,
       1.23,
       1.3
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -3226,7 +3605,8 @@
       1.08,
       1.12,
       1.15
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -3242,7 +3622,8 @@
       1.15,
       1.23,
       1.3
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -3258,7 +3639,8 @@
       1.08,
       1.12,
       1.15
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -3274,7 +3656,8 @@
       1.15,
       1.23,
       1.3
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -3290,7 +3673,8 @@
       1.08,
       1.12,
       1.15
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -3306,7 +3690,82 @@
       1.08,
       1.12,
       1.15
-     ]
+     ],
+     "order": 48
+    }
+   ]
+  },
+  {
+   "skillId": 1032,
+   "name": "Invigor",
+   "levels": 3,
+   "effects": [
+    {
+     "stat": "bleedVuln",
+     "op": "addMul",
+     "values": [
+      30.0,
+      40.0,
+      50.0
+     ],
+     "order": 64
+    }
+   ]
+  },
+  {
+   "skillId": 1033,
+   "name": "Resist Poison",
+   "levels": 3,
+   "effects": [
+    {
+     "stat": "poisonVuln",
+     "op": "addMul",
+     "values": [
+      30.0,
+      40.0,
+      50.0
+     ],
+     "order": 64
+    }
+   ]
+  },
+  {
+   "skillId": 1035,
+   "name": "Mental Shield",
+   "levels": 4,
+   "effects": [
+    {
+     "stat": "rootVuln",
+     "op": "addMul",
+     "values": [
+      20.0,
+      30.0,
+      40.0,
+      50.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "sleepVuln",
+     "op": "addMul",
+     "values": [
+      20.0,
+      30.0,
+      40.0,
+      50.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "derangementVuln",
+     "op": "addMul",
+     "values": [
+      20.0,
+      30.0,
+      40.0,
+      50.0
+     ],
+     "order": 64
     }
    ]
   },
@@ -3321,7 +3780,8 @@
      "values": [
       1.23,
       1.3
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -3337,7 +3797,8 @@
       1.08,
       1.12,
       1.15
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -3351,7 +3812,8 @@
      "op": "add",
      "values": [
       20.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -3367,7 +3829,8 @@
       1.1,
       1.15,
       1.2
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -3386,7 +3849,8 @@
       1.25,
       1.3,
       1.35
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -3403,7 +3867,8 @@
       2.16,
       2.74,
       3.09
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -3422,13 +3887,14 @@
       1.25,
       1.3,
       1.35
-     ]
+     ],
+     "order": 48
     }
    ]
   },
   {
    "skillId": 1059,
-   "name": "Empower",
+   "name": "Greater Empower",
    "levels": 3,
    "effects": [
     {
@@ -3438,7 +3904,8 @@
       1.55,
       1.65,
       1.75
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -3453,7 +3920,8 @@
      "values": [
       1.1,
       1.16
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pAtk",
@@ -3461,7 +3929,8 @@
      "values": [
       1.05,
       1.08
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "mDef",
@@ -3469,7 +3938,8 @@
      "values": [
       0.9,
       0.84
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pDef",
@@ -3477,7 +3947,8 @@
      "values": [
       0.95,
       0.92
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "mAtkSpd",
@@ -3485,7 +3956,8 @@
      "values": [
       1.05,
       1.08
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pAtkSpd",
@@ -3493,7 +3965,8 @@
      "values": [
       1.05,
       1.08
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "runSpd",
@@ -3501,7 +3974,8 @@
      "values": [
       5.0,
       8.0
-     ]
+     ],
+     "order": 64
     },
     {
      "stat": "rEvas",
@@ -3509,7 +3983,8 @@
      "values": [
       2.0,
       4.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -3525,7 +4000,8 @@
       1.08,
       1.12,
       1.15
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -3536,7 +4012,7 @@
    "effects": [
     {
      "stat": "waterRes",
-     "op": "sub",
+     "op": "subDiv",
      "values": [
       30.0,
       30.0,
@@ -3552,11 +4028,12 @@
       30.0,
       30.0,
       30.0
-     ]
+     ],
+     "order": 64
     },
     {
      "stat": "fireRes",
-     "op": "add",
+     "op": "addMul",
      "values": [
       15.0,
       15.0,
@@ -3572,7 +4049,8 @@
       15.0,
       15.0,
       15.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -3587,7 +4065,8 @@
      "values": [
       5.0,
       7.0
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -3598,7 +4077,7 @@
    "effects": [
     {
      "stat": "windRes",
-     "op": "sub",
+     "op": "subDiv",
      "values": [
       30.0,
       30.0,
@@ -3614,11 +4093,12 @@
       30.0,
       30.0,
       30.0
-     ]
+     ],
+     "order": 64
     },
     {
      "stat": "earthRes",
-     "op": "add",
+     "op": "addMul",
      "values": [
       15.0,
       15.0,
@@ -3634,7 +4114,8 @@
       15.0,
       15.0,
       15.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -3645,12 +4126,13 @@
    "effects": [
     {
      "stat": "critRate",
-     "op": "mul",
+     "op": "basemul",
      "values": [
-      1.2,
-      1.25,
-      1.3
-     ]
+      0.2,
+      0.25,
+      0.3
+     ],
+     "order": 48
     }
    ]
   },
@@ -3669,7 +4151,8 @@
       42.0,
       48.0,
       53.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -3680,30 +4163,31 @@
    "effects": [
     {
      "stat": "fireRes",
-     "op": "sub",
+     "op": "subDiv",
      "values": [
-      25.0,
-      25.0,
-      25.0,
-      25.0,
-      25.0,
-      25.0,
-      25.0,
-      25.0,
-      25.0,
-      25.0,
-      25.0,
-      25.0,
-      25.0,
-      25.0,
-      25.0,
-      25.0,
-      25.0
-     ]
+      30.0,
+      30.0,
+      30.0,
+      30.0,
+      30.0,
+      30.0,
+      30.0,
+      30.0,
+      30.0,
+      30.0,
+      30.0,
+      30.0,
+      30.0,
+      30.0,
+      30.0,
+      30.0,
+      30.0
+     ],
+     "order": 64
     },
     {
      "stat": "waterRes",
-     "op": "add",
+     "op": "addMul",
      "values": [
       15.0,
       15.0,
@@ -3722,7 +4206,8 @@
       15.0,
       15.0,
       15.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -3738,7 +4223,8 @@
       1.15,
       1.23,
       1.3
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -3753,7 +4239,8 @@
      "values": [
       1.15,
       1.33
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -3769,7 +4256,8 @@
       2.0,
       3.0,
       4.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -3782,23 +4270,24 @@
      "stat": "accCombat",
      "op": "sub",
      "values": [
-      9.0,
-      9.0,
       12.0,
       12.0,
-      12.0,
-      12.0,
-      12.0,
-      12.0,
-      12.0,
-      12.0,
-      12.0,
-      12.0,
-      12.0,
-      12.0,
-      12.0,
-      12.0
-     ]
+      13.0,
+      13.0,
+      13.0,
+      13.0,
+      13.0,
+      13.0,
+      13.0,
+      13.0,
+      13.0,
+      13.0,
+      13.0,
+      13.0,
+      13.0,
+      13.0
+     ],
+     "order": 64
     }
    ]
   },
@@ -3811,22 +4300,23 @@
      "stat": "runSpd",
      "op": "mul",
      "values": [
-      0.8,
       0.7,
-      0.7,
-      0.7,
-      0.7,
-      0.7,
-      0.7,
-      0.7,
-      0.7,
-      0.7,
-      0.7,
-      0.7,
-      0.7,
-      0.7,
-      0.7
-     ]
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5
+     ],
+     "order": 48
     }
    ]
   },
@@ -3853,7 +4343,8 @@
       0.77,
       0.77,
       0.77
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -3868,7 +4359,8 @@
      "values": [
       1.23,
       1.3
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -3884,7 +4376,8 @@
       1.08,
       1.12,
       1.15
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -3899,13 +4392,14 @@
      "values": [
       1.15,
       1.33
-     ]
+     ],
+     "order": 48
     }
    ]
   },
   {
    "skillId": 1144,
-   "name": "Servitor Wind Walk",
+   "name": "Fast Servitor",
    "levels": 2,
    "effects": [
     {
@@ -3914,7 +4408,8 @@
      "values": [
       20.0,
       33.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -3930,7 +4425,8 @@
       1.55,
       1.65,
       1.75
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -3946,7 +4442,8 @@
       1.08,
       1.12,
       1.15
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -3959,22 +4456,23 @@
      "stat": "runSpd",
      "op": "mul",
      "values": [
-      0.8,
       0.7,
-      0.7,
-      0.7,
-      0.7,
-      0.7,
-      0.7,
-      0.7,
-      0.7,
-      0.7,
-      0.7,
-      0.7,
-      0.7,
-      0.7,
-      0.7
-     ]
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5
+     ],
+     "order": 48
     }
    ]
   },
@@ -4006,7 +4504,8 @@
       0.77,
       0.77,
       0.77
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -4014,65 +4513,7 @@
    "skillId": 1170,
    "name": "Anchor",
    "levels": 13,
-   "effects": [
-    {
-     "stat": "pAtkSpd",
-     "op": "mul",
-     "values": [
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5
-     ]
-    },
-    {
-     "stat": "runSpd",
-     "op": "mul",
-     "values": [
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5
-     ]
-    },
-    {
-     "stat": "mAtkSpd",
-     "op": "mul",
-     "values": [
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5
-     ]
-    }
-   ]
+   "effects": []
   },
   {
    "skillId": 1182,
@@ -4081,12 +4522,13 @@
    "effects": [
     {
      "stat": "waterRes",
-     "op": "add",
+     "op": "addMul",
      "values": [
       15.0,
       23.0,
       30.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -4099,13 +4541,14 @@
      "stat": "runSpd",
      "op": "mul",
      "values": [
-      0.8,
-      0.8,
-      0.8,
-      0.8,
-      0.8,
-      0.8
-     ]
+      0.7,
+      0.7,
+      0.7,
+      0.7,
+      0.7,
+      0.7
+     ],
+     "order": 48
     }
    ]
   },
@@ -4116,12 +4559,13 @@
    "effects": [
     {
      "stat": "windRes",
-     "op": "add",
+     "op": "addMul",
      "values": [
       15.0,
       23.0,
       30.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -4132,12 +4576,13 @@
    "effects": [
     {
      "stat": "fireRes",
-     "op": "add",
+     "op": "addMul",
      "values": [
       15.0,
       23.0,
       30.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -4152,7 +4597,8 @@
      "values": [
       20.0,
       33.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -4184,7 +4630,8 @@
       0.77,
       0.77,
       0.77
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -4197,22 +4644,23 @@
      "stat": "accCombat",
      "op": "sub",
      "values": [
-      9.0,
       12.0,
-      12.0,
-      12.0,
-      12.0,
-      12.0,
-      12.0,
-      12.0,
-      12.0,
-      12.0,
-      12.0,
-      12.0,
-      12.0,
-      12.0,
-      12.0
-     ]
+      13.0,
+      13.0,
+      13.0,
+      13.0,
+      13.0,
+      13.0,
+      13.0,
+      13.0,
+      13.0,
+      13.0,
+      13.0,
+      13.0,
+      13.0,
+      13.0
+     ],
+     "order": 64
     }
    ]
   },
@@ -4223,7 +4671,7 @@
    "effects": [
     {
      "stat": "earthRes",
-     "op": "sub",
+     "op": "subDiv",
      "values": [
       30.0,
       30.0,
@@ -4240,11 +4688,12 @@
       30.0,
       30.0,
       30.0
-     ]
+     ],
+     "order": 64
     },
     {
      "stat": "windRes",
-     "op": "add",
+     "op": "addMul",
      "values": [
       15.0,
       15.0,
@@ -4261,7 +4710,39 @@
       15.0,
       15.0,
       15.0
-     ]
+     ],
+     "order": 64
+    }
+   ]
+  },
+  {
+   "skillId": 1224,
+   "name": "Surrender To Poison",
+   "levels": 17,
+   "effects": [
+    {
+     "stat": "poisonVuln",
+     "op": "subDiv",
+     "values": [
+      25.0,
+      25.0,
+      25.0,
+      30.0,
+      30.0,
+      30.0,
+      30.0,
+      30.0,
+      30.0,
+      30.0,
+      30.0,
+      30.0,
+      30.0,
+      30.0,
+      30.0,
+      30.0,
+      30.0
+     ],
+     "order": 64
     }
    ]
   },
@@ -4277,7 +4758,8 @@
       10.0,
       15.0,
       20.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -4290,26 +4772,27 @@
      "stat": "runSpd",
      "op": "mul",
      "values": [
-      0.8,
-      0.8,
-      0.8,
-      0.8,
-      0.8,
-      0.8,
-      0.8,
-      0.8,
-      0.8,
-      0.8,
-      0.8,
-      0.8,
-      0.8,
-      0.8,
-      0.8,
-      0.8,
-      0.8,
-      0.8,
-      0.8
-     ]
+      0.7,
+      0.7,
+      0.7,
+      0.7,
+      0.7,
+      0.7,
+      0.7,
+      0.7,
+      0.7,
+      0.7,
+      0.7,
+      0.7,
+      0.7,
+      0.7,
+      0.7,
+      0.7,
+      0.7,
+      0.7,
+      0.7
+     ],
+     "order": 48
     }
    ]
   },
@@ -4325,7 +4808,8 @@
       10.0,
       15.0,
       20.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -4341,7 +4825,8 @@
       2.0,
       3.0,
       4.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -4354,10 +4839,11 @@
      "stat": "critDmg",
      "op": "mul",
      "values": [
-      1.25,
       1.3,
+      1.325,
       1.35
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -4376,7 +4862,8 @@
       1.6,
       1.7,
       1.8
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -4403,7 +4890,8 @@
       0.0,
       0.0,
       0.0
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -4428,7 +4916,8 @@
       3.0,
       3.0,
       3.0
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pReuse",
@@ -4446,7 +4935,8 @@
       3.0,
       3.0,
       3.0
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -4462,7 +4952,8 @@
       2.0,
       3.0,
       4.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -4478,7 +4969,8 @@
       1.3,
       1.4,
       1.5
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -4493,7 +4985,8 @@
      "values": [
       1.15,
       1.33
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -4509,7 +5002,8 @@
       2.0,
       3.0,
       4.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -4522,10 +5016,11 @@
      "stat": "critDmg",
      "op": "mul",
      "values": [
-      1.25,
       1.3,
+      1.325,
       1.35
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -4535,13 +5030,32 @@
    "levels": 3,
    "effects": [
     {
-     "stat": "weightPenalty",
+     "stat": "maxLoad",
      "op": "add",
      "values": [
       3000.0,
       6000.0,
       9000.0
-     ]
+     ],
+     "order": 64
+    }
+   ]
+  },
+  {
+   "skillId": 1259,
+   "name": "Resist Shock",
+   "levels": 4,
+   "effects": [
+    {
+     "stat": "stunVuln",
+     "op": "addMul",
+     "values": [
+      15.0,
+      20.0,
+      30.0,
+      40.0
+     ],
+     "order": 64
     }
    ]
   },
@@ -4557,7 +5071,8 @@
       2.0,
       3.0,
       4.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -4572,7 +5087,8 @@
      "values": [
       1.1,
       1.16
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pAtk",
@@ -4580,7 +5096,8 @@
      "values": [
       1.05,
       1.08
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "mDef",
@@ -4588,7 +5105,8 @@
      "values": [
       0.9,
       0.84
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pDef",
@@ -4596,7 +5114,8 @@
      "values": [
       0.95,
       0.92
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "mAtkSpd",
@@ -4604,7 +5123,8 @@
      "values": [
       1.05,
       1.08
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pAtkSpd",
@@ -4612,7 +5132,8 @@
      "values": [
       1.05,
       1.08
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "runSpd",
@@ -4620,7 +5141,8 @@
      "values": [
       5.0,
       8.0
-     ]
+     ],
+     "order": 64
     },
     {
      "stat": "rEvas",
@@ -4628,7 +5150,8 @@
      "values": [
       2.0,
       4.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -4646,7 +5169,8 @@
       30.0,
       40.0,
       50.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -4672,7 +5196,8 @@
       0.77,
       0.77,
       0.77
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -4689,7 +5214,8 @@
       7.0,
       8.0,
       9.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -4726,7 +5252,8 @@
      "values": [
       20.0,
       33.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -4752,7 +5279,8 @@
       598.5,
       625.8,
       653.1
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -4768,7 +5296,8 @@
       10.0,
       15.0,
       20.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -4776,15 +5305,7 @@
    "skillId": 1285,
    "name": "Seed of Fire",
    "levels": 1,
-   "effects": [
-    {
-     "stat": "firePower",
-     "op": "add",
-     "values": [
-      20.0
-     ]
-    }
-   ]
+   "effects": []
   },
   {
    "skillId": 1290,
@@ -4796,7 +5317,8 @@
      "op": "mul",
      "values": [
       0.5
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -4823,21 +5345,22 @@
      "stat": "runSpd",
      "op": "mul",
      "values": [
-      0.7,
-      0.7,
-      0.7,
-      0.7,
-      0.7,
-      0.7,
-      0.7,
-      0.7,
-      0.7,
-      0.7,
-      0.7,
-      0.7,
-      0.7,
-      0.7
-     ]
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5
+     ],
+     "order": 48
     }
    ]
   },
@@ -4852,7 +5375,8 @@
      "values": [
       1800.0,
       3600.0
-     ]
+     ],
+     "order": 64
     },
     {
      "stat": "mDef",
@@ -4860,7 +5384,17 @@
      "values": [
       1350.0,
       2700.0
-     ]
+     ],
+     "order": 64
+    },
+    {
+     "stat": "cancelVuln",
+     "op": "addMul",
+     "values": [
+      80.0,
+      80.0
+     ],
+     "order": 64
     }
    ]
   },
@@ -4871,11 +5405,12 @@
    "effects": [
     {
      "stat": "mCritRate",
-     "op": "add",
+     "op": "mul",
      "values": [
-      1.0,
-      2.0
-     ]
+      3.0,
+      4.0
+     ],
+     "order": 48
     }
    ]
   },
@@ -4891,7 +5426,8 @@
       1.6,
       1.8,
       2.0
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -4918,12 +5454,13 @@
    "effects": [
     {
      "stat": "critRate",
-     "op": "mul",
+     "op": "basemul",
      "values": [
-      1.2,
-      1.25,
-      1.3
-     ]
+      0.2,
+      0.25,
+      0.3
+     ],
+     "order": 48
     }
    ]
   },
@@ -4939,7 +5476,8 @@
       2.0,
       3.0,
       4.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -4956,7 +5494,28 @@
       7.0,
       8.0,
       9.0
-     ]
+     ],
+     "order": 64
+    }
+   ]
+  },
+  {
+   "skillId": 1311,
+   "name": "Body Of Avatar",
+   "levels": 6,
+   "effects": [
+    {
+     "stat": "maxHp",
+     "op": "mul",
+     "values": [
+      1.1,
+      1.15,
+      1.2,
+      1.25,
+      1.3,
+      1.35
+     ],
+     "order": 48
     }
    ]
   },
@@ -4964,43 +5523,13 @@
    "skillId": 1326,
    "name": "Harmony of Noblesse",
    "levels": 1,
-   "effects": [
-    {
-     "stat": "pDef",
-     "op": "add",
-     "values": [
-      3000.0
-     ]
-    },
-    {
-     "stat": "runSpd",
-     "op": "mul",
-     "values": [
-      1.25
-     ]
-    }
-   ]
+   "effects": []
   },
   {
    "skillId": 1327,
    "name": "Symphony of Noblesse",
    "levels": 1,
-   "effects": [
-    {
-     "stat": "mDef",
-     "op": "add",
-     "values": [
-      4500.0
-     ]
-    },
-    {
-     "stat": "runSpd",
-     "op": "mul",
-     "values": [
-      1.25
-     ]
-    }
-   ]
+   "effects": []
   },
   {
    "skillId": 1337,
@@ -5012,42 +5541,48 @@
      "op": "mul",
      "values": [
       0.9
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "rEvas",
      "op": "sub",
      "values": [
       6.0
-     ]
+     ],
+     "order": 64
     },
     {
      "stat": "pDef",
      "op": "mul",
      "values": [
       0.7
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "mAtk",
      "op": "mul",
      "values": [
       0.7
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "mAtkSpd",
      "op": "mul",
      "values": [
       0.8
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "mCritRate",
      "op": "mul",
      "values": [
       0.7
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -5061,28 +5596,32 @@
      "op": "subDiv",
      "values": [
       30.0
-     ]
+     ],
+     "order": 64
     },
     {
      "stat": "magicalMpConsumeRate",
      "op": "mul",
      "values": [
       1.3
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "physicalMpConsumeRate",
      "op": "mul",
      "values": [
       1.3
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "debuffVuln",
      "op": "subDiv",
      "values": [
       30.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -5096,28 +5635,32 @@
      "op": "mul",
      "values": [
       0.9
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pAtkSpd",
      "op": "mul",
      "values": [
       0.7
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "mAtkSpd",
      "op": "mul",
      "values": [
       0.9
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "fireRes",
      "op": "subDiv",
      "values": [
       20.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -5131,28 +5674,32 @@
      "op": "mul",
      "values": [
       0.7
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pAtkSpd",
      "op": "mul",
      "values": [
       0.9
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "mAtkSpd",
      "op": "mul",
      "values": [
       0.9
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "waterRes",
      "op": "subDiv",
      "values": [
       20.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -5166,28 +5713,32 @@
      "op": "mul",
      "values": [
       0.9
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pAtkSpd",
      "op": "mul",
      "values": [
       0.9
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "mAtkSpd",
      "op": "mul",
      "values": [
       0.7
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "windRes",
      "op": "subDiv",
      "values": [
       20.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -5201,14 +5752,16 @@
      "op": "sub",
      "values": [
       6.0
-     ]
+     ],
+     "order": 64
     },
     {
      "stat": "holyRes",
      "op": "subDiv",
      "values": [
       30.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -5222,7 +5775,8 @@
      "op": "subDiv",
      "values": [
       30.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -5236,35 +5790,64 @@
      "op": "mul",
      "values": [
       1.2
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "accCombat",
      "op": "add",
      "values": [
       4.0
-     ]
+     ],
+     "order": 64
     },
     {
      "stat": "pAtk",
      "op": "mul",
      "values": [
       1.1
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pAtkSpd",
      "op": "mul",
      "values": [
       1.2
-     ]
+     ],
+     "order": 48
+    },
+    {
+     "stat": "maxHp",
+     "op": "mul",
+     "values": [
+      1.2
+     ],
+     "order": 48
+    },
+    {
+     "stat": "regHp",
+     "op": "mul",
+     "values": [
+      1.2
+     ],
+     "order": 48
     },
     {
      "stat": "runSpd",
      "op": "mul",
      "values": [
       0.9
-     ]
+     ],
+     "order": 48
+    },
+    {
+     "stat": "debuffVuln",
+     "op": "addMul",
+     "values": [
+      10.0
+     ],
+     "order": 64
     }
    ]
   },
@@ -5274,39 +5857,60 @@
    "levels": 1,
    "effects": [
     {
+     "stat": "regMp",
+     "op": "mul",
+     "values": [
+      1.2
+     ],
+     "order": 48
+    },
+    {
      "stat": "mDef",
      "op": "mul",
      "values": [
       1.2
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "mCritRate",
-     "op": "add",
+     "op": "mul",
      "values": [
       2.0
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "mAtk",
      "op": "mul",
      "values": [
       1.2
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "mAtkSpd",
      "op": "mul",
      "values": [
       1.2
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "runSpd",
      "op": "mul",
      "values": [
       0.8
-     ]
+     ],
+     "order": 48
+    },
+    {
+     "stat": "debuffVuln",
+     "op": "addMul",
+     "values": [
+      10.0
+     ],
+     "order": 64
     }
    ]
   },
@@ -5320,37 +5924,58 @@
      "op": "add",
      "values": [
       4.0
-     ]
+     ],
+     "order": 64
     },
     {
      "stat": "rEvas",
      "op": "add",
      "values": [
       4.0
-     ]
+     ],
+     "order": 64
     },
     {
      "stat": "pAtkSpd",
      "op": "mul",
      "values": [
       1.2
-     ]
+     ],
+     "order": 48
     },
     {
-     "stat": "critDmgPos",
+     "stat": "absorbDam",
+     "op": "add",
+     "values": [
+      5.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "critDmg",
      "op": "mul",
      "values": [
       1.2
      ],
+     "order": 48,
      "position": "behind"
     },
     {
-     "stat": "critRatePos",
-     "op": "mul",
+     "stat": "critRate",
+     "op": "basemul",
      "values": [
-      1.2
+      0.2
      ],
+     "order": 48,
      "position": "behind"
+    },
+    {
+     "stat": "debuffVuln",
+     "op": "addMul",
+     "values": [
+      10.0
+     ],
+     "order": 64
     }
    ]
   },
@@ -5361,73 +5986,99 @@
    "effects": [
     {
      "stat": "critRate",
-     "op": "mul",
+     "op": "basemul",
      "values": [
-      1.2
-     ]
+      0.2
+     ],
+     "order": 48
     },
     {
      "stat": "pAtk",
      "op": "mul",
      "values": [
       1.1
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "critDmg",
      "op": "mul",
      "values": [
       1.2
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pAtkSpd",
      "op": "mul",
      "values": [
       1.2
-     ]
+     ],
+     "order": 48
+    },
+    {
+     "stat": "maxHp",
+     "op": "mul",
+     "values": [
+      1.2
+     ],
+     "order": 48
     },
     {
      "stat": "runSpd",
      "op": "mul",
      "values": [
       0.8
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "accCombat",
      "op": "add",
      "values": [
       4.0
-     ]
+     ],
+     "order": 64
     },
     {
      "stat": "pDef",
      "op": "mul",
      "values": [
       1.2
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "mDef",
      "op": "mul",
      "values": [
       1.2
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "mAtk",
      "op": "mul",
      "values": [
       1.2
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "mAtkSpd",
      "op": "mul",
      "values": [
       1.2
-     ]
+     ],
+     "order": 48
+    },
+    {
+     "stat": "debuffVuln",
+     "op": "addMul",
+     "values": [
+      20.0
+     ],
+     "order": 64
     }
    ]
   },
@@ -5438,31 +6089,35 @@
    "effects": [
     {
      "stat": "waterRes",
-     "op": "add",
+     "op": "addMul",
      "values": [
       20.0
-     ]
+     ],
+     "order": 64
     },
     {
      "stat": "fireRes",
-     "op": "add",
+     "op": "addMul",
      "values": [
-      30.0
-     ]
+      20.0
+     ],
+     "order": 64
     },
     {
      "stat": "windRes",
-     "op": "add",
+     "op": "addMul",
      "values": [
       20.0
-     ]
+     ],
+     "order": 64
     },
     {
      "stat": "earthRes",
-     "op": "add",
+     "op": "addMul",
      "values": [
       20.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -5473,10 +6128,19 @@
    "effects": [
     {
      "stat": "darkRes",
-     "op": "add",
+     "op": "addMul",
      "values": [
       30.0
-     ]
+     ],
+     "order": 64
+    },
+    {
+     "stat": "holyRes",
+     "op": "addMul",
+     "values": [
+      30.0
+     ],
+     "order": 64
     }
    ]
   },
@@ -5487,17 +6151,19 @@
    "effects": [
     {
      "stat": "cancelVuln",
-     "op": "sub",
+     "op": "addMul",
      "values": [
       30.0
-     ]
+     ],
+     "order": 64
     },
     {
      "stat": "debuffVuln",
-     "op": "sub",
+     "op": "addMul",
      "values": [
       20.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -5511,35 +6177,56 @@
      "op": "mul",
      "values": [
       1.2
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "mDef",
      "op": "mul",
      "values": [
       1.2
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "mAtkSpd",
      "op": "mul",
      "values": [
       1.2
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "mCritRate",
      "op": "mul",
      "values": [
       2.0
-     ]
+     ],
+     "order": 48
+    },
+    {
+     "stat": "regMp",
+     "op": "mul",
+     "values": [
+      1.2
+     ],
+     "order": 48
     },
     {
      "stat": "runSpd",
      "op": "mul",
      "values": [
       0.8
-     ]
+     ],
+     "order": 48
+    },
+    {
+     "stat": "debuffVuln",
+     "op": "addMul",
+     "values": [
+      10.0
+     ],
+     "order": 64
     }
    ]
   },
@@ -5553,35 +6240,64 @@
      "op": "mul",
      "values": [
       1.1
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pDef",
      "op": "mul",
      "values": [
       1.2
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "accCombat",
      "op": "add",
      "values": [
       4.0
-     ]
+     ],
+     "order": 64
     },
     {
      "stat": "pAtkSpd",
      "op": "mul",
      "values": [
       1.2
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "runSpd",
      "op": "mul",
      "values": [
       0.9
-     ]
+     ],
+     "order": 48
+    },
+    {
+     "stat": "maxHp",
+     "op": "mul",
+     "values": [
+      1.2
+     ],
+     "order": 48
+    },
+    {
+     "stat": "regHp",
+     "op": "mul",
+     "values": [
+      1.2
+     ],
+     "order": 48
+    },
+    {
+     "stat": "debuffVuln",
+     "op": "addMul",
+     "values": [
+      10.0
+     ],
+     "order": 64
     }
    ]
   },
@@ -5591,32 +6307,62 @@
    "levels": 1,
    "effects": [
     {
+     "stat": "absorbDam",
+     "op": "add",
+     "values": [
+      5.0
+     ],
+     "order": 64
+    },
+    {
      "stat": "accCombat",
      "op": "add",
      "values": [
       4.0
-     ]
+     ],
+     "order": 64
     },
     {
      "stat": "rEvas",
      "op": "add",
      "values": [
       4.0
-     ]
+     ],
+     "order": 64
     },
     {
      "stat": "pAtkSpd",
      "op": "mul",
      "values": [
       1.2
-     ]
+     ],
+     "order": 48
+    },
+    {
+     "stat": "critDmg",
+     "op": "mul",
+     "values": [
+      1.2
+     ],
+     "order": 48,
+     "position": "behind"
     },
     {
      "stat": "critRate",
      "op": "mul",
      "values": [
       1.2
-     ]
+     ],
+     "order": 48,
+     "position": "behind"
+    },
+    {
+     "stat": "debuffVuln",
+     "op": "addMul",
+     "values": [
+      10.0
+     ],
+     "order": 64
     }
    ]
   },
@@ -5630,7 +6376,8 @@
      "op": "mul",
      "values": [
       0.9
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -5644,7 +6391,8 @@
      "op": "mul",
      "values": [
       0.9
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -5658,7 +6406,8 @@
      "op": "mul",
      "values": [
       0.9
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -5672,7 +6421,8 @@
      "op": "mul",
      "values": [
       0.9
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -5683,17 +6433,19 @@
    "effects": [
     {
      "stat": "cancelVuln",
-     "op": "sub",
+     "op": "addMul",
      "values": [
       30.0
-     ]
+     ],
+     "order": 64
     },
     {
      "stat": "debuffVuln",
-     "op": "sub",
+     "op": "addMul",
      "values": [
       20.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -5707,70 +6459,96 @@
      "op": "mul",
      "values": [
       1.1
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pDef",
      "op": "mul",
      "values": [
       1.2
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "critRate",
-     "op": "mul",
+     "op": "basemul",
      "values": [
-      1.2
-     ]
+      0.2
+     ],
+     "order": 48
     },
     {
      "stat": "accCombat",
      "op": "add",
      "values": [
       4.0
-     ]
+     ],
+     "order": 64
     },
     {
      "stat": "pAtkSpd",
      "op": "mul",
      "values": [
       1.2
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "mAtkSpd",
      "op": "mul",
      "values": [
       1.2
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "critDmg",
      "op": "mul",
      "values": [
       1.2
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "mAtk",
      "op": "mul",
      "values": [
       1.2
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "mDef",
      "op": "mul",
      "values": [
       1.2
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "runSpd",
      "op": "mul",
      "values": [
       0.8
-     ]
+     ],
+     "order": 48
+    },
+    {
+     "stat": "maxHp",
+     "op": "mul",
+     "values": [
+      1.2
+     ],
+     "order": 48
+    },
+    {
+     "stat": "debuffVuln",
+     "op": "addMul",
+     "values": [
+      20.0
+     ],
+     "order": 64
     }
    ]
   },
@@ -5780,11 +6558,12 @@
    "levels": 1,
    "effects": [
     {
-     "stat": "accCombat",
-     "op": "add",
+     "stat": "critDmg",
+     "op": "mul",
      "values": [
-      4.0
-     ]
+      1.35
+     ],
+     "order": 48
     }
    ]
   },
@@ -5798,14 +6577,8 @@
      "op": "mul",
      "values": [
       1.75
-     ]
-    },
-    {
-     "stat": "mDef",
-     "op": "mul",
-     "values": [
-      1.3
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -5819,49 +6592,56 @@
      "op": "mul",
      "values": [
       0.9
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "runSpd",
      "op": "mul",
      "values": [
       0.8
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "mDef",
      "op": "mul",
      "values": [
       0.7
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pAtkSpd",
      "op": "mul",
      "values": [
       0.7
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "critRate",
      "op": "mul",
      "values": [
       0.7
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "critDmg",
      "op": "mul",
      "values": [
       0.7
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "accCombat",
      "op": "sub",
      "values": [
       6.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -5889,14 +6669,24 @@
      "op": "add",
      "values": [
       250.0
-     ]
+     ],
+     "order": 64
     },
     {
      "stat": "pDef",
      "op": "add",
      "values": [
       500.0
-     ]
+     ],
+     "order": 64
+    },
+    {
+     "stat": "cancelVuln",
+     "op": "addMul",
+     "values": [
+      40.0
+     ],
+     "order": 64
     }
    ]
   },
@@ -5910,21 +6700,40 @@
      "op": "mul",
      "values": [
       0.5
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pDef",
      "op": "mul",
      "values": [
       0.5
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "rEvas",
      "op": "sub",
      "values": [
       16.0
-     ]
+     ],
+     "order": 64
+    },
+    {
+     "stat": "rShld",
+     "op": "mul",
+     "values": [
+      0.5
+     ],
+     "order": 48
+    },
+    {
+     "stat": "cancel",
+     "op": "add",
+     "values": [
+      100.0
+     ],
+     "order": 64
     }
    ]
   },
@@ -5938,7 +6747,8 @@
      "op": "add",
      "values": [
       66.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -5956,7 +6766,8 @@
       0.77,
       0.77,
       0.77
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -5967,25 +6778,27 @@
    "effects": [
     {
      "stat": "fireRes",
-     "op": "sub",
+     "op": "subDiv",
      "values": [
       30.0,
       30.0,
       30.0,
       30.0,
       30.0
-     ]
+     ],
+     "order": 64
     },
     {
      "stat": "waterRes",
-     "op": "add",
+     "op": "addMul",
      "values": [
       15.0,
       15.0,
       15.0,
       15.0,
       15.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -5996,25 +6809,27 @@
    "effects": [
     {
      "stat": "waterRes",
-     "op": "sub",
+     "op": "subDiv",
      "values": [
       30.0,
       30.0,
       30.0,
       30.0,
       30.0
-     ]
+     ],
+     "order": 64
     },
     {
      "stat": "fireRes",
-     "op": "add",
+     "op": "addMul",
      "values": [
       15.0,
       15.0,
       15.0,
       15.0,
       15.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -6025,31 +6840,33 @@
    "effects": [
     {
      "stat": "windRes",
-     "op": "sub",
+     "op": "subDiv",
      "values": [
       30.0,
       30.0,
       30.0,
       30.0,
       30.0
-     ]
+     ],
+     "order": 64
     },
     {
      "stat": "earthRes",
-     "op": "add",
+     "op": "addMul",
      "values": [
       15.0,
       15.0,
       15.0,
       15.0,
       15.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
   {
    "skillId": 1386,
-   "name": "Arcane Disruption",
+   "name": "Arcane Distruption",
    "levels": 10,
    "effects": [
     {
@@ -6066,7 +6883,8 @@
       0.77,
       0.77,
       0.77
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -6082,7 +6900,8 @@
       1.04,
       1.07,
       1.1
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -6098,7 +6917,8 @@
       1.05,
       1.1,
       1.15
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -6114,7 +6934,8 @@
       1.04,
       1.07,
       1.1
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -6130,7 +6951,8 @@
       1.05,
       1.1,
       1.15
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -6141,12 +6963,13 @@
    "effects": [
     {
      "stat": "holyRes",
-     "op": "add",
+     "op": "addMul",
      "values": [
       15.0,
       23.0,
       30.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -6157,12 +6980,13 @@
    "effects": [
     {
      "stat": "darkRes",
-     "op": "add",
+     "op": "addMul",
      "values": [
       15.0,
       23.0,
       30.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -6175,33 +6999,35 @@
      "stat": "magicalMpConsumeRate",
      "op": "mul",
      "values": [
-      1.5,
-      1.6,
-      1.65,
-      1.7,
-      1.75,
-      1.8,
-      1.85,
-      1.9,
-      1.95,
-      2.0
-     ]
+      3.0,
+      3.0,
+      3.0,
+      3.0,
+      3.0,
+      3.0,
+      3.0,
+      3.0,
+      3.0,
+      3.0
+     ],
+     "order": 48
     },
     {
      "stat": "physicalMpConsumeRate",
      "op": "mul",
      "values": [
-      1.5,
-      1.6,
-      1.65,
-      1.7,
-      1.75,
-      1.8,
-      1.85,
-      1.9,
-      1.95,
-      2.0
-     ]
+      3.0,
+      3.0,
+      3.0,
+      3.0,
+      3.0,
+      3.0,
+      3.0,
+      3.0,
+      3.0,
+      3.0
+     ],
+     "order": 48
     }
    ]
   },
@@ -6217,16 +7043,28 @@
       0.96,
       0.93,
       0.9
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "physicalMpConsumeRate",
      "op": "mul",
      "values": [
-      0.9,
-      0.85,
-      0.8
-     ]
+      0.96,
+      0.93,
+      0.9
+     ],
+     "order": 48
+    },
+    {
+     "stat": "danceMpConsumeRate",
+     "op": "mul",
+     "values": [
+      0.96,
+      0.93,
+      0.9
+     ],
+     "order": 48
     }
    ]
   },
@@ -6236,25 +7074,75 @@
    "levels": 1,
    "effects": [
     {
+     "stat": "regMp",
+     "op": "add",
+     "values": [
+      1.5
+     ],
+     "order": 64,
+     "using": [
+      "HEAVY",
+      "LIGHT"
+     ]
+    },
+    {
+     "stat": "regMp",
+     "op": "add",
+     "values": [
+      4.0
+     ],
+     "order": 64,
+     "using": [
+      "MAGIC"
+     ]
+    },
+    {
      "stat": "mAtkSpd",
      "op": "mul",
      "values": [
       1.2
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "mDef",
      "op": "mul",
      "values": [
-      1.2
-     ]
+      1.3
+     ],
+     "order": 48
     },
     {
      "stat": "mAtk",
      "op": "mul",
      "values": [
       1.3
-     ]
+     ],
+     "order": 48
+    },
+    {
+     "stat": "maxMp",
+     "op": "mul",
+     "values": [
+      1.2
+     ],
+     "order": 48
+    },
+    {
+     "stat": "magicalMpConsumeRate",
+     "op": "mul",
+     "values": [
+      0.8
+     ],
+     "order": 48
+    },
+    {
+     "stat": "mCritRate",
+     "op": "mul",
+     "values": [
+      1.2
+     ],
+     "order": 48
     }
    ]
   },
@@ -6268,70 +7156,96 @@
      "op": "mul",
      "values": [
       1.1
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pDef",
      "op": "mul",
      "values": [
       1.2
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "critRate",
      "op": "mul",
      "values": [
       1.2
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "accCombat",
      "op": "add",
      "values": [
       4.0
-     ]
+     ],
+     "order": 64
     },
     {
      "stat": "pAtkSpd",
      "op": "mul",
      "values": [
       1.2
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "mAtkSpd",
      "op": "mul",
      "values": [
       1.2
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "critDmg",
      "op": "mul",
      "values": [
       1.2
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "mAtk",
      "op": "mul",
      "values": [
       1.2
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "mDef",
      "op": "mul",
      "values": [
       1.2
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "runSpd",
      "op": "mul",
      "values": [
       0.8
-     ]
+     ],
+     "order": 48
+    },
+    {
+     "stat": "maxHp",
+     "op": "mul",
+     "values": [
+      1.2
+     ],
+     "order": 48
+    },
+    {
+     "stat": "debuffVuln",
+     "op": "addMul",
+     "values": [
+      20.0
+     ],
+     "order": 64
     }
    ]
   },
@@ -6342,17 +7256,19 @@
    "effects": [
     {
      "stat": "cancelVuln",
-     "op": "sub",
+     "op": "addMul",
      "values": [
       30.0
-     ]
+     ],
+     "order": 64
     },
     {
      "stat": "debuffVuln",
-     "op": "sub",
+     "op": "addMul",
      "values": [
       20.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -6366,7 +7282,8 @@
      "op": "add",
      "values": [
       800.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -6374,15 +7291,7 @@
    "skillId": 1418,
    "name": "Celestial Shield",
    "levels": 1,
-   "effects": [
-    {
-     "stat": "cancelVuln",
-     "op": "sub",
-     "values": [
-      100.0
-     ]
-    }
-   ]
+   "effects": []
   },
   {
    "skillId": 1430,
@@ -6398,7 +7307,8 @@
       0.1,
       0.1,
       0.1
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -6412,7 +7322,8 @@
      "op": "add",
      "values": [
       4.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -6426,7 +7337,8 @@
      "op": "add",
      "values": [
       20.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -6440,7 +7352,8 @@
      "op": "mul",
      "values": [
       1.15
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -6454,7 +7367,8 @@
      "op": "add",
      "values": [
       33.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -6468,7 +7382,8 @@
      "op": "mul",
      "values": [
       1.33
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -6482,7 +7397,8 @@
      "op": "add",
      "values": [
       4.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -6496,7 +7412,8 @@
      "op": "mul",
      "values": [
       1.35
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -6507,10 +7424,11 @@
    "effects": [
     {
      "stat": "critRate",
-     "op": "mul",
+     "op": "basemul",
      "values": [
-      1.3
-     ]
+      0.3
+     ],
+     "order": 48
     }
    ]
   },
@@ -6524,7 +7442,8 @@
      "op": "mul",
      "values": [
       1.3
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -6538,7 +7457,8 @@
      "op": "mul",
      "values": [
       1.33
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -6552,7 +7472,8 @@
      "op": "add",
      "values": [
       4.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -6566,7 +7487,8 @@
      "op": "mul",
      "values": [
       1.75
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -6580,7 +7502,8 @@
      "op": "mul",
      "values": [
       1.15
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -6594,7 +7517,8 @@
      "op": "add",
      "values": [
       33.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -6608,7 +7532,8 @@
      "op": "mul",
      "values": [
       1.15
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -6622,7 +7547,8 @@
      "op": "add",
      "values": [
       1.82
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -6636,7 +7562,8 @@
      "op": "mul",
      "values": [
       0.7
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -6650,7 +7577,8 @@
      "op": "mul",
      "values": [
       5.0
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -6660,11 +7588,20 @@
    "levels": 1,
    "effects": [
     {
+     "stat": "vengeancePdam",
+     "op": "add",
+     "values": [
+      40.0
+     ],
+     "order": 64
+    },
+    {
      "stat": "pDef",
      "op": "mul",
      "values": [
-      0.83
-     ]
+      0.85
+     ],
+     "order": 48
     }
    ]
   },
@@ -6674,18 +7611,20 @@
    "levels": 1,
    "effects": [
     {
-     "stat": "regMp",
-     "op": "mul",
-     "values": [
-      1.2
-     ]
-    },
-    {
      "stat": "regHp",
      "op": "mul",
      "values": [
       1.4
-     ]
+     ],
+     "order": 48
+    },
+    {
+     "stat": "regMp",
+     "op": "mul",
+     "values": [
+      1.2
+     ],
+     "order": 48
     }
    ]
   },
@@ -6700,7 +7639,8 @@
      "values": [
       1.23,
       1.3
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -6713,29 +7653,9 @@
      "stat": "pAtk",
      "op": "mul",
      "values": [
-      1.25
-     ],
-     "using": [
-      "FIST",
-      "SWORD",
-      "DAGGER",
-      "DUALDAGGER",
-      "DUALFIST",
-      "DUAL",
-      "BLUNT",
-      "ETC"
-     ]
-    },
-    {
-     "stat": "pAtk",
-     "op": "mul",
-     "values": [
       1.15
      ],
-     "using": [
-      "BOW",
-      "POLE"
-     ]
+     "order": 48
     }
    ]
   },
@@ -6749,7 +7669,8 @@
      "op": "mul",
      "values": [
       1.75
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -6763,7 +7684,68 @@
      "op": "add",
      "values": [
       20.0
-     ]
+     ],
+     "order": 64
+    }
+   ]
+  },
+  {
+   "skillId": 2249,
+   "name": "Bless of Water",
+   "levels": 1,
+   "effects": [
+    {
+     "stat": "waterPower",
+     "op": "add",
+     "values": [
+      20.0
+     ],
+     "order": 64
+    }
+   ]
+  },
+  {
+   "skillId": 2250,
+   "name": "Bless of Wind",
+   "levels": 1,
+   "effects": [
+    {
+     "stat": "windPower",
+     "op": "add",
+     "values": [
+      20.0
+     ],
+     "order": 64
+    }
+   ]
+  },
+  {
+   "skillId": 2251,
+   "name": "Bless of Earth",
+   "levels": 1,
+   "effects": [
+    {
+     "stat": "earthPower",
+     "op": "add",
+     "values": [
+      20.0
+     ],
+     "order": 64
+    }
+   ]
+  },
+  {
+   "skillId": 2252,
+   "name": "Bless of Darkness",
+   "levels": 1,
+   "effects": [
+    {
+     "stat": "darkPower",
+     "op": "add",
+     "values": [
+      20.0
+     ],
+     "order": 64
     }
    ]
   },
@@ -6777,7 +7759,8 @@
      "op": "add",
      "values": [
       20.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -6791,7 +7774,8 @@
      "op": "mul",
      "values": [
       1.15
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -6805,7 +7789,8 @@
      "op": "mul",
      "values": [
       1.75
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -6819,7 +7804,8 @@
      "op": "mul",
      "values": [
       1.33
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -6833,7 +7819,8 @@
      "op": "mul",
      "values": [
       1.3
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -6844,10 +7831,11 @@
    "effects": [
     {
      "stat": "critRate",
-     "op": "mul",
+     "op": "basemul",
      "values": [
-      1.3
-     ]
+      0.3
+     ],
+     "order": 48
     }
    ]
   },
@@ -6861,7 +7849,8 @@
      "op": "add",
      "values": [
       33.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -6875,7 +7864,8 @@
      "op": "add",
      "values": [
       4.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -6889,7 +7879,8 @@
      "op": "mul",
      "values": [
       1.35
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -6900,10 +7891,11 @@
    "effects": [
     {
      "stat": "critRate",
-     "op": "mul",
+     "op": "basemul",
      "values": [
-      1.3
-     ]
+      0.3
+     ],
+     "order": 48
     }
    ]
   },
@@ -6917,7 +7909,8 @@
      "op": "mul",
      "values": [
       1.3
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -6931,7 +7924,8 @@
      "op": "mul",
      "values": [
       1.33
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -6945,7 +7939,8 @@
      "op": "add",
      "values": [
       4.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -6959,7 +7954,8 @@
      "op": "mul",
      "values": [
       1.75
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -6973,7 +7969,8 @@
      "op": "mul",
      "values": [
       1.15
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -6987,7 +7984,8 @@
      "op": "add",
      "values": [
       33.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -7001,7 +7999,8 @@
      "op": "mul",
      "values": [
       1.15
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -7009,120 +8008,31 @@
    "skillId": 3053,
    "name": "Special Ability: Critical Bleed",
    "levels": 2,
-   "effects": [
-    {
-     "stat": "runSpd",
-     "op": "mul",
-     "values": [
-      0.8,
-      0.8
-     ]
-    }
-   ]
+   "effects": []
   },
   {
    "skillId": 3054,
    "name": "Special Ability: Critical Bleed",
    "levels": 2,
-   "effects": [
-    {
-     "stat": "runSpd",
-     "op": "mul",
-     "values": [
-      0.8,
-      0.8
-     ]
-    }
-   ]
+   "effects": []
   },
   {
    "skillId": 3055,
    "name": "Special Ability: Critical Bleed",
    "levels": 2,
-   "effects": [
-    {
-     "stat": "runSpd",
-     "op": "mul",
-     "values": [
-      0.8,
-      0.8
-     ]
-    }
-   ]
+   "effects": []
   },
   {
    "skillId": 3075,
    "name": "Special Ability: Magic Paralyze",
    "levels": 2,
-   "effects": [
-    {
-     "stat": "pAtkSpd",
-     "op": "mul",
-     "values": [
-      0.5,
-      0.5
-     ]
-    },
-    {
-     "stat": "runSpd",
-     "op": "mul",
-     "values": [
-      0.5,
-      0.5
-     ]
-    },
-    {
-     "stat": "mAtkSpd",
-     "op": "mul",
-     "values": [
-      0.5,
-      0.5
-     ]
-    }
-   ]
+   "effects": []
   },
   {
    "skillId": 3079,
    "name": "Special Ability: Magic Paralyze",
    "levels": 6,
-   "effects": [
-    {
-     "stat": "pAtkSpd",
-     "op": "mul",
-     "values": [
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5
-     ]
-    },
-    {
-     "stat": "runSpd",
-     "op": "mul",
-     "values": [
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5
-     ]
-    },
-    {
-     "stat": "mAtkSpd",
-     "op": "mul",
-     "values": [
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5
-     ]
-    }
-   ]
+   "effects": []
   },
   {
    "skillId": 3083,
@@ -7446,7 +8356,8 @@
       240.0,
       270.0,
       300.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -7492,7 +8403,8 @@
       160.0,
       180.0,
       200.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -7515,7 +8427,8 @@
       240.0,
       270.0,
       300.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -7528,17 +8441,18 @@
      "stat": "pAtk",
      "op": "mul",
      "values": [
+      1.01,
+      1.02,
+      1.03,
+      1.04,
+      1.05,
       1.06,
       1.07,
       1.08,
       1.09,
-      1.1,
-      1.11,
-      1.12,
-      1.13,
-      1.14,
-      1.15
-     ]
+      1.1
+     ],
+     "order": 48
     }
    ]
   },
@@ -7551,17 +8465,18 @@
      "stat": "mAtk",
      "op": "mul",
      "values": [
+      1.02,
+      1.04,
       1.06,
-      1.07,
       1.08,
-      1.09,
       1.1,
-      1.11,
       1.12,
-      1.13,
       1.14,
-      1.15
-     ]
+      1.16,
+      1.18,
+      1.2
+     ],
+     "order": 48
     }
    ]
   },
@@ -7574,33 +8489,35 @@
      "stat": "pvpPhysDmg",
      "op": "mul",
      "values": [
-      1.15,
-      1.15,
-      1.15,
-      1.15,
-      1.15,
-      1.15,
-      1.15,
-      1.15,
-      1.15,
-      1.15
-     ]
+      1.01,
+      1.02,
+      1.03,
+      1.04,
+      1.05,
+      1.06,
+      1.07,
+      1.08,
+      1.09,
+      1.1
+     ],
+     "order": 48
     },
     {
      "stat": "pvpPhysSkillsDmg",
      "op": "mul",
      "values": [
-      1.15,
-      1.15,
-      1.15,
-      1.15,
-      1.15,
-      1.15,
-      1.15,
-      1.15,
-      1.15,
-      1.15
-     ]
+      1.01,
+      1.02,
+      1.03,
+      1.04,
+      1.05,
+      1.06,
+      1.07,
+      1.08,
+      1.09,
+      1.1
+     ],
+     "order": 48
     }
    ]
   },
@@ -7613,17 +8530,18 @@
      "stat": "pDef",
      "op": "mul",
      "values": [
+      1.01,
+      1.02,
+      1.03,
+      1.04,
+      1.05,
       1.06,
       1.07,
       1.08,
       1.09,
-      1.1,
-      1.11,
-      1.12,
-      1.13,
-      1.14,
-      1.15
-     ]
+      1.1
+     ],
+     "order": 48
     }
    ]
   },
@@ -7636,17 +8554,18 @@
      "stat": "mDef",
      "op": "mul",
      "values": [
+      1.02,
+      1.04,
       1.06,
-      1.07,
       1.08,
-      1.09,
       1.1,
-      1.11,
       1.12,
-      1.13,
       1.14,
-      1.15
-     ]
+      1.16,
+      1.18,
+      1.2
+     ],
+     "order": 48
     }
    ]
   },
@@ -7659,33 +8578,35 @@
      "stat": "pvpPhysDmg",
      "op": "mul",
      "values": [
-      0.85,
-      0.85,
-      0.85,
-      0.85,
-      0.85,
-      0.85,
-      0.85,
-      0.85,
-      0.85,
-      0.85
-     ]
+      0.99,
+      0.98,
+      0.97,
+      0.96,
+      0.95,
+      0.94,
+      0.93,
+      0.92,
+      0.91,
+      0.9
+     ],
+     "order": 48
     },
     {
      "stat": "pvpPhysSkillsDmg",
      "op": "mul",
      "values": [
-      0.85,
-      0.85,
-      0.85,
-      0.85,
-      0.85,
-      0.85,
-      0.85,
-      0.85,
-      0.85,
-      0.85
-     ]
+      0.99,
+      0.98,
+      0.97,
+      0.96,
+      0.95,
+      0.94,
+      0.93,
+      0.92,
+      0.91,
+      0.9
+     ],
+     "order": 48
     }
    ]
   },
@@ -7726,12 +8647,13 @@
       1.0,
       2.0,
       2.0,
+      2.0,
       3.0,
       3.0,
-      4.0,
-      4.0,
-      5.0
-     ]
+      3.0,
+      4.0
+     ],
+     "order": 64
     }
    ]
   },
@@ -7749,12 +8671,13 @@
       1.0,
       2.0,
       2.0,
+      2.0,
       3.0,
       3.0,
-      4.0,
-      4.0,
-      5.0
-     ]
+      3.0,
+      4.0
+     ],
+     "order": 64
     }
    ]
   },
@@ -7765,19 +8688,20 @@
    "effects": [
     {
      "stat": "critRate",
-     "op": "mul",
+     "op": "basemul",
      "values": [
-      1.2,
-      1.23,
-      1.27,
-      1.3,
-      1.33,
-      1.37,
-      1.4,
-      1.43,
-      1.47,
-      1.5
-     ]
+      0.05,
+      0.05,
+      0.05,
+      0.1,
+      0.1,
+      0.1,
+      0.15,
+      0.15,
+      0.15,
+      0.2
+     ],
+     "order": 48
     }
    ]
   },
@@ -7788,19 +8712,20 @@
    "effects": [
     {
      "stat": "mCritRate",
-     "op": "mul",
+     "op": "basemul",
      "values": [
-      1.2,
-      1.23,
-      1.27,
-      1.3,
-      1.33,
-      1.37,
-      1.4,
-      1.43,
-      1.47,
-      1.5
-     ]
+      0.01,
+      0.01,
+      0.01,
+      0.02,
+      0.02,
+      0.02,
+      0.03,
+      0.03,
+      0.03,
+      0.04
+     ],
+     "order": 16
     }
    ]
   },
@@ -7813,17 +8738,18 @@
      "stat": "breath",
      "op": "mul",
      "values": [
-      7.0,
-      7.0,
-      7.0,
-      7.0,
-      7.0,
-      7.0,
-      7.0,
-      7.0,
-      7.0,
-      7.0
-     ]
+      6.0,
+      6.0,
+      6.0,
+      6.0,
+      6.0,
+      6.0,
+      6.0,
+      6.0,
+      6.0,
+      6.0
+     ],
+     "order": 48
     }
    ]
   },
@@ -7846,7 +8772,8 @@
       100.0,
       100.0,
       100.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -7856,20 +8783,21 @@
    "levels": 10,
    "effects": [
     {
-     "stat": "damageZoneVuln",
-     "op": "sub",
+     "stat": "fall",
+     "op": "mul",
      "values": [
-      10.0,
-      10.0,
-      10.0,
-      20.0,
-      20.0,
-      20.0,
-      30.0,
-      30.0,
-      30.0,
-      40.0
-     ]
+      0.9,
+      0.9,
+      0.9,
+      0.8,
+      0.8,
+      0.8,
+      0.7,
+      0.7,
+      0.7,
+      0.6
+     ],
+     "order": 48
     }
    ]
   },
@@ -7892,7 +8820,8 @@
       5.0,
       5.0,
       6.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -7908,7 +8837,8 @@
       12.0,
       8.0,
       4.0
-     ]
+     ],
+     "order": 64
     },
     {
      "stat": "pDef",
@@ -7917,7 +8847,8 @@
       0.55,
       0.7,
       0.85
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "mDef",
@@ -7926,7 +8857,8 @@
       0.55,
       0.7,
       0.85
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "accCombat",
@@ -7935,7 +8867,8 @@
       12.0,
       12.0,
       12.0
-     ]
+     ],
+     "order": 64
     },
     {
      "stat": "pAtk",
@@ -7944,7 +8877,8 @@
       0.55,
       0.55,
       0.55
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -7960,7 +8894,8 @@
       0.96,
       0.93,
       0.9
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -7976,7 +8911,8 @@
       0.9,
       0.85,
       0.8
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -7992,7 +8928,8 @@
       0.96,
       0.93,
       0.9
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -8008,7 +8945,8 @@
       0.9,
       0.85,
       0.8
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "magicalMpConsumeRate",
@@ -8017,7 +8955,8 @@
       0.96,
       0.93,
       0.9
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "danceMpConsumeRate",
@@ -8026,7 +8965,8 @@
       0.9,
       0.9,
       0.9
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -8049,7 +8989,8 @@
       0.7,
       0.7,
       0.7
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -8072,7 +9013,8 @@
       0.77,
       0.77,
       0.77
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -8080,56 +9022,7 @@
    "skillId": 3192,
    "name": "Item Skill: Paralyze",
    "levels": 10,
-   "effects": [
-    {
-     "stat": "pAtkSpd",
-     "op": "mul",
-     "values": [
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5
-     ]
-    },
-    {
-     "stat": "runSpd",
-     "op": "mul",
-     "values": [
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5
-     ]
-    },
-    {
-     "stat": "mAtkSpd",
-     "op": "mul",
-     "values": [
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5
-     ]
-    }
-   ]
+   "effects": []
   },
   {
    "skillId": 3199,
@@ -8143,7 +9036,8 @@
       0.85,
       0.85,
       0.85
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -8156,10 +9050,11 @@
      "stat": "mReuse",
      "op": "mul",
      "values": [
+      0.9,
       0.85,
-      0.85,
-      0.85
-     ]
+      0.8
+     ],
+     "order": 48
     }
    ]
   },
@@ -8169,13 +9064,14 @@
    "levels": 3,
    "effects": [
     {
-     "stat": "dReuse",
+     "stat": "pReuse",
      "op": "mul",
      "values": [
+      0.9,
       0.85,
-      0.85,
-      0.85
-     ]
+      0.8
+     ],
+     "order": 48
     }
    ]
   },
@@ -8188,28 +9084,21 @@
      "stat": "mReuse",
      "op": "mul",
      "values": [
+      0.9,
       0.85,
-      0.85,
-      0.85
-     ]
+      0.8
+     ],
+     "order": 48
     },
     {
      "stat": "pReuse",
      "op": "mul",
      "values": [
+      0.9,
       0.85,
-      0.85,
-      0.85
-     ]
-    },
-    {
-     "stat": "dReuse",
-     "op": "mul",
-     "values": [
-      0.85,
-      0.85,
-      0.85
-     ]
+      0.8
+     ],
+     "order": 48
     }
    ]
   },
@@ -8225,23 +9114,23 @@
       10.0,
       15.0,
       20.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
   {
    "skillId": 3574,
    "name": "Special Ability: Crt. Slow",
-   "levels": 3,
+   "levels": 1,
    "effects": [
     {
      "stat": "runSpd",
      "op": "mul",
      "values": [
-      0.7,
-      0.7,
       0.7
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -8255,7 +9144,8 @@
      "op": "mul",
      "values": [
       0.77
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -8268,8 +9158,25 @@
      "stat": "runSpd",
      "op": "mul",
      "values": [
-      0.7
-     ]
+      0.5
+     ],
+     "order": 48
+    }
+   ]
+  },
+  {
+   "skillId": 3633,
+   "name": "Residential Shock Immunity",
+   "levels": 2,
+   "effects": [
+    {
+     "stat": "stunVuln",
+     "op": "addMul",
+     "values": [
+      80.0,
+      100.0
+     ],
+     "order": 64
     }
    ]
   },
@@ -8282,8 +9189,9 @@
      "stat": "runSpd",
      "op": "mul",
      "values": [
-      0.7
-     ]
+      0.5
+     ],
+     "order": 48
     }
    ]
   },
@@ -8296,8 +9204,9 @@
      "stat": "runSpd",
      "op": "mul",
      "values": [
-      0.7
-     ]
+      0.5
+     ],
+     "order": 48
     }
    ]
   },
@@ -8313,7 +9222,8 @@
       1.08,
       1.12,
       1.15
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -8329,7 +9239,8 @@
       1.08,
       1.12,
       1.15
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -8345,7 +9256,8 @@
       1.08,
       1.12,
       1.15
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -8361,7 +9273,8 @@
       1.08,
       1.12,
       1.15
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -8374,19 +9287,20 @@
      "stat": "runSpd",
      "op": "mul",
      "values": [
-      0.8,
-      0.8,
-      0.8,
-      0.8,
-      0.8,
-      0.8,
-      0.8,
-      0.8,
-      0.8,
-      0.8,
-      0.8,
-      0.8
-     ]
+      0.7,
+      0.7,
+      0.7,
+      0.7,
+      0.7,
+      0.7,
+      0.7,
+      0.7,
+      0.7,
+      0.7,
+      0.7,
+      0.7
+     ],
+     "order": 48
     }
    ]
   },
@@ -8402,13 +9316,14 @@
       0.83,
       0.8,
       0.77
-     ]
+     ],
+     "order": 48
     }
    ]
   },
   {
    "skillId": 4038,
-   "name": "Decrease Atk.Speed",
+   "name": "Decrease Atk.Spd.",
    "levels": 5,
    "effects": [
     {
@@ -8420,7 +9335,8 @@
       0.8,
       0.77,
       0.77
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -8436,7 +9352,8 @@
       1.5,
       1.8,
       2.0
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -8465,14 +9382,15 @@
       0.77,
       0.77,
       0.77
-     ]
+     ],
+     "order": 48
     }
    ]
   },
   {
    "skillId": 4054,
    "name": "Decrease P. Def",
-   "levels": 16,
+   "levels": 8,
    "effects": [
     {
      "stat": "pDef",
@@ -8485,23 +9403,16 @@
       0.77,
       0.77,
       0.77,
-      0.77,
-      0.77,
-      0.77,
-      0.77,
-      0.77,
-      0.77,
-      0.77,
-      0.77,
       0.77
-     ]
+     ],
+     "order": 48
     }
    ]
   },
   {
    "skillId": 4055,
    "name": "Decrease Atk.Speed",
-   "levels": 16,
+   "levels": 8,
    "effects": [
     {
      "stat": "pAtkSpd",
@@ -8514,22 +9425,15 @@
       0.77,
       0.77,
       0.77,
-      0.77,
-      0.77,
-      0.77,
-      0.77,
-      0.77,
-      0.77,
-      0.77,
-      0.77,
       0.77
-     ]
+     ],
+     "order": 48
     }
    ]
   },
   {
    "skillId": 4070,
-   "name": "Decrease Atk.Speed",
+   "name": "Decrease Atk. Spd.",
    "levels": 1,
    "effects": [
     {
@@ -8537,7 +9441,8 @@
      "op": "mul",
      "values": [
       0.77
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -8552,7 +9457,8 @@
      "values": [
       1.15,
       1.33
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -8565,10 +9471,11 @@
      "stat": "runSpd",
      "op": "mul",
      "values": [
-      0.9,
-      0.8,
-      0.7
-     ]
+      0.85,
+      0.7,
+      0.5
+     ],
+     "order": 48
     }
    ]
   },
@@ -8582,14 +9489,16 @@
      "op": "mul",
      "values": [
       0.85
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pAtk",
      "op": "mul",
      "values": [
       1.15
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -8603,59 +9512,47 @@
      "op": "mul",
      "values": [
       1.4
-     ]
+     ],
+     "order": 48
     }
    ]
   },
   {
    "skillId": 4091,
    "name": "NPC Ogre Spirit Totem",
-   "levels": 3,
+   "levels": 1,
    "effects": [
     {
      "stat": "runSpd",
      "op": "mul",
      "values": [
-      0.85,
-      0.85,
-      0.9
-     ]
+      0.85
+     ],
+     "order": 48
     },
     {
-     "stat": "pAtk",
+     "stat": "mDef",
      "op": "mul",
      "values": [
-      1.05,
-      1.15,
-      1.15
-     ]
+      1.1
+     ],
+     "order": 48
     },
     {
      "stat": "pDef",
      "op": "mul",
      "values": [
-      1.1,
-      1.3,
-      1.3
-     ]
+      1.1
+     ],
+     "order": 48
     },
     {
      "stat": "rEvas",
      "op": "sub",
      "values": [
-      10.0,
-      10.0,
-      5.0
-     ]
-    },
-    {
-     "stat": "accCombat",
-     "op": "add",
-     "values": [
-      3.0,
-      7.0,
-      7.0
-     ]
+      10.0
+     ],
+     "order": 64
     }
    ]
   },
@@ -8669,21 +9566,24 @@
      "op": "mul",
      "values": [
       1.3
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "rEvas",
      "op": "add",
      "values": [
       4.0
-     ]
+     ],
+     "order": 64
     },
     {
      "stat": "pDef",
      "op": "mul",
      "values": [
       0.8
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -8699,7 +9599,8 @@
       6.0,
       8.0,
       10.0
-     ]
+     ],
+     "order": 64
     },
     {
      "stat": "pDef",
@@ -8708,7 +9609,8 @@
       0.9,
       0.9,
       0.9
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -8723,7 +9625,8 @@
      "values": [
       1.05,
       1.08
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pAtkSpd",
@@ -8731,7 +9634,8 @@
      "values": [
       1.05,
       1.08
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "mAtk",
@@ -8739,7 +9643,8 @@
      "values": [
       1.1,
       1.16
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "mAtkSpd",
@@ -8747,7 +9652,8 @@
      "values": [
       1.05,
       1.08
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "runSpd",
@@ -8755,7 +9661,8 @@
      "values": [
       5.0,
       8.0
-     ]
+     ],
+     "order": 64
     },
     {
      "stat": "pDef",
@@ -8763,7 +9670,8 @@
      "values": [
       0.95,
       0.92
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "mDef",
@@ -8771,7 +9679,8 @@
      "values": [
       0.9,
       0.84
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "rEvas",
@@ -8779,7 +9688,8 @@
      "values": [
       5.0,
       8.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -8790,21 +9700,23 @@
    "effects": [
     {
      "stat": "fireRes",
-     "op": "sub",
+     "op": "subDiv",
      "values": [
       15.0,
       25.0,
       30.0
-     ]
+     ],
+     "order": 64
     },
     {
      "stat": "waterRes",
-     "op": "add",
+     "op": "addMul",
      "values": [
       7.0,
       12.0,
       15.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -8819,7 +9731,8 @@
      "values": [
       20.0,
       25.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -8833,70 +9746,80 @@
      "op": "mul",
      "values": [
       0.85
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "mAtk",
      "op": "mul",
      "values": [
       0.85
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pDef",
      "op": "mul",
      "values": [
       0.6
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "mDef",
      "op": "mul",
      "values": [
       0.6
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pAtkSpd",
      "op": "mul",
      "values": [
       0.75
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "mAtkSpd",
      "op": "mul",
      "values": [
       0.75
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "runSpd",
      "op": "mul",
      "values": [
       0.5
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "accCombat",
      "op": "sub",
      "values": [
       19.0
-     ]
+     ],
+     "order": 64
     },
     {
      "stat": "rEvas",
      "op": "sub",
      "values": [
       19.0
-     ]
+     ],
+     "order": 64
     },
     {
      "stat": "critRate",
      "op": "mul",
      "values": [
-      1.1
-     ]
+      0.1
+     ],
+     "order": 48
     }
    ]
   },
@@ -8910,7 +9833,8 @@
      "op": "mul",
      "values": [
       0.0
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -8926,7 +9850,8 @@
       6.0,
       9.0,
       12.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -8940,7 +9865,8 @@
      "op": "mul",
      "values": [
       0.05
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -8954,7 +9880,8 @@
      "op": "mul",
      "values": [
       0.01
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -8970,13 +9897,14 @@
       0.83,
       0.8,
       0.77
-     ]
+     ],
+     "order": 48
     }
    ]
   },
   {
    "skillId": 4146,
-   "name": "Decrease P. Def.",
+   "name": "Decrease P.Def",
    "levels": 3,
    "effects": [
     {
@@ -8986,7 +9914,8 @@
       0.83,
       0.8,
       0.77
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -9011,13 +9940,14 @@
       0.8,
       0.8,
       0.8
-     ]
+     ],
+     "order": 48
     }
    ]
   },
   {
    "skillId": 4162,
-   "name": "Decrease Atk. Speed",
+   "name": "Decrease P. Atk.",
    "levels": 3,
    "effects": [
     {
@@ -9027,7 +9957,8 @@
       0.83,
       0.8,
       0.77
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -9052,92 +9983,20 @@
       20.0,
       20.0,
       20.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
   {
    "skillId": 4164,
    "name": "Paralysis",
-   "levels": 18,
-   "effects": [
-    {
-     "stat": "runSpd",
-     "op": "mul",
-     "values": [
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5
-     ]
-    },
-    {
-     "stat": "pAtkSpd",
-     "op": "mul",
-     "values": [
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5
-     ]
-    },
-    {
-     "stat": "mAtkSpd",
-     "op": "mul",
-     "values": [
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5,
-      0.5
-     ]
-    }
-   ]
+   "levels": 9,
+   "effects": []
   },
   {
    "skillId": 4167,
-   "name": "Curse of Fairy Mimyu",
+   "name": "Curse of Fairy Mymyu",
    "levels": 1,
    "effects": [
     {
@@ -9145,14 +10004,16 @@
      "op": "mul",
      "values": [
       0.77
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "runSpd",
      "op": "mul",
      "values": [
       0.7
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -9177,7 +10038,8 @@
       1.5,
       1.5,
       1.5
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -9202,7 +10064,8 @@
       1.5,
       1.5,
       1.5
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -9227,7 +10090,8 @@
       1.5,
       1.5,
       1.5
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -9252,13 +10116,14 @@
       20.0,
       20.0,
       20.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
   {
    "skillId": 4183,
-   "name": "Decrease P.Atk",
+   "name": "Decrease P. Atk.",
    "levels": 12,
    "effects": [
     {
@@ -9277,13 +10142,14 @@
       0.77,
       0.77,
       0.77
-     ]
+     ],
+     "order": 48
     }
    ]
   },
   {
    "skillId": 4184,
-   "name": "Decrease Atk.Speed",
+   "name": "Decrease Atk. Spd.",
    "levels": 12,
    "effects": [
     {
@@ -9302,7 +10168,8 @@
       0.77,
       0.77,
       0.77
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -9327,13 +10194,14 @@
       0.7,
       0.7,
       0.7
-     ]
+     ],
+     "order": 48
     }
    ]
   },
   {
    "skillId": 4196,
-   "name": "Decrease Speed",
+   "name": "Decreases Speed",
    "levels": 12,
    "effects": [
     {
@@ -9352,13 +10220,14 @@
       0.8,
       0.8,
       0.8
-     ]
+     ],
+     "order": 48
     }
    ]
   },
   {
    "skillId": 4199,
-   "name": "Decrease P.Atk",
+   "name": "Decrease P. Atk.",
    "levels": 12,
    "effects": [
     {
@@ -9377,13 +10246,14 @@
       0.77,
       0.77,
       0.77
-     ]
+     ],
+     "order": 48
     }
    ]
   },
   {
    "skillId": 4200,
-   "name": "Decrease Atk.Speed",
+   "name": "Decrease Atk. Spd.",
    "levels": 12,
    "effects": [
     {
@@ -9402,7 +10272,8 @@
       0.77,
       0.77,
       0.77
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -9415,19 +10286,20 @@
      "stat": "runSpd",
      "op": "mul",
      "values": [
-      0.9,
-      0.8,
-      0.8,
+      0.85,
       0.7,
       0.7,
-      0.7,
-      0.7,
-      0.7,
-      0.7,
-      0.7,
-      0.7,
-      0.7
-     ]
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5
+     ],
+     "order": 48
     }
    ]
   },
@@ -9452,7 +10324,8 @@
       1.5,
       1.5,
       1.5
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -9477,7 +10350,8 @@
       1.5,
       1.5,
       1.5
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -9502,7 +10376,8 @@
       1.5,
       1.5,
       1.5
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -9527,7 +10402,8 @@
       20.0,
       20.0,
       20.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -9541,7 +10417,8 @@
      "op": "mul",
      "values": [
       20.0
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -9561,7 +10438,7 @@
   },
   {
    "skillId": 4237,
-   "name": "Decrease Speed",
+   "name": "Decreases Speed",
    "levels": 1,
    "effects": [
     {
@@ -9569,7 +10446,8 @@
      "op": "mul",
      "values": [
       0.7
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -9583,14 +10461,16 @@
      "op": "mul",
      "values": [
       3.0
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "mReuse",
      "op": "mul",
      "values": [
       3.0
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -9604,7 +10484,8 @@
      "op": "mul",
      "values": [
       0.4
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -9618,7 +10499,8 @@
      "op": "mul",
      "values": [
       0.7
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -9632,7 +10514,8 @@
      "op": "mul",
      "values": [
       1.0
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -9646,21 +10529,24 @@
      "op": "mul",
      "values": [
       1.42
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pDef",
      "op": "mul",
      "values": [
       1.76
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "mDef",
      "op": "mul",
      "values": [
       1.76
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -9685,13 +10571,14 @@
       0.8,
       0.8,
       0.8
-     ]
+     ],
+     "order": 48
     }
    ]
   },
   {
    "skillId": 4258,
-   "name": "Hinder Strider",
+   "name": "Anti Strider Slow",
    "levels": 1,
    "effects": [
     {
@@ -9699,22 +10586,23 @@
      "op": "mul",
      "values": [
       0.7
-     ]
+     ],
+     "order": 48
     }
    ]
   },
   {
    "skillId": 4262,
    "name": "Holiday Wind Walk",
-   "levels": 2,
+   "levels": 1,
    "effects": [
     {
      "stat": "runSpd",
      "op": "add",
      "values": [
-      33.0,
       33.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -9728,7 +10616,8 @@
      "op": "mul",
      "values": [
       1.15
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -9742,39 +10631,38 @@
      "op": "mul",
      "values": [
       1.55
-     ]
+     ],
+     "order": 48
     }
    ]
   },
   {
    "skillId": 4265,
    "name": "Holiday Might",
-   "levels": 3,
+   "levels": 1,
    "effects": [
     {
      "stat": "pAtk",
      "op": "mul",
      "values": [
-      1.15,
-      1.15,
       1.15
-     ]
+     ],
+     "order": 48
     }
    ]
   },
   {
    "skillId": 4266,
    "name": "Holiday Shield",
-   "levels": 3,
+   "levels": 1,
    "effects": [
     {
      "stat": "pDef",
      "op": "mul",
      "values": [
-      1.15,
-      1.15,
       1.15
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -9792,7 +10680,8 @@
       1.25,
       1.3,
       1.35
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -9806,49 +10695,56 @@
      "op": "mul",
      "values": [
       1.83
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "accCombat",
      "op": "add",
      "values": [
       4.0
-     ]
+     ],
+     "order": 64
     },
     {
      "stat": "rEvas",
      "op": "add",
      "values": [
       4.0
-     ]
+     ],
+     "order": 64
     },
     {
      "stat": "pDef",
      "op": "mul",
      "values": [
       1.83
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pAtkSpd",
      "op": "mul",
      "values": [
       1.33
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "critRate",
      "op": "mul",
      "values": [
       1.3
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "mDef",
      "op": "mul",
      "values": [
       5.0
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -9862,7 +10758,8 @@
      "op": "mul",
      "values": [
       0.34
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -9876,7 +10773,8 @@
      "op": "add",
      "values": [
       33.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -9890,13 +10788,14 @@
      "op": "mul",
      "values": [
       1.15
-     ]
+     ],
+     "order": 48
     }
    ]
   },
   {
    "skillId": 4324,
-   "name": "Blessed Body for Beginners",
+   "name": "Bless the Body for Beginners",
    "levels": 1,
    "effects": [
     {
@@ -9904,7 +10803,8 @@
      "op": "mul",
      "values": [
       1.35
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -9918,7 +10818,8 @@
      "op": "add",
      "values": [
       9.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -9932,7 +10833,8 @@
      "op": "mul",
      "values": [
       1.2
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -9946,13 +10848,14 @@
      "op": "mul",
      "values": [
       1.15
-     ]
+     ],
+     "order": 48
     }
    ]
   },
   {
    "skillId": 4328,
-   "name": "Blessed Soul for Beginners",
+   "name": "Bless the Soul for Beginners",
    "levels": 1,
    "effects": [
     {
@@ -9960,7 +10863,8 @@
      "op": "mul",
      "values": [
       1.35
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -9974,7 +10878,8 @@
      "op": "mul",
      "values": [
       1.3
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -9988,7 +10893,8 @@
      "op": "sub",
      "values": [
       18.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -10002,7 +10908,8 @@
      "op": "mul",
      "values": [
       1.55
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -10016,7 +10923,8 @@
      "op": "mul",
      "values": [
       5.0
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -10030,20 +10938,14 @@
      "op": "mul",
      "values": [
       5.0
-     ]
-    },
-    {
-     "stat": "mDef",
-     "op": "mul",
-     "values": [
-      5.0
-     ]
+     ],
+     "order": 48
     }
    ]
   },
   {
    "skillId": 4342,
-   "name": "Wind Walk",
+   "name": "Clan Hall: Wind Walk",
    "levels": 2,
    "effects": [
     {
@@ -10052,29 +10954,31 @@
      "values": [
       20.0,
       33.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
   {
    "skillId": 4343,
-   "name": "Decrease Weight",
+   "name": "Clan Hall: Decrease Weight",
    "levels": 3,
    "effects": [
     {
-     "stat": "weightPenalty",
+     "stat": "maxLoad",
      "op": "add",
      "values": [
       3000.0,
       6000.0,
       9000.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
   {
    "skillId": 4344,
-   "name": "Shield",
+   "name": "Clan Hall: Shield",
    "levels": 3,
    "effects": [
     {
@@ -10084,13 +10988,14 @@
       1.08,
       1.12,
       1.15
-     ]
+     ],
+     "order": 48
     }
    ]
   },
   {
    "skillId": 4345,
-   "name": "Might",
+   "name": "Clan Hall: Might",
    "levels": 3,
    "effects": [
     {
@@ -10100,13 +11005,14 @@
       1.08,
       1.12,
       1.15
-     ]
+     ],
+     "order": 48
     }
    ]
   },
   {
    "skillId": 4347,
-   "name": "Blessed Body",
+   "name": "Clan Hall: Blessed Body",
    "levels": 6,
    "effects": [
     {
@@ -10119,13 +11025,14 @@
       1.25,
       1.3,
       1.35
-     ]
+     ],
+     "order": 48
     }
    ]
   },
   {
    "skillId": 4348,
-   "name": "Blessed Soul",
+   "name": "Clan Hall: Blessed Soul",
    "levels": 6,
    "effects": [
     {
@@ -10138,13 +11045,14 @@
       1.25,
       1.3,
       1.35
-     ]
+     ],
+     "order": 48
     }
    ]
   },
   {
    "skillId": 4349,
-   "name": "Magic Barrier",
+   "name": "Clan Hall: Magic Barrier",
    "levels": 2,
    "effects": [
     {
@@ -10153,13 +11061,14 @@
      "values": [
       1.23,
       1.3
-     ]
+     ],
+     "order": 48
     }
    ]
   },
   {
    "skillId": 4351,
-   "name": "Concentration",
+   "name": "Clan Hall: Concentration",
    "levels": 6,
    "effects": [
     {
@@ -10172,13 +11081,14 @@
       42.0,
       48.0,
       53.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
   {
    "skillId": 4352,
-   "name": "Berserker Spirit",
+   "name": "Clan Hall: Berserker Spirit",
    "levels": 2,
    "effects": [
     {
@@ -10187,7 +11097,8 @@
      "values": [
       1.1,
       1.16
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pAtk",
@@ -10195,23 +11106,26 @@
      "values": [
       1.05,
       1.08
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "mDef",
      "op": "mul",
      "values": [
-      0.9,
-      0.84
-     ]
+      0.88,
+      0.85
+     ],
+     "order": 48
     },
     {
      "stat": "pDef",
      "op": "mul",
      "values": [
-      0.95,
-      0.92
-     ]
+      0.88,
+      0.85
+     ],
+     "order": 48
     },
     {
      "stat": "mAtkSpd",
@@ -10219,7 +11133,8 @@
      "values": [
       1.05,
       1.08
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pAtkSpd",
@@ -10227,7 +11142,8 @@
      "values": [
       1.05,
       1.08
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "runSpd",
@@ -10235,7 +11151,8 @@
      "values": [
       5.0,
       8.0
-     ]
+     ],
+     "order": 64
     },
     {
      "stat": "rEvas",
@@ -10243,32 +11160,34 @@
      "values": [
       2.0,
       4.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
   {
    "skillId": 4353,
-   "name": "Bless Shield",
+   "name": "Clan Hall: Bless Shield",
    "levels": 6,
    "effects": [
     {
      "stat": "rShld",
      "op": "mul",
      "values": [
-      1.05,
-      1.1,
-      1.15,
-      1.2,
-      1.25,
-      1.3
-     ]
+      1.3,
+      1.4,
+      1.5,
+      1.6,
+      1.7,
+      1.8
+     ],
+     "order": 48
     }
    ]
   },
   {
    "skillId": 4354,
-   "name": "Vampiric Rage",
+   "name": "Clan Hall: Vampiric Rage",
    "levels": 4,
    "effects": [
     {
@@ -10279,13 +11198,14 @@
       7.0,
       8.0,
       9.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
   {
    "skillId": 4355,
-   "name": "Acumen",
+   "name": "Clan Hall: Acumen",
    "levels": 3,
    "effects": [
     {
@@ -10295,13 +11215,14 @@
       1.15,
       1.23,
       1.3
-     ]
+     ],
+     "order": 48
     }
    ]
   },
   {
    "skillId": 4356,
-   "name": "Empower",
+   "name": "Clan Hall: Empower",
    "levels": 3,
    "effects": [
     {
@@ -10311,13 +11232,14 @@
       1.55,
       1.65,
       1.75
-     ]
+     ],
+     "order": 48
     }
    ]
   },
   {
    "skillId": 4357,
-   "name": "Haste",
+   "name": "Clan Hall: Haste",
    "levels": 2,
    "effects": [
     {
@@ -10326,13 +11248,14 @@
      "values": [
       1.15,
       1.33
-     ]
+     ],
+     "order": 48
     }
    ]
   },
   {
    "skillId": 4358,
-   "name": "Guidance",
+   "name": "Clan Hall: Guidance",
    "levels": 3,
    "effects": [
     {
@@ -10342,13 +11265,14 @@
       2.0,
       3.0,
       4.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
   {
    "skillId": 4359,
-   "name": "Focus",
+   "name": "Clan Hall: Focus",
    "levels": 3,
    "effects": [
     {
@@ -10358,23 +11282,25 @@
       1.2,
       1.25,
       1.3
-     ]
+     ],
+     "order": 48
     }
    ]
   },
   {
    "skillId": 4360,
-   "name": "Death Whisper",
+   "name": "Clan Hall: Death Whisper",
    "levels": 3,
    "effects": [
     {
      "stat": "critDmg",
      "op": "mul",
      "values": [
-      1.25,
       1.3,
+      1.325,
       1.35
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -10387,9 +11313,37 @@
      "stat": "accCombat",
      "op": "sub",
      "values": [
-      12.0,
-      12.0
-     ]
+      10.0,
+      10.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "sleepVuln",
+     "op": "subDiv",
+     "values": [
+      0.0,
+      50.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "rootVuln",
+     "op": "subDiv",
+     "values": [
+      0.0,
+      50.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "stunVuln",
+     "op": "subDiv",
+     "values": [
+      0.0,
+      50.0
+     ],
+     "order": 64
     }
    ]
   },
@@ -10404,7 +11358,35 @@
      "values": [
       0.7,
       0.7
-     ]
+     ],
+     "order": 48
+    },
+    {
+     "stat": "sleepVuln",
+     "op": "subDiv",
+     "values": [
+      0.0,
+      50.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "rootVuln",
+     "op": "subDiv",
+     "values": [
+      0.0,
+      50.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "stunVuln",
+     "op": "subDiv",
+     "values": [
+      0.0,
+      50.0
+     ],
+     "order": 64
     }
    ]
   },
@@ -10417,8 +11399,9 @@
      "stat": "accCombat",
      "op": "sub",
      "values": [
-      12.0
-     ]
+      10.0
+     ],
+     "order": 64
     }
    ]
   },
@@ -10428,18 +11411,64 @@
    "levels": 2,
    "effects": [
     {
-     "stat": "weightLimit",
+     "stat": "maxLoad",
      "op": "mul",
      "values": [
       1.25,
       1.25
-     ]
+     ],
+     "order": 48
+    },
+    {
+     "stat": "poisonVuln",
+     "op": "addMul",
+     "values": [
+      25.0,
+      25.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "bleedVuln",
+     "op": "addMul",
+     "values": [
+      25.0,
+      25.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "rootVuln",
+     "op": "addMul",
+     "values": [
+      0.0,
+      25.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "stunVuln",
+     "op": "addMul",
+     "values": [
+      0.0,
+      25.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "paralyzeVuln",
+     "op": "addMul",
+     "values": [
+      0.0,
+      25.0
+     ],
+     "order": 64
     }
    ]
   },
   {
    "skillId": 4365,
-   "name": "Blessing of Revelations",
+   "name": "Blessing of Prophecy",
    "levels": 2,
    "effects": [
     {
@@ -10448,7 +11477,53 @@
      "values": [
       25.0,
       25.0
-     ]
+     ],
+     "order": 64
+    },
+    {
+     "stat": "poisonVuln",
+     "op": "addMul",
+     "values": [
+      25.0,
+      25.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "bleedVuln",
+     "op": "addMul",
+     "values": [
+      25.0,
+      25.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "derangementVuln",
+     "op": "addMul",
+     "values": [
+      25.0,
+      25.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "stunVuln",
+     "op": "addMul",
+     "values": [
+      0.0,
+      25.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "paralyzeVuln",
+     "op": "addMul",
+     "values": [
+      0.0,
+      25.0
+     ],
+     "order": 64
     }
    ]
   },
@@ -10458,11 +11533,28 @@
    "levels": 1,
    "effects": [
     {
-     "stat": "weightLimit",
+     "stat": "maxLoad",
      "op": "mul",
      "values": [
       1.25
-     ]
+     ],
+     "order": 48
+    },
+    {
+     "stat": "poisonVuln",
+     "op": "addMul",
+     "values": [
+      25.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "bleedVuln",
+     "op": "addMul",
+     "values": [
+      25.0
+     ],
+     "order": 64
     }
    ]
   },
@@ -10476,7 +11568,8 @@
      "op": "add",
      "values": [
       5000.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -10490,7 +11583,8 @@
      "op": "add",
      "values": [
       10000.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -10504,7 +11598,8 @@
      "op": "add",
      "values": [
       28000.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -10518,7 +11613,8 @@
      "op": "add",
      "values": [
       58000.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -10532,7 +11628,8 @@
      "op": "add",
      "values": [
       103000.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -10546,7 +11643,8 @@
      "op": "add",
      "values": [
       106000.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -10560,7 +11658,8 @@
      "op": "add",
      "values": [
       151000.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -10574,13 +11673,14 @@
      "op": "add",
      "values": [
       196000.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
   {
    "skillId": 4378,
-   "name": "NPC Self-Damage Shield",
+   "name": "Self Damage Shield",
    "levels": 12,
    "effects": [
     {
@@ -10599,7 +11699,8 @@
       20.0,
       20.0,
       20.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -10614,7 +11715,8 @@
      "values": [
       20.0,
       33.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -10630,7 +11732,8 @@
       1.08,
       1.12,
       1.15
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -10646,7 +11749,8 @@
       1.08,
       1.12,
       1.15
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -10665,7 +11769,8 @@
       1.25,
       1.3,
       1.35
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -10684,7 +11789,8 @@
       1.25,
       1.3,
       1.35
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -10699,7 +11805,8 @@
      "values": [
       1.23,
       1.3
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -10714,7 +11821,8 @@
      "values": [
       1.05,
       1.08
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pAtkSpd",
@@ -10722,7 +11830,8 @@
      "values": [
       1.05,
       1.08
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "mAtk",
@@ -10730,7 +11839,8 @@
      "values": [
       1.1,
       1.16
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "mAtkSpd",
@@ -10738,7 +11848,8 @@
      "values": [
       1.05,
       1.08
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "runSpd",
@@ -10746,7 +11857,8 @@
      "values": [
       5.0,
       8.0
-     ]
+     ],
+     "order": 64
     },
     {
      "stat": "rEvas",
@@ -10754,7 +11866,8 @@
      "values": [
       2.0,
       4.0
-     ]
+     ],
+     "order": 64
     },
     {
      "stat": "mDef",
@@ -10762,7 +11875,8 @@
      "values": [
       0.9,
       0.84
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pDef",
@@ -10770,7 +11884,8 @@
      "values": [
       0.95,
       0.92
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -10783,13 +11898,14 @@
      "stat": "rShld",
      "op": "mul",
      "values": [
-      1.05,
-      1.1,
-      1.15,
-      1.2,
-      1.25,
-      1.3
-     ]
+      1.3,
+      1.4,
+      1.5,
+      1.6,
+      1.7,
+      1.8
+     ],
+     "order": 48
     }
    ]
   },
@@ -10806,7 +11922,8 @@
       7.0,
       8.0,
       9.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -10822,7 +11939,8 @@
       1.15,
       1.23,
       1.3
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -10838,7 +11956,8 @@
       1.55,
       1.65,
       1.75
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -10853,7 +11972,8 @@
      "values": [
       1.15,
       1.33
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -10869,7 +11989,8 @@
       2.0,
       3.0,
       4.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -10880,12 +12001,13 @@
    "effects": [
     {
      "stat": "critRate",
-     "op": "mul",
+     "op": "basemul",
      "values": [
-      1.2,
-      1.25,
-      1.3
-     ]
+      0.2,
+      0.25,
+      0.3
+     ],
+     "order": 48
     }
    ]
   },
@@ -10901,7 +12023,8 @@
       1.25,
       1.3,
       1.35
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -10928,21 +12051,23 @@
    "effects": [
     {
      "stat": "fireRes",
-     "op": "add",
+     "op": "addMul",
      "values": [
       7.0,
       12.0,
       15.0
-     ]
+     ],
+     "order": 64
     },
     {
      "stat": "waterRes",
-     "op": "sub",
+     "op": "subDiv",
      "values": [
       15.0,
       25.0,
       30.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -10952,22 +12077,24 @@
    "levels": 3,
    "effects": [
     {
-     "stat": "earthRes",
-     "op": "add",
-     "values": [
-      7.0,
-      12.0,
-      15.0
-     ]
-    },
-    {
      "stat": "windRes",
-     "op": "sub",
+     "op": "subDiv",
      "values": [
       15.0,
       25.0,
       30.0
-     ]
+     ],
+     "order": 64
+    },
+    {
+     "stat": "earthRes",
+     "op": "addMul",
+     "values": [
+      7.0,
+      12.0,
+      15.0
+     ],
+     "order": 64
     }
    ]
   },
@@ -10977,22 +12104,24 @@
    "levels": 3,
    "effects": [
     {
-     "stat": "windRes",
-     "op": "add",
-     "values": [
-      7.0,
-      12.0,
-      15.0
-     ]
-    },
-    {
      "stat": "earthRes",
-     "op": "sub",
+     "op": "subDiv",
      "values": [
       15.0,
       25.0,
       30.0
-     ]
+     ],
+     "order": 64
+    },
+    {
+     "stat": "windRes",
+     "op": "addMul",
+     "values": [
+      7.0,
+      12.0,
+      15.0
+     ],
+     "order": 64
     }
    ]
   },
@@ -11002,22 +12131,24 @@
    "levels": 3,
    "effects": [
     {
-     "stat": "holyRes",
-     "op": "add",
-     "values": [
-      7.0,
-      12.0,
-      15.0
-     ]
-    },
-    {
      "stat": "darkRes",
-     "op": "sub",
+     "op": "subDiv",
      "values": [
       15.0,
       25.0,
       30.0
-     ]
+     ],
+     "order": 64
+    },
+    {
+     "stat": "holyRes",
+     "op": "addMul",
+     "values": [
+      7.0,
+      12.0,
+      15.0
+     ],
+     "order": 64
     }
    ]
   },
@@ -11027,22 +12158,24 @@
    "levels": 3,
    "effects": [
     {
-     "stat": "darkRes",
-     "op": "add",
-     "values": [
-      7.0,
-      12.0,
-      15.0
-     ]
-    },
-    {
      "stat": "holyRes",
-     "op": "sub",
+     "op": "subDiv",
      "values": [
       15.0,
       25.0,
       30.0
-     ]
+     ],
+     "order": 64
+    },
+    {
+     "stat": "darkRes",
+     "op": "addMul",
+     "values": [
+      7.0,
+      12.0,
+      15.0
+     ],
+     "order": 64
     }
    ]
   },
@@ -11057,7 +12190,8 @@
      "values": [
       20.0,
       33.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -11082,7 +12216,8 @@
       3.4,
       3.7,
       4.0
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pDef",
@@ -11100,7 +12235,8 @@
       3.4,
       3.7,
       4.0
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -11111,10 +12247,11 @@
    "effects": [
     {
      "stat": "waterRes",
-     "op": "add",
+     "op": "addMul",
      "values": [
       50.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -11128,7 +12265,8 @@
      "op": "mul",
      "values": [
       0.8
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -11142,7 +12280,8 @@
      "op": "mul",
      "values": [
       0.7
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -11167,7 +12306,8 @@
       0.77,
       0.77,
       0.77
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -11192,7 +12332,8 @@
       0.77,
       0.77,
       0.77
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -11217,7 +12358,8 @@
       20.0,
       20.0,
       20.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -11231,21 +12373,24 @@
      "op": "mul",
      "values": [
       0.5
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pAtk",
      "op": "mul",
      "values": [
       0.5
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pDef",
      "op": "mul",
      "values": [
       10.0
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -11259,21 +12404,24 @@
      "op": "mul",
      "values": [
       1.3
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pAtk",
      "op": "mul",
      "values": [
       1.3
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pDef",
      "op": "mul",
      "values": [
       0.5
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -11311,11 +12459,12 @@
    "levels": 1,
    "effects": [
     {
-     "stat": "critRatePos",
-     "op": "mul",
+     "stat": "critRate",
+     "op": "basemul",
      "values": [
-      2.0
+      1.0
      ],
+     "order": 48,
      "position": "behind"
     }
    ]
@@ -11326,11 +12475,12 @@
    "levels": 1,
    "effects": [
     {
-     "stat": "rEvas",
+     "stat": "accCombat",
      "op": "add",
      "values": [
       30.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -11344,14 +12494,24 @@
      "op": "mul",
      "values": [
       10.0
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "mDef",
      "op": "mul",
      "values": [
       10.0
-     ]
+     ],
+     "order": 48
+    },
+    {
+     "stat": "sleepVuln",
+     "op": "addMul",
+     "values": [
+      70.0
+     ],
+     "order": 64
     }
    ]
   },
@@ -11365,7 +12525,8 @@
      "op": "add",
      "values": [
       33.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -11375,11 +12536,20 @@
    "levels": 1,
    "effects": [
     {
+     "stat": "reflectDam",
+     "op": "add",
+     "values": [
+      100.0
+     ],
+     "order": 64
+    },
+    {
      "stat": "mDef",
      "op": "mul",
      "values": [
       10.0
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -11393,14 +12563,16 @@
      "op": "mul",
      "values": [
       0.5
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "accCombat",
      "op": "sub",
      "values": [
       40.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -11414,14 +12586,16 @@
      "op": "mul",
      "values": [
       0.7
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "rEvas",
      "op": "sub",
      "values": [
       40.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -11435,14 +12609,16 @@
      "op": "mul",
      "values": [
       0.5
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pAtk",
      "op": "mul",
      "values": [
       0.5
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -11456,14 +12632,16 @@
      "op": "mul",
      "values": [
       0.5
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "accCombat",
-     "op": "sub",
+     "op": "mul",
      "values": [
       40.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -11477,14 +12655,16 @@
      "op": "mul",
      "values": [
       0.7
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "rEvas",
      "op": "sub",
      "values": [
       40.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -11498,14 +12678,16 @@
      "op": "mul",
      "values": [
       0.5
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pAtk",
      "op": "mul",
      "values": [
       0.5
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -11519,14 +12701,16 @@
      "op": "mul",
      "values": [
       0.5
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "accCombat",
      "op": "sub",
      "values": [
       40.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -11540,14 +12724,16 @@
      "op": "mul",
      "values": [
       0.5
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "runSpd",
      "op": "mul",
      "values": [
       0.5
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -11561,21 +12747,24 @@
      "op": "mul",
      "values": [
       0.5
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pAtkSpd",
      "op": "mul",
      "values": [
       0.5
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "mAtk",
      "op": "mul",
      "values": [
       0.5
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -11591,7 +12780,8 @@
       0.8,
       0.6,
       0.7
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pAtkSpd",
@@ -11600,7 +12790,8 @@
       0.9,
       0.8,
       0.6
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pAtk",
@@ -11609,7 +12800,8 @@
       0.7,
       0.6,
       0.5
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -11619,18 +12811,28 @@
    "levels": 1,
    "effects": [
     {
+     "stat": "reflectDam",
+     "op": "add",
+     "values": [
+      100.0
+     ],
+     "order": 64
+    },
+    {
      "stat": "pDef",
      "op": "mul",
      "values": [
       10.0
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "runSpd",
      "op": "mul",
      "values": [
       0.7
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -11653,7 +12855,8 @@
       0.88,
       0.88,
       0.85
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "critRate",
@@ -11669,7 +12872,8 @@
       0.0,
       0.0,
       0.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -11692,7 +12896,8 @@
       8.0,
       8.0,
       10.0
-     ]
+     ],
+     "order": 64
     },
     {
      "stat": "accCombat",
@@ -11708,7 +12913,8 @@
       0.0,
       0.0,
       0.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -11731,7 +12937,8 @@
       1.0,
       1.0,
       1.0
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pAtk",
@@ -11747,7 +12954,8 @@
       0.88,
       0.88,
       0.85
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -11770,7 +12978,25 @@
       1.0,
       1.0,
       1.0
-     ]
+     ],
+     "order": 48
+    },
+    {
+     "stat": "magicalMpConsumeRate",
+     "op": "mul",
+     "values": [
+      1.0,
+      0.96,
+      0.96,
+      0.96,
+      0.92,
+      0.92,
+      0.92,
+      0.88,
+      0.88,
+      0.84
+     ],
+     "order": 48
     }
    ]
   },
@@ -11785,7 +13011,8 @@
      "values": [
       1.15,
       1.33
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -11801,7 +13028,8 @@
       10.0,
       15.0,
       20.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -11826,13 +13054,14 @@
       10.0,
       11.0,
       12.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
   {
    "skillId": 4580,
-   "name": "Decrease P.Atk",
+   "name": "Decrease P. Atk.",
    "levels": 12,
    "effects": [
     {
@@ -11851,7 +13080,8 @@
       0.77,
       0.77,
       0.77
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -11876,13 +13106,14 @@
       0.77,
       0.77,
       0.77
-     ]
+     ],
+     "order": 48
     }
    ]
   },
   {
    "skillId": 4584,
-   "name": "Reducing P. Def Shock",
+   "name": "Reducing P. Def Stun",
    "levels": 12,
    "effects": [
     {
@@ -11901,7 +13132,8 @@
       0.77,
       0.77,
       0.77
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -11917,7 +13149,8 @@
       1.13,
       1.18,
       1.24
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pAtkSpd",
@@ -11926,7 +13159,8 @@
       1.05,
       1.05,
       1.08
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "mAtk",
@@ -11935,7 +13169,8 @@
       1.1,
       1.1,
       1.16
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "mAtkSpd",
@@ -11944,7 +13179,8 @@
       1.05,
       1.05,
       1.08
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "runSpd",
@@ -11953,7 +13189,8 @@
       5.0,
       5.0,
       8.0
-     ]
+     ],
+     "order": 64
     },
     {
      "stat": "pDef",
@@ -11962,7 +13199,8 @@
       0.95,
       0.95,
       0.92
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "mDef",
@@ -11971,7 +13209,8 @@
       0.9,
       0.9,
       0.84
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -11996,13 +13235,14 @@
       10.0,
       11.0,
       12.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
   {
    "skillId": 4587,
-   "name": "Decrease P.Atk",
+   "name": "Decrease P. Atk.",
    "levels": 12,
    "effects": [
     {
@@ -12021,7 +13261,8 @@
       0.77,
       0.77,
       0.77
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -12036,7 +13277,8 @@
      "values": [
       1.05,
       1.08
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pAtkSpd",
@@ -12044,7 +13286,8 @@
      "values": [
       1.2,
       1.44
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "mAtk",
@@ -12052,7 +13295,8 @@
      "values": [
       1.1,
       1.16
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "mAtkSpd",
@@ -12060,7 +13304,8 @@
      "values": [
       1.05,
       1.08
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "runSpd",
@@ -12068,7 +13313,8 @@
      "values": [
       5.0,
       8.0
-     ]
+     ],
+     "order": 64
     },
     {
      "stat": "pDef",
@@ -12076,7 +13322,8 @@
      "values": [
       0.95,
       0.92
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "mDef",
@@ -12084,7 +13331,8 @@
      "values": [
       0.9,
       0.84
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -12109,7 +13357,8 @@
       0.77,
       0.77,
       0.77
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -12134,7 +13383,8 @@
       0.77,
       0.77,
       0.77
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -12159,13 +13409,14 @@
       0.77,
       0.77,
       0.77
-     ]
+     ],
+     "order": 48
     }
    ]
   },
   {
    "skillId": 4592,
-   "name": "Decrease P. Def",
+   "name": "Decrease P. Def.",
    "levels": 12,
    "effects": [
     {
@@ -12184,13 +13435,14 @@
       0.77,
       0.77,
       0.77
-     ]
+     ],
+     "order": 48
     }
    ]
   },
   {
    "skillId": 4593,
-   "name": "Decrease P. Def",
+   "name": "Decrease P. Def.",
    "levels": 12,
    "effects": [
     {
@@ -12209,13 +13461,14 @@
       0.77,
       0.77,
       0.77
-     ]
+     ],
+     "order": 48
     }
    ]
   },
   {
    "skillId": 4594,
-   "name": "Decrease P. Def",
+   "name": "Decrease P. Def.",
    "levels": 12,
    "effects": [
     {
@@ -12234,7 +13487,8 @@
       0.77,
       0.77,
       0.77
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -12250,7 +13504,8 @@
       1.15,
       1.23,
       1.3
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pDef",
@@ -12259,7 +13514,8 @@
       1.08,
       1.12,
       1.15
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -12284,7 +13540,8 @@
       0.77,
       0.77,
       0.77
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -12309,7 +13566,8 @@
       0.77,
       0.77,
       0.77
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -12320,12 +13578,13 @@
    "effects": [
     {
      "stat": "critRate",
-     "op": "mul",
+     "op": "basemul",
      "values": [
-      1.2,
-      1.25,
-      1.3
-     ]
+      0.2,
+      0.25,
+      0.3
+     ],
+     "order": 48
     },
     {
      "stat": "mAtkSpd",
@@ -12334,7 +13593,8 @@
       1.15,
       1.23,
       1.3
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -12359,7 +13619,8 @@
       0.77,
       0.77,
       0.77
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -12384,7 +13645,8 @@
       0.77,
       0.77,
       0.77
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -12409,7 +13671,8 @@
       0.77,
       0.77,
       0.77
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -12420,7 +13683,7 @@
    "effects": [
     {
      "stat": "fireRes",
-     "op": "sub",
+     "op": "subDiv",
      "values": [
       20.0,
       25.0,
@@ -12434,25 +13697,27 @@
       30.0,
       30.0,
       30.0
-     ]
+     ],
+     "order": 64
     },
     {
      "stat": "waterRes",
-     "op": "add",
+     "op": "addMul",
      "values": [
-      15.0,
-      15.0,
-      15.0,
-      15.0,
-      15.0,
-      15.0,
-      15.0,
-      15.0,
-      15.0,
-      15.0,
-      15.0,
-      15.0
-     ]
+      20.0,
+      25.0,
+      25.0,
+      30.0,
+      30.0,
+      30.0,
+      30.0,
+      30.0,
+      30.0,
+      30.0,
+      30.0,
+      30.0
+     ],
+     "order": 64
     }
    ]
   },
@@ -12467,7 +13732,8 @@
      "values": [
       1.05,
       1.08
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pAtkSpd",
@@ -12475,7 +13741,8 @@
      "values": [
       1.05,
       1.08
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "mAtk",
@@ -12483,7 +13750,8 @@
      "values": [
       1.1,
       1.16
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "mAtkSpd",
@@ -12491,7 +13759,8 @@
      "values": [
       1.05,
       1.08
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "runSpd",
@@ -12499,7 +13768,8 @@
      "values": [
       5.0,
       8.0
-     ]
+     ],
+     "order": 64
     },
     {
      "stat": "pDef",
@@ -12507,7 +13777,8 @@
      "values": [
       0.95,
       0.92
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "mDef",
@@ -12515,7 +13786,8 @@
      "values": [
       0.9,
       0.84
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -12532,7 +13804,8 @@
       7.0,
       8.0,
       9.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -12543,12 +13816,13 @@
    "effects": [
     {
      "stat": "critRate",
-     "op": "mul",
+     "op": "basemul",
      "values": [
-      1.2,
-      1.25,
-      1.3
-     ]
+      0.2,
+      0.25,
+      0.3
+     ],
+     "order": 48
     }
    ]
   },
@@ -12561,10 +13835,11 @@
      "stat": "critDmg",
      "op": "mul",
      "values": [
-      1.25,
       1.3,
+      1.325,
       1.35
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -12574,7 +13849,7 @@
    "levels": 12,
    "effects": [
     {
-     "stat": "healEffect",
+     "stat": "regHp",
      "op": "mul",
      "values": [
       0.0,
@@ -12589,7 +13864,8 @@
       0.0,
       0.0,
       0.0
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -12602,19 +13878,20 @@
      "stat": "runSpd",
      "op": "mul",
      "values": [
-      0.9,
-      0.8,
-      0.8,
+      0.85,
       0.7,
       0.7,
-      0.7,
-      0.7,
-      0.7,
-      0.7,
-      0.7,
-      0.7,
-      0.7
-     ]
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5
+     ],
+     "order": 48
     }
    ]
   },
@@ -12639,7 +13916,8 @@
       2.67,
       3.0,
       3.33
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -12664,7 +13942,8 @@
       2.67,
       3.0,
       3.33
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -12680,7 +13959,8 @@
       1.8,
       1.12,
       1.15
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "mAtkSpd",
@@ -12689,16 +13969,18 @@
       1.15,
       1.23,
       1.3
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "mCritRate",
-     "op": "mul",
+     "op": "basemul",
      "values": [
-      3.0,
-      4.0,
-      4.0
-     ]
+      0.3,
+      0.4,
+      0.4
+     ],
+     "order": 48
     }
    ]
   },
@@ -12714,7 +13996,8 @@
       1.55,
       1.65,
       1.75
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "mAtkSpd",
@@ -12723,16 +14006,18 @@
       1.15,
       1.23,
       1.3
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "mCritRate",
-     "op": "mul",
+     "op": "basemul",
      "values": [
-      3.0,
-      4.0,
-      4.0
-     ]
+      0.3,
+      0.4,
+      0.4
+     ],
+     "order": 48
     }
    ]
   },
@@ -12748,7 +14033,8 @@
       1.05,
       1.05,
       1.08
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pAtkSpd",
@@ -12757,7 +14043,8 @@
       1.05,
       1.05,
       1.08
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "mAtk",
@@ -12766,7 +14053,8 @@
       1.71,
       1.82,
       2.03
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "mAtkSpd",
@@ -12775,7 +14063,8 @@
       1.21,
       1.29,
       1.4
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "runSpd",
@@ -12784,7 +14073,8 @@
       5.0,
       5.0,
       8.0
-     ]
+     ],
+     "order": 64
     },
     {
      "stat": "pDef",
@@ -12793,7 +14083,8 @@
       0.95,
       0.95,
       0.92
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "mDef",
@@ -12802,7 +14093,8 @@
       0.9,
       0.9,
       0.84
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -12818,7 +14110,8 @@
       1.55,
       1.65,
       1.75
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "mAtkSpd",
@@ -12827,7 +14120,18 @@
       1.15,
       1.23,
       1.3
-     ]
+     ],
+     "order": 48
+    },
+    {
+     "stat": "reflectDam",
+     "op": "add",
+     "values": [
+      10.0,
+      15.0,
+      20.0
+     ],
+     "order": 64
     }
    ]
   },
@@ -12843,7 +14147,8 @@
       1.05,
       1.05,
       1.08
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pAtkSpd",
@@ -12852,7 +14157,8 @@
       1.05,
       1.05,
       1.08
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "mAtk",
@@ -12861,7 +14167,8 @@
       1.1,
       1.1,
       1.16
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "mAtkSpd",
@@ -12870,7 +14177,8 @@
       1.21,
       1.29,
       1.4
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "runSpd",
@@ -12879,7 +14187,8 @@
       5.0,
       5.0,
       8.0
-     ]
+     ],
+     "order": 64
     },
     {
      "stat": "pDef",
@@ -12888,7 +14197,8 @@
       0.95,
       0.95,
       0.92
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "mDef",
@@ -12897,16 +14207,18 @@
       0.9,
       0.9,
       0.84
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "mCritRate",
-     "op": "mul",
+     "op": "basemul",
      "values": [
-      3.0,
-      4.0,
-      4.0
-     ]
+      0.3,
+      0.4,
+      0.4
+     ],
+     "order": 48
     }
    ]
   },
@@ -12922,7 +14234,8 @@
       1.05,
       1.05,
       1.08
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pAtkSpd",
@@ -12931,7 +14244,8 @@
       1.05,
       1.05,
       1.08
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "mAtk",
@@ -12940,7 +14254,8 @@
       1.1,
       1.1,
       1.16
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "mAtkSpd",
@@ -12949,7 +14264,8 @@
       1.21,
       1.29,
       1.4
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "runSpd",
@@ -12958,7 +14274,8 @@
       5.0,
       5.0,
       8.0
-     ]
+     ],
+     "order": 64
     },
     {
      "stat": "pDef",
@@ -12967,7 +14284,8 @@
       0.95,
       0.95,
       0.92
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "mDef",
@@ -12976,7 +14294,18 @@
       0.9,
       0.9,
       0.84
-     ]
+     ],
+     "order": 48
+    },
+    {
+     "stat": "reflectDam",
+     "op": "add",
+     "values": [
+      10.0,
+      15.0,
+      20.0
+     ],
+     "order": 64
     }
    ]
   },
@@ -12992,16 +14321,28 @@
       1.15,
       1.23,
       1.3
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "mCritRate",
-     "op": "mul",
+     "op": "basemul",
      "values": [
-      3.0,
-      4.0,
-      4.0
-     ]
+      0.3,
+      0.4,
+      0.4
+     ],
+     "order": 48
+    },
+    {
+     "stat": "reflectDam",
+     "op": "add",
+     "values": [
+      10.0,
+      15.0,
+      20.0
+     ],
+     "order": 64
     }
    ]
   },
@@ -13017,7 +14358,8 @@
       1.55,
       1.65,
       1.75
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "mAtkSpd",
@@ -13026,16 +14368,18 @@
       1.15,
       1.23,
       1.3
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "mCritRate",
-     "op": "mul",
+     "op": "basemul",
      "values": [
-      3.0,
-      4.0,
-      4.0
-     ]
+      0.3,
+      0.4,
+      0.4
+     ],
+     "order": 48
     }
    ]
   },
@@ -13051,7 +14395,8 @@
       1.05,
       1.05,
       1.08
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pAtkSpd",
@@ -13060,7 +14405,8 @@
       1.05,
       1.05,
       1.08
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "mAtk",
@@ -13069,7 +14415,8 @@
       1.71,
       1.82,
       2.03
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "mAtkSpd",
@@ -13078,7 +14425,8 @@
       1.21,
       1.29,
       1.4
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "runSpd",
@@ -13087,7 +14435,8 @@
       5.0,
       5.0,
       8.0
-     ]
+     ],
+     "order": 64
     },
     {
      "stat": "pDef",
@@ -13096,7 +14445,8 @@
       0.95,
       0.95,
       0.92
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "mDef",
@@ -13105,7 +14455,8 @@
       0.9,
       0.9,
       0.84
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -13130,7 +14481,8 @@
       0.5,
       0.5,
       0.5
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -13145,7 +14497,8 @@
      "values": [
       1.15,
       1.33
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -13156,12 +14509,13 @@
    "effects": [
     {
      "stat": "critRate",
-     "op": "mul",
+     "op": "basemul",
      "values": [
-      1.15,
-      1.25,
-      1.3
-     ]
+      0.15,
+      0.25,
+      0.3
+     ],
+     "order": 48
     }
    ]
   },
@@ -13174,10 +14528,11 @@
      "stat": "critDmg",
      "op": "mul",
      "values": [
-      1.25,
       1.3,
+      1.325,
       1.35
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -13193,7 +14548,8 @@
       1.08,
       1.12,
       1.15
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -13209,7 +14565,8 @@
       1.08,
       1.12,
       1.15
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -13223,14 +14580,16 @@
      "op": "mul",
      "values": [
       10.0
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "mDef",
      "op": "mul",
      "values": [
       10.0
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -13244,10 +14603,11 @@
      "op": "mul",
      "values": [
       0.15,
-      0.3,
       0.5,
-      0.8
-     ]
+      0.8,
+      1.0
+     ],
+     "order": 48
     }
    ]
   },
@@ -13261,49 +14621,56 @@
      "op": "mul",
      "values": [
       0.55
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "accCombat",
      "op": "sub",
      "values": [
       4.0
-     ]
+     ],
+     "order": 64
     },
     {
      "stat": "rEvas",
      "op": "sub",
      "values": [
       4.0
-     ]
+     ],
+     "order": 64
     },
     {
      "stat": "pDef",
      "op": "mul",
      "values": [
       0.55
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pAtkSpd",
      "op": "mul",
      "values": [
       0.75
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "critRate",
-     "op": "mul",
+     "op": "basemul",
      "values": [
-      0.77
-     ]
+      -0.23
+     ],
+     "order": 48
     },
     {
      "stat": "mDef",
      "op": "mul",
      "values": [
       0.2
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -13317,7 +14684,8 @@
      "op": "mul",
      "values": [
       0.2
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -13331,14 +14699,16 @@
      "op": "mul",
      "values": [
       0.2
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "mDef",
      "op": "mul",
      "values": [
       0.2
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -13363,7 +14733,8 @@
       6.0,
       8.5,
       11.0
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -13374,22 +14745,23 @@
    "effects": [
     {
      "stat": "critRate",
-     "op": "mul",
+     "op": "basemul",
      "values": [
-      1.25,
-      1.27,
-      1.3,
-      1.3,
-      1.3,
-      1.3,
-      1.3,
-      1.3,
-      1.3,
-      1.3,
-      1.3,
-      1.3,
-      1.3
-     ]
+      0.25,
+      0.27,
+      0.3,
+      0.3,
+      0.3,
+      0.3,
+      0.3,
+      0.3,
+      0.3,
+      0.3,
+      0.3,
+      0.3,
+      0.3
+     ],
+     "order": 48
     },
     {
      "stat": "critDmg",
@@ -13408,7 +14780,8 @@
       1.25,
       1.25,
       1.25
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -13434,7 +14807,8 @@
       1.1,
       1.1,
       1.1
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "accCombat",
@@ -13453,7 +14827,8 @@
       3.0,
       3.0,
       3.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -13479,7 +14854,8 @@
       1.35,
       1.35,
       1.35
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -13505,7 +14881,8 @@
       0.65,
       0.65,
       0.65
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -13518,7 +14895,7 @@
      "stat": "mDef",
      "op": "mul",
      "values": [
-      0.94,
+      0.95,
       0.92,
       0.9,
       0.9,
@@ -13531,7 +14908,8 @@
       0.9,
       0.9,
       0.9
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pDef",
@@ -13550,7 +14928,8 @@
       0.9,
       0.9,
       0.9
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -13563,7 +14942,7 @@
      "stat": "mDef",
      "op": "mul",
      "values": [
-      0.94,
+      0.95,
       0.92,
       0.9,
       0.9,
@@ -13576,7 +14955,8 @@
       0.9,
       0.9,
       0.9
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pDef",
@@ -13595,7 +14975,8 @@
       0.9,
       0.9,
       0.9
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -13620,7 +15001,8 @@
       5.0,
       5.0,
       5.0
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pDef",
@@ -13638,7 +15020,8 @@
       5.0,
       5.0,
       5.0
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pAtkSpd",
@@ -13656,7 +15039,8 @@
       0.3,
       0.3,
       0.3
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "runSpd",
@@ -13674,7 +15058,8 @@
       0.1,
       0.1,
       0.1
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -13688,7 +15073,8 @@
      "op": "add",
      "values": [
       9.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -13764,32 +15150,42 @@
      "op": "mul",
      "values": [
       1.22
-     ]
+     ],
+     "order": 48
     }
    ]
   },
   {
    "skillId": 5044,
    "name": "NPC Ultimate Defense",
-   "levels": 3,
+   "levels": 2,
    "effects": [
     {
      "stat": "pDef",
      "op": "add",
      "values": [
       1800.0,
-      3600.0,
-      9000.0
-     ]
+      3600.0
+     ],
+     "order": 64
     },
     {
      "stat": "mDef",
      "op": "add",
      "values": [
       1350.0,
-      2700.0,
-      9000.0
-     ]
+      2700.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "cancelVuln",
+     "op": "addMul",
+     "values": [
+      80.0,
+      80.0
+     ],
+     "order": 64
     }
    ]
   },
@@ -13803,14 +15199,16 @@
      "op": "mul",
      "values": [
       1.33
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "critRate",
-     "op": "mul",
+     "op": "basemul",
      "values": [
-      1.3
-     ]
+      0.3
+     ],
+     "order": 48
     }
    ]
   },
@@ -13824,14 +15222,34 @@
      "op": "mul",
      "values": [
       1.33
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pAtk",
      "op": "mul",
      "values": [
       1.15
-     ]
+     ],
+     "order": 48
+    }
+   ]
+  },
+  {
+   "skillId": 5084,
+   "name": "NPC Blinding Blow",
+   "levels": 4,
+   "effects": [
+    {
+     "stat": "runSpd",
+     "op": "add",
+     "values": [
+      40.0,
+      40.0,
+      40.0,
+      40.0
+     ],
+     "order": 64
     }
    ]
   },
@@ -13846,7 +15264,8 @@
      "values": [
       1.15,
       1.33
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pAtk",
@@ -13854,7 +15273,8 @@
      "values": [
       1.9,
       2.8
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pDef",
@@ -13862,7 +15282,8 @@
      "values": [
       1.0,
       2.8
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -13875,10 +15296,11 @@
      "stat": "pAtk",
      "op": "mul",
      "values": [
-      1.05,
       1.1,
-      1.15
-     ]
+      1.1,
+      1.1
+     ],
+     "order": 48
     }
    ]
   },
@@ -13891,10 +15313,11 @@
      "stat": "mAtk",
      "op": "mul",
      "values": [
-      1.05,
       1.1,
-      1.15
-     ]
+      1.1,
+      1.1
+     ],
+     "order": 48
     }
    ]
   },
@@ -13908,7 +15331,8 @@
      "op": "mul",
      "values": [
       1.5
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -13922,14 +15346,24 @@
      "op": "add",
      "values": [
       1000.0
-     ]
+     ],
+     "order": 64
     },
     {
      "stat": "mDef",
      "op": "add",
      "values": [
       800.0
-     ]
+     ],
+     "order": 64
+    },
+    {
+     "stat": "cancelVuln",
+     "op": "addMul",
+     "values": [
+      80.0
+     ],
+     "order": 64
     }
    ]
   },
@@ -13940,10 +15374,11 @@
    "effects": [
     {
      "stat": "debuffVuln",
-     "op": "sub",
+     "op": "addMul",
      "values": [
       60.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -13957,14 +15392,16 @@
      "op": "mul",
      "values": [
       1.4
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "regCp",
      "op": "mul",
      "values": [
       1.4
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -13978,13 +15415,14 @@
      "op": "mul",
      "values": [
       1.2
-     ]
+     ],
+     "order": 48
     }
    ]
   },
   {
    "skillId": 5128,
-   "name": "Maximize long-range weapon use",
+   "name": "Maximum Archery",
    "levels": 1,
    "effects": [
     {
@@ -13993,6 +15431,7 @@
      "values": [
       1.2
      ],
+     "order": 48,
      "using": [
       "BOW"
      ]
@@ -14003,6 +15442,7 @@
      "values": [
       10.0
      ],
+     "order": 64,
      "using": [
       "BOW"
      ]
@@ -14019,20 +15459,22 @@
      "op": "add",
      "values": [
       15.0
-     ]
+     ],
+     "order": 64
     },
     {
      "stat": "blowRate",
      "op": "mul",
      "values": [
       1.2
-     ]
+     ],
+     "order": 48
     }
    ]
   },
   {
    "skillId": 5140,
-   "name": "Force Curse",
+   "name": "Dark Curse",
    "levels": 1,
    "effects": [
     {
@@ -14040,7 +15482,8 @@
      "op": "mul",
      "values": [
       0.77
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -14054,21 +15497,88 @@
      "op": "mul",
      "values": [
       0.5
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pDef",
      "op": "mul",
      "values": [
       0.5
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "runSpd",
      "op": "mul",
      "values": [
       0.5
-     ]
+     ],
+     "order": 48
+    },
+    {
+     "stat": "magicalMpConsumeRate",
+     "op": "mul",
+     "values": [
+      3.0
+     ],
+     "order": 48
+    },
+    {
+     "stat": "physicalMpConsumeRate",
+     "op": "mul",
+     "values": [
+      3.0
+     ],
+     "order": 48
+    },
+    {
+     "stat": "danceMpConsumeRate",
+     "op": "mul",
+     "values": [
+      3.0
+     ],
+     "order": 48
+    },
+    {
+     "stat": "fireRes",
+     "op": "subDiv",
+     "values": [
+      50.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "windRes",
+     "op": "subDiv",
+     "values": [
+      50.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "waterRes",
+     "op": "subDiv",
+     "values": [
+      50.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "earthRes",
+     "op": "subDiv",
+     "values": [
+      50.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "regHp",
+     "op": "mul",
+     "values": [
+      0.1
+     ],
+     "order": 48
     }
    ]
   },
@@ -14091,7 +15601,8 @@
       192.0,
       216.0,
       240.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -14137,7 +15648,8 @@
       128.0,
       144.0,
       160.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -14160,7 +15672,8 @@
       192.0,
       216.0,
       240.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -14173,17 +15686,18 @@
      "stat": "pAtk",
      "op": "mul",
      "values": [
+      1.01,
+      1.02,
+      1.03,
+      1.04,
+      1.05,
       1.06,
       1.07,
       1.08,
       1.09,
-      1.1,
-      1.11,
-      1.12,
-      1.13,
-      1.14,
-      1.15
-     ]
+      1.1
+     ],
+     "order": 48
     }
    ]
   },
@@ -14196,17 +15710,18 @@
      "stat": "mAtk",
      "op": "mul",
      "values": [
+      1.02,
+      1.04,
       1.06,
-      1.07,
       1.08,
-      1.09,
       1.1,
-      1.11,
       1.12,
-      1.13,
       1.14,
-      1.15
-     ]
+      1.16,
+      1.18,
+      1.2
+     ],
+     "order": 48
     }
    ]
   },
@@ -14219,33 +15734,35 @@
      "stat": "pvpPhysDmg",
      "op": "mul",
      "values": [
-      1.15,
-      1.15,
-      1.15,
-      1.15,
-      1.15,
-      1.15,
-      1.15,
-      1.15,
-      1.15,
-      1.15
-     ]
+      1.01,
+      1.02,
+      1.03,
+      1.04,
+      1.05,
+      1.06,
+      1.07,
+      1.08,
+      1.09,
+      1.1
+     ],
+     "order": 48
     },
     {
      "stat": "pvpPhysSkillsDmg",
      "op": "mul",
      "values": [
-      1.15,
-      1.15,
-      1.15,
-      1.15,
-      1.15,
-      1.15,
-      1.15,
-      1.15,
-      1.15,
-      1.15
-     ]
+      1.01,
+      1.02,
+      1.03,
+      1.04,
+      1.05,
+      1.06,
+      1.07,
+      1.08,
+      1.09,
+      1.1
+     ],
+     "order": 48
     }
    ]
   },
@@ -14258,17 +15775,18 @@
      "stat": "pDef",
      "op": "mul",
      "values": [
+      1.01,
+      1.02,
+      1.03,
+      1.04,
+      1.05,
       1.06,
       1.07,
       1.08,
       1.09,
-      1.1,
-      1.11,
-      1.12,
-      1.13,
-      1.14,
-      1.15
-     ]
+      1.1
+     ],
+     "order": 48
     }
    ]
   },
@@ -14281,17 +15799,18 @@
      "stat": "mDef",
      "op": "mul",
      "values": [
+      1.02,
+      1.04,
       1.06,
-      1.07,
       1.08,
-      1.09,
       1.1,
-      1.11,
       1.12,
-      1.13,
       1.14,
-      1.15
-     ]
+      1.16,
+      1.18,
+      1.2
+     ],
+     "order": 48
     }
    ]
   },
@@ -14304,33 +15823,35 @@
      "stat": "pvpPhysDmg",
      "op": "mul",
      "values": [
-      0.85,
-      0.85,
-      0.85,
-      0.85,
-      0.85,
-      0.85,
-      0.85,
-      0.85,
-      0.85,
-      0.85
-     ]
+      0.99,
+      0.98,
+      0.97,
+      0.96,
+      0.95,
+      0.94,
+      0.93,
+      0.92,
+      0.91,
+      0.9
+     ],
+     "order": 48
     },
     {
      "stat": "pvpPhysSkillsDmg",
      "op": "mul",
      "values": [
-      0.85,
-      0.85,
-      0.85,
-      0.85,
-      0.85,
-      0.85,
-      0.85,
-      0.85,
-      0.85,
-      0.85
-     ]
+      0.99,
+      0.98,
+      0.97,
+      0.96,
+      0.95,
+      0.94,
+      0.93,
+      0.92,
+      0.91,
+      0.9
+     ],
+     "order": 48
     }
    ]
   },
@@ -14353,7 +15874,8 @@
       3.0,
       3.0,
       4.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -14371,12 +15893,13 @@
       1.0,
       2.0,
       2.0,
+      2.0,
       3.0,
       3.0,
-      4.0,
-      4.0,
-      5.0
-     ]
+      3.0,
+      4.0
+     ],
+     "order": 64
     }
    ]
   },
@@ -14387,19 +15910,20 @@
    "effects": [
     {
      "stat": "critRate",
-     "op": "mul",
+     "op": "basemul",
      "values": [
-      1.2,
-      1.23,
-      1.27,
-      1.3,
-      1.33,
-      1.37,
-      1.4,
-      1.43,
-      1.47,
-      1.5
-     ]
+      0.05,
+      0.05,
+      0.05,
+      0.1,
+      0.1,
+      0.1,
+      0.15,
+      0.15,
+      0.15,
+      0.2
+     ],
+     "order": 48
     }
    ]
   },
@@ -14410,19 +15934,20 @@
    "effects": [
     {
      "stat": "mCritRate",
-     "op": "mul",
+     "op": "basemul",
      "values": [
-      1.2,
-      1.23,
-      1.27,
-      1.3,
-      1.33,
-      1.37,
-      1.4,
-      1.43,
-      1.47,
-      1.5
-     ]
+      0.01,
+      0.01,
+      0.01,
+      0.02,
+      0.02,
+      0.02,
+      0.03,
+      0.03,
+      0.03,
+      0.04
+     ],
+     "order": 16
     }
    ]
   },
@@ -14445,7 +15970,8 @@
       0.7,
       0.7,
       0.7
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -14468,7 +15994,8 @@
       0.77,
       0.77,
       0.77
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -14483,63 +16010,83 @@
      "values": [
       1.15,
       1.33
-     ]
+     ],
+     "order": 48
     }
    ]
   },
   {
    "skillId": 5187,
    "name": "Pet Vampiric Rage",
-   "levels": 1,
+   "levels": 4,
    "effects": [
     {
      "stat": "absorbDam",
      "op": "add",
      "values": [
-      6.0
-     ]
+      6.0,
+      7.0,
+      8.0,
+      9.0
+     ],
+     "order": 64
     }
    ]
   },
   {
    "skillId": 5188,
    "name": "Pet Regeneration",
-   "levels": 1,
+   "levels": 3,
    "effects": [
     {
      "stat": "regHp",
      "op": "mul",
      "values": [
-      1.1
-     ]
+      1.1,
+      1.15,
+      1.2
+     ],
+     "order": 48
     }
    ]
   },
   {
    "skillId": 5189,
    "name": "Pet Blessed Body",
-   "levels": 1,
+   "levels": 6,
    "effects": [
     {
      "stat": "maxHp",
      "op": "mul",
      "values": [
-      1.1
-     ]
+      1.1,
+      1.15,
+      1.2,
+      1.25,
+      1.3,
+      1.35
+     ],
+     "order": 48
     }
    ]
   },
   {
    "skillId": 5190,
    "name": "Pet Blessed Soul",
-   "levels": 1,
+   "levels": 6,
    "effects": [
     {
      "stat": "maxMp",
      "op": "mul",
      "values": [
-      1.1
-     ]
+      1.1,
+      1.15,
+      1.2,
+      1.25,
+      1.3,
+      1.35
+     ],
+     "order": 48
     }
    ]
   },
@@ -14555,7 +16102,8 @@
       2.0,
       3.0,
       4.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -14570,7 +16118,8 @@
      "values": [
       20.0,
       33.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -14586,7 +16135,8 @@
       1.15,
       1.23,
       1.3
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -14602,7 +16152,8 @@
       1.55,
       1.65,
       1.75
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -14618,7 +16169,8 @@
       0.77,
       0.77,
       0.77
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -14634,7 +16186,8 @@
       0.77,
       0.77,
       0.77
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -14650,7 +16203,8 @@
       0.7,
       0.7,
       0.7
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -14666,7 +16220,8 @@
       0.77,
       0.77,
       0.77
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -14681,7 +16236,8 @@
      "values": [
       18.0,
       25.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -14694,8 +16250,9 @@
      "stat": "runSpd",
      "op": "mul",
      "values": [
-      0.85
-     ]
+      0.5
+     ],
+     "order": 48
     }
    ]
   },
@@ -14708,8 +16265,9 @@
      "stat": "pAtkSpd",
      "op": "mul",
      "values": [
-      0.85
-     ]
+      0.77
+     ],
+     "order": 48
     }
    ]
   },
@@ -14723,7 +16281,8 @@
      "op": "add",
      "values": [
       33.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -14737,7 +16296,8 @@
      "op": "mul",
      "values": [
       1.15
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -14751,7 +16311,8 @@
      "op": "mul",
      "values": [
       1.35
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -14765,7 +16326,8 @@
      "op": "add",
      "values": [
       9.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -14779,7 +16341,8 @@
      "op": "mul",
      "values": [
       1.2
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -14793,7 +16356,8 @@
      "op": "mul",
      "values": [
       1.15
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -14807,7 +16371,8 @@
      "op": "mul",
      "values": [
       1.35
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -14821,7 +16386,8 @@
      "op": "mul",
      "values": [
       1.3
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -14835,7 +16401,8 @@
      "op": "sub",
      "values": [
       18.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -14849,7 +16416,8 @@
      "op": "mul",
      "values": [
       1.55
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -14862,11 +16430,12 @@
      "stat": "absorbDam",
      "op": "add",
      "values": [
-      9.0,
-      9.0,
-      9.0,
-      9.0
-     ]
+      18.0,
+      18.0,
+      18.0,
+      18.0
+     ],
+     "order": 64
     }
    ]
   },
@@ -14879,51 +16448,56 @@
      "stat": "pAtkSpd",
      "op": "mul",
      "values": [
-      2.0,
-      3.0,
-      4.0,
-      5.0
-     ]
+      1.25,
+      1.5,
+      1.75,
+      2.0
+     ],
+     "order": 48
     },
     {
      "stat": "runSpd",
      "op": "mul",
      "values": [
-      2.0,
-      3.0,
-      4.0,
-      5.0
-     ]
+      1.25,
+      1.5,
+      1.75,
+      2.0
+     ],
+     "order": 48
     },
     {
      "stat": "mAtkSpd",
      "op": "mul",
      "values": [
-      2.0,
-      3.0,
-      4.0,
-      5.0
-     ]
+      1.25,
+      1.5,
+      1.75,
+      2.0
+     ],
+     "order": 48
     },
     {
-     "stat": "pAtk",
+     "stat": "pReuse",
      "op": "mul",
      "values": [
-      250.0,
-      500.0,
-      750.0,
-      1500.0
-     ]
+      0.75,
+      0.5,
+      0.25,
+      0.01
+     ],
+     "order": 48
     },
     {
-     "stat": "mAtk",
+     "stat": "mReuse",
      "op": "mul",
      "values": [
-      250.0,
-      500.0,
-      750.0,
-      1500.0
-     ]
+      0.75,
+      0.5,
+      0.25,
+      0.01
+     ],
+     "order": 48
     }
    ]
   },

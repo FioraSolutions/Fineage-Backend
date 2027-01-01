@@ -8,6 +8,8 @@ namespace Fineage.QaBots.Behaviors;
 /// </summary>
 public sealed class AssertAcisSkillsBehavior : IQaBehavior
 {
+    public QaBehaviorActivityExpectation ActivityExpectation => QaBehaviorActivityExpectation.Passive;
+
     public string Name => "assert_acis_skills";
 
     public Task<QaActionResult> ExecuteAsync(QaBehaviorContext ctx, CancellationToken ct)

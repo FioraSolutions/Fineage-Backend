@@ -11,6 +11,8 @@ public sealed class AssertAcisKillRewardBehavior : IQaBehavior
 {
     public const long FullDamageShare = 100;
 
+    public QaBehaviorActivityExpectation ActivityExpectation => QaBehaviorActivityExpectation.Passive;
+
     public string Name => "assert_acis_kill_reward";
 
     public async Task<QaActionResult> ExecuteAsync(QaBehaviorContext ctx, CancellationToken ct)

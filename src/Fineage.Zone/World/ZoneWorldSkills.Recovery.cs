@@ -120,6 +120,51 @@ public sealed partial class ZoneWorld
         return any;
     }
 
+    /// <summary>
+    /// aCis <c>HealPercent</c> handler runs after the <c>BUFF</c> handler: percent heal uses max HP/MP/CP after
+    /// buff stat funcs apply (<c>Battle Roar</c> 121, <c>Revival</c> 181, …).
+    /// </summary>
+    internal bool ApplyAcisPercentRecoveryAfterBuff(
+        ZoneEntity caster,
+        ZoneEntity target,
+        SkillDefinition template,
+        SkillLevelData levelData)
+    {
+        if (levelData.Power <= 0)
+            return false;
+        string skillType = (template.AcisSkillType ?? "").Trim().ToUpperInvariant();
+        bool hp = false, mp = false, cp = false;
+        switch (skillType)
+        {
+            case "HEAL_PERCENT":
+                hp = true;
+                break;
+            case "MANAHEAL_PERCENT":
+                mp = true;
+                break;
+            case "CPHEAL_PERCENT":
+                cp = true;
+                break;
+            default:
+                return false;
+        }
+
+        if (target.Dead)
+            return false;
+
+        bool any = false;
+        double power = levelData.Power;
+        if (hp)
+            any |= RestoreHp(caster, target, PercentOf(target.MaxHp, power));
+        if (mp)
+            any |= RestoreMp(caster, target, PercentOf(target.MaxMp, power));
+        if (cp)
+            any |= RestoreCp(caster, target, PercentOf(target.MaxCp, power));
+        if (any)
+            FanoutVitals(target, target.Kind == ZoneEntityKind.Player ? PlayerVitalsStatus(target) : StatusFor(target));
+        return any;
+    }
+
     /// <summary>True when the skill has a recovery row with a power at this level, or a legacy Heal power.</summary>
     internal bool HasRecoveryAmount(SkillDefinition template, SkillLevelData levelData, int level)
     {

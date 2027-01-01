@@ -17,6 +17,16 @@ public sealed class QaReport
     public QaPerfSummary? Perf { get; init; }
     public QaZoneBaselineCheck? ZoneBaseline { get; init; }
     public QaRunnerHealthSummary? RunnerHealth { get; init; }
+    public QaSupervisorRunSummary? Supervisor { get; init; }
 }
 
 public sealed record QaInvariantSummary(int Checked, int Failed);
+
+public sealed record QaSupervisorRunSummary(
+    int DistinctFindings,
+    int MergedDuplicates,
+    int UnfinishedEvaluations,
+    int SuppressedExternalCalls,
+    int CanceledInFlightCalls,
+    int ExternalCallsStarted,
+    int ExternalCallsCompleted);

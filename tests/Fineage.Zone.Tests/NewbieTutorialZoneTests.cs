@@ -20,6 +20,43 @@ public sealed class NewbieTutorialZoneTests
         new(TutorialScript.QuestId, (int)QuestPhase.Started, vars.Select(v => new QuestSaveVar(v.Key, v.Value)).ToArray());
 
     [Fact]
+    public async Task Newbie_helper_first_talk_removes_CE8_radar_without_clearing_a_different_pin()
+    {
+        const int HelperNpcId = 30009;
+        var helper = Assert.Single(
+            SpawnCatalog.LoadDefault().GetMap(SpawnCatalog.TalkingIslandVillageMapId).Npcs,
+            row => row.NpcId == HelperNpcId);
+        var bench = Village();
+        BenchPlayer actor = await bench.EnterAsync("radarclr", "Radar", quests: [Tutorial()]);
+
+        bench.World.NetEnterWorldTutorial(actor.Session);
+        bench.World.AdvanceQuestTimers(long.MaxValue / 4);
+        Assert.Null(await bench.World.TryTutorialRequestAsync(actor.Session, NetOpcode.RequestTutorialLinkHtml, "TE02", 0, CancellationToken.None));
+        Assert.Null(await bench.World.TryTutorialRequestAsync(actor.Session, NetOpcode.RequestTutorialClientEvent, null, 1, CancellationToken.None));
+        Assert.Null(await bench.World.TryTutorialRequestAsync(actor.Session, NetOpcode.RequestTutorialClientEvent, null, 2, CancellationToken.None));
+        Assert.Null(await bench.World.TryTutorialRequestAsync(actor.Session, NetOpcode.RequestTutorialClientEvent, null, 8, CancellationToken.None));
+        const int ce8X = -71424, ce8Y = 258336, ce8Z = -3109;
+        var ce8 = Assert.IsType<QuestDirectionNetMsg>(Assert.Single(bench.Rec.Of(FanoutQuestDirection))[1]);
+        Assert.Equal((0, true, ce8X, ce8Y, ce8Z), (ce8.QuestId, ce8.Show, ce8.X, ce8.Y, ce8.Z));
+
+        bench.Rec.Calls.Clear();
+        Assert.Null(bench.World.NpcScriptBypass(actor.Session, 31775, "RaidbossInfo", "25001"));
+        int bossX = Assert.IsType<QuestDirectionNetMsg>(Assert.Single(bench.Rec.Of(FanoutQuestDirection))[1]).X;
+        Assert.NotEqual(ce8X, bossX);
+
+        bench.Rec.Calls.Clear();
+        actor.MoveTo(helper.X, helper.Y, helper.Z);
+        Assert.Null(await actor.Talk(helper.ObjectId));
+        var removed = Assert.IsType<QuestDirectionNetMsg>(Assert.Single(bench.Rec.Of(FanoutQuestDirection))[1]);
+        Assert.Equal((0, false, ce8X, ce8Y, ce8Z), (removed.QuestId, removed.Show, removed.X, removed.Y, removed.Z));
+        Assert.DoesNotContain(bench.Rec.Of(FanoutQuestDirection), c =>
+        {
+            var m = Assert.IsType<QuestDirectionNetMsg>(c[1]);
+            return !m.Show && m.X == bossX;
+        });
+    }
+
+    [Fact]
     public async Task Newbie_guide_gives_the_kit_once_at_tutorial_ex_four_then_opens_its_chat()
     {
         var guide = Assert.Single(
@@ -30,6 +67,10 @@ public sealed class NewbieTutorialZoneTests
             quests: [Tutorial(("Ex", "4"))]);
 
         Assert.Null(await actor.Talk(guide.ObjectId));
+
+        var cleared = Assert.IsType<QuestDirectionNetMsg>(
+            bench.Rec.Of(FanoutQuestDirection).Select(c => c[1]).OfType<QuestDirectionNetMsg>().Single(m => !m.Show));
+        Assert.Equal((0, false, -84058, 243239, -3730), (cleared.QuestId, cleared.Show, cleared.X, cleared.Y, cleared.Z));
 
         var inventory = bench.Rec.Of(FanoutInventoryUpdate).Select(c => Assert.IsType<InventoryUpdateMsg>(c[1]))
             .SelectMany(m => m.Changes).ToList();

@@ -1,0 +1,38 @@
+# Local/nightly: deterministic autonomous brain (Phase 3b-1) on TI gremlins — not in PR ci-qa-smoke.
+name: local-autonomous-ti-mini
+seed: 1565
+botCount: 1
+durationSeconds: 900
+rampUpSeconds: 5
+classId: 0
+race: 0
+requireLoadtestSpawnRelocate: true
+spawnX: -84204
+spawnY: 240403
+spawnZ: -3720
+accountPrefix: qabot3b1
+appendRunIdToAccountPrefix: true
+expectedStartingLevel: 10
+targetLevel: 12
+huntingGroundId: ti_gremlins
+progressStallSeconds: 120
+commandTimeoutSeconds: 90
+forbidLoadtestCombat: true
+fightNpcTemplateId: 18342
+huntingLaneSpacingX: 0
+huntingLaneSpacingY: 0
+waypoints:
+  - { x: -84204, y: 240403, z: -3720 }
+  - { x: -71338, y: 258271, z: -3104 }
+steps:
+  - id: autonomous_grind
+    behavior: autonomous_progression
+    huntingGroundId: ti_gremlins
+    targetLevel: 12
+    merchantNpcTemplateId: 30004
+    buyListId: 14
+    buyItemId: 1835
+    shotItemId: 1835
+    buyCount: 200
+    waypoints:
+      - { x: -71338, y: 258271, z: -3104 }

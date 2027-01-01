@@ -32,6 +32,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SKILLS_JSON = ROOT / "data" / "skills.json"
 GUARANTEED_JSON = ROOT / "data/debuff-land-rate-guaranteed.json"
 ACIS_AUDIT_JSON = ROOT / "data/debuff-land-rate-acis-audit.json"
+ACIS_EFFECT_ZONE_DEBUFF_JSON = ROOT / "data/acis-effect-zone-debuff-skills.json"
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import sync_skill_defs_from_mobius as mobius  # noqa: E402
@@ -74,15 +75,42 @@ def mobius_has_positive_rate(rates: list[int] | None) -> bool:
     return rates is not None and any(int(r) > 0 for r in rates)
 
 
-def load_acis_rolling_skill_ids() -> set[int]:
-    if not ACIS_AUDIT_JSON.is_file():
+def load_acis_effect_zone_debuff_skill_ids() -> set[int]:
+    if not ACIS_EFFECT_ZONE_DEBUFF_JSON.is_file():
         return set()
-    audit = json.loads(ACIS_AUDIT_JSON.read_text())
-    return {
-        int(sid)
-        for sid, row in (audit.get("entries") or {}).items()
-        if row.get("recommendation") == "migrate_to_rolling_in_pr_b2"
-    }
+    data = json.loads(ACIS_EFFECT_ZONE_DEBUFF_JSON.read_text())
+    return {int(x) for x in data.get("skillIds") or []}
+
+
+def load_acis_rolling_skill_ids() -> set[int]:
+    ids: set[int] = set()
+    if ACIS_AUDIT_JSON.is_file():
+        audit = json.loads(ACIS_AUDIT_JSON.read_text())
+        ids.update(
+            int(sid)
+            for sid, row in (audit.get("entries") or {}).items()
+            if row.get("recommendation") == "migrate_to_rolling_in_pr_b2"
+        )
+    ids.update(load_acis_effect_zone_debuff_skill_ids())
+    return ids
+
+
+def check_acis_effect_zone_debuff_registry(acis_rolling: set[int]) -> list[str]:
+    """Effect-zone NPC debuffs must use aCis rolling land metadata (Mobius basicProperty is documented drift only)."""
+    problems: list[str] = []
+    if not ACIS_EFFECT_ZONE_DEBUFF_JSON.is_file():
+        return problems
+    data = json.loads(ACIS_EFFECT_ZONE_DEBUFF_JSON.read_text())
+    for sid in sorted(int(x) for x in data.get("skillIds") or []):
+        if sid not in acis_rolling:
+            problems.append(
+                f"skill {sid}: listed in {ACIS_EFFECT_ZONE_DEBUFF_JSON.name} "
+                "but missing migrate_to_rolling_in_pr_b2 in debuff-land-rate-acis-audit.json"
+            )
+        entry = (data.get("mobiusLandMetaNotAuthoritative") or {}).get(str(sid))
+        if not entry:
+            problems.append(f"skill {sid}: missing mobiusLandMetaNotAuthoritative doc in effect-zone registry")
+    return problems
 
 
 def effect_power_at(row: dict, level_idx: int = 0) -> int | None:
@@ -540,6 +568,7 @@ def main() -> int:
         if debuff_missing_mobius:
             problems.extend(f"debuff skill {sid} missing from Mobius XML" for sid in debuff_missing_mobius)
         problems.extend(check_minus_one_registry(mob, minus_one, sources))
+        problems.extend(check_acis_effect_zone_debuff_registry(acis_rolling))
         if updated:
             for sid in sorted(updated)[:40]:
                 b = land_meta_slice(next(r for r in data["skills"] if r["skillId"] == sid))
