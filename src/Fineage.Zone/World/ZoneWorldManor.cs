@@ -521,8 +521,17 @@ public sealed partial class ZoneWorld
             return Refuse(session, "manor", "sell-crops", "bad_request", 0, "empty crop order");
 
         var plan = new List<(ManorRowNet Row, ManorProcure Procure, int RewardId)>();
+        var seen = new HashSet<int>();
         foreach (var row in c.Rows)
         {
+            if (ManorRules.CropBatchDuplicateObjectIdError(!seen.Add(row.ObjectId)) is { } dup)
+            {
+                ZoneLog.Warn(
+                    $"[manor] sell-crops rejected duplicate inventory object id {row.ObjectId} player={player.ObjectId}");
+                return Refuse(session, "manor", "sell-crops", dup, 0,
+                    $"duplicate inventory object id {row.ObjectId} in crop batch");
+            }
+
             var item = inventory.Find(row.ObjectId);
             if (item == null || item.ItemId != row.ItemId || row.Count <= 0 || item.Count < row.Count || item.IsEquipped)
                 return Refuse(session, "manor", "sell-crops", ManorProtocol.Product, 0,

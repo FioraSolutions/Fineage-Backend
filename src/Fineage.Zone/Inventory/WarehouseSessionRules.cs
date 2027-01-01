@@ -10,7 +10,7 @@ public static class WarehouseSessionRules
         isWarehouseNpc ? null : "bad_request";
 
     public static string? LineDuplicateError(bool objectIdAlreadySeen) =>
-        objectIdAlreadySeen ? "bad_request" : null;
+        InventoryBatchRules.DuplicateObjectIdLineError(objectIdAlreadySeen, "bad_request");
 
     public static string? NonStackableCountError(bool stackable, int count) =>
         !stackable && count != 1 ? "bad_request" : null;

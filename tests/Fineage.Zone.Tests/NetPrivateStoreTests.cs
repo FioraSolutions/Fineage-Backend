@@ -219,6 +219,98 @@ public sealed class NetPrivateStoreTests
     }
 
     [Fact]
+    public async Task Open_sell_rejects_duplicate_inventory_object_id_without_opening_store()
+    {
+        var (kit, _) = World();
+        var (seller, sellerEntity) = await kit.EnterAsync(classId: 0);
+        var offered = Tradable(sellerEntity);
+        int objectId = offered.ObjectId;
+        int adenaBefore = sellerEntity.Inventory!.CountOf(ShopTrade.AdenaItemId);
+
+        Assert.Equal(PrivateStoreProtocol.Item, await kit.World.TrySetPrivateStoreSellAsync(seller, new SetPrivateStoreSellMsg
+        {
+            Items =
+            [
+                new PrivateStoreSellRowMsg { InventoryObjectId = objectId, Count = 1, Price = 10 },
+                new PrivateStoreSellRowMsg { InventoryObjectId = objectId, Count = 1, Price = 20 }
+            ]
+        }, default));
+
+        Assert.Equal(PrivateStoreProtocol.TypeNone, sellerEntity.PrivateStoreType);
+        Assert.Contains(sellerEntity.Inventory.Items, item => item.ObjectId == objectId);
+        Assert.Equal(adenaBefore, sellerEntity.Inventory.CountOf(ShopTrade.AdenaItemId));
+    }
+
+    [Fact]
+    public async Task Buy_rejects_duplicate_lines_for_same_listed_object_id()
+    {
+        var (kit, _) = World();
+        var (seller, sellerEntity) = await kit.EnterAsync(classId: 0);
+        var (buyer, buyerEntity) = await kit.EnterAsync(classId: 1);
+        var offered = Tradable(sellerEntity);
+        int objectId = offered.ObjectId;
+        const long price = 25;
+        int buyerAdenaBefore = 500;
+        GiveAdena(buyerEntity, buyerAdenaBefore);
+
+        Assert.Null(await kit.World.TrySetPrivateStoreSellAsync(seller, new SetPrivateStoreSellMsg
+        {
+            Items = [new PrivateStoreSellRowMsg { InventoryObjectId = objectId, Count = 1, Price = price }]
+        }, default));
+
+        int sellerAdenaBefore = sellerEntity.Inventory!.CountOf(ShopTrade.AdenaItemId);
+        Assert.Equal(PrivateStoreProtocol.Item, await kit.World.TryPrivateStoreBuyAsync(buyer, new PrivateStoreBuyMsg
+        {
+            StoreObjectId = sellerEntity.ObjectId,
+            Items =
+            [
+                new PrivateStoreSellRowMsg { InventoryObjectId = objectId, Count = 1, Price = price },
+                new PrivateStoreSellRowMsg { InventoryObjectId = objectId, Count = 1, Price = price }
+            ]
+        }, default));
+
+        Assert.Contains(sellerEntity.Inventory.Items, item => item.ObjectId == objectId);
+        Assert.Equal(sellerAdenaBefore, sellerEntity.Inventory.CountOf(ShopTrade.AdenaItemId));
+        Assert.Equal(buyerAdenaBefore, buyerEntity.Inventory!.CountOf(ShopTrade.AdenaItemId));
+        Assert.DoesNotContain(kit.Ledger.Entries, entry => entry.Transaction.Kind == LedgerTxKind.StoreSale);
+    }
+
+    [Fact]
+    public async Task Sell_to_buy_store_rejects_duplicate_inventory_object_id()
+    {
+        var (kit, _) = World();
+        var (seller, sellerEntity) = await kit.EnterAsync(classId: 0);
+        var (buyer, buyerEntity) = await kit.EnterAsync(classId: 1);
+        var offered = Tradable(sellerEntity);
+        int objectId = offered.ObjectId;
+        int itemId = offered.ItemId;
+        const long price = 30;
+        GiveAdena(buyerEntity, 500);
+
+        Assert.Null(await kit.World.TrySetPrivateStoreBuyAsync(buyer, new SetPrivateStoreBuyMsg
+        {
+            Items = [new PrivateStoreBuyRowMsg { ItemId = itemId, Count = 1, Price = price }]
+        }, default));
+
+        int sellerAdenaBefore = sellerEntity.Inventory!.CountOf(ShopTrade.AdenaItemId);
+        int buyerAdenaBefore = buyerEntity.Inventory!.CountOf(ShopTrade.AdenaItemId);
+        Assert.Equal(PrivateStoreProtocol.Item, await kit.World.TryPrivateStoreSellToAsync(seller, new PrivateStoreSellToMsg
+        {
+            StoreObjectId = buyerEntity.ObjectId,
+            Items =
+            [
+                new PrivateStoreSellRowMsg { InventoryObjectId = objectId, Count = 1, Price = price },
+                new PrivateStoreSellRowMsg { InventoryObjectId = objectId, Count = 1, Price = price }
+            ]
+        }, default));
+
+        Assert.Contains(sellerEntity.Inventory.Items, item => item.ObjectId == objectId);
+        Assert.Equal(sellerAdenaBefore, sellerEntity.Inventory.CountOf(ShopTrade.AdenaItemId));
+        Assert.Equal(buyerAdenaBefore, buyerEntity.Inventory.CountOf(ShopTrade.AdenaItemId));
+        Assert.DoesNotContain(kit.Ledger.Entries, entry => entry.Transaction.Kind == LedgerTxKind.StoreSale);
+    }
+
+    [Fact]
     public async Task Package_sell_rejects_partial_and_buys_all()
     {
         var (kit, rec) = World();

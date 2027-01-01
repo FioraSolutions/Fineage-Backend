@@ -151,8 +151,12 @@ public sealed partial class ZoneWorld
         {
             if (PrivateStoreRules.SellRowShapeError(row.Count, row.Price, row.InventoryObjectId) is { } shape)
                 return shape;
-            if (!seen.Add(row.InventoryObjectId))
-                return PrivateStoreProtocol.Item;
+            if (PrivateStoreRules.DuplicateInventoryObjectIdError(!seen.Add(row.InventoryObjectId)) is { } dup)
+            {
+                ZoneLog.Warn(
+                    $"private store sell listing rejected duplicate inventory object id {row.InventoryObjectId} player={player.ObjectId}");
+                return dup;
+            }
             var item = player.Inventory.Find(row.InventoryObjectId);
             if (PrivateStoreRules.SellStockError(
                     found: item != null,
@@ -213,8 +217,12 @@ public sealed partial class ZoneWorld
                 return shape;
             if (row.ItemId == ShopTrade.AdenaItemId)
                 return PrivateStoreProtocol.Item;
-            if (!seen.Add(row.ItemId))
-                return PrivateStoreProtocol.Item;
+            if (PrivateStoreRules.DuplicateBatchLineError(!seen.Add(row.ItemId)) is { } buyDup)
+            {
+                ZoneLog.Warn(
+                    $"private store buy listing rejected duplicate item id {row.ItemId} player={player.ObjectId}");
+                return buyDup;
+            }
             if (!_game.Items.TryGet(row.ItemId, out var template) || template == null || !template.CanDropTradeStore)
                 return PrivateStoreProtocol.Item;
             if (!template.Stackable && row.Count != 1)

@@ -1,4 +1,5 @@
 using Fineage.Protocol;
+using Fineage.Zone.Inventory;
 
 namespace Fineage.Zone.Manor;
 
@@ -91,6 +92,10 @@ public static class ManorRules
     }
 
     /// <summary>Mobius <c>scheduleModeChange</c>: the next wall-clock time the mode advances, never sooner than 1 s.</summary>
+    /// <summary>Reject a crop/seed batch line that repeats the same inventory object id.</summary>
+    public static string? CropBatchDuplicateObjectIdError(bool objectIdAlreadyInBatch) =>
+        InventoryBatchRules.DuplicateObjectIdLineError(objectIdAlreadyInBatch, "bad_request");
+
     public static long NextChange(int mode, long nowMs, int offsetMinutes)
     {
         int target = mode switch
