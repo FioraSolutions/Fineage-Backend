@@ -22,6 +22,15 @@ public sealed class PathPlanner
         (-1, -1, true),
     ];
 
+    internal int LastSegmentedHopCount { get; private set; }
+    internal (int X, int Y, int Z) LastSegmentedPosition { get; private set; }
+    internal IReadOnlyList<(int X, int Y, int Z)> LastSegmentedChain { get; private set; } = [];
+    internal int LastApproachAttempts { get; private set; }
+    internal PathPlanStatus LastApproachBest { get; private set; }
+    internal int LastConcatVerifiedCount { get; private set; } = -1;
+    internal bool LastConcatGoalOk { get; private set; }
+    internal bool LastConcatLegsOk { get; private set; }
+
     readonly GeoEngine _geo;
     readonly DoorTable? _doors;
     readonly PathCellPenalties? _penalties;
@@ -42,13 +51,30 @@ public sealed class PathPlanner
     public PathPlanResult Plan(int ox, int oy, int oz, PathGoal goal, CancellationToken ct = default) =>
         Plan(ox, oy, oz, goal, allowHeavySearch: true, ct);
 
+    internal IReadOnlyList<(int X, int Y, int Z)>? DebugVerifyLegs(IReadOnlyList<(int X, int Y, int Z)> points) =>
+        VerifyMoveCheckLegs(points.ToList());
+
+    internal PathPlanResult DebugLocalAStar(int ox, int oy, int oz, PathGoal goal, int maxNodes = 100_000, CancellationToken ct = default)
+    {
+        oz = SnapZ(ox, oy, oz);
+        return PlanLocalAStar(ox, oy, oz, goal, maxNodes, ct);
+    }
+
+    internal PathPlanResult? DebugSegmentedPlan(int ox, int oy, int oz, PathGoal goal, CancellationToken ct = default)
+    {
+        int gz = SnapZ(goal.X, goal.Y, goal.Z);
+        oz = SnapZ(ox, oy, oz);
+        return TryPlanSegmentedFindPath(ox, oy, oz, goal, gz, ct);
+    }
+
     public PathPlanResult Plan(
         int ox,
         int oy,
         int oz,
         PathGoal goal,
         bool allowHeavySearch,
-        CancellationToken ct = default)
+        CancellationToken ct = default,
+        bool allowMidpointSplit = true)
     {
         if (!QaGeoEngine.InstanceHasGeo(_geo, ox, oy) || !QaGeoEngine.InstanceHasGeo(_geo, goal.X, goal.Y))
             return PathPlanResult.MissingGeo();
@@ -63,29 +89,150 @@ public sealed class PathPlanner
             return PathPlanResult.Found([(ox, oy, oz), (goal.X, goal.Y, gz)]);
 
         PathPlanResult? segmented = TryPlanSegmentedFindPath(ox, oy, oz, goal, gz, ct);
-        if (segmented is not null)
+        if (segmented is { Status: PathPlanStatus.Found })
             return segmented;
 
         if (!allowHeavySearch)
             return PathPlanResult.Unreachable();
 
-        int dist = Distance2d(ox, oy, goal.X, goal.Y);
-        int nodeBudget = dist > 12_000 ? 80_000 : MaxExpandedNodes;
-        return PlanLocalAStar(ox, oy, oz, goal, nodeBudget, ct);
+        PathPlanResult heavy = PlanLocalAStar(ox, oy, oz, goal, MaxExpandedNodes, ct);
+        if (heavy.Status == PathPlanStatus.Found)
+            return heavy;
+
+        if (heavy.Status is PathPlanStatus.Unreachable or PathPlanStatus.LimitReached
+            && Distance2d(ox, oy, goal.X, goal.Y) > 6_000)
+        {
+            PathPlanResult? scenic = TryScenicHopPlan(ox, oy, oz, goal, gz, ct);
+            if (scenic is { Status: PathPlanStatus.Found })
+                return scenic;
+        }
+
+        if (allowMidpointSplit
+            && Distance2d(ox, oy, goal.X, goal.Y) > 10_000
+            && heavy.Status is PathPlanStatus.Unreachable or PathPlanStatus.LimitReached)
+        {
+            PathPlanResult? split = TryPlanMidpointSplit(ox, oy, oz, goal, gz, depth: 0, ct);
+            if (split is { Status: PathPlanStatus.Found })
+                return split;
+        }
+
+        return heavy;
     }
 
-    const int SegmentedHopWorldUnits = 2800;
-    const int MaxSegmentedHops = 96;
-
-    PathPlanResult? TryPlanSegmentedFindPath(int ox, int oy, int oz, PathGoal goal, int gz, CancellationToken ct)
+    PathPlanResult? TryScenicHopPlan(int ox, int oy, int oz, PathGoal goal, int gz, CancellationToken ct)
     {
         int cx = ox, cy = oy, cz = oz;
         var chain = new List<(int X, int Y, int Z)> { (cx, cy, cz) };
+        const int maxLeg = 3200;
+        for (int hop = 0; hop < 48; hop++)
+        {
+            int dist = Distance2d(cx, cy, goal.X, goal.Y);
+            if (goal.Contains(cx, cy, cz))
+                return FinalizeRoute(chain, goal, ox, oy, oz);
+            if (dist <= 2000)
+                break;
+
+            int step = Math.Min(maxLeg, dist - 500);
+            int tx = cx + (int)Math.Round((goal.X - cx) * step / (double)dist);
+            int ty = cy + (int)Math.Round((goal.Y - cy) * step / (double)dist);
+            int tz = SnapZ(tx, ty, dist <= 12_000 ? gz : cz);
+            var legGoal = PathGoal.Point(tx, ty, tz);
+            PathPlanResult leg = Plan(cx, cy, cz, legGoal, allowHeavySearch: false, ct, allowMidpointSplit: false);
+            if (leg.Status != PathPlanStatus.Found)
+                leg = Plan(cx, cy, cz, legGoal, allowHeavySearch: true, ct, allowMidpointSplit: false);
+            if (leg is { Status: PathPlanStatus.Found, Waypoints.Count: > 1 })
+                MergeRouteSegment(chain, leg.Waypoints);
+            else
+            {
+                (int mx, int my, int mz) = _geo.MoveCheck(cx, cy, cz, tx, ty, tz, out bool blocked, _doors);
+                if (mx == cx && my == cy && blocked)
+                {
+                    bool slipped = false;
+                    foreach (var (dx, dy) in new[] { (1, 0), (0, 1), (-1, 0), (0, -1) })
+                    {
+                        int px = cx + dx * 48, py = cy + dy * 48;
+                        (mx, my, mz) = _geo.MoveCheck(cx, cy, cz, px, py, cz, out bool sideBlocked, _doors);
+                        if (!sideBlocked && (mx != cx || my != cy))
+                        {
+                            slipped = true;
+                            break;
+                        }
+                    }
+
+                    if (!slipped)
+                        return null;
+                }
+
+                chain.Add((mx, my, mz));
+            }
+            (cx, cy, cz) = chain[^1];
+        }
+
+        PathPlanResult tail = Plan(cx, cy, cz, goal, allowHeavySearch: false, ct, allowMidpointSplit: false);
+        if (tail.Status != PathPlanStatus.Found)
+            tail = Plan(cx, cy, cz, goal, allowHeavySearch: true, ct, allowMidpointSplit: false);
+        if (tail.Status != PathPlanStatus.Found)
+            return null;
+        MergeRouteSegment(chain, tail.Waypoints);
+        PathPlanResult finalized = FinalizeRoute(chain, goal, ox, oy, oz);
+        return finalized.Status == PathPlanStatus.Found ? finalized : null;
+    }
+
+    const int MidpointSplitMaxDepth = 10;
+
+    PathPlanResult? TryPlanMidpointSplit(int ox, int oy, int oz, PathGoal goal, int gz, int depth, CancellationToken ct)
+    {
+        if (depth >= MidpointSplitMaxDepth)
+            return null;
+        int dist = Distance2d(ox, oy, goal.X, goal.Y);
+        if (dist <= DirectMoveMaxDistance2d)
+            return null;
+
+        int mx = ox + (goal.X - ox) / 2;
+        int my = oy + (goal.Y - oy) / 2;
+        int mz = SnapZ(mx, my, oz);
+        var midGoal = PathGoal.Point(mx, my, mz);
+        PathPlanResult legA = Plan(ox, oy, oz, midGoal, allowHeavySearch: false, ct, allowMidpointSplit: false);
+        if (legA.Status != PathPlanStatus.Found)
+            legA = Plan(ox, oy, oz, midGoal, allowHeavySearch: true, ct, allowMidpointSplit: false);
+        if (legA.Status != PathPlanStatus.Found)
+            return null;
+
+        var endA = legA.Waypoints[^1];
+        PathPlanResult legB = Plan(endA.X, endA.Y, endA.Z, goal, allowHeavySearch: false, ct, allowMidpointSplit: false);
+        if (legB.Status != PathPlanStatus.Found)
+            legB = Plan(endA.X, endA.Y, endA.Z, goal, allowHeavySearch: true, ct, allowMidpointSplit: false);
+        if (legB.Status != PathPlanStatus.Found)
+        {
+            PathPlanResult? deeper = TryPlanMidpointSplit(ox, oy, oz, goal, gz, depth + 1, ct);
+            return deeper;
+        }
+
+        var merged = new List<(int X, int Y, int Z)>(legA.Waypoints);
+        MergeRouteSegment(merged, legB.Waypoints);
+        PathPlanResult finalized = FinalizeRoute(merged, goal, ox, oy, oz);
+        return finalized.Status == PathPlanStatus.Found ? finalized : null;
+    }
+
+    const int SegmentedHopWorldUnits = 2800;
+    const int MaxSegmentedHops = 200;
+
+    PathPlanResult? TryPlanSegmentedFindPath(int ox, int oy, int oz, PathGoal goal, int gz, CancellationToken ct)
+    {
+        LastSegmentedHopCount = 0;
+        int cx = ox, cy = oy, cz = oz;
+        var chain = new List<(int X, int Y, int Z)> { (cx, cy, cz) };
+
         for (int hop = 0; hop < MaxSegmentedHops; hop++)
         {
+            LastSegmentedHopCount = hop + 1;
             ct.ThrowIfCancellationRequested();
             if (goal.Contains(cx, cy, cz))
                 return FinalizeRoute(chain, goal, ox, oy, oz);
+
+            if (Distance2d(cx, cy, goal.X, goal.Y) <= 8000
+                && TryAppendApproach(cx, cy, cz, goal, chain, ox, oy, oz, ct) is { Status: PathPlanStatus.Found } approached)
+                return approached;
 
             var direct = _geo.FindPath(cx, cy, cz, goal.X, goal.Y, gz, _doors);
             if (direct is { Count: > 1 })
@@ -97,16 +244,120 @@ public sealed class PathPlanner
             (int sx, int sy) = StepToward(cx, cy, goal.X, goal.Y, SegmentedHopWorldUnits);
             int sz = SnapZ(sx, sy, gz);
             (int mx, int my, int mz) = _geo.MoveCheck(cx, cy, cz, sx, sy, sz, out bool blocked, _doors);
-            mz = SnapZ(mx, my, mz);
-            if (mx == cx && my == cy && blocked)
-                return null;
 
             if (!TryAppendHop(cx, cy, cz, mx, my, mz, chain, ct)
                 && !TryAppendHop(cx, cy, cz, sx, sy, sz, chain, ct))
-                return null;
+            {
+                if (mx == cx && my == cy)
+                {
+                    if (Distance2d(cx, cy, goal.X, goal.Y) <= 8000
+                        && TryAppendApproach(cx, cy, cz, goal, chain, ox, oy, oz, ct) is { Status: PathPlanStatus.Found } stuck)
+                        return stuck;
+                    LastSegmentedPosition = (cx, cy, cz);
+                    LastSegmentedChain = chain;
+                    return null;
+                }
+
+                chain.Add((mx, my, mz));
+            }
 
             (cx, cy, cz) = chain[^1];
-            cz = SnapZ(cx, cy, cz);
+        }
+
+        LastSegmentedPosition = (cx, cy, cz);
+        if (Distance2d(cx, cy, goal.X, goal.Y) <= 8000
+            && TryAppendApproach(cx, cy, cz, goal, chain, ox, oy, oz, ct) is { Status: PathPlanStatus.Found } tail)
+            return tail;
+
+        return null;
+    }
+
+    PathPlanResult? TryAppendApproach(
+        int cx,
+        int cy,
+        int cz,
+        PathGoal goal,
+        List<(int X, int Y, int Z)> chain,
+        int ox,
+        int oy,
+        int oz,
+        CancellationToken ct)
+    {
+        List<(int X, int Y, int Z)>? repairedChain = VerifyMoveCheckLegs(chain);
+        if (repairedChain is not null && LegsPassMoveCheck(repairedChain))
+        {
+            chain = repairedChain;
+            (cx, cy, cz) = chain[^1];
+        }
+
+        int gz = SnapZ(goal.X, goal.Y, goal.Z);
+        int layers = _geo.LayerCountAt(cx, cy);
+        var hints = new HashSet<int> { cz, SnapZ(cx, cy, gz), SnapZ(cx, cy, oz) };
+        for (int li = 0; li < layers; li++)
+        {
+            if (_geo.TryGetLayerAt(cx, cy, li, out GeoCellLayer layer))
+                hints.Add(layer.WorldZ);
+        }
+
+        LastApproachAttempts = 0;
+        LastApproachBest = PathPlanStatus.Unreachable;
+        foreach (int hintZ in hints)
+        {
+            LastApproachAttempts++;
+            PathPlanResult approach = PlanLocalAStar(cx, cy, hintZ, goal, maxNodes: 100_000, ct);
+            if (approach.Status == PathPlanStatus.Found)
+                LastApproachBest = PathPlanStatus.Found;
+            if (approach is not { Status: PathPlanStatus.Found, Waypoints.Count: > 1 })
+                continue;
+
+            var merged = new List<(int X, int Y, int Z)>(chain);
+            var tail = approach.Waypoints.ToList();
+            var head = chain[^1];
+            if (tail.Count > 0 && (tail[0].X != head.X || tail[0].Y != head.Y))
+            {
+                var bridge = _geo.FindPath(head.X, head.Y, head.Z, tail[0].X, tail[0].Y, tail[0].Z, _doors);
+                if (bridge is { Count: > 1 })
+                    AppendSegment(merged, bridge);
+                else
+                {
+                    PathPlanResult bridgeA = PlanLocalAStar(head.X, head.Y, head.Z, PathGoal.Point(tail[0].X, tail[0].Y, tail[0].Z), 50_000, ct);
+                    if (bridgeA is { Status: PathPlanStatus.Found, Waypoints.Count: > 1 })
+                        AppendSegment(merged, bridgeA.Waypoints.ToList());
+                }
+            }
+
+            AppendSegment(merged, tail);
+            PathPlanResult finalized = FinalizeRoute(merged, goal, ox, oy, oz);
+            if (finalized.Status == PathPlanStatus.Found)
+                return finalized;
+
+            List<(int X, int Y, int Z)>? verified = VerifyMoveCheckLegs(merged);
+            var end = verified?[^1] ?? merged[^1];
+            if (verified is not null && LegsPassMoveCheck(verified) && goal.Contains(end.X, end.Y, end.Z))
+                return PathPlanResult.Found(verified);
+
+            List<(int X, int Y, int Z)>? chainVerified = VerifyMoveCheckLegs(chain);
+            if (!LegsPassMoveCheck(tail) || !goal.Contains(tail[^1].X, tail[^1].Y, tail[^1].Z))
+                continue;
+
+            var concat = new List<(int X, int Y, int Z)>(chain);
+            MergeRouteSegment(concat, tail);
+            List<(int X, int Y, int Z)>? concatVerified = VerifyMoveCheckLegs(concat);
+            LastConcatVerifiedCount = concatVerified?.Count ?? 0;
+            LastConcatLegsOk = concatVerified is not null && LegsPassMoveCheck(concatVerified);
+            LastConcatGoalOk = concatVerified is not null && goal.Contains(concatVerified[^1].X, concatVerified[^1].Y, concatVerified[^1].Z);
+            if (concatVerified is not null && LastConcatGoalOk)
+            {
+                if (LastConcatLegsOk)
+                    return PathPlanResult.Found(concatVerified);
+                PathPlanResult repaired = FinalizeRoute(concatVerified, goal, ox, oy, oz);
+                if (repaired.Status == PathPlanStatus.Found)
+                    return repaired;
+            }
+
+            PathPlanResult finalizedConcat = FinalizeRoute(concatVerified ?? concat, goal, ox, oy, oz);
+            if (finalizedConcat.Status == PathPlanStatus.Found)
+                return finalizedConcat;
         }
 
         return null;
@@ -129,21 +380,14 @@ public sealed class PathPlanner
             return true;
         }
 
-        if (Distance2d(cx, cy, mx, my) <= 4500)
+        PathPlanResult local = PlanLocalAStar(cx, cy, cz, PathGoal.Point(mx, my, mz), maxNodes: 50_000, ct);
+        if (local is { Status: PathPlanStatus.Found, Waypoints.Count: > 1 })
         {
-            PathPlanResult local = PlanLocalAStar(cx, cy, cz, PathGoal.Point(mx, my, mz), maxNodes: 25_000, ct);
-            if (local.Status == PathPlanStatus.Found && local.Waypoints.Count > 1)
-            {
-                AppendSegment(chain, local.Waypoints.ToList());
-                return true;
-            }
+            AppendSegment(chain, local.Waypoints.ToList());
+            return true;
         }
 
         if (mx == cx && my == cy)
-            return false;
-
-        _geo.MoveCheck(cx, cy, cz, mx, my, mz, out bool hopBlocked, _doors);
-        if (hopBlocked)
             return false;
 
         chain.Add((mx, my, mz));
@@ -171,7 +415,7 @@ public sealed class PathPlanner
         {
             ct.ThrowIfCancellationRequested();
             if (expansions >= maxNodes)
-                return PathPlanResult.LimitReached();
+                return PathPlanResult.LimitReached(expansions);
             if (!bestCost.TryGetValue(current, out float gScore) || !closed.Add(current))
                 continue;
             if (!_geo.TryGetLayerAt(GeoEngine.WorldX(current.Gx), GeoEngine.WorldY(current.Gy), current.Layer, out GeoCellLayer cur))
@@ -191,13 +435,34 @@ public sealed class PathPlanner
             return PathPlanResult.Unreachable();
         var raw = ReconstructCellPath(found.Value, parents, startKey, startCell.WorldZ);
         var smoothed = SmoothPath(raw, ox, oy, oz);
-        return smoothed.Count == 0 ? PathPlanResult.Unreachable() : FinalizeRoute(smoothed, goal, ox, oy, oz);
+        if (smoothed.Count == 0)
+            return PathPlanResult.Unreachable();
+        PathPlanResult finalized = FinalizeRoute(smoothed, goal, ox, oy, oz);
+        return finalized.Status == PathPlanStatus.Found
+            ? PathPlanResult.Found(finalized.Waypoints, expansions)
+            : finalized;
     }
 
     static void AppendSegment(List<(int X, int Y, int Z)> chain, List<(int X, int Y, int Z)> segment)
     {
         foreach (var node in segment.Skip(1))
             chain.Add(node);
+    }
+
+    static void MergeRouteSegment(List<(int X, int Y, int Z)> chain, IReadOnlyList<(int X, int Y, int Z)> segment)
+    {
+        if (segment.Count == 0)
+            return;
+        if (chain.Count > 0
+            && chain[^1].X == segment[0].X
+            && chain[^1].Y == segment[0].Y
+            && chain[^1].Z == segment[0].Z)
+        {
+            AppendSegment(chain, segment.ToList());
+            return;
+        }
+
+        chain.AddRange(segment);
     }
 
     static (int X, int Y) StepToward(int fromX, int fromY, int toX, int toY, int maxStep2d)
@@ -259,23 +524,27 @@ public sealed class PathPlanner
             if (_doors != null && _doors.Blocks(wx, wy, cur.WorldZ, nwx, nwy, cur.WorldZ))
                 return null;
 
-            int primaryZ = _geo.GetHeight(nwx, nwy, cur.WorldZ);
-            int li = _geo.ResolveLayerIndex(nwx, nwy, primaryZ);
+            byte required = GeoEngine.ComputeStepNswe(current.Gx, current.Gy, ngx, ngy);
+            if ((cur.Nswe & required) != required)
+                return null;
+
+            int layerCount = _geo.LayerCountAt(nwx, nwy);
             GeoCellLayer? best = null;
-            if (_geo.TryGetLayerAt(nwx, nwy, li, out GeoCellLayer layer))
+            for (int li = 0; li < layerCount; li++)
             {
-                byte required = GeoEngine.ComputeStepNswe(current.Gx, current.Gy, ngx, ngy);
-                if ((cur.Nswe & required) != required || (layer.Nswe & Opposite(required)) != Opposite(required))
-                    return null;
+                if (!_geo.TryGetLayerAt(nwx, nwy, li, out GeoCellLayer layer))
+                    continue;
+                if ((layer.Nswe & Opposite(required)) != Opposite(required))
+                    continue;
                 int stepZDelta = Math.Abs(layer.WorldZ - cur.WorldZ);
-                if (stepZDelta > 256)
-                    return null;
+                if (stepZDelta > 512)
+                    continue;
 
                 if (_doors != null && _doors.Blocks(wx, wy, cur.WorldZ, nwx, nwy, layer.WorldZ))
-                    return null;
+                    continue;
 
                 float step = diagonal ? GeoEngine.PathDiagonalWeight : GeoEngine.PathLowWeight;
-                if (layer.Nswe != GeoEngine.All || Math.Abs(layer.WorldZ - cur.WorldZ) > 16)
+                if (layer.Nswe != GeoEngine.All || stepZDelta > 16)
                     step = GeoEngine.PathHighWeight;
                 else if (IsMediumWeightCell(ngx, ngy, layer.WorldZ))
                     step = GeoEngine.PathMediumWeight;
@@ -283,15 +552,15 @@ public sealed class PathPlanner
                 step += WallProximityPenalty(ngx, ngy, layer.WorldZ);
                 step += _penalties?.ExtraCost(ngx, ngy, li, _time) ?? 0f;
 
-                int dZ = Math.Abs(layer.WorldZ - cur.WorldZ);
+                int dZ = stepZDelta;
                 double dist = Math.Sqrt(dx * dx + dy * dy + dZ * dZ / 256.0);
                 float newG = g + (float)(dist + step);
 
                 var key = new NodeKey(ngx, ngy, li);
                 if (closed.Contains(key))
-                    return null;
+                    continue;
                 if (bestCost.TryGetValue(key, out float old) && old <= newG)
-                    return null;
+                    continue;
 
                 bestCost[key] = newG;
                 parents[key] = current;
@@ -312,7 +581,7 @@ public sealed class PathPlanner
                     continue;
                 if (!_geo.TryGetLayerAt(wx, wy, alt, out GeoCellLayer altLayer))
                     continue;
-                if (Math.Abs(altLayer.WorldZ - cur.WorldZ) is > 64 and > 0)
+                if (Math.Abs(altLayer.WorldZ - cur.WorldZ) > 256)
                     continue;
                 if (altLayer.Nswe == 0)
                     continue;
@@ -522,11 +791,36 @@ public sealed class PathPlanner
             }
 
             var bridge = _geo.FindPath(from.X, from.Y, from.Z, target.X, target.Y, target.Z, _doors);
-            if (bridge is not { Count: > 1 })
+            if (bridge is { Count: > 1 })
+            {
+                for (int b = 1; b < bridge.Count; b++)
+                    result.Add(bridge[b]);
+                index++;
+                continue;
+            }
+
+            if (Distance2d(from.X, from.Y, target.X, target.Y) > 8000)
                 return null;
 
-            for (int b = 1; b < bridge.Count; b++)
-                result.Add(bridge[b]);
+            PathPlanResult localBridge = PlanLocalAStar(
+                from.X,
+                from.Y,
+                from.Z,
+                PathGoal.Point(target.X, target.Y, target.Z),
+                maxNodes: 50_000,
+                CancellationToken.None);
+            if (localBridge is not { Status: PathPlanStatus.Found, Waypoints.Count: > 1 })
+                return null;
+
+            for (int b = 1; b < localBridge.Waypoints.Count; b++)
+            {
+                var step = localBridge.Waypoints[b];
+                var fromPt = result[^1];
+                _geo.MoveCheck(fromPt.X, fromPt.Y, fromPt.Z, step.X, step.Y, step.Z, out bool stepBlocked, _doors);
+                if (stepBlocked)
+                    return null;
+                result.Add(step);
+            }
 
             index++;
         }

@@ -6,17 +6,21 @@ public sealed class PathPlanResult
 
     public static PathPlanResult Unreachable() => new(PathPlanStatus.Unreachable, []);
 
-    public static PathPlanResult LimitReached() => new(PathPlanStatus.LimitReached, []);
 
-    public static PathPlanResult Found(IReadOnlyList<(int X, int Y, int Z)> waypoints) =>
-        new(PathPlanStatus.Found, waypoints);
+    public static PathPlanResult Found(IReadOnlyList<(int X, int Y, int Z)> waypoints, int expandedNodes = 0) =>
+        new(PathPlanStatus.Found, waypoints, expandedNodes);
 
-    PathPlanResult(PathPlanStatus status, IReadOnlyList<(int X, int Y, int Z)> waypoints)
+    public static PathPlanResult LimitReached(int expandedNodes = 0) =>
+        new(PathPlanStatus.LimitReached, [], expandedNodes);
+
+    PathPlanResult(PathPlanStatus status, IReadOnlyList<(int X, int Y, int Z)> waypoints, int expandedNodes = 0)
     {
         Status = status;
         Waypoints = waypoints;
+        ExpandedNodes = expandedNodes;
     }
 
     public PathPlanStatus Status { get; }
     public IReadOnlyList<(int X, int Y, int Z)> Waypoints { get; }
+    public int ExpandedNodes { get; }
 }

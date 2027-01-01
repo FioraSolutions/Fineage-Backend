@@ -22,6 +22,7 @@ public readonly record struct ResolvedHuntTarget(
 public static class HuntingGroundSelector
 {
     public const int PreferredGroundMaxDetour2d = 12_000;
+    public const int LocalHuntMaxWalk2d = 40_000;
 
     public static HuntingGround Require(string groundId)
     {
@@ -91,6 +92,59 @@ public static class HuntingGroundSelector
         }
 
         return nearest ?? SelectForLevel(playerLevel, preferredGroundId);
+    }
+
+    /// <summary>Nearest level-appropriate hunt anchor within <see cref="LocalHuntMaxWalk2d"/> (no cross-map ocean walks).</summary>
+    public static HuntingGround SelectLocalForSpawn(int x, int y, int z, int playerLevel, string? starterVillage = null)
+    {
+        HuntingGround? nearest = null;
+        int nearestDist = int.MaxValue;
+        if (!string.IsNullOrEmpty(starterVillage))
+        {
+            foreach (var ground in HuntingGroundCatalog.All)
+            {
+                if (!string.Equals(ground.StarterVillage, starterVillage, StringComparison.OrdinalIgnoreCase))
+                    continue;
+                int dist = MotorGeometry.Distance2d(x, y, ground.HuntAnchorX, ground.HuntAnchorY);
+                if (dist > LocalHuntMaxWalk2d || dist >= nearestDist)
+                    continue;
+                nearestDist = dist;
+                nearest = ground;
+            }
+
+            if (nearest is not null)
+                return nearest.Value;
+        }
+
+        foreach (var ground in HuntingGroundCatalog.All)
+        {
+            if (playerLevel < ground.MinPlayerLevel || playerLevel > ground.MaxPlayerLevel)
+                continue;
+            int dist = MotorGeometry.Distance2d(x, y, ground.HuntAnchorX, ground.HuntAnchorY);
+            if (dist > LocalHuntMaxWalk2d)
+                continue;
+            if (dist < nearestDist)
+            {
+                nearestDist = dist;
+                nearest = ground;
+            }
+        }
+
+        if (nearest is not null)
+            return nearest.Value;
+
+        foreach (var ground in HuntingGroundCatalog.All)
+        {
+            if (playerLevel < ground.MinPlayerLevel || playerLevel > ground.MaxPlayerLevel)
+                continue;
+            int dist = MotorGeometry.Distance2d(x, y, ground.HuntAnchorX, ground.HuntAnchorY);
+            if (dist > LocalHuntMaxWalk2d || dist >= nearestDist)
+                continue;
+            nearestDist = dist;
+            nearest = ground;
+        }
+
+        return nearest ?? SelectNearestForPosition(x, y, z, playerLevel);
     }
 
     public static int PrimaryMobId(HuntingGround ground)
