@@ -70,7 +70,9 @@ public static class StarterTempleExits
 
     static bool RequiresMageStarterExit(int fromX, int fromY, int fromZ, int destX, int destY, int destZ) =>
         IsInsideTalkingIslandMageStarter(fromX, fromY, fromZ)
-        && MotorGeometry.Distance2d(fromX, fromY, destX, destY) > MotorGeometry.MaxMoveSegment2d;
+        && (!IsInsideTalkingIslandMageStarter(destX, destY, destZ)
+            || QaTiMageStarterPeace.Contains(fromX, fromY, fromZ) && !QaTiMageStarterPeace.Contains(destX, destY, destZ)
+            || MotorGeometry.Distance2d(fromX, fromY, destX, destY) > MotorGeometry.MaxMoveSegment2d);
 
     const int MageSchoolExitDoorX = -88576;
     const int MageSchoolExitDoorY = 248162;
@@ -159,5 +161,24 @@ public static class StarterTempleExits
         foreach (var wp in ResolveApproachWaypoints(fromX, fromY, fromZ, destX, destY, destZ))
             return wp;
         return null;
+    }
+
+    /// <summary>Remaining 2D distance along <see cref="TalkingIslandMageStarterExit"/> from the bot to the outdoor leg.</summary>
+    public static int RemainingMageStarterExitDistance2d(int fromX, int fromY, int fromZ)
+    {
+        Waypoint outdoor = TalkingIslandMageStarterExit[^1];
+        IReadOnlyList<Waypoint> legs = ResolveMageStarterExitForward(fromX, fromY, fromZ, outdoor.X, outdoor.Y, outdoor.Z);
+        if (legs.Count == 0)
+            return MotorGeometry.Distance2d(fromX, fromY, outdoor.X, outdoor.Y);
+
+        int total = MotorGeometry.Distance2d(fromX, fromY, legs[0].X, legs[0].Y);
+        for (int i = 0; i < legs.Count - 1; i++)
+        {
+            total += MotorGeometry.Distance2d(legs[i].X, legs[i].Y, legs[i + 1].X, legs[i + 1].Y);
+        }
+
+        Waypoint last = legs[^1];
+        total += MotorGeometry.Distance2d(last.X, last.Y, outdoor.X, outdoor.Y);
+        return total;
     }
 }

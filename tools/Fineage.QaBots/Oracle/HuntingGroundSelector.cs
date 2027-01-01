@@ -230,6 +230,42 @@ public static class HuntingGroundSelector
         TimeProvider? time)
     {
         (int mobId, int destX, int destY, int destZ) = resolvePathDestination(ground, x, y, z, playerLevel);
+        bool mageSchoolInterior =
+            !StarterTempleExits.IsNearTalkingIslandMageSchoolExit(x, y, z)
+            && StarterTempleExits.IsInsideTalkingIslandMageStarter(x, y, z)
+            && y >= 249_850;
+
+        TimeProvider clock = time ?? TimeProvider.System;
+        int exitDestX = destX;
+        int exitDestY = destY;
+        int exitDestZ = destZ;
+        if (mageSchoolInterior)
+        {
+            StarterTempleExits.Waypoint door = StarterTempleExits.TalkingIslandMageStarterExit[0];
+            exitDestX = door.X;
+            exitDestY = door.Y;
+            exitDestZ = QaGeoEngine.SnapGroundZ(door.X, door.Y, z);
+        }
+
+        IReadOnlyList<StarterTempleExits.Waypoint> exitLegs = resolveExitLegs(x, y, z, exitDestX, exitDestY, exitDestZ);
+        if (mageSchoolInterior)
+        {
+            foreach (StarterTempleExits.Waypoint step in exitLegs)
+            {
+                if (failedMoveCoordinates?.IsIgnored(step.X, step.Y, clock) == true)
+                    continue;
+                int stepZ = QaGeoEngine.SnapGroundZ(step.X, step.Y, step.Z);
+                return new ResolvedHuntTarget(ground, mobId, step.X, step.Y, stepZ);
+            }
+
+            StarterTempleExits.Waypoint door = StarterTempleExits.TalkingIslandMageStarterExit[0];
+            if (failedMoveCoordinates?.IsIgnored(door.X, door.Y, clock) != true)
+            {
+                int doorZ = QaGeoEngine.SnapGroundZ(door.X, door.Y, door.Z);
+                return new ResolvedHuntTarget(ground, mobId, door.X, door.Y, doorZ);
+            }
+        }
+
         if (QaGeoEngine.TryResolveForwardPathStep(
                 x,
                 y,
@@ -241,16 +277,17 @@ public static class HuntingGroundSelector
                 out int gy,
                 out int gz,
                 failedMoveCoordinates,
-                time))
+                time)
+            && !IsMageSchoolDoorHopToSkip(x, y, z, gx, gy, mageSchoolInterior))
         {
             return new ResolvedHuntTarget(ground, mobId, gx, gy, gz);
         }
 
-        IReadOnlyList<StarterTempleExits.Waypoint> exitLegs = resolveExitLegs(x, y, z, destX, destY, destZ);
-        TimeProvider clock = time ?? TimeProvider.System;
         foreach (StarterTempleExits.Waypoint step in exitLegs)
         {
             if (failedMoveCoordinates?.IsIgnored(step.X, step.Y, clock) == true)
+                continue;
+            if (IsMageSchoolDoorWaypoint(step.X, step.Y) && !mageSchoolInterior)
                 continue;
             int stepZ = QaGeoEngine.SnapGroundZ(step.X, step.Y, step.Z);
             return new ResolvedHuntTarget(ground, mobId, step.X, step.Y, stepZ);
@@ -300,6 +337,15 @@ public static class HuntingGroundSelector
 
         return (PrimaryMobId(ground), ground.HuntAnchorX, ground.HuntAnchorY, ground.HuntAnchorZ);
     }
+
+    static bool IsMageSchoolDoorWaypoint(int x, int y) =>
+        x == StarterTempleExits.TalkingIslandMageStarterExit[0].X
+        && y == StarterTempleExits.TalkingIslandMageStarterExit[0].Y;
+
+    static bool IsMageSchoolDoorHopToSkip(int fromX, int fromY, int fromZ, int hopX, int hopY, bool mageSchoolInterior) =>
+        !mageSchoolInterior
+        && StarterTempleExits.IsInsideTalkingIslandMageStarter(fromX, fromY, fromZ)
+        && IsMageSchoolDoorWaypoint(hopX, hopY);
 
     static (int MobTemplateId, int DestX, int DestY, int DestZ) ResolveMageOutdoorPathDestination(
         HuntingGround ground,
