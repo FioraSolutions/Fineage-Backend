@@ -1,6 +1,7 @@
 using System.Linq;
 using System.Text;
 using System.Text.Json;
+using Fineage.Accounts.Persistence;
 using Fineage.Game.Economy;
 using Fineage.Game.Quests;
 using Npgsql;
@@ -707,15 +708,19 @@ public sealed partial class PostgresAccountStore
     }
 
     /// <inheritdoc />
-    public bool TryGetActiveSessionFence(string account, int characterId, out AccountSessionFence fence) =>
-        _inner.TryGetActiveSessionFence(account, characterId, out fence);
+    public bool TryGetActiveSessionFence(string account, int characterId, out AccountSessionFence fence)
+    {
+        AccountsSimulationThreadGuard.AssertLeaseIoNotOnSimulationThread(nameof(TryGetActiveSessionFence));
+        return _inner.TryGetActiveSessionFence(account, characterId, out fence);
+    }
 
     /// <inheritdoc />
     public bool TryRefreshAccountSessionLease(string account, AccountSessionFence fence)
     {
+        AccountsSimulationThreadGuard.AssertLeaseIoNotOnSimulationThread(nameof(TryRefreshAccountSessionLease));
         using (EnterPersist())
         {
-            using var conn = OpenPgConnection();
+            using var conn = OpenPgConnection(nameof(TryRefreshAccountSessionLease));
             bool refreshed = NormalizedStoreWriter.TryRefreshAccountSessionLease(conn, account, fence);
             if (refreshed && !_inner.TryRefreshAccountSessionLease(account, fence))
                 refreshed = false;
@@ -735,9 +740,10 @@ public sealed partial class PostgresAccountStore
     /// <inheritdoc />
     public bool TryReleaseAccountSessionLease(string account, int characterId, AccountSessionFence fence)
     {
+        AccountsSimulationThreadGuard.AssertLeaseIoNotOnSimulationThread(nameof(TryReleaseAccountSessionLease));
         using (EnterPersist())
         {
-            using var conn = OpenPgConnection();
+            using var conn = OpenPgConnection(nameof(TryReleaseAccountSessionLease));
             bool released = NormalizedStoreWriter.TryReleaseAccountSessionLease(conn, account, characterId, fence);
             if (released)
                 _inner.TryReleaseAccountSessionLease(account, characterId, fence);

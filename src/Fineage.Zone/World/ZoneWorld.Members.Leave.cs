@@ -1,7 +1,6 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using Fineage.Accounts;
-using Fineage.Accounts.Security;
 using Fineage.Game;
 using Fineage.Game.Services;
 
@@ -255,41 +254,21 @@ public sealed partial class ZoneWorld
     /// <summary>
     /// The account session lease is captured during zone auth (ticket consume). Enter verifies the fence is still valid.
     /// </summary>
-    void RequireValidSessionLease(ZoneSession session)
-    {
-        if (_accounts == null)
-            return;
-        if (session.ObjectId <= 0)
-            throw new InvalidOperationException($"session lease missing for character {session.ObjectId}");
-        if (!session.HasValidSessionFence)
-            throw new InvalidOperationException($"session fence missing for account {session.Account}");
-        if (_accounts.TryRefreshAccountSessionLease(session.Account, session.SessionFence))
-            return;
-        if (_accounts.TryGetActiveSessionFence(session.Account, session.ObjectId, out AccountSessionFence active)
-            && active.IsValid
-            && active.SessionId == session.SessionFence.SessionId
-            && active.Generation == session.SessionFence.Generation
-            && _accounts.TryRefreshAccountSessionLease(session.Account, active))
-            return;
-
-        SecurityEventLog.Write(
-            SecurityEvent.SessionLeaseRefused(
-                SecurityEventSurfaces.ZoneAdmin,
-                session.Account,
-                session.ObjectId,
-                SessionOwner));
-        ZoneLog.Warn(
-            $"session fence rejected character={session.ObjectId} account={session.Account} generation={session.SessionFence.Generation} zone={SessionOwner}");
-        throw new InvalidOperationException(
-            $"session fence rejected character={session.ObjectId} account={session.Account} generation={session.SessionFence.Generation}");
-    }
+    void RequireValidSessionLease(ZoneSession session) =>
+        _sessionLeases.RequireValid(session.Account, session.ObjectId, session.SessionFence, SessionOwner);
 
     /// <summary>Keeps the lease fresh while the session lives; a stale fence is not refreshed.</summary>
     void RefreshCharacterSession(ZoneSession session)
     {
-        if (_accounts == null || session.ObjectId <= 0 || !session.HasValidSessionFence)
+        if (session.ObjectId <= 0 || !session.HasValidSessionFence)
             return;
-        if (!_accounts.TryRefreshAccountSessionLease(session.Account, session.SessionFence))
+        if (InSimulationStep)
+        {
+            _sessionLeases.QueueHeartbeat(session.Account, session.ObjectId, session.SessionFence);
+            return;
+        }
+
+        if (!_sessionLeases.TryRefresh(session.Account, session.ObjectId, session.SessionFence))
             ZoneLog.Warn(
                 $"session lease refresh failed character={session.ObjectId} account={session.Account} generation={session.SessionFence.Generation}");
     }
@@ -300,11 +279,9 @@ public sealed partial class ZoneWorld
     /// </summary>
     void ReleaseCharacterSession(string account, int objectId, AccountSessionFence sessionFence)
     {
-        if (_accounts == null || objectId <= 0)
+        if (objectId <= 0 || !sessionFence.IsValid)
             return;
-        if (!sessionFence.IsValid)
-            return;
-        if (!_accounts.TryReleaseAccountSessionLease(account, objectId, sessionFence))
+        if (!_sessionLeases.Release(account, objectId, sessionFence))
             ZoneLog.Warn(
                 $"session lease release failed character={objectId} account={account} generation={sessionFence.Generation}");
     }
@@ -323,9 +300,8 @@ public sealed partial class ZoneWorld
     /// </summary>
     void DropSupersededSessionFenceForLogoutFlush(ZoneSession session)
     {
-        if (_accounts == null
-            || !session.HasValidSessionFence
-            || _accounts.TryRefreshAccountSessionLease(session.Account, session.SessionFence))
+        if (!session.HasValidSessionFence
+            || _sessionLeases.TryRefresh(session.Account, session.ObjectId, session.SessionFence))
             return;
         ZoneLog.Warn(
             $"session fence superseded at logout flush character={session.ObjectId} account={session.Account} generation={session.SessionFence.Generation}");
@@ -430,6 +406,10 @@ public sealed partial class ZoneWorld
     internal void StartEconomyPersist() => _economyPersist?.Start();
 
     internal void StopEconomyPersist() => _economyPersist?.Stop();
+
+    internal int SessionLeaseWorkerThreadId => _sessionLeases.LastWorkerThreadId;
+
+    internal bool DrainSessionLeaseWorker(TimeSpan budget) => _sessionLeases.Drain(budget);
 
     internal int EconomyPersistWriterThreadId => _economyPersist?.LastWriterThreadId ?? 0;
 

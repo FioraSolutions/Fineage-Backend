@@ -132,4 +132,44 @@ public static class AccountSessionFenceForPersist
 
     static AccountSessionFencePersistResult Superseded() =>
         new(default, AccountSessionFencePersistStatus.Superseded);
+
+    /// <summary>
+    /// Refreshes the captured lease, or the active row when it still matches the capture (enter / move heartbeat).
+    /// </summary>
+    public static bool TryValidateAndRefreshSessionLease(
+        IAccountStore store,
+        string account,
+        int ownerId,
+        AccountSessionFence captured)
+    {
+        if (store == null)
+            throw new ArgumentNullException(nameof(store));
+        if (!captured.IsValid)
+            return false;
+        if (store.TryRefreshAccountSessionLease(account, captured))
+            return true;
+        if (store.TryGetActiveSessionFence(account, ownerId, out AccountSessionFence active)
+            && active.IsValid
+            && active.SessionId == captured.SessionId
+            && active.Generation == captured.Generation
+            && store.TryRefreshAccountSessionLease(account, active))
+            return true;
+        return false;
+    }
+
+    /// <summary>True when another session owns the lease for this character.</summary>
+    public static bool IsCapturedLeaseSuperseded(
+        IAccountStore store,
+        string account,
+        int ownerId,
+        AccountSessionFence captured)
+    {
+        if (store == null)
+            throw new ArgumentNullException(nameof(store));
+        if (!captured.IsValid)
+            return false;
+        if (!store.TryGetActiveSessionFence(account, ownerId, out AccountSessionFence active) || !active.IsValid)
+            return false;
+        return active.SessionId != captured.SessionId || active.Generation != captured.Generation;
+    }
 }

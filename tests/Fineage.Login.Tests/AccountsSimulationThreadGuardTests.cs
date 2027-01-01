@@ -43,6 +43,27 @@ public sealed class AccountsSimulationThreadGuardTests
     }
 
     [Fact]
+    public void AssertLeaseIo_notifies_and_throws_when_guard_active()
+    {
+        int invokes = 0;
+        var previous = AccountsSimulationThreadGuard.OnPostgresAccessWhileSimulationActive;
+        try
+        {
+            AccountsSimulationThreadGuard.OnPostgresAccessWhileSimulationActive = _ => invokes++;
+            AccountsSimulationThreadGuard.Enter();
+            var ex = Assert.Throws<InvalidOperationException>(() =>
+                AccountsSimulationThreadGuard.AssertLeaseIoNotOnSimulationThread(nameof(AssertLeaseIo_notifies_and_throws_when_guard_active)));
+            Assert.Equal(1, invokes);
+            Assert.Contains("simulation thread", ex.Message, StringComparison.OrdinalIgnoreCase);
+        }
+        finally
+        {
+            AccountsSimulationThreadGuard.Exit();
+            AccountsSimulationThreadGuard.OnPostgresAccessWhileSimulationActive = previous;
+        }
+    }
+
+    [Fact]
     public void Nested_enter_exit_restores_inactive()
     {
         AccountsSimulationThreadGuard.Enter();

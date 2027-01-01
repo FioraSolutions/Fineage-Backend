@@ -35,4 +35,17 @@ public static class AccountsSimulationThreadGuard
             new KeyValuePair<string, object?>("operation", label));
         OnPostgresAccessWhileSimulationActive?.Invoke(label);
     }
+
+    /// <summary>
+    /// Account session lease refresh, release, and active-fence reads must run off the simulation step (#1586).
+    /// </summary>
+    public static void AssertLeaseIoNotOnSimulationThread(string operation)
+    {
+        if (!Active)
+            return;
+        string label = string.IsNullOrEmpty(operation) ? "unknown" : operation;
+        ReportPostgresAccess(label);
+        throw new InvalidOperationException(
+            $"account session lease must not run on the simulation thread ({label})");
+    }
 }

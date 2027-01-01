@@ -441,12 +441,8 @@ public sealed partial class ZoneWorld
         bool releaseLease = false;
         try
         {
-            if (_accounts != null
-                && session.SessionFence.IsValid
-                && _accounts.TryGetActiveSessionFence(session.Account, objectId, out AccountSessionFence active)
-                && active.IsValid
-                && (active.SessionId != session.SessionFence.SessionId
-                    || active.Generation != session.SessionFence.Generation))
+            if (session.SessionFence.IsValid
+                && _sessionLeases.IsCapturedLeaseSuperseded(session.Account, objectId, session.SessionFence))
             {
                 _snapshots.CancelOwner(CharacterPersistWorker.CharacterDomain, objectId, "session superseded");
                 return;

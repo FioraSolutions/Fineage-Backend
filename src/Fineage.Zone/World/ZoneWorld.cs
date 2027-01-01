@@ -162,6 +162,7 @@ public sealed partial class ZoneWorld
     readonly SimulationSyncIoGuard _syncIo;
     readonly bool _forbidSyncAccountStoreOnSimulationThread;
     readonly CharacterPersistWorker _snapshots;
+    readonly AccountSessionLeaseService _sessionLeases;
     readonly IAppliedCommandReleaseObserver? _appliedCommandReleaseObserver;
     EconomyPersistService? _economyPersist;
     /// <summary>
@@ -359,6 +360,7 @@ public sealed partial class ZoneWorld
             ? null
             : SimulationGuardedAccountStore.Wrap(accounts, _syncIo, _forbidSyncAccountStoreOnSimulationThread);
         _snapshots = new CharacterPersistWorker(_accounts);
+        _sessionLeases = new AccountSessionLeaseService(_accounts);
         _persist = new ZoneCharacterPersist(_accounts, _snapshots);
         // Boot-time config supplied explicitly by the composition root; ZoneWorld never reads the environment.
         // Not settable properties: a process-wide env var mutated mid-run must not retune a live world.
