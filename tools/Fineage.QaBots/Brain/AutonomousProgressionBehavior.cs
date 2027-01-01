@@ -22,7 +22,7 @@ public sealed class AutonomousProgressionBehavior : IQaBehavior
         DateTimeOffset deadline = DateTimeOffset.UtcNow + TimeSpan.FromSeconds(ctx.Scenario.DurationSeconds);
         var fight = new FightNpcBehavior();
         var buy = new BuyMerchantSupplyBehavior();
-        var verifyShots = new VerifySoulshotBehavior();
+        var newbieShots = new NewbieSoulshotQuestBehavior();
         var relocate = new QaLoadtestRelocateBehavior();
         QaWorldSnapshot snap;
 
@@ -31,7 +31,7 @@ public sealed class AutonomousProgressionBehavior : IQaBehavior
             ct.ThrowIfCancellationRequested();
             snap = await ctx.Channel.ObserveAsync(ct);
             state.LastExp = snap.Exp;
-            state.LastShotStack = QaAutonomousBrainPolicy.CountItem(snap, config.ShotItemId);
+            state.LastShotStack = QaShotSupply.CountShotStack(snap, config);
 
             var decision = QaAutonomousBrainPolicy.Decide(snap, config, state, requiredBuyAdena, out QaActionResult? terminal);
             QaAutonomousBrainPolicy.RecordDecision(state, decision);
@@ -49,7 +49,8 @@ public sealed class AutonomousProgressionBehavior : IQaBehavior
                 QaAutonomousBrainMode.ReturnToHunt => await RunReturnAsync(ctx, config, relocate, ct),
                 QaAutonomousBrainMode.Rest => await RunRestSliceAsync(ctx, ct),
                 QaAutonomousBrainMode.BuySoulshots => await RunBuyAsync(ctx, config, buy, ct),
-                QaAutonomousBrainMode.EnsureSoulshots => await RunEnsureShotsAsync(ctx, config, verifyShots, state, ct),
+                QaAutonomousBrainMode.NewbieSoulshotQuest => await newbieShots.ExecuteAsync(ctx, ct),
+                QaAutonomousBrainMode.EnsureSoulshots => await RunEnsureShotsAsync(ctx, config, state, ct),
                 QaAutonomousBrainMode.ChangeHuntingGround => await RunReturnAsync(ctx, config, relocate, ct),
                 QaAutonomousBrainMode.Hunt => await RunHuntOnceAsync(ctx, config, fight, ct),
                 _ => new QaActionResult.Ok($"skip {decision.Mode}"),
@@ -201,13 +202,14 @@ public sealed class AutonomousProgressionBehavior : IQaBehavior
     static async Task<QaActionResult> RunEnsureShotsAsync(
         QaBehaviorContext ctx,
         QaAutonomousBrainConfig config,
-        VerifySoulshotBehavior verify,
         QaAutonomousBrainPolicyState state,
         CancellationToken ct)
     {
         var channel = ctx.Channel as QaActionChannel
             ?? throw new InvalidOperationException("autonomous_progression requires QaActionChannel");
-        var enable = await channel.EnableAutoSoulshotAsync(config.ShotItemId, enable: true, ctx.CommandBudget, ct);
+        QaWorldSnapshot snap = await channel.ObserveAsync(ct);
+        int shotItemId = QaShotSupply.ResolveAutoShotItemId(snap, config);
+        var enable = await channel.EnableAutoSoulshotAsync(shotItemId, enable: true, ctx.CommandBudget, ct);
         if (enable is not QaActionResult.Ok)
             return enable;
 

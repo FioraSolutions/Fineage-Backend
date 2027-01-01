@@ -108,15 +108,35 @@ public sealed class QaAutonomousBrainPolicyTests
     }
 
     [Fact]
-    public void Out_of_money_stops_cleanly()
+    public void Broke_level_one_bot_farms_or_pursues_newbie_shots_instead_of_out_of_money()
     {
         var config = DefaultConfig();
         var state = new QaAutonomousBrainPolicyState();
-        var snap = Snap(80, 100, adena: 1, shotCount: 0);
-        var decision = QaAutonomousBrainPolicy.Decide(snap, config, state, requiredBuyAdena: 99_999, out var terminal);
-        Assert.Equal(QaAutonomousBrainMode.StopRun, decision.Mode);
-        Assert.IsType<QaActionResult.Stopped>(terminal);
-        Assert.Equal("out_of_money", ((QaActionResult.Stopped)terminal!).Reason);
+        var snap = Snap(80, 100, level: 1, adena: 0, shotCount: 0);
+        snap = snap with { ClassId = 0, Exp = 0 };
+        var decision = QaAutonomousBrainPolicy.Decide(snap, config, state, requiredBuyAdena: 1600, out var terminal);
+        Assert.Null(terminal);
+        Assert.True(
+            decision.Mode is QaAutonomousBrainMode.Hunt or QaAutonomousBrainMode.NewbieSoulshotQuest,
+            $"mode was {decision.Mode}");
+    }
+
+    [Fact]
+    public void Broke_bot_with_shots_below_min_hunts_without_stopping_when_newbie_quest_done()
+    {
+        var config = DefaultConfig();
+        var state = new QaAutonomousBrainPolicyState();
+        var bag = new List<QaBagEntry>
+        {
+            new(1, 8542, 12, -1, ""),
+            new(2, 57, 0, -1, ""),
+        };
+        var snap = Snap(80, 100, level: 5, adena: 0, shotCount: 0, bag: bag);
+        snap = snap with { ClassId = 0 };
+        var decision = QaAutonomousBrainPolicy.Decide(snap, config, state, requiredBuyAdena: 1600, out var terminal);
+        Assert.Null(terminal);
+        Assert.Equal(QaAutonomousBrainMode.Hunt, decision.Mode);
+        Assert.Contains("farm_without_shots", decision.Reason, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -186,8 +206,14 @@ public sealed class QaAutonomousBrainPolicyTests
             BuyListId = 14,
             BuyItemId = 1835,
         };
-        var state = new QaAutonomousBrainPolicyState();
-        var snap = Snap(80, 100, shotCount: 0);
+        var state = new QaAutonomousBrainPolicyState { AutoSoulshotEnabled = true, CurrentGroundId = "ti_gremlins" };
+        var bag = new List<QaBagEntry>
+        {
+            new(1, 1835, 10, -1, ""),
+            new(2, 8542, 12, -1, ""),
+            new(3, 57, 10_000, -1, ""),
+        };
+        var snap = Snap(80, 100, level: 5, shotCount: 0, bag: bag);
         _ = QaAutonomousBrainPolicy.Decide(snap, config, state, 0, out var terminal);
         Assert.IsType<QaActionResult.ConfigurationError>(terminal);
         Assert.IsNotType<QaActionResult.Refused>(terminal);

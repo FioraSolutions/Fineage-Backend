@@ -1,4 +1,3 @@
-using Fineage.QaBots.Behaviors;
 using Fineage.QaBots.Oracle;
 using Fineage.QaBots.Sdk;
 
@@ -12,6 +11,7 @@ public enum QaAutonomousBrainMode
     Rest,
     EnsureSoulshots,
     BuySoulshots,
+    NewbieSoulshotQuest,
     ChangeHuntingGround,
     Hunt,
     StopRun,
@@ -125,7 +125,7 @@ public static class QaAutonomousBrainPolicy
                     snapshot,
                     config,
                     state,
-                    CountItem(snapshot, config.ShotItemId),
+                    QaShotSupply.CountShotStack(snapshot, config),
                     ref terminal);
             }
 
@@ -144,7 +144,7 @@ public static class QaAutonomousBrainPolicy
                 snapshot,
                 config,
                 state,
-                CountItem(snapshot, config.ShotItemId),
+                QaShotSupply.CountShotStack(snapshot, config),
                 ref terminal);
         }
 
@@ -165,12 +165,12 @@ public static class QaAutonomousBrainPolicy
                 state.AutoSoulshotEnabled = false;
             }
 
-            int shotsDuringRecovery = CountItem(snapshot, config.ShotItemId);
+            int shotsDuringRecovery = QaShotSupply.CountShotStack(snapshot, config);
             return FinalizeDecision(recoveryDecision, snapshot, config, state, shotsDuringRecovery, ref terminal);
         }
 
         double hpFraction = HpFraction(snapshot);
-        int shotStack = CountItem(snapshot, config.ShotItemId);
+        int shotStack = QaShotSupply.CountShotStack(snapshot, config);
 
         if (state.IsResting)
         {
@@ -200,7 +200,52 @@ public static class QaAutonomousBrainPolicy
         }
         if (shotStack < config.MinShotStack)
         {
-            if (config.MerchantNpcTemplateId is null || config.BuyListId is null || config.BuyItemId is null)
+            bool merchantConfigured =
+                config.MerchantNpcTemplateId is not null && config.BuyListId is not null && config.BuyItemId is not null;
+            bool canAffordBuy = merchantConfigured && snapshot.Inventory.Adena >= requiredBuyAdena;
+
+            if (canAffordBuy)
+            {
+                if (snapshot.Inventory.Bag.Count >= config.MaxInventoryBagSlots)
+                {
+                    terminal = new QaActionResult.Stopped(
+                        "full_bag",
+                        $"bag_slots={snapshot.Inventory.Bag.Count} cap={config.MaxInventoryBagSlots}");
+                    return new QaAutonomousBrainDecision(QaAutonomousBrainMode.StopRun, "full_bag");
+                }
+
+                return FinalizeDecision(
+                    new QaAutonomousBrainDecision(QaAutonomousBrainMode.BuySoulshots, $"shot_stack={shotStack}"),
+                    snapshot,
+                    config,
+                    state,
+                    shotStack,
+                    ref terminal);
+            }
+
+            if (NewbieShotQuestOracle.ShouldPursueNewbieShotQuest(snapshot, config.MinShotStack))
+            {
+                return FinalizeDecision(
+                    new QaAutonomousBrainDecision(QaAutonomousBrainMode.NewbieSoulshotQuest, $"shot_stack={shotStack}"),
+                    snapshot,
+                    config,
+                    state,
+                    shotStack,
+                    ref terminal);
+            }
+
+            if (!merchantConfigured && shotStack == 0)
+            {
+                return FinalizeDecision(
+                    new QaAutonomousBrainDecision(QaAutonomousBrainMode.Hunt, "farm_without_shots_no_merchant"),
+                    snapshot,
+                    config,
+                    state,
+                    shotStack,
+                    ref terminal);
+            }
+
+            if (!merchantConfigured)
             {
                 terminal = new QaActionResult.ConfigurationError(
                     "merchant_supply",
@@ -208,24 +253,11 @@ public static class QaAutonomousBrainPolicy
                 return new QaAutonomousBrainDecision(QaAutonomousBrainMode.StopRun, "missing_merchant_config");
             }
 
-            if (snapshot.Inventory.Adena < requiredBuyAdena)
-            {
-                terminal = new QaActionResult.Stopped(
-                    "out_of_money",
-                    $"adena={snapshot.Inventory.Adena} need>={requiredBuyAdena} for resupply");
-                return new QaAutonomousBrainDecision(QaAutonomousBrainMode.StopRun, "out_of_money");
-            }
-
-            if (snapshot.Inventory.Bag.Count >= config.MaxInventoryBagSlots)
-            {
-                terminal = new QaActionResult.Stopped(
-                    "full_bag",
-                    $"bag_slots={snapshot.Inventory.Bag.Count} cap={config.MaxInventoryBagSlots}");
-                return new QaAutonomousBrainDecision(QaAutonomousBrainMode.StopRun, "full_bag");
-            }
-
+            state.AutoSoulshotEnabled = false;
             return FinalizeDecision(
-                new QaAutonomousBrainDecision(QaAutonomousBrainMode.BuySoulshots, $"shot_stack={shotStack}"),
+                new QaAutonomousBrainDecision(
+                    QaAutonomousBrainMode.Hunt,
+                    $"farm_without_shots adena={snapshot.Inventory.Adena} need>={requiredBuyAdena}"),
                 snapshot,
                 config,
                 state,
@@ -233,7 +265,7 @@ public static class QaAutonomousBrainPolicy
                 ref terminal);
         }
 
-        if (!state.AutoSoulshotEnabled)
+        if (!state.AutoSoulshotEnabled && shotStack > 0)
         {
             return FinalizeDecision(
                 new QaAutonomousBrainDecision(QaAutonomousBrainMode.EnsureSoulshots, "enable_auto_soulshot"),
