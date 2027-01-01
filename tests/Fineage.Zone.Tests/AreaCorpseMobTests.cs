@@ -1,6 +1,7 @@
 using Fineage.Protocol;
 using Fineage.Zone.Geo;
 using Fineage.Zone.Spawns;
+using Fineage.Zone.Tests.Support;
 using Fineage.Zone.World;
 using Xunit;
 
@@ -16,13 +17,6 @@ public sealed class AreaCorpseMobTests
     const int Splash1 = 9_416_002;
     const int Splash2 = 9_416_003;
     static readonly CancellationToken Ct = CancellationToken.None;
-
-    sealed class AlwaysRoll : Random
-    {
-        public override int Next(int maxValue) => 0;
-        public override int Next(int minValue, int maxValue) => minValue;
-        public override double NextDouble() => 0d;
-    }
 
     static NetTestKit Kit()
     {
@@ -43,7 +37,7 @@ public sealed class AreaCorpseMobTests
             SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition> { ["area-corpse"] = new("area-corpse", true, npcs) }),
             "area-corpse",
             geo: GeoEngine.Empty,
-            combatRandom: new AlwaysRoll());
+            combatRandom: new AlwaysLandCombatRandom());
     }
 
     static void Kill(NetTestKit kit, ZoneEntity mob)
