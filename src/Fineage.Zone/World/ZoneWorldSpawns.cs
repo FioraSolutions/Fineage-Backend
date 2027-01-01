@@ -90,13 +90,13 @@ public sealed partial class ZoneWorld
         // in-memory RespawnTaskManager. The deadline is absolute, and #983 measures it on the simulation clock so a
         // wall jump cannot move it. It is deliberately not restored across a restart: BootstrapSpawns re-runs the
         // Mobius Spawn.init path and the boot spawn table is authoritative (see docs/architecture/time-model.md).
-        int delaySeconds = slot.Definition.RespawnDelaySeconds;
-        int jitter = slot.Definition.RespawnRandomSeconds;
-        if (jitter > 0)
-            delaySeconds += _spawnRandom.For(_regions.RegionOf(0, slot.Definition.X, slot.Definition.Y)).Next(0, jitter + 1);
+        int delaySeconds = MobSpawnRespawn.ComputeDelaySeconds(
+            slot.Definition.RespawnDelaySeconds,
+            slot.Definition.RespawnRandomSeconds,
+            _spawnRandom.For(_regions.RegionOf(0, slot.Definition.X, slot.Definition.Y)));
 
         ClearSpawnDue(slot);
-        var at = DateTimeOffset.FromUnixTimeMilliseconds(NowUnixMs()).AddSeconds(Math.Max(1, delaySeconds));
+        var at = DateTimeOffset.FromUnixTimeMilliseconds(NowUnixMs()).AddSeconds(delaySeconds);
         slot.RespawnAt = at;
         _spawnDue.Add((at.ToUnixTimeMilliseconds(), objectId));
     }
@@ -191,6 +191,25 @@ public sealed partial class ZoneWorld
     /// <summary>The absolute respawn deadline of a slot, or null when it is alive / not scheduled (test evidence).</summary>
     internal long? SpawnRespawnDueUnixMs(int objectId) =>
         _spawnSlots.TryGetValue(objectId, out var slot) ? slot.RespawnAt?.ToUnixTimeMilliseconds() : null;
+
+    internal bool TryGetSpawnTerritory(int objectId, out SpawnTerritoryDefinition? territory)
+    {
+        if (_spawnSlots.TryGetValue(objectId, out var slot) && slot.Definition.SpawnTerritory is { } poly)
+        {
+            territory = poly;
+            return true;
+        }
+
+        territory = null;
+        return false;
+    }
+
+    bool OutsideSpawnTerritory(ZoneEntity npc) =>
+        TryGetSpawnTerritory(npc.ObjectId, out var territory) &&
+        territory != null &&
+        !SpawnTerritoryPlacement.Contains(territory, npc.X, npc.Y);
+
+    internal bool MustReturnHome(ZoneEntity npc) => DriftedBeyondMaxRange(npc) || OutsideSpawnTerritory(npc);
 
     /// <summary>
     /// Runs a spawn test hook at the time the next production step would see, pinned like a real stage. Without the pin

@@ -138,7 +138,7 @@ public sealed partial class ZoneWorld
         if (npc.AggroTargetId > 0 || npc.ReturningHome)
             return true;
         // Same threshold as AttackableAI thinkActive returnHome (MaxDriftRange), not 2×.
-        if (DriftedBeyondMaxRange(npc))
+        if (MustReturnHome(npc))
             return true;
         return IsPlayerRegionActive(MicroRegionAt(npc.InstanceId, npc.X, npc.Y));
     }
@@ -182,7 +182,7 @@ public sealed partial class ZoneWorld
             return;
         if (!force)
         {
-            if (npc.AggroTargetId > 0 || npc.ReturningHome || DriftedBeyondMaxRange(npc))
+            if (npc.AggroTargetId > 0 || npc.ReturningHome || MustReturnHome(npc))
                 return;
             // Same Mobius gate as TrackThink: a live watcher or the WorldRegion lease.
             if (AnyLivePlayerWatching(npc.ObjectId))

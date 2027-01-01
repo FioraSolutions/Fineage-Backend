@@ -67,7 +67,9 @@ public sealed record SpawnNpcDefinition(
     /// decide", never to lethalable: <see cref="ZoneWorld.MaterializeNpc"/> always overwrites it from
     /// <c>data/npcs.json</c>, and the template itself refuses to load without the flag.
     /// </summary>
-    bool? Lethalable = null);
+    bool? Lethalable = null,
+    /// <summary>aCis/Mobius territory spawn polygon; fixed rows omit this.</summary>
+    SpawnTerritoryDefinition? SpawnTerritory = null);
 
 public sealed record SpawnMapDefinition(
     string MapId,

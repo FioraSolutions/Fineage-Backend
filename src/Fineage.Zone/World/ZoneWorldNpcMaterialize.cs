@@ -9,6 +9,22 @@ public sealed partial class ZoneWorld
 
     NpcCatalog NpcMaterializeCatalog => _npcMaterializeCatalog ??= NpcCatalog.LoadDefault();
 
+    (int X, int Y, int Z) ResolveSpawnPlacement(SpawnNpcDefinition def)
+    {
+        if (def.SpawnTerritory is { } territory)
+        {
+            territory.ValidateOrThrow($"spawn object {def.ObjectId} npc {def.NpcId}");
+            var rng = _spawnRandom.For(_regions.RegionOf(def.ObjectId, def.X, def.Y));
+            if (!SpawnTerritoryPlacement.TrySample(territory, rng, _geo, out int x, out int y, out int z))
+                throw new InvalidOperationException(
+                    $"spawn object {def.ObjectId} npc {def.NpcId}: no valid point in spawn territory.");
+            return (x, y, z);
+        }
+
+        int fixedZ = _geo.ResolveSpawnZ(def.X, def.Y, def.Z);
+        return (def.X, def.Y, fixedZ);
+    }
+
     void MaterializeSpawn(SpawnNpcDefinition def, string mapId) =>
         MaterializeNpc(def, mapId, def.MaxHp, def.MaxMp);
 
@@ -174,17 +190,18 @@ public sealed partial class ZoneWorld
         if (_byId.ContainsKey(def.ObjectId))
             return;
 
+        var (spawnX, spawnY, spawnZ) = ResolveSpawnPlacement(def);
         var tax = MerchantTowns.For(mapId);
+        def = def with { X = spawnX, Y = spawnY, Z = spawnZ };
         var entity = BuildNpcPawn(def, curHp, curMp);
         entity.Running = false;
         entity.HomeSet = true;
-        entity.HomeX = def.X;
-        entity.HomeY = def.Y;
-        int spawnZ = _geo.ResolveSpawnZ(def.X, def.Y, def.Z);
+        entity.HomeX = spawnX;
+        entity.HomeY = spawnY;
         entity.Z = spawnZ;
         entity.HomeZ = spawnZ;
         entity.ClearMoveGeoHeightCache();
-        entity.MerchantCastleId = TaxCastleAt(def.X, def.Y, def.Z) is var zoned && zoned > 0 ? zoned : tax.CastleId;
+        entity.MerchantCastleId = TaxCastleAt(spawnX, spawnY, spawnZ) is var zoned && zoned > 0 ? zoned : tax.CastleId;
         entity.MerchantTown = MerchantTowns.TownName(mapId);
         entity.MerchantBaseTaxPercent = tax.BaseTaxPercent;
         RegisterNpcPawn(entity);
