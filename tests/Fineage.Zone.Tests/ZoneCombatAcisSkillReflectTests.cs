@@ -28,6 +28,7 @@ public sealed class ZoneCombatAcisSkillReflectTests
 
     [Theory]
     [InlineData(-1)]
+    [InlineData(41)]
     [InlineData(600)]
     public void Failed_physical_out_of_melee_range(int castRange)
     {
@@ -37,11 +38,11 @@ public sealed class ZoneCombatAcisSkillReflectTests
     }
 
     [Fact]
-    public void Physical_castRange_40_can_reflect()
+    public void Physical_castRange_at_melee_cap_can_reflect()
     {
         var req = BaseRequest(isMagic: false) with
         {
-            AcisCastRange = 40,
+            AcisCastRange = ZoneCombat.AcisMeleeAttackRange,
             AcisSkillType = "PDAM",
             ReflectSkillPhysicPct = 100,
         };
@@ -100,6 +101,16 @@ public sealed class ZoneCombatAcisSkillReflectTests
         var req = BaseRequest(isMagic: true) with { VengeanceMdamPct = 100, VengeancePdamPct = 0 };
         Assert.Equal(ZoneCombat.AcisSkillReflect.Vengeance,
             ZoneCombat.CalcSkillReflect(new ScriptedRandom(99), req));
+    }
+
+    [Fact]
+    public void Vengeance_only_bitmask_without_reflect_succeed_still_non_failed()
+    {
+        var req = BaseRequest(isMagic: true) with { VengeanceMdamPct = 100, ReflectSkillMagicPct = 0 };
+        var reflect = ZoneCombat.CalcSkillReflect(new ScriptedRandom(99), req);
+        Assert.Equal(ZoneCombat.AcisSkillReflect.Vengeance, reflect);
+        Assert.True(ZoneCombat.SkillReflectBlocksEffect(reflect));
+        Assert.False(ZoneCombat.SkillReflectSucceedApplies(reflect, "MDAM", damageSkillPath: true));
     }
 
     [Fact]
