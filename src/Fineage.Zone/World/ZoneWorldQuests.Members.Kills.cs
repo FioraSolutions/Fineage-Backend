@@ -73,7 +73,7 @@ public sealed partial class ZoneWorld
             settled.Add(id);
             var share = KillRewardFormula.CalculateExpAndSp(
                 attacker.Level, npc.Level, rewardExp, rewardSp, dealt, totalDamage);
-            double penalizedExp = share.Exp * ServitorExpMultiplier(attacker);
+            double penalizedExp = share.Exp * ServitorOwnerExpFactor(attacker);
             double rawExp = penalizedExp;
             if (TryOverhitBonus(npc, attacker, penalizedExp, out long overhitBonus))
             {
@@ -81,7 +81,7 @@ public sealed partial class ZoneWorld
                 FanoutOverHitNotice(attacker.Session);
             }
 
-            SendKillReward(attacker.Session, attacker, rawExp, share.Sp);
+            SendKillReward(attacker.Session, attacker, rawExp, share.Sp, npc);
         }
 
         ClearOverhit(npc);
@@ -173,7 +173,8 @@ public sealed partial class ZoneWorld
         {
             double share = (double)((long)member.Level * member.Level) / sqLevelSum;
             // Mobius Party.distributeXpAndSp: the servitor penalty scales the member's exp share.
-            SendKillReward(member.Session!, member, expPool * share * ServitorExpMultiplier(member), spPool * share);
+            double servitorFactor = ServitorOwnerExpFactor(member);
+            SendKillReward(member.Session!, member, expPool * share * servitorFactor, spPool * share * servitorFactor, npc);
         }
     }
 
@@ -181,9 +182,9 @@ public sealed partial class ZoneWorld
     /// Pays one player's share: exp/SP into the counter, SystemMessage 95, StatusUpdate and UserInfo, save, then the
     /// level-up packets when the exp crossed a row.
     /// </summary>
-    void SendKillReward(ZoneSession session, ZoneEntity player, double rawExp, double rawSp)
+    void SendKillReward(ZoneSession session, ZoneEntity player, double rawExp, double rawSp, ZoneEntity? killedNpc = null)
     {
-        (rawExp, rawSp) = SharePetExp(player, rawExp, rawSp);
+        (rawExp, rawSp) = SharePetExp(player, rawExp, rawSp, killedNpc);
         long exp = KillRewardFormula.Round(rawExp);
         int sp = (int)Math.Min(int.MaxValue, KillRewardFormula.Round(rawSp));
         if (exp <= 0 && sp <= 0)

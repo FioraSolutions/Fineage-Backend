@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Pets (Mobius CT_0 stats/pets/*.xml) -> data/pets.json.
+"""Pets -> data/pets.json.
 
-Per pet: npc, collar item and its summon skill (cast time), food items with how much meal each restores (the food
-item's skill <feed>), hungry limit %, inventory load, pet skills, and per level the meal meter, exp, the owner's exp
-share (get_exp_type), meal use, and the base stats. Values are transcribed as data; behaviour is in ZoneWorldPets.
+Collar item, food and Mobius-only metadata still come from Mobius CT_0 stats/pets. Per-level combat stats and
+<c>expType</c> must match pinned aCis npc <c>petdata</c> (run tools/sync_acis_pet_summon_pr1.py after XML pin updates).
+Kill-exp split uses aCis <c>PlayerStat.addExpAndSp</c>; behaviour is in ZoneWorldPets.
 """
 import json
 import pathlib
