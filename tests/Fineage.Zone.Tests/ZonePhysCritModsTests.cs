@@ -17,9 +17,11 @@ public sealed class ZonePhysCritModsTests
     [Fact]
     public void Blow_rate_mod_scales_success_chance()
     {
-        // base 24; ×1.5 → 36
-        Assert.True(ZoneCombat.RollBlowSuccess(new Seq(35), 20, 1.2, true, false, 1.5));
-        Assert.False(ZoneCombat.RollBlowSuccess(new Seq(36), 20, 1.2, true, false, 1.5));
+        // aCis: 20 × dexFactor(24 DEX?) — use dex 24 → factor 1.04 → 20.8; ×1.5 blowRate → 31.2
+        var mods = new CombatStatMods();
+        mods.Add(new SkillStatFunc(CombatStat.BlowRate, 'm', [1.5], Order: 0x30), level: 1);
+        Assert.True(ZoneCombat.RollAcisBlow(new Seq(31), 20, 24, mods));
+        Assert.False(ZoneCombat.RollAcisBlow(new Seq(32), 20, 24, mods));
     }
 
     [Fact]

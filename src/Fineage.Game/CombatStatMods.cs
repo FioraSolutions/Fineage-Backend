@@ -24,6 +24,7 @@ public enum CombatStat
     CritRatePos,   // critRatePos (Focus Chance 356: multiplier on the plain-attack crit rate, by attack side)
     CritDmgPos,    // critDmgPos (Focus Power 357 / Focus Death 355: multiplier on crit damage, by attack side)
     BlowRate,      // blowRate
+    LethalRate,    // lethalRate (aCis Formulas.calcLethal)
     PSkillEvasion, // pSkillEvas
     PvpPhysDmg,    // pvpPhysDmg (Mobius PVP_PHYSICAL_DMG)
     PvpPhysSkillDmg, // pvpPhysSkillsDmg (Mobius PVP_PHYS_SKILL_DMG)

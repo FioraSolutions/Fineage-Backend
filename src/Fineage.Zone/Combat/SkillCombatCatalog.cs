@@ -17,9 +17,11 @@ public sealed record SkillCombatData(
     public BlowEffect? Blow { get; init; }
     /// <summary>Mobius <c>blowChance</c> (%), scaled by DEX bonus and position.</summary>
     public int BlowChance { get; init; }
-    /// <summary>Mobius Lethal effect: fullLethal / halfLethal %.</summary>
+    /// <summary>aCis <c>lethal2</c> (full strike) / <c>lethal1</c> (half strike), per-mille base before <c>calcLethal</c>.</summary>
     public int FullLethal { get; init; }
     public int HalfLethal { get; init; }
+    public int[] FullLethalByLevel { get; init; } = [];
+    public int[] HalfLethalByLevel { get; init; } = [];
     public int[] MagicLevel { get; init; } = [];
     /// <summary>Mobius <c>&lt;conditions&gt;&lt;using kind=..&gt;</c> (weapon/armor kinds, any matches); empty = no condition.</summary>
     public string[] UsingKinds { get; init; } = [];
@@ -29,6 +31,8 @@ public sealed record SkillCombatData(
     public bool OverHit { get; init; }
     /// <summary>Mobius skill magicLevel at <paramref name="level"/>; 0 when the catalog row has no table.</summary>
     public int MagicLevelAt(int level) => MagicLevel.Length == 0 ? 0 : At(MagicLevel, level);
+    public int FullLethalAt(int level) => FullLethalByLevel.Length == 0 ? FullLethal : At(FullLethalByLevel, level);
+    public int HalfLethalAt(int level) => HalfLethalByLevel.Length == 0 ? HalfLethal : At(HalfLethalByLevel, level);
 
     static T At<T>(T[] a, int level) => a[Math.Clamp(level, 1, a.Length) - 1];
     public double PowerAt(int level) => Power.Length == 0 ? 0 : At(Power, level);
@@ -90,8 +94,10 @@ public sealed class SkillCombatCatalog
                     ? be.GetString() == "backstab" ? BlowEffect.Backstab : BlowEffect.FatalBlow
                     : null,
                 BlowChance = r.TryGetProperty("blowChance", out var bc) ? bc.GetInt32() : 0,
-                FullLethal = r.TryGetProperty("fullLethal", out var fl) ? fl.GetInt32() : 0,
-                HalfLethal = r.TryGetProperty("halfLethal", out var hl) ? hl.GetInt32() : 0,
+                FullLethal = ReadScalarOrFirst(r, "fullLethal"),
+                HalfLethal = ReadScalarOrFirst(r, "halfLethal"),
+                FullLethalByLevel = ReadIntArrayIfMulti(r, "fullLethal"),
+                HalfLethalByLevel = ReadIntArrayIfMulti(r, "halfLethal"),
                 EffectRange = r.TryGetProperty("effectRange", out var er) ? er.GetInt32() : 0,
                 UsingKinds = r.TryGetProperty("usingKinds", out var uk) ? uk.EnumerateArray().Select(v => v.GetString() ?? "").ToArray() : [],
                 MagicLevel = r.TryGetProperty("magicLevel", out var ml) ? ml.EnumerateArray().Select(v => v.GetInt32()).ToArray() : [],
@@ -108,6 +114,23 @@ public sealed class SkillCombatCatalog
     /// the effect kind picks which of the two formulae runs. Refuse the row naming the skill instead of silently
     /// dealing 1 damage (a zero power) or always missing (a zero chance).
     /// </summary>
+    static int ReadScalarOrFirst(JsonElement row, string prop)
+    {
+        if (!row.TryGetProperty(prop, out var el))
+            return 0;
+        return el.ValueKind == JsonValueKind.Array
+            ? el.EnumerateArray().FirstOrDefault().GetInt32()
+            : el.GetInt32();
+    }
+
+    static int[] ReadIntArrayIfMulti(JsonElement row, string prop)
+    {
+        if (!row.TryGetProperty(prop, out var el) || el.ValueKind != JsonValueKind.Array)
+            return [];
+        var a = el.EnumerateArray().Select(v => v.GetInt32()).ToArray();
+        return a.Length > 1 ? a : [];
+    }
+
     static void Validate(SkillCombatData data)
     {
         if (data.Kind != SkillDamageKind.Blow)

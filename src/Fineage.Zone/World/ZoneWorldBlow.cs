@@ -83,13 +83,15 @@ public sealed partial class ZoneWorld
         int magicLevel = combat.MagicLevelAt(level);
         if (magicLevel <= 0)
             magicLevel = attacker.Level;
+        bool raidRelated = target.Kind == ZoneEntityKind.Npc
+            && (target.NpcType is "RaidBoss" or "GrandBoss" || target.RaidMinion);
         return new BlowSkillInput(
-            blow, combat.BlowChance, a.DexBonus, a.BlowRateMod, a.Front, a.Behind,
+            blow, combat.BlowChance, attacker.Dex, a.Mods, a.Front, a.Behind,
             t.PSkillEvasion, a.PAtk, t.PDef, combat.PowerAt(level), soulshot, a.RandomPercent,
             combat.BaseCritRate, a.StrBonus, t.ShieldRate, t.ShieldDef, a.CritDamageMod,
             ZoneCombat.AttackTraitBonus(a.Weapon, target.DefenceTraits, a.AttackTraits), a.CritDamageAdd,
-            combat.FullLethal, combat.HalfLethal, magicLevel, target.Level, target.CurHp,
-            Lethalable(target), pvpAtkMul)
+            combat.FullLethalAt(level), combat.HalfLethalAt(level), magicLevel, target.Level, attacker.Level,
+            target.CurHp, raidRelated, target.NpcType == "Door", target.NpcId, pvpAtkMul)
         {
             TargetDefenceMods = t.Mods,
             PvpDefenceMod = pvp ? t.Mods.Apply(CombatStat.PvpPhysSkillDef, 1d) : 1d,

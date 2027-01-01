@@ -128,7 +128,7 @@ public sealed partial class ZoneWorld
         if (combat.Blow == null)
             roll = roll with
             {
-                Lethal = RollLethalFor(player, target, combat.FullLethal, combat.HalfLethal,
+                Lethal = RollLethalFor(player, target, combat.FullLethalAt(level), combat.HalfLethalAt(level),
                     combat.MagicLevelAt(level), Math.Max(0, target.CurHp - roll.Damage))
             };
         return roll;
