@@ -53,6 +53,21 @@ public sealed class QaGroundLootIgnore
             return IsPickupBlockedLocked(groundObjectId, now);
     }
 
+    /// <summary>Mirror session wire gate / unlootable ground into app ignore (10 min stubborn).</summary>
+    public void ApplySessionWireBlock(int groundObjectId, TimeProvider time, int? x = null, int? y = null, int? z = null) =>
+        ApplySessionWireBlock(groundObjectId, time.GetUtcNow(), x, y, z);
+
+    public void ApplySessionWireBlock(int groundObjectId, DateTimeOffset now, int? x = null, int? y = null, int? z = null)
+    {
+        if (groundObjectId <= 0)
+            return;
+        lock (_gate)
+        {
+            _pickupSendsWithoutGain[groundObjectId] = MaxFailedPickupSendsBeforeBlacklist;
+            ApplyStubbornIgnoreLocked(groundObjectId, now, x, y, z);
+        }
+    }
+
     bool IsPickupBlockedLocked(int groundObjectId, DateTimeOffset now)
     {
         if (IsIgnoredLocked(groundObjectId, now))

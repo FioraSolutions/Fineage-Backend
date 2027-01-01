@@ -143,10 +143,9 @@ public sealed class AutonomousProgressionExecutor
 
         if (channel.PickNearestLootTarget(350) is int lootId)
         {
-            if (channel.GroundLootIgnore.IsPickupBlocked(lootId, channel.Time))
+            if (channel.IsLootPickupBlocked(lootId))
             {
-                channel.IgnoreGroundLoot(lootId, QaGroundLootIgnore.StubbornLootIgnoreTtl);
-                await Task.Delay(400, ct);
+                await Task.Delay(100, ct);
                 return false;
             }
 
@@ -156,6 +155,8 @@ public sealed class AutonomousProgressionExecutor
                 return true;
 
             channel.RecordFailedGroundLoot(lootId);
+            if (channel.IsLootPickupBlocked(lootId))
+                return false;
             if (channel.TryGetGroundItemPosition(lootId, out int gx, out int gy, out int gz))
                 channel.GroundLootIgnore.IgnorePosition(gx, gy, gz, channel.Time);
             return false;

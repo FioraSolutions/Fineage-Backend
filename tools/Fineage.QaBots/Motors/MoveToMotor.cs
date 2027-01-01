@@ -20,6 +20,29 @@ public sealed class MoveToMotor
 
     public StuckPositionLog StuckLog => _stuckLog;
 
+    /// <summary>One client move command toward a nearby geo/hunt hop (no multi-leg geo tour).</summary>
+    public async Task<MoveResult> RunSingleHopAsync(int destX, int destY, int destZ, CancellationToken ct)
+    {
+        destZ = QaGeoEngine.SnapGroundZ(destX, destY, destZ);
+        var snap = _protocol.Observe();
+        if (_protocol.IsDisconnected)
+            return MoveResult.Refused("zone session closed");
+        if (snap.MaxHp > 0 && snap.CurHp <= 0)
+            return MoveResult.Dead();
+        if (MotorGeometry.IsArrived(snap.X, snap.Y, snap.Z, destX, destY, destZ))
+            return MoveResult.Arrived("already within arrival tolerance");
+        if (_protocol.FailedMoveCoordinates.IsIgnored(destX, destY, _protocol.Time))
+        {
+            await _protocol.DelayAsync(FailureBackoff, ct);
+            return MoveResult.Blocked($"destination {destX},{destY} session-exhausted");
+        }
+
+        var result = await RunSingleLegAsync(destX, destY, destZ, ct, onInterrupted: null);
+        if (result.Kind is not MoveResultKind.Arrived)
+            await _protocol.DelayAsync(FailureBackoff, ct);
+        return result;
+    }
+
     public async Task<MoveResult> RunAsync(
         int destX,
         int destY,

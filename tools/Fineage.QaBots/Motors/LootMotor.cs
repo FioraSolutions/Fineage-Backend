@@ -106,6 +106,8 @@ public sealed class LootMotor
                 }
 
                 _protocol.RecordPickupFailed(objectId, failGx, failGy, failGz);
+                if (_protocol is BotMotorProtocol botProto && botProto.Bot.IsSessionPickupBlocked(objectId, _protocol.Time.GetUtcNow()))
+                    botProto.NotifySessionPickupWireBlocked(objectId);
                 int tries = attempts[objectId];
                 if (_protocol.IsGroundLootIgnored(objectId)
                     || _protocol.ContainsRejectAfter(mark, out _)

@@ -17,8 +17,17 @@ public sealed partial class QaActionChannel
             gz = pz;
         }
 
+        if (IsLootPickupBlocked(groundObjectId))
+            return false;
+
         if (!GroundLootIgnore.TryRegisterPickupSend(groundObjectId, Time, out _, gx, gy, gz))
             return false;
+
+        if (_bot.IsSessionPickupBlocked(groundObjectId, Time.GetUtcNow()))
+        {
+            SyncSessionPickupBlock(groundObjectId);
+            return false;
+        }
 
         await PickupPacer.WaitForSlotAsync(ct).ConfigureAwait(false);
         if (trace)

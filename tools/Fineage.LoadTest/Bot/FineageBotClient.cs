@@ -97,6 +97,9 @@ public sealed partial class FineageBotClient : IAsyncDisposable
     public BotObservationLog ObservationLog => _observation;
     public BotBagTracker Bag => _bag;
     public BotSessionPickupGate SessionPickupGate => _sessionPickupGate;
+
+    public bool IsSessionPickupBlocked(int groundObjectId, DateTimeOffset? now = null) =>
+        SessionPickupGate.IsBlocked(groundObjectId, now ?? DateTimeOffset.UtcNow);
     public int SelfObjectId => (int)_selfEntity;
 
     /// <summary>Closes the zone session and re-enters the world on a fresh socket (QA persistence checks).</summary>

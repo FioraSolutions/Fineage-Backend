@@ -58,12 +58,34 @@ public sealed partial class QaActionChannel : IQaActionChannel
 
     public int? PickNearestGroundLoot(int maxRange) => PickNearestLootTarget(maxRange);
 
+    public bool IsLootPickupBlocked(int groundObjectId) => IsLootPickupBlocked(groundObjectId, Time.GetUtcNow());
+
+    public bool IsLootPickupBlocked(int groundObjectId, DateTimeOffset now)
+    {
+        if (GroundLootIgnore.IsPickupBlocked(groundObjectId, now))
+            return true;
+        if (!_bot.IsSessionPickupBlocked(groundObjectId, now))
+            return false;
+        SyncSessionPickupBlock(groundObjectId, now);
+        return true;
+    }
+
+    public void SyncSessionPickupBlock(int groundObjectId, DateTimeOffset? now = null)
+    {
+        DateTimeOffset at = now ?? Time.GetUtcNow();
+        if (TryGetGroundItemPosition(groundObjectId, out int gx, out int gy, out int gz))
+            GroundLootIgnore.ApplySessionWireBlock(groundObjectId, at, gx, gy, gz);
+        else
+            GroundLootIgnore.ApplySessionWireBlock(groundObjectId, at);
+        _motorProtocol.NotifySessionPickupWireBlocked(groundObjectId);
+    }
+
     public int? PickNearestLootTarget(int maxRange)
     {
         PruneGroundLootIgnores();
         foreach (int objectId in _bot.ObservationLog.ListGroundItemsInRange(maxRange))
         {
-            if (GroundLootIgnore.IsPickupBlocked(objectId, Time))
+            if (IsLootPickupBlocked(objectId))
                 continue;
             if (_bot.ObservationLog.TryGetGroundItemPosition(objectId, out int gx, out int gy, out int gz)
                 && GroundLootIgnore.IsPositionIgnored(gx, gy, gz, Time))

@@ -39,6 +39,7 @@ public sealed class BotMotorProtocol : IMotorProtocol
 
     public QaFailedMoveCoordinateIgnore FailedMoveCoordinates => _failedMoveCoordinates;
 
+    public FineageBotClient Bot => _bot;
     public TimeProvider Time { get; }
     public int SelfObjectId => _bot.SelfObjectId;
     public bool IsDisconnected => _bot.Stats.Disconnected;
@@ -150,8 +151,20 @@ public sealed class BotMotorProtocol : IMotorProtocol
             gz = pz;
         }
 
+        if (_bot.IsSessionPickupBlocked(groundObjectId, Time.GetUtcNow()))
+        {
+            _groundLootIgnore.ApplySessionWireBlock(groundObjectId, Time, gx, gy, gz);
+            return false;
+        }
+
         if (!_groundLootIgnore.TryRegisterPickupSend(groundObjectId, Time, out _, gx, gy, gz))
             return false;
+
+        if (_bot.IsSessionPickupBlocked(groundObjectId, Time.GetUtcNow()))
+        {
+            _groundLootIgnore.ApplySessionWireBlock(groundObjectId, Time, gx, gy, gz);
+            return false;
+        }
 
         await _pickupPacer.WaitForSlotAsync(ct).ConfigureAwait(false);
         _trace.Record("out", nameof(NetOpcode.PickupRequest), $"ground={groundObjectId}", Time.GetUtcNow());
@@ -164,6 +177,19 @@ public sealed class BotMotorProtocol : IMotorProtocol
 
     public void NotifyGroundLootPickupGain(int groundObjectId) =>
         _groundLootIgnore.RecordPickupGain(groundObjectId);
+
+    public void NotifySessionPickupWireBlocked(int groundObjectId)
+    {
+        int? gx = null, gy = null, gz = null;
+        if (TryGetGroundItemPosition(groundObjectId, out int px, out int py, out int pz))
+        {
+            gx = px;
+            gy = py;
+            gz = pz;
+        }
+
+        _groundLootIgnore.ApplySessionWireBlock(groundObjectId, Time, gx, gy, gz);
+    }
 
     public bool ContainsMoveStateAfter(int frameMark) =>
         _bot.ObservationLog.ContainsOpcodeAfter(frameMark, NetOpcode.MoveState);
@@ -204,8 +230,10 @@ public sealed class BotMotorProtocol : IMotorProtocol
     public IReadOnlyList<int> ListGroundLootInRange(int maxRange)
     {
         _groundLootIgnore.Prune(Time);
+        DateTimeOffset now = Time.GetUtcNow();
         return _bot.ObservationLog.ListGroundItemsInRange(maxRange)
-            .Where(id => !_groundLootIgnore.IsPickupBlocked(id, Time))
+            .Where(id => !_groundLootIgnore.IsPickupBlocked(id, now))
+            .Where(id => !_bot.IsSessionPickupBlocked(id, now))
             .Where(id => !IsGroundLootPositionIgnored(id))
             .ToList();
     }

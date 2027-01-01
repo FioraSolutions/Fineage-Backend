@@ -22,6 +22,17 @@ public sealed class MotorArbiter
 
     public IMotorProtocol Protocol => _protocol;
 
+    public async Task<MoveResult> MoveApproachHopAsync(int x, int y, int z, CancellationToken ct)
+    {
+        MoveResult result = await RunExclusiveAsync(
+            MotorPriority.Goal,
+            preempt => _move.RunSingleHopAsync(x, y, z, preempt),
+            ct);
+        if (result.Kind is MoveResultKind.Blocked or MoveResultKind.Refused)
+            await Task.Delay(MoveToMotor.FailureBackoff, ct);
+        return result;
+    }
+
     public async Task<MoveResult> MoveToAsync(int x, int y, int z, CancellationToken ct, MotorPriority priority = MotorPriority.Goal)
     {
         MoveResult result = await RunExclusiveAsync(
