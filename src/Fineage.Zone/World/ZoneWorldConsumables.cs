@@ -94,7 +94,7 @@ public sealed partial class ZoneWorld
 
         // Effects are resolved first so an unsupported one leaves the stack untouched instead of eating the potion.
         bool vitals = false, abnormals = false, moved = false, penaltyCleared = false;
-        int hpTotal = 0, mpTotal = 0;
+        int hpTotal = 0, mpTotal = 0, cpTotal = 0;
         List<(int ItemId, int Count)>? grants = null;
         bool emptyBox = false;
         (int X, int Y, int Z)? destination = null;
@@ -141,6 +141,14 @@ public sealed partial class ZoneWorld
                     break;
                 case "healByLevel":
                     hpTotal += HealByLevel(player.Level, effect.Power, effect.SkillLevel);
+                    vitals = true;
+                    break;
+                case "cpHeal":
+                    cpTotal += Math.Max(0, effect.Power);
+                    vitals = true;
+                    break;
+                case "cpHealPercent":
+                    cpTotal += ConsumableRules.PercentHeal(player.CurCp, player.MaxCp, effect.Power);
                     vitals = true;
                     break;
                 case "escapeTown":
@@ -197,6 +205,8 @@ public sealed partial class ZoneWorld
             player.CurHp = Math.Min(player.MaxHp, player.CurHp + hpTotal);
         if (mpTotal > 0)
             player.CurMp = Math.Min(player.MaxMp, player.CurMp + mpTotal);
+        if (cpTotal > 0)
+            player.CurCp = Math.Min(player.MaxCp, player.CurCp + cpTotal);
 
         if (grants != null)
         {
