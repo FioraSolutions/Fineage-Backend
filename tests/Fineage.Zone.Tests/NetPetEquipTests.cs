@@ -11,7 +11,7 @@ using Xunit;
 
 namespace Fineage.Zone.Tests;
 
-/// <summary>Pet gear equip (#3003): stats recompute, persistence fields, Mobius item oracle (items.json + npc fold).</summary>
+/// <summary>Pet gear equip (#3003): stats recompute, persistence fields, aCis petdata oracle (pets.json + items.json gear).</summary>
 [Trait("Category", "Integration")]
 public sealed class NetPetEquipTests
 {
@@ -67,25 +67,20 @@ public sealed class NetPetEquipTests
         return wolf;
     }
 
-    /// <summary>Mobius fold at wolf template level 15 (npcs.json + pets.json level row), without calling zone code.</summary>
-    static (double PAtk, double PDef, double MAtk, double MDef, int MaxHp, int PAtkSpd, int Crit) Wolf15BaseOracle()
+    /// <summary>aCis <c>petdata</c> at level 15 (same source as <c>ApplyPetLevel</c>); npc row only for atk speed / crit baseline.</summary>
+    static (double PAtk, double PDef, double MAtk, double MDef, int MaxHp, int PAtkSpd, int Crit) Wolf15BaseOracle() =>
+        WolfBaseOracle(15);
+
+    static (double PAtk, double PDef, double MAtk, double MDef, int MaxHp, int PAtkSpd, int Crit) WolfBaseOracle(int level)
     {
         var npc = NpcCatalog.LoadDefault().Get(Wolf);
-        var template = PetCatalog.LoadDefault().ByItem(WolfCollar)!;
-        int level = 15;
-        var at = template.At(level);
-        var baseRow = template.At(npc.Level);
-        double m = (level + 89) / 100d;
-        double m0 = (npc.Level + 89) / 100d;
-        static double Scale(double t, double now, double then, double mod) =>
-            then > 0 && now > 0 ? t * now / then * mod : t;
-        int maxHp = Math.Max(1, (int)Math.Round(Scale(npc.Hp, at.Hp, baseRow.Hp, 1)));
+        var at = PetCatalog.LoadDefault().ByItem(WolfCollar)!.At(level);
         return (
-            Scale(npc.PAtk, at.PAtk, baseRow.PAtk, m / m0),
-            Scale(npc.PDef, at.PDef, baseRow.PDef, m / m0),
-            Scale(npc.MAtk, at.MAtk, baseRow.MAtk, m * m / (m0 * m0)),
-            Scale(npc.MDef, at.MDef, baseRow.MDef, m / m0),
-            maxHp,
+            at.PAtk,
+            at.PDef,
+            at.MAtk,
+            at.MDef,
+            Math.Max(1, (int)Math.Round(at.Hp)),
             npc.AttackSpeed > 0 ? npc.AttackSpeed : 253,
             npc.Critical);
     }
@@ -171,20 +166,12 @@ public sealed class NetPetEquipTests
         long need = bench.World.Pets.ByItem(WolfCollar)!.ExpForLevel(16) - wolf.Summon.Pet.Exp;
         bench.World.AddPetExp(owner.Player, need + 1);
         Assert.Equal(16, wolf.Level);
-        var npc = NpcCatalog.LoadDefault().Get(Wolf);
-        var template = PetCatalog.LoadDefault().ByItem(WolfCollar)!;
-        int level = 16;
-        var at = template.At(level);
-        var baseRow = template.At(npc.Level);
-        double m = (level + 89) / 100d;
-        double m0 = (npc.Level + 89) / 100d;
-        static double Scale(double t, double now, double then, double mod) =>
-            then > 0 && now > 0 ? t * now / then * mod : t;
+        var oracle16 = WolfBaseOracle(16);
         var info = LastSummonInfo(bench);
-        Assert.Equal((int)Math.Round(Scale(npc.PAtk, at.PAtk, baseRow.PAtk, m / m0) + 4), info.PAtk);
-        Assert.Equal((int)Math.Round(Scale(npc.PDef, at.PDef, baseRow.PDef, m / m0) + 9), info.PDef);
-        Assert.Equal((int)Math.Round(Scale(npc.MAtk, at.MAtk, baseRow.MAtk, m * m / (m0 * m0)) + 5), info.MAtk);
-        Assert.Equal((int)Math.Round(Scale(npc.MDef, at.MDef, baseRow.MDef, m / m0) + 14), info.MDef);
+        Assert.Equal((int)Math.Round(oracle16.PAtk + 4), info.PAtk);
+        Assert.Equal((int)Math.Round(oracle16.PDef + 9), info.PDef);
+        Assert.Equal((int)Math.Round(oracle16.MAtk + 5), info.MAtk);
+        Assert.Equal((int)Math.Round(oracle16.MDef + 14), info.MDef);
         Assert.Equal(wolf.MaxHp, wolf.CurHp);
         Assert.Equal(wolf.MaxMp, wolf.CurMp);
         Assert.Equal(277, info.PAtkSpd);
