@@ -147,3 +147,4 @@ __pycache__/
 # Ephemeral TLS material from scripts/postgres-generate-tls.sh (never commit).
 docker/postgres/tls/*.key
 docker/postgres/tls/*.crt
+tools/acis-drop-oracle/*.class
