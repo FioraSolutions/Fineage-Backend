@@ -1,4 +1,3 @@
-using Fineage.Game.Skills;
 using Fineage.Zone.Combat;
 using Fineage.Zone.Simulation;
 
@@ -18,7 +17,7 @@ public sealed partial class ZoneWorld
         bool removedSleep = false;
         for (int i = target.Abnormals.Count - 1; i >= 0; i--)
         {
-            if (!IsSleepEffect(target.Abnormals[i]))
+            if (!IsSleepAbnormal(target.Abnormals[i]))
                 continue;
             target.Abnormals.RemoveAt(i);
             removedSleep = true;
@@ -28,31 +27,13 @@ public sealed partial class ZoneWorld
             return;
         if (target.Abnormals.Count == 0)
             _byId.Leave(target, ActiveSets.WithAbnormals);
-        SyncImmobilizeMovementAllow(target);
+        // Same client/path as natural expiry (<see cref="TickEntityAbnormals"/> after <c>TickExpired</c>).
         FanoutAbnormal(target);
     }
 
-    bool IsSleepEffect(ZoneAbnormalEntry ab)
-    {
-        if (string.Equals(ab.Slot, "SLEEP", StringComparison.OrdinalIgnoreCase))
-            return true;
-        SkillDefinition? skill = _game.Skills.Find(ab.Id);
-        if (skill is null)
-        {
-            ZoneLog.Error($"sleep wake: abnormal skillId={ab.Id} missing from {SkillCatalog.FileName}");
-            return false;
-        }
-
-        return string.Equals(skill.AcisSkillType, "SLEEP", StringComparison.OrdinalIgnoreCase);
-    }
-
-    /// <summary>When SLEEP ends from damage, skip further movement sync if another immobilize remains.</summary>
-    void SyncImmobilizeMovementAllow(ZoneEntity target)
-    {
-        if (target.Abnormals.Any(IsSleepEffect))
-            return;
-        if (target.Abnormals.Any(a =>
-                a.Slot.Length > 0 && (ActionBlockSlots.Contains(a.Slot) || ImmobilizeSlots.Contains(a.Slot))))
-            return;
-    }
+    /// <summary>
+    /// Mobius/aCis <c>abnormalType</c> slot <c>SLEEP</c> — set when the skill is applied from <c>template.AbnormalType</c>.
+    /// </summary>
+    internal static bool IsSleepAbnormal(ZoneAbnormalEntry ab) =>
+        ab.Slot.Length > 0 && string.Equals(ab.Slot, "SLEEP", StringComparison.OrdinalIgnoreCase);
 }

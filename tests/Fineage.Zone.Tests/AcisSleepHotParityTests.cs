@@ -30,6 +30,50 @@ public sealed class AcisSleepHotParityTests
             kit.World.ApplyTargetDamageOnStep(player, attacker: null, damage: 1);
 
         Assert.DoesNotContain(player.Abnormals, a => a.Id == Sleep);
+        Assert.False(ZoneWorld.IsImmobilized(player));
+    }
+
+    [Fact]
+    public async Task Sleep_end_paths_clear_cc_immobilize_like_natural_expiry()
+    {
+        var clock = new MutableClock { NowMs = 1_800_000_000_000L };
+        var kit = new NetTestKit(
+            loadTestCombat: LoadTestCombatSettings.Disabled,
+            clock: () => DateTimeOffset.FromUnixTimeMilliseconds(clock.NowMs));
+        var (_, player) = await kit.EnterAsync(classId: 18);
+        var template = kit.Game.Skills.Require(Sleep);
+        template.TryLevelData(1, out var level);
+
+        // Damage wakeup
+        lock (kit.World)
+        {
+            Assert.True(kit.World.ApplyAbnormalFromSkill(template, level, player, force: true));
+            Assert.True(ZoneWorld.IsImmobilized(player));
+            kit.World.ApplyTargetDamageOnStep(player, attacker: null, damage: 1);
+        }
+
+        Assert.False(ZoneWorld.IsImmobilized(player));
+
+        // Natural expiry (+ abnormal tick fan-out)
+        lock (kit.World)
+        {
+            Assert.True(kit.World.ApplyAbnormalFromSkill(template, level, player, force: true));
+            Assert.True(ZoneWorld.IsImmobilized(player));
+            Assert.Single(player.Abnormals, a => a.Id == Sleep).ExpiresAtUnixMs = clock.NowMs;
+        }
+
+        await kit.World.RunAbnormalTickAsync(CancellationToken.None);
+        Assert.False(ZoneWorld.IsImmobilized(player));
+
+        // Slot dispel (same movement gate as expiry — slot cleared, no extra halt hook).
+        lock (kit.World)
+        {
+            Assert.True(kit.World.ApplyAbnormalFromSkill(template, level, player, force: true));
+            Assert.True(ZoneWorld.IsImmobilized(player));
+            Assert.Equal(1, ZoneAbnormals.DispelBySlot(player.Abnormals, "SLEEP", 99));
+        }
+
+        Assert.False(ZoneWorld.IsImmobilized(player));
     }
 
     [Fact]
@@ -80,6 +124,33 @@ public sealed class AcisSleepHotParityTests
             Assert.Equal(1 + 16 * (i + 1), p.CurHp);
         }
 
+        Assert.DoesNotContain(p.Abnormals, a => a.Id == 2031 && a.HotTicksRemaining > 0);
+        Assert.Equal(1 + 16 * 7, p.CurHp);
+    }
+
+    [Fact]
+    public async Task Lesser_healing_potion_late_abnormal_ticks_still_land_all_7_heals()
+    {
+        const int lateTickSlipMs = 250;
+        var clock = new MutableClock { NowMs = 1_800_000_000_000L };
+        var kit = new NetTestKit(
+            loadTestCombat: LoadTestCombatSettings.Disabled,
+            clock: () => DateTimeOffset.FromUnixTimeMilliseconds(clock.NowMs));
+        var (s, p) = await kit.EnterAsync(classId: 18);
+        int potion = Grant(kit, p, LesserHealingPotion);
+        p.CurHp = 1;
+
+        Assert.Null(await kit.World.TryUseItemAsync(s, potion, CancellationToken.None));
+        Assert.Equal(7, Assert.Single(p.Abnormals, a => a.Id == 2031).HotTicksRemaining);
+
+        for (int tick = 0; tick < 7; tick++)
+        {
+            Interlocked.Add(ref clock.NowMs, 2000 + lateTickSlipMs);
+            await kit.World.RunAbnormalTickAsync(CancellationToken.None);
+            Assert.Equal(1 + 16 * (tick + 1), p.CurHp);
+        }
+
+        Assert.Equal(113, p.CurHp);
         Assert.DoesNotContain(p.Abnormals, a => a.Id == 2031 && a.HotTicksRemaining > 0);
     }
 

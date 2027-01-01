@@ -274,7 +274,6 @@ public sealed partial class ZoneWorld
         SkillDefenceTraitCatalog? defenceTraits = null,
         SkillDotCatalog? skillDots = null,
         SkillMdotCatalog? skillMdots = null,
-        SkillHotCatalog? skillHots = null,
         SkillEffectCatalog? skillEffects = null,
         DeathRuleCatalog? deathRules = null,
         KarmaLossCatalog? karmaLoss = null,
@@ -305,7 +304,8 @@ public sealed partial class ZoneWorld
         IAppliedCommandReleaseObserver? appliedCommandReleaseObserver = null,
         int? playerSpawnProtectionSeconds = null,
         bool forbidSyncAccountStoreOnSimulationThread = false,
-        int economyPersistQueueCapacity = EconomyPersistService.DefaultQueueCapacity)
+        int economyPersistQueueCapacity = EconomyPersistService.DefaultQueueCapacity,
+        SkillHotCatalog? skillHots = null)
     {
         ArgumentNullException.ThrowIfNull(adminPolicy);
 

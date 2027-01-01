@@ -30,6 +30,7 @@ public sealed partial class ZoneWorld
                 continue;
             if (ab.NextDotAtUnixMs > now)
                 continue;
+            long scheduledAt = ab.NextDotAtUnixMs;
             int level = ab.SkillLevel > 0 ? ab.SkillLevel : Math.Max(1, ab.Value);
             int hpGain = SkillHotCatalog.HpGainFromTick(hot.HpAt(level));
             int mpGain = SkillHotCatalog.MpGainFromTick(hot.MpAt(level));
@@ -47,7 +48,8 @@ public sealed partial class ZoneWorld
 
             ab.HotTicksRemaining--;
             if (ab.HotTicksRemaining > 0)
-                ab.NextDotAtUnixMs = now + hot.PeriodMs;
+                // aCis L2Effect.scheduleEffectAtFixedRate: next fire at previous due + period (not wall now + period).
+                ab.NextDotAtUnixMs = scheduledAt + hot.PeriodMs;
         }
 
         if (!changed)

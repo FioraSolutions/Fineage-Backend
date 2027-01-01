@@ -47,8 +47,9 @@ public sealed class SkillHotCatalog
 
     public static SkillHotCatalog LoadDefault()
     {
-        var path = TeleportCatalog.FindFile(FileName);
-        return path == null ? Empty : Parse(File.ReadAllText(path), path);
+        var path = TeleportCatalog.FindFile(FileName)
+            ?? throw new FileNotFoundException($"Required data file {FileName} was not found on disk.", FileName);
+        return Parse(File.ReadAllText(path), path);
     }
 
     public static SkillHotCatalog Parse(string json, string source = FileName)
@@ -59,18 +60,32 @@ public sealed class SkillHotCatalog
             throw new InvalidDataException($"{source} has no skills.");
         foreach (var row in skills.EnumerateArray())
         {
-            int id = row.GetProperty("skillId").GetInt32();
-            int period = row.TryGetProperty("periodSeconds", out var ps) ? ps.GetInt32() : 1;
-            var counts = row.GetProperty("counts").EnumerateArray().Select(v => v.GetInt32()).ToArray();
+            int id = row.TryGetProperty("skillId", out var idEl) ? idEl.GetInt32() : 0;
+            if (id <= 0)
+                throw new InvalidDataException($"{source} row missing or invalid skillId.");
+            if (!row.TryGetProperty("counts", out var countsEl))
+                throw new InvalidDataException($"{source} skill {id} missing counts.");
+            var counts = countsEl.EnumerateArray().Select(v => v.GetInt32()).ToArray();
+            if (counts.Length == 0 || counts.Any(c => c <= 0))
+                throw new InvalidDataException($"{source} skill {id} has invalid counts.");
+            int period = row.TryGetProperty("periodSeconds", out var ps) ? ps.GetInt32() : 0;
+            if (period <= 0)
+                throw new InvalidDataException($"{source} skill {id} missing or invalid periodSeconds.");
             double[]? hp = row.TryGetProperty("hpPerTick", out var hpEl)
                 ? hpEl.EnumerateArray().Select(v => v.GetDouble()).ToArray()
                 : null;
             double[]? mp = row.TryGetProperty("mpPerTick", out var mpEl)
                 ? mpEl.EnumerateArray().Select(v => v.GetDouble()).ToArray()
                 : null;
-            if (id <= 0 || counts.Length == 0 || (hp is null && mp is null))
-                continue;
-            byId[id] = new Hot(Math.Max(1, period), counts, hp, mp);
+            if (hp is null && mp is null)
+                throw new InvalidDataException($"{source} skill {id} missing hpPerTick and mpPerTick.");
+            if (hp is { Length: > 0 } && hp.Length != counts.Length)
+                throw new InvalidDataException($"{source} skill {id} hpPerTick length must match counts.");
+            if (mp is { Length: > 0 } && mp.Length != counts.Length)
+                throw new InvalidDataException($"{source} skill {id} mpPerTick length must match counts.");
+            if (byId.ContainsKey(id))
+                throw new InvalidDataException($"{source} duplicate skillId {id}.");
+            byId[id] = new Hot(period, counts, hp, mp);
         }
 
         return new SkillHotCatalog(byId);
