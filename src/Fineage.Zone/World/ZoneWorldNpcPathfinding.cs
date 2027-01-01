@@ -120,6 +120,65 @@ public sealed partial class ZoneWorld
     /// </summary>
     readonly record struct NpcNoRouteKey(int InstanceId, int GeometryVersion, int FromQx, int FromQy, int ToQx, int ToQy);
 
+    /// <summary>How <see cref="CommitBlockedMoveOrRequestPath"/> resolved a geo destination.</summary>
+    internal enum BlockedGeoMoveOutcome
+    {
+        Unblocked,
+        CachedPath,
+        WaitingForPath,
+    }
+
+    /// <summary>
+    /// Shared Mobius blocked-move policy: MoveCheck on the straight line, a cached A* leg when present, or
+    /// <see cref="RequestNpcGeoPath"/> when the route must wait on the <c>npc.paths</c> budget. The caller commits movement
+    /// only for <see cref="BlockedGeoMoveOutcome.Unblocked"/> and <see cref="BlockedGeoMoveOutcome.CachedPath"/>.
+    /// </summary>
+    BlockedGeoMoveOutcome CommitBlockedMoveOrRequestPath(
+        ZoneEntity entity,
+        int wantX, int wantY, int wantZ,
+        ref int destX, ref int destY, ref int destZ)
+    {
+        destX = wantX;
+        destY = wantY;
+        destZ = wantZ;
+        if (!_geo.HasGeo(entity.X, entity.Y))
+        {
+            destZ = SanitizeDestZ(entity.X, entity.Y, entity.Z, wantX, wantY, wantZ);
+            return BlockedGeoMoveOutcome.Unblocked;
+        }
+
+        (destX, destY, destZ) = _geo.MoveCheck(entity.X, entity.Y, entity.Z, wantX, wantY, wantZ, out bool blocked, Doors);
+        if (!blocked)
+            return BlockedGeoMoveOutcome.Unblocked;
+
+        if (TryNpcPathCacheOnly(entity.X, entity.Y, wantX, wantY, out var path) && path.Count > 0)
+        {
+            ZoneHotPathLogs.GeoPath(
+                entity.ObjectId, entity.X, entity.Y, entity.Z, wantX, wantY, path.Count);
+            (destX, destY, destZ) = path[0];
+            for (int i = 1; i < path.Count; i++)
+                entity.MovePath.Enqueue(path[i]);
+            return BlockedGeoMoveOutcome.CachedPath;
+        }
+
+        RequestNpcGeoPath(entity, wantX, wantY, wantZ);
+        ZoneHotPathLogs.GeoMoveBlocked(
+            entity.ObjectId, entity.X, entity.Y, entity.Z,
+            wantX, wantY, wantZ, destX, destY, destZ);
+        return BlockedGeoMoveOutcome.WaitingForPath;
+    }
+
+    /// <summary>
+    /// Drops a queued route without applying it. Call on stop, teleport, or death so a stale answer cannot restart movement.
+    /// </summary>
+    void CancelPendingPathfind(ZoneEntity entity)
+    {
+        if (!entity.PathfindPending)
+            return;
+        entity.PathfindPending = false;
+        DequeueNpcPathfind(entity.ObjectId);
+    }
+
     /// <summary>
     /// Requests a route to (<paramref name="wantX"/>, <paramref name="wantY"/>, <paramref name="wantZ"/>). A request already
     /// pending for the entity keeps its queue position, takes the newest destination and the most urgent priority seen, and
@@ -528,8 +587,17 @@ public sealed partial class ZoneWorld
         int destX = wantX, destY = wantY, destZ = wantZ;
         if (_geo.HasGeo(npc.X, npc.Y))
         {
-            npc.Z = _geo.GetHeight(npc.X, npc.Y, npc.Z);
-            (destX, destY, destZ) = _geo.MoveCheck(npc.X, npc.Y, npc.Z, wantX, wantY, wantZ, out _, Doors);
+            if (npc.Kind == ZoneEntityKind.Npc)
+                npc.Z = _geo.GetHeight(npc.X, npc.Y, npc.Z);
+            else
+                TrySnapGroundZAtCurrentXY(npc, npc.Z);
+            (destX, destY, destZ) = _geo.MoveCheck(npc.X, npc.Y, npc.Z, wantX, wantY, wantZ, out bool blocked, Doors);
+            if (blocked && npc.Kind == ZoneEntityKind.Player)
+            {
+                ZoneLog.Error(
+                    $"[movement] player {npc.ObjectId} pathfind found no route to {wantX},{wantY},{wantZ}; " +
+                    $"keeping MoveCheck clip to {destX},{destY},{destZ} from {npc.X},{npc.Y},{npc.Z}");
+            }
         }
         else
         {
