@@ -218,19 +218,7 @@ public sealed partial class ZoneWorld
         return BossZoneTownDestination(player);
     }
 
-    (int X, int Y, int Z) BossZoneTownDestination(ZoneEntity player)
-    {
-        var region = _mapRegions.At(player.X, player.Y) ?? _mapRegions.Fallback;
-        if (player.Karma > 0)
-        {
-            var chaotic = region.ChaoticSpawn();
-            if (chaotic != null)
-                return (chaotic.X, chaotic.Y, chaotic.Z);
-        }
-
-        var point = _mapRegions.TownRespawn(player.X, player.Y, Rng(_respawnRandom, player));
-        return (point.X, point.Y, point.Z);
-    }
+    (int X, int Y, int Z) BossZoneTownDestination(ZoneEntity player) => MapRegionTown(player);
 
     void BossZoneOnLoginAfterEnter(ZoneEntity entity)
     {

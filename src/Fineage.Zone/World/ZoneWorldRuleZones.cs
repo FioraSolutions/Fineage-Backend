@@ -177,13 +177,21 @@ public sealed partial class ZoneWorld
             region = alt;
         }
 
-        var spawn = region.RandomNormalSpawn(Rng(_respawnRandom, player)) ?? region.NormalSpawn();
-        return spawn == null ? null : (spawn.X, spawn.Y, spawn.Z);
+        try
+        {
+            var spawn = region.ResolveRespawn(player.Karma, Rng(_respawnRandom, player));
+            return (spawn.X, spawn.Y, spawn.Z);
+        }
+        catch (InvalidDataException ex)
+        {
+            ZoneLog.Error($"[zone] respawn point '{pointName}' {ex.Message}");
+            return null;
+        }
     }
 
     (int X, int Y, int Z) MapRegionTown(ZoneEntity player)
     {
-        var point = _mapRegions.TownRespawn(player.X, player.Y, Rng(_respawnRandom, player));
+        var point = _mapRegions.ResolveTownRespawn(player.X, player.Y, player.Karma, Rng(_respawnRandom, player));
         return (point.X, point.Y, point.Z);
     }
 

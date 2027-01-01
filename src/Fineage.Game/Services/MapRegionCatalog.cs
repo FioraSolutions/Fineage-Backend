@@ -60,6 +60,45 @@ public sealed record MapRegion(
     /// <summary>Chaotic (karma) ring; falls back to the town square like Mobius <c>getChaoticSpawnLoc()</c>.</summary>
     public MapRespawnPoint? ChaoticSpawn() => First(p => p.IsChaotic) ?? NormalSpawn();
 
+    /// <summary>
+    /// Mobius <c>getChaoticSpawnLoc()</c> with random town respawns: pick uniformly among chaotic points in the outer ring.
+    /// Returns null when the region defines no chaotic spawns.
+    /// </summary>
+    public MapRespawnPoint? RandomChaoticSpawn(Random rng)
+    {
+        ArgumentNullException.ThrowIfNull(rng);
+        List<MapRespawnPoint>? chaotics = null;
+        foreach (var p in RespawnPoints)
+        {
+            if (!p.IsChaotic)
+                continue;
+            (chaotics ??= []).Add(p);
+        }
+
+        if (chaotics == null || chaotics.Count == 0)
+            return null;
+        if (chaotics.Count == 1)
+            return chaotics[0];
+        return chaotics[rng.Next(chaotics.Count)];
+    }
+
+    /// <summary>Normal or chaotic restart point inside this town region for the given karma.</summary>
+    public MapRespawnPoint ResolveRespawn(int karma, Random rng)
+    {
+        ArgumentNullException.ThrowIfNull(rng);
+        if (karma > 0)
+        {
+            var chaotic = RandomChaoticSpawn(rng);
+            if (chaotic != null)
+                return chaotic;
+        }
+
+        return RandomNormalSpawn(rng)
+            ?? NormalSpawn()
+            ?? throw new InvalidDataException(
+                $"map-regions.json region '{Name}' has no normal respawn point.");
+    }
+
     MapRespawnPoint? First(Func<MapRespawnPoint, bool> match)
     {
         foreach (var p in RespawnPoints)
@@ -121,11 +160,25 @@ public sealed class MapRegionCatalog
     /// Mobius <c>getTeleToLocation(creature, TOWN)</c> for a character standing at <paramref name="x"/>/<paramref name="y"/>.
     /// Uses a random normal town point (Interlude <c>RandomRespawnInTownEnabled</c>).
     /// </summary>
-    public MapRespawnPoint TownRespawn(int x, int y, Random rng) =>
-        (At(x, y) ?? Fallback).RandomNormalSpawn(rng)
-        ?? (At(x, y) ?? Fallback).NormalSpawn()
-        ?? Fallback.RandomNormalSpawn(rng)
-        ?? Fallback.NormalSpawn()!;
+    public MapRespawnPoint TownRespawn(int x, int y, Random rng) => ResolveTownRespawn(x, y, karma: 0, rng);
+
+    /// <summary>
+    /// Town restart / Scroll of Escape destination for <paramref name="karma"/> at <paramref name="x"/>/<paramref name="y"/>.
+    /// aCis Interlude: karma players land on a chaotic ring spawn when one exists; otherwise the normal town square.
+    /// </summary>
+    public MapRespawnPoint ResolveTownRespawn(int x, int y, int karma, Random rng)
+    {
+        ArgumentNullException.ThrowIfNull(rng);
+        var region = At(x, y) ?? Fallback;
+        try
+        {
+            return region.ResolveRespawn(karma, rng);
+        }
+        catch (InvalidDataException) when (region != Fallback)
+        {
+            return Fallback.ResolveRespawn(karma, rng);
+        }
+    }
 
     public static MapRegionCatalog LoadDefault()
     {

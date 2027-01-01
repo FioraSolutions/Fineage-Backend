@@ -435,14 +435,8 @@ public sealed partial class ZoneWorld
             SetNoble(player, true);
         if (outcome.Social > 0)
             BroadcastSocial(player, new SocialActionId(outcome.Social));
-        if (outcome.Items.Count > 0 && player.Inventory != null)
-        {
-            var invUpdate = new InventoryUpdateMsg
-            {
-                Changes = outcome.Items.Select(touch => InventoryMessages.ChangeRow((int)touch.Kind, touch.Item)).ToArray()
-            };
-            SaveInventory(session, player.Inventory);
-        }
+        if (player.Inventory is { } bag && bag.HasPendingChanges)
+            SaveInventory(session, bag);
 
         bool levelled = outcome.Exp != 0 || outcome.Sp != 0
             ? ApplyExpSpAndNotifyPlayer(player, outcome.Exp, outcome.Sp)
