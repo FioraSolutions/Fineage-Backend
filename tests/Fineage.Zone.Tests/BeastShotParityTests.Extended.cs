@@ -25,7 +25,9 @@ public sealed class BeastShotParityTestsExtended
     const int BeastSpirit = 6646;
     const int BeastBlessedSpirit = 6647;
     const int Gremlin = 20001;
-    const int X = 46045, Y = 41251, Z = -3440;
+    static int X => NetTestKit.CombatX;
+    static int Y => NetTestKit.CombatY;
+    static int Z => NetTestKit.CombatZ;
     static readonly CancellationToken Ct = CancellationToken.None;
     static readonly DateTimeOffset Evening = new(2026, 10, 28, 18, 30, 0, TimeSpan.Zero);
 

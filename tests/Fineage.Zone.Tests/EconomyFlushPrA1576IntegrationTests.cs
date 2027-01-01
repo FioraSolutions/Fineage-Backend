@@ -14,6 +14,7 @@ namespace Fineage.Zone.Tests;
 
 [Collection(nameof(PostgresZoneIntegrationCollection))]
 [Trait("Category", "Integration")]
+[Trait("Category", "Postgres")]
 public sealed class EconomyFlushPrA1576IntegrationTests : IDisposable
 {
     const int Adena = ShopTrade.AdenaItemId;
