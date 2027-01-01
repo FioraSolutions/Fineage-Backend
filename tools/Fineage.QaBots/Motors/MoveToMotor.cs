@@ -1,3 +1,5 @@
+using Fineage.QaBots.Oracle;
+
 namespace Fineage.QaBots.Motors;
 
 public sealed class MoveToMotor
@@ -21,6 +23,7 @@ public sealed class MoveToMotor
         CancellationToken ct,
         Func<CancellationToken, Task<MoveResult?>>? onInterrupted = null)
     {
+        destZ = QaGeoEngine.SnapGroundZ(destX, destY, destZ);
         var snap = _protocol.Observe();
         if (_protocol.IsDisconnected)
             return MoveResult.Refused("zone session closed");
@@ -37,9 +40,10 @@ public sealed class MoveToMotor
             MoveResult? lastLeg = null;
             foreach (var node in geoPath.Skip(1))
             {
-                if (MotorGeometry.IsArrived(snap.X, snap.Y, snap.Z, node.X, node.Y, node.Z))
+                int nodeZ = QaGeoEngine.SnapGroundZ(node.X, node.Y, node.Z);
+                if (MotorGeometry.IsArrived(snap.X, snap.Y, snap.Z, node.X, node.Y, nodeZ))
                     continue;
-                lastLeg = await RunSingleLegAsync(node.X, node.Y, node.Z, ct, onInterrupted);
+                lastLeg = await RunSingleLegAsync(node.X, node.Y, nodeZ, ct, onInterrupted);
                 if (lastLeg.Kind is not MoveResultKind.Arrived)
                     return lastLeg;
                 snap = _protocol.Observe();
@@ -118,7 +122,7 @@ public sealed class MoveToMotor
                 destX,
                 destY,
                 MotorGeometry.MaxMoveSegment2d);
-            int segZ = destZ;
+            int segZ = QaGeoEngine.SnapGroundZ(segX, segY, destZ);
             if (detour.Sign != 0)
             {
                 (int ox, int oy) = MotorGeometry.PerpendicularOffset(

@@ -111,7 +111,8 @@ public static class HuntingGroundSelector
 
         if (ElvenVillageExits.IsInsideElvenVillagePeace(x, y, z))
         {
-            var probes = new List<(int Px, int Py, int Pz)> { (x, y, z) };
+            int snappedZ = QaGeoEngine.SnapGroundZ(x, y, z);
+            var probes = new List<(int Px, int Py, int Pz)> { (x, y, snappedZ) };
             IReadOnlyList<StarterTempleExits.Waypoint> exitLegs =
                 ElvenVillageExits.ResolveApproachWaypoints(x, y, z, ground.HuntAnchorX, ground.HuntAnchorY, ground.HuntAnchorZ);
             if (exitLegs.Count > 0)
@@ -162,13 +163,36 @@ public static class HuntingGroundSelector
             }
         }
 
-        if (StarterTempleExits.IsInsideTalkingIslandMageStarter(x, y, z))
+        if (StarterTempleExits.IsInsideTalkingIslandMageStarter(x, y, z) || QaTiMageStarterPeace.Contains(x, y, z))
         {
-            int exitX = -88576;
-            int exitY = 248162;
+            const int exitX = -88576;
+            const int exitY = 248162;
             int exitZ = QaGeoEngine.SnapGroundZ(exitX, exitY, z);
+            const int nearExit2d = 250;
+            bool nearExit = MotorGeometry.Distance2d(x, y, exitX, exitY) <= nearExit2d
+                || MotorGeometry.IsArrived(x, y, z, exitX, exitY, exitZ);
+
+            if (nearExit)
+            {
+                if (TryResolveOutdoorMageHuntTarget(ground, exitX, exitY, exitZ, playerLevel, out ResolvedHuntTarget outdoor))
+                    return outdoor;
+
+                StarterTempleExits.Waypoint onward = StarterTempleExits.TalkingIslandMageStarterExit[^1];
+                int onwardZ = QaGeoEngine.SnapGroundZ(onward.X, onward.Y, onward.Z);
+                return new ResolvedHuntTarget(ground, PrimaryMobId(ground), onward.X, onward.Y, onwardZ);
+            }
+
             int mobId = PrimaryMobId(ground);
-            if (QaHuntingSpawnAnchorResolver.TryGetNearestReachableMobSpawn(ground, exitX, exitY, exitZ, playerLevel, out int outdoorMob, out _, out _, out _))
+            if (QaHuntingSpawnAnchorResolver.TryGetNearestReachableMobSpawn(
+                    ground,
+                    exitX,
+                    exitY,
+                    exitZ,
+                    playerLevel,
+                    out int outdoorMob,
+                    out _,
+                    out _,
+                    out _))
                 mobId = outdoorMob;
             return new ResolvedHuntTarget(ground, mobId, exitX, exitY, exitZ);
         }
@@ -185,5 +209,49 @@ public static class HuntingGroundSelector
             ground.HuntAnchorX,
             ground.HuntAnchorY,
             ground.HuntAnchorZ);
+    }
+
+    static bool TryResolveOutdoorMageHuntTarget(
+        HuntingGround ground,
+        int fromX,
+        int fromY,
+        int fromZ,
+        int playerLevel,
+        out ResolvedHuntTarget target)
+    {
+        target = default;
+        if (QaHuntingSpawnAnchorResolver.TryGetNearestReachableMobSpawn(
+                ground,
+                fromX,
+                fromY,
+                fromZ,
+                playerLevel,
+                out int mob,
+                out int ax,
+                out int ay,
+                out int az)
+            && !QaTiMageStarterPeace.Contains(ax, ay, az))
+        {
+            target = new ResolvedHuntTarget(ground, mob, ax, ay, az);
+            return true;
+        }
+
+        if (QaHuntingSpawnAnchorResolver.TryGetNearestMobSpawn(
+                ground,
+                fromX,
+                fromY,
+                fromZ,
+                playerLevel,
+                out mob,
+                out ax,
+                out ay,
+                out az)
+            && !QaTiMageStarterPeace.Contains(ax, ay, az))
+        {
+            target = new ResolvedHuntTarget(ground, mob, ax, ay, az);
+            return true;
+        }
+
+        return false;
     }
 }

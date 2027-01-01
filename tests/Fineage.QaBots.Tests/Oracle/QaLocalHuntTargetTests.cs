@@ -7,6 +7,21 @@ namespace Fineage.QaBots.Tests.Oracle;
 public sealed class QaLocalHuntTargetTests
 {
     [Fact]
+    public void QaLocalTwo_at_mage_exit_door_targets_outdoor_spawn_not_current_tile()
+    {
+        const int x = -88576;
+        const int y = 248162;
+        const int z = -3568;
+        Assert.True(StarterTempleExits.IsInsideTalkingIslandMageStarter(x, y, z));
+
+        var hunt = HuntingGroundSelector.ResolveHuntTarget(x, y, z, playerLevel: 1, "ti_gremlins");
+
+        Assert.False(StarterTempleExits.IsInsideTalkingIslandMageStarter(hunt.AnchorX, hunt.AnchorY, hunt.AnchorZ));
+        Assert.False(x == hunt.AnchorX && y == hunt.AnchorY);
+        Assert.Contains(hunt.MobTemplateId, new[] { 20481, 20120, 20544 });
+    }
+
+    [Fact]
     public void QaLocalTwo_mage_spawn_resolves_nearby_ti_monster_anchor()
     {
         var hunt = HuntingGroundSelector.ResolveHuntTarget(-89005, 249980, -3340, playerLevel: 1, "ti_gremlins");

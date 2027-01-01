@@ -49,8 +49,10 @@ public sealed class QaGroundLootIgnoreTests
     {
         var time = new FakeTimeProvider();
         var ignore = new QaGroundLootIgnore();
-        ignore.RecordPickupFailed(1161901, time, -71384, 258304, -3104);
-        ignore.RecordPickupFailed(1161901, time, -71384, 258304, -3104);
+        ignore.RecordPickupSent(1161901, time, -71384, 258304, -3104);
+        ignore.CompletePickupWithoutGain(1161901, time, -71384, 258304, -3104);
+        ignore.RecordPickupSent(1161901, time, -71384, 258304, -3104);
+        ignore.CompletePickupWithoutGain(1161901, time, -71384, 258304, -3104);
         Assert.True(ignore.IsIgnored(1161901, time));
         Assert.True(ignore.IsPositionIgnored(-71384, 258304, -3104, time));
         time.Advance(TimeSpan.FromMinutes(9));
@@ -65,7 +67,9 @@ public sealed class QaGroundLootIgnoreTests
         var load = new LoadScenario { Name = "loot", BotCount = 1 };
         var bot = new FineageBotClient(load, 0, new BotStats(), new BotPeerDirectory());
         var channel = new QaActionChannel(bot, new QaTraceRingBuffer(), ignore, time: time);
+        ignore.RecordPickupSent(8801, time);
         channel.RecordFailedGroundLoot(8801);
+        ignore.RecordPickupSent(8801, time);
         channel.RecordFailedGroundLoot(8801);
 
         Assert.True(ignore.IsIgnored(8801, time));

@@ -53,10 +53,12 @@ public sealed class AutonomousLootIgnoreSliceTests
         var channel = new QaActionChannel(bot, new QaTraceRingBuffer(), ignore, time: time);
         Assert.Equal(itemId, channel.PickNearestLootTarget(350));
 
+        ignore.RecordPickupSent(itemId, time);
         channel.RecordFailedGroundLoot(itemId);
         time.Advance(TimeSpan.FromSeconds(4));
         Assert.Equal(itemId, channel.PickNearestLootTarget(350));
 
+        ignore.RecordPickupSent(itemId, time);
         channel.RecordFailedGroundLoot(itemId);
         Assert.Null(channel.PickNearestLootTarget(350));
         time.Advance(TimeSpan.FromSeconds(30));
@@ -75,10 +77,12 @@ public sealed class AutonomousLootIgnoreSliceTests
         var bot = new FineageBotClient(load, 0, new BotStats(), new BotPeerDirectory());
         var channel = new QaActionChannel(bot, new QaTraceRingBuffer(), ignore, time: time);
 
+        ignore.RecordPickupSent(itemId, time);
         channel.RecordFailedGroundLoot(itemId);
         time.Advance(TimeSpan.FromSeconds(4));
         Assert.False(ignore.IsIgnored(itemId, time));
 
+        ignore.RecordPickupSent(itemId, time);
         channel.RecordFailedGroundLoot(itemId);
         Assert.Null(channel.PickNearestLootTarget(500));
         Assert.True(ignore.IsIgnored(itemId, time));

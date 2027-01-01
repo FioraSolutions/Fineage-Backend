@@ -77,7 +77,13 @@ public sealed class LootMotor
                 long adenaBefore = _protocol.Observe().Inventory.Adena;
                 int itemsBefore = _protocol.Observe().Inventory.Bag.Count;
                 int mark = _protocol.FrameCount;
-                await _protocol.SendPickupAsync(objectId, ct);
+                if (!await _protocol.SendPickupAsync(objectId, ct))
+                {
+                    abandoned.Add(objectId);
+                    _protocol.IgnoreGroundLoot(objectId, QaGroundLootIgnore.StubbornLootIgnoreTtl);
+                    continue;
+                }
+
                 nextPickupAllowed = _protocol.Time.GetUtcNow() + MinPickupSpacing;
                 attempts[objectId] = tryCount + 1;
                 progressed = true;

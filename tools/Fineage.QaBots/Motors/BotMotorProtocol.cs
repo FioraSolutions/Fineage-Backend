@@ -128,7 +128,6 @@ public sealed class BotMotorProtocol : IMotorProtocol
 
     public async Task<bool> SendPickupAsync(int groundObjectId, CancellationToken ct)
     {
-        await _pickupPacer.WaitForSlotAsync(ct).ConfigureAwait(false);
         int? gx = null, gy = null, gz = null;
         if (TryGetGroundItemPosition(groundObjectId, out int px, out int py, out int pz))
         {
@@ -137,6 +136,10 @@ public sealed class BotMotorProtocol : IMotorProtocol
             gz = pz;
         }
 
+        if (_groundLootIgnore.IsPickupBlocked(groundObjectId, Time))
+            return false;
+
+        await _pickupPacer.WaitForSlotAsync(ct).ConfigureAwait(false);
         _trace.Record("out", nameof(NetOpcode.PickupRequest), $"ground={groundObjectId}", Time.GetUtcNow());
         await _bot.SendZoneAsync(
             NetOpcode.PickupRequest,
@@ -189,7 +192,7 @@ public sealed class BotMotorProtocol : IMotorProtocol
     {
         _groundLootIgnore.Prune(Time);
         return _bot.ObservationLog.ListGroundItemsInRange(maxRange)
-            .Where(id => !_groundLootIgnore.IsIgnored(id, Time))
+            .Where(id => !_groundLootIgnore.IsPickupBlocked(id, Time))
             .Where(id => !IsGroundLootPositionIgnored(id))
             .ToList();
     }
@@ -202,7 +205,7 @@ public sealed class BotMotorProtocol : IMotorProtocol
     }
 
     public bool IsGroundLootIgnored(int groundObjectId) =>
-        _groundLootIgnore.IsIgnored(groundObjectId, Time);
+        _groundLootIgnore.IsPickupBlocked(groundObjectId, Time);
 
     bool IsGroundLootPositionIgnored(int groundObjectId)
     {
@@ -218,7 +221,7 @@ public sealed class BotMotorProtocol : IMotorProtocol
         _bot.ObservationLog.ListGroundItemsInRange(5000).Contains(groundObjectId);
 
     public void RecordPickupFailed(int groundObjectId, int? x = null, int? y = null, int? z = null) =>
-        _groundLootIgnore.RecordPickupFailed(groundObjectId, Time, x, y, z);
+        _groundLootIgnore.CompletePickupWithoutGain(groundObjectId, Time, x, y, z);
 
     public bool ObserveInventoryGrew(long adenaBefore, int itemsBefore) =>
         ObserveInventoryGrewSince(adenaBefore, itemsBefore);

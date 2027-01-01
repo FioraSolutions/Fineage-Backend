@@ -1,3 +1,4 @@
+using Fineage.QaBots.Motors;
 using Fineage.QaBots.Oracle;
 using Fineage.Zone.Geo;
 using Xunit;
@@ -32,6 +33,27 @@ public sealed class QaGeoMageSchoolPathTests
             QaGeoPathProbe.SnapGroundZ(geo, hunt.AnchorX, hunt.AnchorY, hunt.AnchorZ)));
 
         Assert.False(IsStraightMoveReachable(geo, SchoolX, SchoolY, oz, -86706, 252106, -3716));
+    }
+
+    [Fact]
+    public void Mage_already_at_exit_door_targets_outdoor_anchor_not_same_tile()
+    {
+        const int exitX = -88576;
+        const int exitY = 248162;
+        const int exitZ = -3568;
+        Assert.True(StarterTempleExits.IsInsideTalkingIslandMageStarter(exitX, exitY, exitZ));
+
+        var hunt = HuntingGroundSelector.ResolveHuntTarget(exitX, exitY, exitZ, playerLevel: 1, "ti_gremlins");
+        Assert.False(StarterTempleExits.IsInsideTalkingIslandMageStarter(hunt.AnchorX, hunt.AnchorY, hunt.AnchorZ));
+        Assert.False(hunt.AnchorX == exitX && hunt.AnchorY == exitY);
+
+        GeoEngine? geo = QaGeoPathProbe.TryLoadRegion("17_25.l2j");
+        if (geo is null)
+            return;
+
+        int oz = QaGeoPathProbe.SnapGroundZ(geo, exitX, exitY, exitZ);
+        int tz = QaGeoPathProbe.SnapGroundZ(geo, hunt.AnchorX, hunt.AnchorY, hunt.AnchorZ);
+        Assert.True(QaGeoPathProbe.HasReachablePath(geo, exitX, exitY, oz, hunt.AnchorX, hunt.AnchorY, tz));
     }
 
     [Fact]

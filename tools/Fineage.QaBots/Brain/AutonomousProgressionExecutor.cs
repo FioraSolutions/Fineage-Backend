@@ -143,7 +143,7 @@ public sealed class AutonomousProgressionExecutor
 
         if (channel.PickNearestLootTarget(350) is int lootId)
         {
-            if (channel.GroundLootIgnore.IsIgnored(lootId, channel.Time))
+            if (channel.GroundLootIgnore.IsPickupBlocked(lootId, channel.Time))
                 return false;
 
             ctx.AutonomousState.ActiveActionLabel = "loot";

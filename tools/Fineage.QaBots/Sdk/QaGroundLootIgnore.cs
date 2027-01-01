@@ -10,7 +10,7 @@ public sealed class QaGroundLootIgnore
 
     readonly Dictionary<int, DateTimeOffset> _ignoreUntil = new();
     readonly Dictionary<long, DateTimeOffset> _ignorePositionUntil = new();
-    readonly Dictionary<int, int> _pickupFailuresWithoutGain = new();
+    readonly Dictionary<int, int> _pickupSendsWithoutGain = new();
     readonly object _gate = new();
 
     public void Ignore(int groundObjectId, TimeSpan ttl, TimeProvider time) =>
@@ -38,42 +38,103 @@ public sealed class QaGroundLootIgnore
         lock (_gate)
         {
             _ignoreUntil.Remove(groundObjectId);
-            _pickupFailuresWithoutGain.Remove(groundObjectId);
+            _pickupSendsWithoutGain.Remove(groundObjectId);
         }
     }
 
     public static readonly TimeSpan PickupGainWaitBudget = TimeSpan.FromSeconds(3);
+
+    public bool IsPickupBlocked(int groundObjectId, TimeProvider time) =>
+        IsPickupBlocked(groundObjectId, time.GetUtcNow());
+
+    public bool IsPickupBlocked(int groundObjectId, DateTimeOffset now)
+    {
+        lock (_gate)
+            return IsPickupBlockedLocked(groundObjectId, now);
+    }
+
+    bool IsPickupBlockedLocked(int groundObjectId, DateTimeOffset now)
+    {
+        if (IsIgnoredLocked(groundObjectId, now))
+            return true;
+        return _pickupSendsWithoutGain.GetValueOrDefault(groundObjectId) >= MaxFailedPickupSendsBeforeBlacklist;
+    }
+
+    public bool TryRegisterPickupSend(
+        int groundObjectId,
+        TimeProvider time,
+        out string blockReason,
+        int? x = null,
+        int? y = null,
+        int? z = null) =>
+        TryRegisterPickupSend(groundObjectId, time.GetUtcNow(), out blockReason, x, y, z);
+
+    public bool TryRegisterPickupSend(
+        int groundObjectId,
+        DateTimeOffset now,
+        out string blockReason,
+        int? x = null,
+        int? y = null,
+        int? z = null)
+    {
+        blockReason = "";
+        if (groundObjectId <= 0)
+        {
+            blockReason = "invalid ground object id";
+            return false;
+        }
+
+        lock (_gate)
+        {
+            if (IsPickupBlockedLocked(groundObjectId, now))
+            {
+                blockReason = "ground loot pickup capped or ignored";
+                return false;
+            }
+
+            _pickupSendsWithoutGain[groundObjectId] = _pickupSendsWithoutGain.GetValueOrDefault(groundObjectId) + 1;
+            return true;
+        }
+    }
 
     public void RecordPickupSent(int groundObjectId, TimeProvider time, int? x = null, int? y = null, int? z = null) =>
         RecordPickupSent(groundObjectId, time.GetUtcNow(), x, y, z);
 
     public void RecordPickupSent(int groundObjectId, DateTimeOffset now, int? x = null, int? y = null, int? z = null)
     {
-        _ = groundObjectId;
-        _ = now;
-        _ = x;
-        _ = y;
-        _ = z;
+        if (groundObjectId <= 0)
+            return;
+        lock (_gate)
+        {
+            if (IsPickupBlockedLocked(groundObjectId, now))
+                return;
+            _pickupSendsWithoutGain[groundObjectId] = _pickupSendsWithoutGain.GetValueOrDefault(groundObjectId) + 1;
+        }
     }
 
     public void RecordPickupFailed(int groundObjectId, TimeProvider time, int? x = null, int? y = null, int? z = null) =>
-        RecordPickupFailed(groundObjectId, time.GetUtcNow(), x, y, z);
+        CompletePickupWithoutGain(groundObjectId, time, x, y, z);
 
-    public void RecordPickupFailed(int groundObjectId, DateTimeOffset now, int? x = null, int? y = null, int? z = null)
+    public void CompletePickupWithoutGain(int groundObjectId, TimeProvider time, int? x = null, int? y = null, int? z = null) =>
+        CompletePickupWithoutGain(groundObjectId, time.GetUtcNow(), x, y, z);
+
+    public void CompletePickupWithoutGain(int groundObjectId, DateTimeOffset now, int? x = null, int? y = null, int? z = null)
     {
         if (groundObjectId <= 0)
             return;
         lock (_gate)
         {
-            int fails = _pickupFailuresWithoutGain.GetValueOrDefault(groundObjectId) + 1;
-            _pickupFailuresWithoutGain[groundObjectId] = fails;
-            if (fails < MaxFailedPickupSendsBeforeBlacklist)
+            if (_pickupSendsWithoutGain.GetValueOrDefault(groundObjectId) < MaxFailedPickupSendsBeforeBlacklist)
                 return;
-
-            Ignore(groundObjectId, StubbornLootIgnoreTtl, now);
-            if (x is int gx && y is int gy && z is int gz)
-                IgnorePosition(gx, gy, gz, now, StubbornLootIgnoreTtl);
+            ApplyStubbornIgnoreLocked(groundObjectId, now, x, y, z);
         }
+    }
+
+    void ApplyStubbornIgnoreLocked(int groundObjectId, DateTimeOffset now, int? x, int? y, int? z)
+    {
+        _ignoreUntil[groundObjectId] = now + StubbornLootIgnoreTtl;
+        if (x is int gx && y is int gy && z is int gz)
+            _ignorePositionUntil[PackPosition(gx, gy, gz)] = now + StubbornLootIgnoreTtl;
     }
 
     public void RecordPickupGain(int groundObjectId)
@@ -81,7 +142,13 @@ public sealed class QaGroundLootIgnore
         if (groundObjectId <= 0)
             return;
         lock (_gate)
-            _pickupFailuresWithoutGain.Remove(groundObjectId);
+            _pickupSendsWithoutGain.Remove(groundObjectId);
+    }
+
+    public int PickupSendCount(int groundObjectId)
+    {
+        lock (_gate)
+            return _pickupSendsWithoutGain.GetValueOrDefault(groundObjectId);
     }
 
     public bool IsIgnored(int groundObjectId, TimeProvider time) => IsIgnored(groundObjectId, time.GetUtcNow());
@@ -89,17 +156,20 @@ public sealed class QaGroundLootIgnore
     public bool IsIgnored(int groundObjectId, DateTimeOffset now)
     {
         lock (_gate)
-        {
-            if (!_ignoreUntil.TryGetValue(groundObjectId, out DateTimeOffset until))
-                return false;
-            if (now >= until)
-            {
-                _ignoreUntil.Remove(groundObjectId);
-                return false;
-            }
+            return IsIgnoredLocked(groundObjectId, now);
+    }
 
-            return true;
+    bool IsIgnoredLocked(int groundObjectId, DateTimeOffset now)
+    {
+        if (!_ignoreUntil.TryGetValue(groundObjectId, out DateTimeOffset until))
+            return false;
+        if (now >= until)
+        {
+            _ignoreUntil.Remove(groundObjectId);
+            return false;
         }
+
+        return true;
     }
 
     public bool IsPositionIgnored(int x, int y, int z, TimeProvider time) =>

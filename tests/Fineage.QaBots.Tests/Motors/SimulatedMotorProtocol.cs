@@ -190,8 +190,6 @@ internal sealed class SimulatedMotorProtocol : IMotorProtocol
 
     public Task<bool> SendPickupAsync(int groundObjectId, CancellationToken ct)
     {
-        _pickupSendTimes.Add(_time.GetUtcNow());
-        _frameCount++;
         int? gx = null, gy = null, gz = null;
         if (_groundPositions.TryGetValue(groundObjectId, out var pos))
         {
@@ -200,6 +198,11 @@ internal sealed class SimulatedMotorProtocol : IMotorProtocol
             gz = pos.Z;
         }
 
+        if (_sessionLootIgnore is not null && _sessionLootIgnore.IsPickupBlocked(groundObjectId, _time))
+            return Task.FromResult(false);
+
+        _pickupSendTimes.Add(_time.GetUtcNow());
+        _frameCount++;
         _sessionLootIgnore?.RecordPickupSent(groundObjectId, _time, gx, gy, gz);
         if (RejectAllPickups)
         {

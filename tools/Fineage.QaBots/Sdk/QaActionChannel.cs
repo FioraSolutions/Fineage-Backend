@@ -48,7 +48,7 @@ public sealed partial class QaActionChannel : IQaActionChannel
         PruneGroundLootIgnores();
         foreach (int objectId in _bot.ObservationLog.ListGroundItemsInRange(maxRange))
         {
-            if (GroundLootIgnore.IsIgnored(objectId, Time))
+            if (GroundLootIgnore.IsPickupBlocked(objectId, Time))
                 continue;
             if (_bot.ObservationLog.TryGetGroundItemPosition(objectId, out int gx, out int gy, out int gz)
                 && GroundLootIgnore.IsPositionIgnored(gx, gy, gz, Time))
@@ -70,9 +70,9 @@ public sealed partial class QaActionChannel : IQaActionChannel
     {
         _ = ttl;
         if (TryGetGroundItemPosition(groundObjectId, out int gx, out int gy, out int gz))
-            GroundLootIgnore.RecordPickupFailed(groundObjectId, Time, gx, gy, gz);
+            GroundLootIgnore.CompletePickupWithoutGain(groundObjectId, Time, gx, gy, gz);
         else
-            GroundLootIgnore.RecordPickupFailed(groundObjectId, Time);
+            GroundLootIgnore.CompletePickupWithoutGain(groundObjectId, Time);
     }
 
     public bool TryGetGroundItemPosition(int groundObjectId, out int x, out int y, out int z) =>

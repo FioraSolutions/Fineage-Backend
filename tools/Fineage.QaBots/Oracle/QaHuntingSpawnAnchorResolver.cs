@@ -30,6 +30,28 @@ public static class QaHuntingSpawnAnchorResolver
         out int z) =>
         TryGetNearestMobSpawn(ground, fromX, fromY, fromZ: 0, playerLevel: 1, requireGeoReachable: false, out mobTemplateId, out x, out y, out z);
 
+    public static bool TryGetNearestMobSpawn(
+        HuntingGround ground,
+        int fromX,
+        int fromY,
+        int fromZ,
+        int playerLevel,
+        out int mobTemplateId,
+        out int x,
+        out int y,
+        out int z) =>
+        TryGetNearestMobSpawn(
+            ground,
+            fromX,
+            fromY,
+            fromZ,
+            playerLevel,
+            requireGeoReachable: false,
+            out mobTemplateId,
+            out x,
+            out y,
+            out z);
+
     public static bool TryGetNearestReachableMobSpawn(
         HuntingGround ground,
         int fromX,
