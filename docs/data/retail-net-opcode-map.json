@@ -9,7 +9,7 @@
     "packets": 474,
     "mapped": 387,
     "unmapped": 87,
-    "uniqueFineageOpcodes": 243,
+    "uniqueFineageOpcodes": 245,
     "counts": {
       "c2s": {
         "packets": 158,
@@ -35,8 +35,8 @@
       },
       "s2c": {
         "packets": 270,
-        "serverYes": 186,
-        "serverPartial": 54,
+        "serverYes": 188,
+        "serverPartial": 52,
         "serverNo": 23,
         "serverNA": 7,
         "clientYes": 218,
@@ -4921,7 +4921,7 @@
       "fineageOpcodes": [
         "ExStorageMaxCount"
       ],
-      "gap": ""
+      "gap": "enter burst # FIN-1038"
     },
     {
       "direction": "s2c",
@@ -5021,7 +5021,7 @@
       "fineageOpcodes": [
         "PledgeSkillList"
       ],
-      "gap": ""
+      "gap": "enter burst when pledged # FIN-1038"
     },
     {
       "direction": "s2c",
