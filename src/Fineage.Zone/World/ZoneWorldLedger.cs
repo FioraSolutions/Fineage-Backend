@@ -228,11 +228,18 @@ public sealed partial class ZoneWorld
         {
             ZoneLog.Warn($"shop move refused for object {player.ObjectId}: ledger rejected the postings");
             CharacterInventory.Replace(player.Inventory!, inventoryBackup);
+            RestoreShopStock(mutation);
             SendDeny(session, ShopMutation.Fail(ShopDeny.NotTradable));
             return false;
         }
 
         move.Commit(LedgerHoldingsOf);
         return true;
+    }
+
+    void RestoreShopStock(ShopMutation mutation)
+    {
+        foreach (var take in mutation.StockTaken)
+            _shopStock.Return(take.ListId, take.ItemId, take.Count);
     }
 }

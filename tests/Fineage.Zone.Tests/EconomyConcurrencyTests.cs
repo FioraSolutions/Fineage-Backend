@@ -7,7 +7,9 @@ using Fineage.Game.Services;
 using Fineage.Protocol;
 using Fineage.Zone.World;
 using Xunit;
+using Fineage.Game.Shops;
 using Rig = Fineage.Zone.Tests.EconomyReconcileTests.Rig;
+using static Fineage.Zone.Tests.NetShopTests;
 using static Fineage.Zone.Tests.StoredStateAuditTests;
 
 namespace Fineage.Zone.Tests;
@@ -239,6 +241,33 @@ public sealed class EconomyConcurrencyTests
 
         Assert.Equal(12, b.Inventory.Items.Count(item => item.ItemId == Harvester));
         Assert.DoesNotContain(a.Inventory.Items, item => item.ItemId == Harvester);
+    }
+
+    [Fact]
+    public async Task Limited_shop_buyers_race_for_the_last_stock_without_oversell()
+    {
+        var clock = new MutableClock();
+        WorldBench bench = Limited(clock);
+        var buyerA = await bench.EnterAsync("shsa", "ShA", items: [new StoredItem(Adena, 1000, -1)]);
+        var buyerB = await bench.EnterAsync("shsb", "ShB", items: [new StoredItem(Adena, 1000, -1)]);
+
+        await using (var live = new Live(bench))
+        {
+            foreach (var buyer in new[] { buyerA, buyerB })
+            {
+                Assert.Null(await live.Run(buyer, new NpcTalkCommand(MerchantObjectId)));
+                Assert.Null(await live.Run(buyer, new BypassCommand(0, $"npc_{MerchantObjectId}_Buy 7")));
+            }
+
+            await Race(
+                () => live.Run(buyerA, new BuyCommand(MerchantObjectId, 7, [new ShopLine(Stone, 1)])),
+                () => live.Run(buyerB, new BuyCommand(MerchantObjectId, 7, [new ShopLine(Stone, 1)])));
+
+            Assert.Single(bench.Ledger.Entries, e => e.Transaction.Kind == LedgerTxKind.ShopBuy);
+            Assert.Equal(1, buyerA.Inventory.CountOf(Stone) + buyerB.Inventory.CountOf(Stone));
+            Assert.Null(await live.Run(buyerA, new BypassCommand(0, $"npc_{MerchantObjectId}_Buy 7")));
+            Assert.Equal(0, LastBuyList(bench.Rec).Items.Single(item => item.ItemId == Stone).Count);
+        }
     }
 
     [Fact]
