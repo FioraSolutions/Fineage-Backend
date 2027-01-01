@@ -44,14 +44,12 @@ public sealed class QaGeoAllSpawnsPathTests
             int oz = QaGeoEngine.SnapGroundZ(spawn.X, spawn.Y, spawn.Z);
             var gk = gatekeepers.NearestWithin(spawn.X, spawn.Y);
             int gkz = QaGeoEngine.SnapGroundZ(gk.X, gk.Y, gk.Z);
-            PathPlanResult toGk = planner.Plan(
-                spawn.X,
-                spawn.Y,
-                oz,
-                PathGoal.InteractionRange(gk.X, gk.Y, gkz),
-                allowHeavySearch: true);
+            var gkGoal = PathGoal.InteractionRange(gk.X, gk.Y, gkz);
+            PathPlanResult toGk = planner.Plan(spawn.X, spawn.Y, oz, gkGoal, allowHeavySearch: false);
+            if (toGk.Status != PathPlanStatus.Found)
+                toGk = planner.Plan(spawn.X, spawn.Y, oz, gkGoal, allowHeavySearch: true);
             if (toGk.Status != PathPlanStatus.Found
-                || !SimulateFollower(toGk.Waypoints, geo, PathGoal.InteractionRange(gk.X, gk.Y, gkz)))
+                || !SimulateFollower(toGk.Waypoints, geo, gkGoal)))
             {
                 failures.Add($"{spawn.Label} gatekeeper:{gk.NpcId} status={toGk.Status} wps={toGk.Waypoints.Count}");
                 continue;
@@ -61,7 +59,9 @@ public sealed class QaGeoAllSpawnsPathTests
             HuntingGround ground = HuntingGroundSelector.SelectLocalForSpawn(spawn.X, spawn.Y, spawn.Z, spawn.Level, village);
             int hz = QaGeoEngine.SnapGroundZ(ground.HuntAnchorX, ground.HuntAnchorY, ground.HuntAnchorZ);
             var huntGoal = PathGoal.Point(ground.HuntAnchorX, ground.HuntAnchorY, hz);
-            PathPlanResult toHunt = planner.Plan(spawn.X, spawn.Y, oz, huntGoal, allowHeavySearch: true);
+            PathPlanResult toHunt = planner.Plan(spawn.X, spawn.Y, oz, huntGoal, allowHeavySearch: false);
+            if (toHunt.Status != PathPlanStatus.Found)
+                toHunt = planner.Plan(spawn.X, spawn.Y, oz, huntGoal, allowHeavySearch: true);
             if (toHunt.Status != PathPlanStatus.Found
                 || !SimulateFollower(toHunt.Waypoints, geo, huntGoal))
             {
