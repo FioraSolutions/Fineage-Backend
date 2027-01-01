@@ -13,6 +13,7 @@ internal readonly record struct EconomyDirtyDiagnostics(
     int EconomyInFlightCharacters,
     int PersistQueuedOrInFlight,
     int PersistUnfinishedBatches,
+    int ClanWorldPersistPending,
     IReadOnlyList<string> DirtyWorldStateSystems)
 {
     public bool IsQuiescent =>
@@ -24,12 +25,14 @@ internal readonly record struct EconomyDirtyDiagnostics(
         && EconomyInFlightCharacters == 0
         && PersistQueuedOrInFlight == 0
         && PersistUnfinishedBatches == 0
+        && ClanWorldPersistPending == 0
         && DirtyWorldStateSystems.Count == 0;
 
     public override string ToString() =>
         $"ledger-pending={LedgerPendingFlush} dirty-inventories={DirtyInventories} dirty-warehouses={DirtyWarehouses} " +
         $"dirty-freight={DirtyFreight} dirty-offline-bags={DirtyOfflineBags} economy-in-flight-chars={EconomyInFlightCharacters} " +
         $"persist-pending={PersistQueuedOrInFlight} persist-unfinished={PersistUnfinishedBatches} " +
+        $"clan-world-persist-pending={ClanWorldPersistPending} " +
         $"dirty-world-state=[{string.Join(",", DirtyWorldStateSystems)}]";
 }
 
@@ -80,6 +83,7 @@ public sealed partial class ZoneWorld
             inFlightChars,
             _economyPersist?.PendingCount ?? 0,
             _economyPersist?.UnfinishedBatchCount ?? 0,
+            _clanWorldPersist.PendingCount,
             dirtyWorld);
     }
 
@@ -162,6 +166,7 @@ public sealed partial class ZoneWorld
         || after.EconomyInFlightCharacters < before.EconomyInFlightCharacters
         || after.PersistQueuedOrInFlight < before.PersistQueuedOrInFlight
         || after.PersistUnfinishedBatches < before.PersistUnfinishedBatches
+        || after.ClanWorldPersistPending < before.ClanWorldPersistPending
         || after.DirtyWorldStateSystems.Count < before.DirtyWorldStateSystems.Count;
 
     bool TryAccountForOfflineEconomy(int characterId, ZoneSession? session, out string account)
@@ -214,12 +219,16 @@ public sealed partial class ZoneWorld
                 var beforeRound = DescribeEconomyDirty();
                 if (beforeRound.IsQuiescent
                     && (_economyPersist?.PendingCount ?? 0) == 0
-                    && (_economyPersist?.UnfinishedBatchCount ?? 0) == 0)
+                    && (_economyPersist?.UnfinishedBatchCount ?? 0) == 0
+                    && _clanWorldPersist.PendingCount == 0)
                 {
                     if (atomicReconcilePhase != null)
                         atomicReconcile = ReconcileEconomyOnStep(atomicReconcilePhase);
                     return true;
                 }
+
+                if (_clanWorldPersist.PendingCount > 0)
+                    _clanWorldPersist.Drain(TimeSpan.FromMilliseconds(100));
 
                 bool commitOk = true;
                 if (HasDirtyEconomy())
@@ -264,7 +273,10 @@ public sealed partial class ZoneWorld
         }
 
         var remaining = DescribeEconomyDirty();
-        if (!remaining.IsQuiescent || (_economyPersist?.PendingCount ?? 0) > 0 || (_economyPersist?.UnfinishedBatchCount ?? 0) > 0)
+        if (!remaining.IsQuiescent
+            || (_economyPersist?.PendingCount ?? 0) > 0
+            || (_economyPersist?.UnfinishedBatchCount ?? 0) > 0
+            || _clanWorldPersist.PendingCount > 0)
         {
             ZoneLog.Error($"economy quiesce phase={phase} failed within {budget.TotalSeconds:0.#}s: {remaining}");
             return false;

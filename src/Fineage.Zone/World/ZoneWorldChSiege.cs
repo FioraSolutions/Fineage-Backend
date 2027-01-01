@@ -23,7 +23,7 @@ public sealed partial class ZoneWorld
     {
         if (_accounts == null)
             return false;
-        return _accounts.SaveSiegableClanHalls(_chSiege.Board.Export());
+        return _clanWorld.EnqueueChSiege(_chSiege.Board.Export());
     }
 
     void TickChSieges(TickContext tick)
