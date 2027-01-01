@@ -25,4 +25,13 @@ public sealed class HennaCatalogTests
         Assert.Equal(-3, sum.Con);
         Assert.Equal(-3, sum.Dex);
     }
+
+    [Fact]
+    public void Sum_caps_positive_str_at_five_from_default_datapack()
+    {
+        var catalog = HennaCatalog.LoadDefault();
+        var sum = catalog.Sum([121, 122, 0]);
+        Assert.Equal(5, sum.Str);
+        Assert.True(sum.Con <= 0);
+    }
 }

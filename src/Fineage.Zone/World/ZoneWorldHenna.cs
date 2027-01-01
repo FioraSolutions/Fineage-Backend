@@ -13,6 +13,8 @@ public sealed partial class ZoneWorld
         Ok,
         UnknownDye,
         WrongClass,
+        NotEligible,
+        DuplicateSymbol,
         NoFreeSlot,
         MissingItems,
         MissingFee,
@@ -56,12 +58,24 @@ public sealed partial class ZoneWorld
         slot = -1;
         if (!_henna.TryGet(dyeId, out var dye))
             return false;
-        if (dye.ClassIds.Count > 0 && !dye.ClassIds.Contains(player.ClassId))
+
+        int classLevel = _game.Classes!.Get(player.ClassId).ClassLevel;
+        Span<int> dyes = stackalloc int[HennaCatalog.SlotCount];
+        dyes[0] = player.HennaDye1;
+        dyes[1] = player.HennaDye2;
+        dyes[2] = player.HennaDye3;
+
+        if (HennaRules.MaxWearSlots(classLevel) == 0)
             return false;
-        if (player.HennaDye1 == 0) slot = 0;
-        else if (player.HennaDye2 == 0) slot = 1;
-        else if (player.HennaDye3 == 0) slot = 2;
-        else return false;
+        if (!HennaRules.CanUseDye(dye, player.ClassId))
+            return false;
+        if (HennaRules.IsAlreadyWorn(dyes, dyeId, classLevel))
+            return false;
+
+        slot = HennaRules.FindEmptySlotIndex(classLevel, dyes);
+        if (slot < 0)
+            return false;
+
         SetHennaSlot(player, slot, dyeId);
         return true;
     }
@@ -83,8 +97,22 @@ public sealed partial class ZoneWorld
         if (!_henna.TryGet(dyeId, out var def))
             return HennaWearResult.UnknownDye;
         dye = def;
-        if (def.ClassIds.Count > 0 && !def.ClassIds.Contains(player.ClassId))
+
+        int classLevel = _game.Classes!.Get(player.ClassId).ClassLevel;
+        Span<int> worn = stackalloc int[HennaCatalog.SlotCount];
+        worn[0] = player.HennaDye1;
+        worn[1] = player.HennaDye2;
+        worn[2] = player.HennaDye3;
+
+        if (HennaRules.MaxWearSlots(classLevel) == 0)
+            return HennaWearResult.NotEligible;
+        if (!HennaRules.CanUseDye(def, player.ClassId))
             return HennaWearResult.WrongClass;
+        if (HennaRules.IsAlreadyWorn(worn, dyeId, classLevel))
+            return HennaWearResult.DuplicateSymbol;
+        if (HennaRules.FindEmptySlotIndex(classLevel, worn) < 0)
+            return HennaWearResult.NoFreeSlot;
+
         if (player.Inventory == null)
             return HennaWearResult.NoInventory;
 
