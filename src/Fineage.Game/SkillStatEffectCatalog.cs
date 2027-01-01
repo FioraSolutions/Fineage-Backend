@@ -46,6 +46,7 @@ public sealed class SkillStatEffectCatalog
         ["mCritPower"] = CombatStat.MagicCritDmg,
         ["critDmg"] = CombatStat.CritDmg,
         ["critDmgAdd"] = CombatStat.CritDmgAdd,
+        ["critVuln"] = CombatStat.CritVuln,
         ["blowRate"] = CombatStat.BlowRate,
         ["lethalRate"] = CombatStat.LethalRate,
         ["pSkillEvas"] = CombatStat.PSkillEvasion,

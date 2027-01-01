@@ -38,6 +38,8 @@ public readonly record struct BlowSkillInput(
     /// <summary>Mobius <c>PVP_PHYS_SKILL_DMG</c>; 1 outside PvP.</summary>
     double PvpBonus = 1d)
 {
+    /// <summary>aCis <c>SSBoost</c> on skill power when soulshot is active.</summary>
+    public float SsBoost { get; init; }
     /// <summary>Target mods for aCis <c>DAGGER_WPN_VULN</c> (<c>Formulas.calcBlowDamage</c>).</summary>
     public CombatStatMods TargetDefenceMods { get; init; } = CombatStatMods.None;
     /// <summary>Mobius <c>PVP_PHYS_SKILL_DEF</c>; 1 outside PvP.</summary>
@@ -87,14 +89,9 @@ public static partial class ZoneCombat
         if (landed)
         {
             var blow = RollBlowDamage(rnd, new BlowDamageInput(
-                i.Effect, i.PAtk, i.PDef, i.Power, i.Soulshot, i.Front, i.Behind, i.RandomPercent,
-                i.CritDamageMod, i.WeaponTraitBonus, i.CritDamageAdd, i.ShieldRate, i.ShieldDef, i.PvpBonus)
-            {
-                TargetDefenceMods = i.TargetDefenceMods,
-                DefenceMultiplier = i.PvpDefenceMod,
-                DefenceCritDamageMod = i.DefenceCritDamageMod,
-                DefenceCritDamageAdd = i.DefenceCritDamageAdd
-            }, i.BaseCritRate, i.StrBonus, i.DefenceCritRateMod, i.DefenceCritRateAdd);
+                i.Power, i.SsBoost, i.Soulshot, i.CritDamageMod, i.CritDamageAdd, i.TargetDefenceMods,
+                i.PDef, i.PvpDefenceMod, i.RandomPercent, i.ShieldRate, i.ShieldDef, i.PvpBonus),
+                i.BaseCritRate, i.StrBonus, i.DefenceCritRateMod, i.DefenceCritRateAdd);
             damage = blow.Damage;
             outcome = blow.Critical ? BlowOutcome.Critical : BlowOutcome.Hit;
         }
