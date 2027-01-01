@@ -324,7 +324,13 @@ public sealed class EconomyConcurrencyTests
                 })));
 
             bool sold = buyer.Inventory.Find(piece) != null;
-            Assert.True(sold != (results[0] == null), $"quit={results[0]} buy={results[1]} sold={sold}");
+            // Quit always answers ok when the seller is in world; closing an already-sold store is valid. The race is
+            // which command the simulation applies first: quit-first refuses buy with store_closed; buy-first completes
+            // the sale and quit still succeeds.
+            Assert.Equal(results[1] == null, sold);
+            if (!sold)
+                Assert.Equal(PrivateStoreProtocol.Closed, results[1]);
+            Assert.Null(results[0]);
             Assert.Equal(1, seller.Inventory.CountOf(Harvester) + buyer.Inventory.CountOf(Harvester));
         }
     }

@@ -19,6 +19,7 @@
     <Project Path="tools/Fineage.LoadTest/Fineage.LoadTest.csproj" />
     <Project Path="tools/Fineage.QaBots/Fineage.QaBots.csproj" />
     <Project Path="tools/Fineage.QaBots.Runner/Fineage.QaBots.Runner.csproj" />
+    <Project Path="tools/Fineage.QaBots.Panel/Fineage.QaBots.Panel.csproj" />
     <Project Path="tools/Fineage.MobiusDiff/Fineage.MobiusDiff.csproj" />
   </Folder>
   <Folder Name="/tests/">
@@ -37,6 +38,7 @@
     <Project Path="tests/Fineage.Net.Tests/Fineage.Net.Tests.csproj" />
     <Project Path="tests/Fineage.LoadTest.Tests/Fineage.LoadTest.Tests.csproj" />
     <Project Path="tests/Fineage.QaBots.Tests/Fineage.QaBots.Tests.csproj" />
+    <Project Path="tests/Fineage.QaBots.Panel.Tests/Fineage.QaBots.Panel.Tests.csproj" />
     <Project Path="tests/Fineage.MobiusDiff.Tests/Fineage.MobiusDiff.Tests.csproj" />
     <Project Path="tests/Fineage.StateWriteProbe/Fineage.StateWriteProbe.csproj" />
   </Folder>
