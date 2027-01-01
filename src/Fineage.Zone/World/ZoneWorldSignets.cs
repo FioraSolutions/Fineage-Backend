@@ -159,10 +159,14 @@ public sealed partial class ZoneWorld
             {
                 double mAtk = Math.Max(1d, owner.Kind == ZoneEntityKind.Player ? PlayerStats(owner).MAtk : owner.MAtk);
                 double mDef = entity.MDef > 0 ? entity.MDef : entity.Level * 30d;
-                var (damage, _) = ZoneCombat.RollMagicDamage(
-                    Rng(_combatRandom, entity), mAtk, Math.Max(1d, mDef), skill.Power,
-                    owner.Level, magicLevel: levelData.MagicLevel > 0 ? levelData.MagicLevel : owner.Level,
-                    entity.Level, mCritRate: 5);
+                int signetMl = levelData.MagicLevel > 0 ? levelData.MagicLevel : owner.Level;
+                int signetMcrit = owner.Kind == ZoneEntityKind.Player
+                    ? PlayerStats(owner).MCritRate
+                    : ZoneCombat.AcisMcritRatePermille(owner.MAtk > 0, witBonus: 1d);
+                var signetRoll = new ZoneCombat.AcisMagicRollRequest(
+                    mAtk, Math.Max(1d, mDef), skill.Power, owner.Level, entity.Level, signetMl, LevelDepend: 0,
+                    signetMcrit, owner.Kind == ZoneEntityKind.Player, owner.WeaponGradePenalty > 0);
+                var (damage, _) = ZoneCombat.RollAcisMagicDamage(Rng(_combatRandom, entity), signetRoll);
                 if (damage > 0)
                     DamageNpcBy(owner, entity, damage, now);
             }
