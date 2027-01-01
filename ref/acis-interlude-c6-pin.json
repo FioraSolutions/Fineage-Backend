@@ -83,6 +83,18 @@
       "localCopy": "ref/acis-382-stable/java/taskmanager/GameTimeTaskManager.java",
       "sha256": "e5bff23452fc0804c0a0f7e575352252c0f2b0fb74639979bf0e0658de4ba474",
       "note": "Shadow Sense (294) day/night system messages 1131/1132 (#1628)"
+    },
+    "Player.doDie-onDieDropItem": {
+      "path": "aCis_gameserver/java/net/sf/l2j/gameserver/model/actor/Player.java",
+      "localCopy": "ref/acis-382-stable/java/Player-doDie-drop/Player-doDie-onDieDropItem-excerpt.java",
+      "lines": "3488-3646",
+      "note": "PK karma death item drop (FIN-1038 PR C)"
+    },
+    "Config.pkDrop": {
+      "path": "aCis_gameserver/java/net/sf/l2j/Config.java",
+      "localCopy": "ref/acis-382-stable/java/Player-doDie-drop/Config-pk-drop-excerpt.java",
+      "lines": "KARMA_PK_LIMIT + KarmaRateDrop* defaults",
+      "note": "MinimumPKRequiredToDrop=5 and karma drop rates (FIN-1038 PR C)"
     }
   },
   "landRateOracle": {

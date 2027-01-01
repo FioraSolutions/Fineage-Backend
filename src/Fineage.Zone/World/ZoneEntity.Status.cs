@@ -26,8 +26,8 @@ sealed partial class ZoneEntity
     }
 
     /// <summary>
-    /// Grade Penalty level, 0–4 — the level skill 4267 is added at (Mobius
-    /// <c>addSkill(4267, max(weaponPenalty, armorPenalty))</c>). The stat fold needs this single level, not the two raw
+    /// Grade Penalty marker (0 or 1) for skill 4267 / protocol when any aCis expertise penalty is active.
+    /// Stats use <see cref="WeaponGradePenalty"/> and <see cref="ArmorGradePenalty"/> via <c>FoldExpertisePenalty</c>, not
     /// penalties. Derived from gear, so never persisted.
     /// </summary>
     public int GradePenaltyLevel

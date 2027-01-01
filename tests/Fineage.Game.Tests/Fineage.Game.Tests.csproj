@@ -16,6 +16,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Fineage.Game\Fineage.Game.csproj" />
     <ProjectReference Include="..\..\src\Fineage.Zone\Fineage.Zone.csproj" />
+    <ProjectReference Include="..\..\tools\Fineage.QaBots\Fineage.QaBots.csproj" />
     <!-- Child process for the kill -9 crash test (AtomicJsonFileTests); copied next to the test assembly. -->
     <ProjectReference Include="..\Fineage.StateWriteProbe\Fineage.StateWriteProbe.csproj" />
   </ItemGroup>
@@ -53,5 +54,6 @@
     <Content Include="..\..\data\henna.json" Link="data\henna.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\data\armor-sets.json" Link="data\armor-sets.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\data\item-equip-skills.json" Link="data\item-equip-skills.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\Fineage.Zone.Tests\Fixtures\acis-bow-mp-consume.json" Link="Fixtures\acis-bow-mp-consume.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

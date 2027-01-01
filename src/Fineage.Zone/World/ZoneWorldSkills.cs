@@ -89,6 +89,7 @@ public sealed partial class ZoneWorld
 
         AddStatusSkills(entity);
         SyncSiegeSkills(entity, entity.ClanId == 0 ? null : ClanOf(entity.ObjectId));
+        RefreshGradePenalty(entity);
         // Passive runSpd masteries (Quick Step, Agile Movement, armor sets) are part of the live run speed.
         RefreshRunSpeed(entity);
         // Mobius addStatFuncs/removeStatFuncs on a skill learn/removal: the passive fold changed, so the speed
