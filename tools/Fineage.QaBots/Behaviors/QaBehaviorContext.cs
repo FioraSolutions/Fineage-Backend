@@ -1,5 +1,6 @@
 using Fineage.LoadTest.Bot;
 using Fineage.QaBots.Brain;
+using Fineage.QaBots.Director;
 using Fineage.QaBots.Invariants;
 using Fineage.QaBots.Scenarios;
 using Fineage.QaBots.Sdk;
@@ -60,6 +61,8 @@ public sealed class QaBehaviorContext
     readonly Queue<DateTimeOffset> _recentSelfDeathMarks = new();
 
     public QaAutonomousBrainPolicyState AutonomousState { get; } = new();
+
+    public IQaDirectorHost? DirectorHost { get; set; }
 
     /// <summary>Wall clock cap for the current autonomous slice or brain action.</summary>
     public DateTimeOffset? ActionDeadline { get; set; }

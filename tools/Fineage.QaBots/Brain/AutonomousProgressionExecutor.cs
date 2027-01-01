@@ -2,6 +2,7 @@ using Fineage.QaBots.Behaviors;
 using Fineage.QaBots.Motors;
 using Fineage.QaBots.Scenarios;
 using Fineage.QaBots.Oracle;
+using Fineage.QaBots.Director;
 using Fineage.QaBots.Perception;
 using Fineage.QaBots.Sdk;
 
@@ -43,13 +44,35 @@ public sealed class AutonomousProgressionExecutor
             config = BuildConfig(ctx, snap, state);
             requiredBuyAdena = ComputeRequiredBuyAdena(config);
 
-            _ = BotPerceptionProjector.Project(ctx, snap, "motor_slice", plan: state.LastMode?.ToString());
+            BotPerceptionSnapshot perception = BotPerceptionProjector.Project(
+                ctx,
+                snap,
+                "motor_slice",
+                plan: state.LastMode?.ToString());
 
             if (await TryPriorityMotorsAsync(ctx, channel, snap, ct))
                 continue;
 
             state.LastExp = snap.Exp;
             state.LastShotStack = QaShotSupply.CountShotStack(snap, config);
+            QaDirectorGoalApplicator.MaybeMarkGoalCompleted(state, ctx.ProgressCounter);
+
+            if (ctx.DirectorHost is not null)
+            {
+                QaDirectorGoal? directorGoal = await ctx.DirectorHost.TryRequestGoalAsync(
+                    ctx,
+                    snap,
+                    perception,
+                    config,
+                    state,
+                    ct).ConfigureAwait(false);
+                if (directorGoal is not null)
+                {
+                    QaDirectorGoalApplicator.Apply(ctx, state, directorGoal, ctx.ProgressCounter);
+                    config = BuildConfig(ctx, snap, state);
+                    requiredBuyAdena = ComputeRequiredBuyAdena(config);
+                }
+            }
 
             var decision = QaAutonomousBrainPolicy.Decide(snap, config, state, requiredBuyAdena, out QaActionResult? terminal);
             QaAutonomousBrainPolicy.RecordDecision(state, decision);
@@ -212,9 +235,12 @@ public sealed class AutonomousProgressionExecutor
     {
         var step = ctx.CurrentStep;
         int shotItemId = step?.ShotItemId ?? step?.BuyItemId ?? 1835;
+        string? preferredGround = QaDirectorGoalApplicator.ResolvePreferredGroundId(
+            state,
+            step?.HuntingGroundId ?? ctx.Scenario.HuntingGroundId);
         var config = new QaAutonomousBrainConfig
         {
-            PreferredHuntingGroundId = step?.HuntingGroundId ?? ctx.Scenario.HuntingGroundId,
+            PreferredHuntingGroundId = preferredGround,
             TargetLevel = step?.TargetLevel ?? ctx.Scenario.TargetLevel ?? 6,
             ShotItemId = shotItemId,
             MinShotStack = 50,
@@ -223,6 +249,30 @@ public sealed class AutonomousProgressionExecutor
             BuyListId = step?.BuyListId,
             BuyItemId = shotItemId,
         };
+
+        int? directorMerchant = state.DirectorMerchantNpcTemplateId;
+        if (directorMerchant is int forcedMerchant
+            && QaSpawnNpcAnchorIndex.TryGetNearest(
+                forcedMerchant,
+                snap.X,
+                snap.Y,
+                QaSoulshotMerchantResolver.MaxReach2d,
+                out _,
+                out _,
+                out _))
+        {
+            return new QaAutonomousBrainConfig
+            {
+                PreferredHuntingGroundId = config.PreferredHuntingGroundId,
+                TargetLevel = config.TargetLevel,
+                ShotItemId = config.ShotItemId,
+                MinShotStack = config.MinShotStack,
+                BuyCount = config.BuyCount,
+                MerchantNpcTemplateId = forcedMerchant,
+                BuyListId = config.BuyListId,
+                BuyItemId = shotItemId,
+            };
+        }
 
         if (QaSoulshotMerchantResolver.TryResolveNearest(
                 snap.X,
