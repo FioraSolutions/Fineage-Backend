@@ -423,6 +423,10 @@ public sealed class SkillStatEffectCatalog
             int id = row.GetProperty("skillId").GetInt32();
             int levels = row.TryGetProperty("levels", out var lv) ? lv.GetInt32() : 1;
             string name = row.TryGetProperty("name", out var n) ? n.GetString() ?? "" : "";
+            string[]? skillUsing = row.TryGetProperty("using", out var su)
+                ? su.EnumerateArray().Select(k => (k.GetString() ?? "").ToUpperInvariant()).ToArray()
+                : null;
+            skillUsing = WeaponUsingKindsForStatFuncs(skillUsing);
             var funcs = new List<SkillStatFunc>();
             var baseFuncs = new List<BaseStatFunc>();
             if (row.TryGetProperty("baseStatEffects", out var baseArr))
@@ -467,9 +471,10 @@ public sealed class SkillStatEffectCatalog
                 }
 
                 var values = e.GetProperty("values").EnumerateArray().Select(v => v.GetDouble()).ToArray();
-                string[]? usingKinds = e.TryGetProperty("using", out var u)
-                    ? u.EnumerateArray().Select(k => (k.GetString() ?? "").ToUpperInvariant()).ToArray()
-                    : null;
+                string[]? usingKinds = WeaponUsingKindsForStatFuncs(
+                    e.TryGetProperty("using", out var u)
+                        ? u.EnumerateArray().Select(k => (k.GetString() ?? "").ToUpperInvariant()).ToArray()
+                        : skillUsing);
                 bool resting = e.TryGetProperty("resting", out var r) && r.GetBoolean();
                 SkillPosition position = e.TryGetProperty("position", out var p) &&
                     PositionNames.TryGetValue(p.GetString() ?? "", out var parsedPosition)
@@ -496,9 +501,6 @@ public sealed class SkillStatEffectCatalog
             // A passive row with no effects is a real passive that grants no combat stat mod (Lucky 194,
             // Expertise D 239, Create Item 172, Divine Inspiration 1405, Equip Set Items 3006). Keep it in the
             // catalog so a learned passive always resolves; an empty func list means "adds nothing".
-            string[]? skillUsing = row.TryGetProperty("using", out var su)
-                ? su.EnumerateArray().Select(k => (k.GetString() ?? "").ToUpperInvariant()).ToArray()
-                : null;
             byId[id] = new SkillStatEffect(id, name, Math.Max(1, levels), funcs)
             {
                 Using = skillUsing,
@@ -506,6 +508,35 @@ public sealed class SkillStatEffectCatalog
             };
         }
         return new SkillStatEffectCatalog(byId);
+    }
+
+    /// <summary>
+    /// Mobius cast cond uses <c>DAGGER,DUALDAGGER</c> for dagger buffs; aCis <c>weaponsAllowed</c> lists DAGGER only.
+    /// Stat func folds use the same gate as the skill cast.
+    /// </summary>
+    static string[]? WeaponUsingKindsForStatFuncs(string[]? kinds)
+    {
+        if (kinds is not { Length: > 0 })
+            return kinds;
+        bool hasDagger = false;
+        bool hasDual = false;
+        foreach (string k in kinds)
+        {
+            if (k.Equals("DAGGER", StringComparison.OrdinalIgnoreCase))
+                hasDagger = true;
+            else if (k.Equals("DUALDAGGER", StringComparison.OrdinalIgnoreCase))
+                hasDual = true;
+        }
+
+        if (hasDagger && !hasDual)
+        {
+            var expanded = new string[kinds.Length + 1];
+            kinds.CopyTo(expanded, 0);
+            expanded[^1] = "DUALDAGGER";
+            return expanded;
+        }
+
+        return kinds;
     }
 
     static BaseStatFunc ParseBaseStatFunc(int id, JsonElement e, string source, bool strictPassives)

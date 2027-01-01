@@ -37,7 +37,7 @@ public sealed class PostgresSameSessionReenterTests
         using var store = env.Db.OpenStore();
         var rows = store.FindById(env.Account, env.CharacterId)!.Items!;
         Assert.Equal(17, rows.Where(i => i.ItemId == Adena).Sum(i => i.Count));
-        Assert.Single(rows.Where(i => i.ItemId == Adena));
+        Assert.Single(rows, i => i.ItemId == Adena);
     }
 
     [Fact]
