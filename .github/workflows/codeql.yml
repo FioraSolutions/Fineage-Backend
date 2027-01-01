@@ -2,10 +2,10 @@ name: codeql
 
 on:
   pull_request:
-    branches: [main, dev]
+    branches: [main]
     types: [opened, synchronize, reopened, ready_for_review, labeled]
   push:
-    branches: [main, dev]
+    branches: [main]
   # Weekly Monday 08:00 UTC — complements PR/push analysis on dev/main.
   schedule:
     - cron: '0 8 * * 1'

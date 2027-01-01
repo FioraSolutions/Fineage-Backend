@@ -53,7 +53,7 @@ public sealed partial class ZoneWorld
         var holders = new Dictionary<ZoneEntity, SoulCrystalStep>();
         int maxLevel = 0;
         IEnumerable<ZoneEntity> candidates = _soulCrystals.IsPartyLeveling(npc.NpcId) && party.Count > 1
-            ? party.Where(m => m == killer || WithinQuestPartyRange(killer, m))
+            ? party.Where(m => m == killer || InPartyLootRange(killer, m))
             : [killer];
         foreach (var member in candidates)
         {
@@ -149,12 +149,6 @@ public sealed partial class ZoneWorld
         }
 
         return list;
-    }
-
-    static bool WithinQuestPartyRange(ZoneEntity a, ZoneEntity b)
-    {
-        long dx = a.X - (long)b.X, dy = a.Y - (long)b.Y, dz = a.Z - (long)b.Z;
-        return dx * dx + dy * dy + dz * dz <= (long)QuestPartyRange * QuestPartyRange;
     }
 
     /// <summary>Test hook: the Soul Crystal skill landed on <paramref name="npc"/> from <paramref name="player"/>.</summary>

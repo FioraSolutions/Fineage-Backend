@@ -3,7 +3,7 @@ using Fineage.Game.Skills;
 
 namespace Fineage.Game.Services;
 
-/// <summary>One level of a servitor summon skill (Mobius effect <c>Summon</c> + the skill's item cost).</summary>
+/// <summary>One level of a servitor summon skill (aCis SUMMON skill <c>expPenalty</c> + crystal costs).</summary>
 public sealed record SummonLevel(
     int Level,
     int NpcId,
@@ -13,7 +13,7 @@ public sealed record SummonLevel(
     int UpkeepCount,
     int UpkeepIntervalSec,
     int LifeTimeSec,
-    double ExpMultiplier);
+    double ExpPenalty);
 
 public sealed record SummonSkill(int SkillId, string Name, bool Corpse, IReadOnlyList<SummonLevel> Levels)
 {
@@ -130,8 +130,37 @@ public sealed class SummonCatalog
 
     sealed class FileDto
     {
-        public List<SummonSkill>? Summons { get; set; }
+        public List<SummonSkillDto>? Summons { get; set; }
         public Dictionary<string, List<int[]>>? NpcSkills { get; set; }
+    }
+
+    sealed class SummonSkillDto
+    {
+        public int SkillId { get; set; }
+        public string Name { get; set; } = "";
+        public bool Corpse { get; set; }
+        public List<SummonLevelDto>? Levels { get; set; }
+    }
+
+    sealed class SummonLevelDto
+    {
+        public int Level { get; set; }
+        public int NpcId { get; set; }
+        public int ItemId { get; set; }
+        public int ItemCount { get; set; }
+        public int UpkeepItemId { get; set; }
+        public int UpkeepCount { get; set; }
+        public int UpkeepIntervalSec { get; set; }
+        public int LifeTimeSec { get; set; }
+        public double? ExpPenalty { get; set; }
+        public double? ExpMultiplier { get; set; }
+
+        public SummonLevel ToLevel()
+        {
+            double penalty = ExpPenalty ?? (ExpMultiplier.HasValue ? 1d - ExpMultiplier.Value : 0d);
+            return new SummonLevel(Level, NpcId, ItemId, ItemCount, UpkeepItemId, UpkeepCount, UpkeepIntervalSec,
+                LifeTimeSec, penalty);
+        }
     }
 
     public static SummonCatalog LoadDefault()
@@ -157,13 +186,16 @@ public sealed class SummonCatalog
         {
             if (skill.SkillId <= 0 || skill.Levels is not { Count: > 0 })
                 throw new InvalidDataException($"{source} has a summon skill without id or levels.");
-            foreach (var level in skill.Levels)
+            var levels = skill.Levels.Select(static l => l.ToLevel()).ToList();
+            foreach (var level in levels)
             {
-                if (level.NpcId <= 0 || level.LifeTimeSec <= 0 || level.ExpMultiplier is < 0 or > 1 || level.ItemCount < 0 || level.UpkeepCount < 0)
+                if (level.NpcId <= 0 || level.LifeTimeSec <= 0 || level.ExpPenalty is < 0 or > 1 || level.ItemCount < 0 ||
+                    level.UpkeepCount < 0)
                     throw new InvalidDataException($"{source} skill {skill.SkillId} level {level.Level} is invalid.");
             }
 
-            if (!map.TryAdd(skill.SkillId, skill))
+            var converted = new SummonSkill(skill.SkillId, skill.Name, skill.Corpse, levels);
+            if (!map.TryAdd(skill.SkillId, converted))
                 throw new InvalidDataException($"{source} repeats skill {skill.SkillId}.");
         }
 

@@ -17,7 +17,7 @@ public sealed partial class ZoneWorld
         {
             if (!_byId.TryGetValue(id, out var m) || m.Kind != ZoneEntityKind.Player || m.Inventory == null || m.Dead)
                 continue;
-            if (!ZoneCombat.Within(ground.X, ground.Y, m.X, m.Y, PartyLootRules.PartyRange))
+            if (!InPartyLootRange(ground, m))
                 continue;
             inRange.Add(m);
         }
@@ -64,7 +64,7 @@ public sealed partial class ZoneWorld
     {
         if (!_byId.TryGetValue(objectId, out var m) || m.Kind != ZoneEntityKind.Player || m.Inventory == null || m.Dead)
             return false;
-        if (!ZoneCombat.Within(ground.X, ground.Y, m.X, m.Y, PartyLootRules.PartyRange))
+        if (!InPartyLootRange(ground, m))
             return false;
         return HasRoomForGroundItem(m, ground);
     }

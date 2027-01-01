@@ -148,15 +148,15 @@ public class ClassCatalogTests
     }
 
     [Fact]
-    public void Experience_table_matches_mobius_checkpoints()
+    public void Experience_table_matches_acis_checkpoints()
     {
         var experience = GameData.LoadDefault().Classes!.Experience;
-        Assert.Equal(80, experience.MaxLevel);
+        Assert.Equal(81, experience.MaxLevel);
         Assert.Equal(80, experience.MaxPetLevel);
         Assert.Equal(0, experience.ExpToBeLevel(1));
         Assert.Equal(68, experience.ExpToBeLevel(2));
         Assert.Equal(48229, experience.ExpToBeLevel(10));
         Assert.Equal(4_200_000_000L, experience.ExpToBeLevel(80));
-        Assert.Equal(6_300_000_000L, experience.ExpToBeLevel(81));
+        Assert.Equal(6_299_994_999L, experience.ExpToBeLevel(81));
     }
 }

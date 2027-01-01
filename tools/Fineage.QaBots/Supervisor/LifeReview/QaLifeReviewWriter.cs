@@ -5,7 +5,7 @@ using Fineage.QaBots.Reporting;
 
 namespace Fineage.QaBots.Supervisor.LifeReview;
 
-public sealed class QaLifeReviewWriter
+public sealed class QaLifeReviewWriter : IQaLifeReviewWriter
 {
     static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
 

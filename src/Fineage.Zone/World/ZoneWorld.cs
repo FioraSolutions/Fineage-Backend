@@ -469,17 +469,23 @@ public sealed partial class ZoneWorld
         _geo = geo ?? SharedGeo.Value;
         if (geo == null)
         {
-            // Production world: real datapack doors / water. Tests that inject geo keep the empty tables.
             Doors = SharedDoors.Value;
             Water = SharedWater.Value;
-            Peace = SharedPeace.Value;
-            Pvp = SharedPvp.Value;
-            SiegeAreas = SharedSiegeZones.Value;
-            Swamp = SharedSwamp.Value;
-            Damage = SharedDamage.Value;
-            NoLanding = SharedNoLanding.Value;
-            MotherTree = SharedMotherTree.Value;
         }
+        else
+        {
+            // Custom geo (tests): skip door/water collision tables; rule polygons still come from the datapack.
+            Doors = DoorTable.Empty;
+            Water = WaterZones.Empty;
+        }
+
+        Peace = SharedPeace.Value;
+        Pvp = SharedPvp.Value;
+        SiegeAreas = SharedSiegeZones.Value;
+        Swamp = SharedSwamp.Value;
+        Damage = SharedDamage.Value;
+        NoLanding = SharedNoLanding.Value;
+        MotherTree = SharedMotherTree.Value;
         InitRuleZones();
         BootstrapSpawns();
         BootstrapBoats();

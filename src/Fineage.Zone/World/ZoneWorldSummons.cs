@@ -62,9 +62,9 @@ public sealed partial class ZoneWorld
     ZoneEntity? SummonOf(ZoneEntity player) =>
         player.SummonObjectId != 0 && _byId.TryGetValue(player.SummonObjectId, out var s) && s.Summon != null ? s : null;
 
-    /// <summary>Mobius <c>Attackable.calculateRewards</c>: <c>hasServitor() ? getExpMultiplier() : 1</c>.</summary>
-    double ServitorExpMultiplier(ZoneEntity player) =>
-        SummonOf(player)?.Summon is { Kind: SummonKindNet.Servitor } st ? st.ExpMultiplier : 1d;
+    /// <summary>aCis <c>L2Attackable.calculateRewards</c>: <c>exp *= 1 - getExpPenalty()</c> while a servitor is out.</summary>
+    double ServitorOwnerExpFactor(ZoneEntity player) =>
+        SummonOf(player)?.Summon is { Kind: SummonKindNet.Servitor } st ? 1d - st.ExpPenalty : 1d;
 
     // ---------------------------------------------------------------- summon skill
 
@@ -173,7 +173,7 @@ public sealed partial class ZoneWorld
             UpkeepCount = row.UpkeepCount,
             UpkeepIntervalMs = interval,
             UpkeepRemainingMs = interval,
-            ExpMultiplier = row.ExpMultiplier,
+            ExpPenalty = (float)row.ExpPenalty,
             Skills = _summonSkills.SkillsOf(template.NpcId),
             NextLifeTickMs = now + SummonLifeTickMs
         };
@@ -204,21 +204,12 @@ public sealed partial class ZoneWorld
             MaxMp = s.MaxMp,
             Feed = (int)Math.Max(0, st.LifeRemainingMs / 1000),
             MaxFeed = (int)(st.LifeTotalMs / 1000),
-            PAtk = (int)Math.Round(StatMods(s).Apply(CombatStat.PAtk, s.PAtk)),
-            PDef = (int)Math.Round(s.PDef),
-            MAtk = (int)Math.Round(s.MAtk),
-            MDef = (int)Math.Round(s.MDef),
-            Accuracy = (int)Math.Round(NpcAccuracy(s)),
-            Evasion = (int)Math.Round(NpcEvasion(s)),
-            Critical = NpcCritPermille(s) / 10,
-            PAtkSpd = NpcPAtkSpd(s),
-            CastSpd = NpcMAtkSpd(s),
-            RunSpeed = (int)s.RunSpeed,
             Following = st.Following,
             TargetObjectId = st.TargetId,
             SkillIds = st.Skills.Select(static k => k.SkillId).ToArray(),
             Dead = s.Dead || s.CurHp <= 0
         };
+        ApplySummonOwnerCombatSheet(info, BuildSummonOwnerCombatSheet(s));
         if (st.Pet is { } pet)
             FillPetInfo(info, s, pet);
         return info;
@@ -1050,8 +1041,8 @@ public sealed partial class ZoneWorld
         SkillDefinition template,
         int level)
     {
-        if (template.TargetType.Equals("PARTY", StringComparison.OrdinalIgnoreCase))
-            return CollectPartyEscapeTargets(owner, template, level);
+        if (SkillDefinition.IsPartyAffectTarget(template.TargetType))
+            return CollectPartyAffectTargets(owner, template, level);
 
         if (IsAuraTarget(template) || IsFrontAuraTarget(template))
         {
