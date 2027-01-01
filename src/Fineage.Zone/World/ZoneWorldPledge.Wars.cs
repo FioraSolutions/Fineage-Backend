@@ -29,20 +29,20 @@ public sealed partial class ZoneWorld
     void ClearWarCooldown(ZoneClan clan, int enemyClanId) => clan.D.WarCooldownUntilUnixMs.Remove(enemyClanId);
 
     /// <summary>
-    /// Mobius clan-war death XP: only the clan that declared war takes the reduced quarter loss when an enemy clan kills
-    /// its member (one-sided or mutual). Academy members are excluded.
+    /// aCis <c>deathPenalty(atWar, …)</c>: either clan has declared war on the other (one-sided or mutual).
+    /// Academy members are excluded.
     /// </summary>
-    internal double ClanWarDeathExpShare(ZoneEntity victim, ZoneEntity killer)
+    internal bool ClansAtWarEitherSide(ZoneEntity victim, ZoneEntity killer)
     {
         if (victim.Kind != ZoneEntityKind.Player || killer.Kind != ZoneEntityKind.Player)
-            return 1d;
+            return false;
         if (victim.PledgeType == PledgeProtocol.Academy || killer.PledgeType == PledgeProtocol.Academy)
-            return 1d;
+            return false;
         int victimClan = ClanIdFor(victim.ObjectId);
         int killerClan = ClanIdFor(killer.ObjectId);
         if (victimClan == 0 || killerClan == 0 || victimClan == killerClan)
-            return 1d;
-        return Declared(victimClan, killerClan) ? PledgeProtocol.WarDeathExpShare : 1d;
+            return false;
+        return Declared(victimClan, killerClan) || Declared(killerClan, victimClan);
     }
 
     /// <summary>Mobius war PvP: both in clans at mutual war and neither is an academy member.</summary>

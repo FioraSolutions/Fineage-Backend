@@ -4,8 +4,8 @@ using Fineage.Game.Skills;
 namespace Fineage.Zone.Combat;
 
 /// <summary>
-/// Mobius CT0 player death consequences without Zone wiring:
-/// <c>Player.calculateDeathExpPenalty</c> (<c>Player.java:5318-5363</c>),
+/// aCis / Mobius player death consequences without Zone wiring:
+/// <c>L2PcInstance.deathPenalty</c> / <c>Player.calculateDeathExpPenalty</c>,
 /// <c>Player.calculateDeathPenaltyBuffLevel</c> (<c>:11690-11720</c>),
 /// <c>Player.restoreExp</c>, <c>Formulas.calculateSkillResurrectRestorePercent</c>, and
 /// <c>Player.checkPlayerSkills</c> on delevel (<c>:12602-12640</c>).
@@ -58,17 +58,19 @@ public static class PlayerDeathConsequenceRules
     }
 
     /// <summary>
-    /// Mobius <c>calculateDeathExpPenalty</c> on the current level bar.
-    /// <paramref name="expLostMultiplier"/> models clan-war share, karma rate, and raid stat reductions.
+    /// aCis <c>deathPenalty</c> on the current level bar with optional <see cref="DeathExpLossContext"/> modifiers.
     /// </summary>
     public static DeathExpLossResult ComputeDeathExpLoss(
         long currentExp,
         int currentLevel,
         DeathRuleCatalog rules,
         ExperienceTable table,
-        double expLostMultiplier = 1.0d)
+        DeathExpLossContext context = default)
     {
-        double percent = rules.PercentForLevel(currentLevel);
+        if (context.SuppressesExpLoss())
+            return DeathExpLossResult.NoChange(currentExp, currentLevel);
+
+        double percent = context.ModifyPercent(rules.PercentForLevel(currentLevel));
         if (percent <= 0d)
             return DeathExpLossResult.NoChange(currentExp, currentLevel);
 
@@ -77,9 +79,7 @@ public static class PlayerDeathConsequenceRules
         if (levelBarEnd <= levelBarStart)
             return DeathExpLossResult.NoChange(currentExp, currentLevel);
 
-        long lost = rules.ExpLost(currentLevel, levelBarEnd - levelBarStart);
-        if (expLostMultiplier != 1.0d)
-            lost = (long)Math.Round(lost * expLostMultiplier);
+        long lost = (long)Math.Round((levelBarEnd - levelBarStart) * percent / 100d);
         if (lost <= 0)
             return DeathExpLossResult.NoChange(currentExp, currentLevel);
 

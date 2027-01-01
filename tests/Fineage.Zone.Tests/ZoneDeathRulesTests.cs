@@ -7,10 +7,10 @@ using Xunit;
 namespace Fineage.Zone.Tests;
 
 /// <summary>
-/// Slice P — death consequences against Mobius CT 0 Interlude.
+/// Slice P — death consequences against pinned aCis Interlude C6.
 /// <para>
-/// <c>Player.calculateDeathExpPenalty</c> (<c>Player.java:5318-5363</c>) takes the level's
-/// <c>PlayerXpPercentLostData</c> share off the bar between <c>expForLevel(level)</c> and <c>expForLevel(level + 1)</c>,
+/// <c>L2PcInstance.deathPenalty</c> takes the tier share (7 / 4 / 2%) off the bar between
+/// <c>expForLevel(level)</c> and <c>expForLevel(level + 1)</c>,
 /// never off the absolute exp. <c>Player.calculateDeathPenaltyBuffLevel</c> (<c>:11690-11720</c>) rolls once from a
 /// monster death and <c>increaseDeathPenaltyBuffLevel</c> applies skill 5076. <c>Creature.doRevive</c> (<c>:2524-2553</c>)
 /// only lifts a bar that is still under <c>RespawnRestoreHP</c> / <c>RespawnRestoreMP</c>, which the reference
@@ -26,20 +26,19 @@ public sealed class ZoneDeathRulesTests
     const float ElfDexBonus = 1.15f;
 
     [Fact]
-    public void Catalog_parses_the_mobius_table()
+    public void Catalog_parses_acis_death_config()
     {
         var rules = DeathRuleCatalog.LoadDefault();
 
-        // playerXpPercentLost.xml: level 1 loses the whole 10% of the bar, and the share shrinks with the level.
-        Assert.Equal(10.0d, rules.PercentForLevel(1), 6);
-        Assert.Equal(7.625d, rules.PercentForLevel(20), 6);
-        Assert.Equal(1.0d, rules.PercentForLevel(80), 6);
-        // Above the table the last row holds, so a custom level cap still gets a sane share instead of a zero.
-        Assert.Equal(rules.PercentForLevel(80), rules.PercentForLevel(120), 6);
-        // Out of range below also clamps to the first row rather than throwing.
-        Assert.Equal(10.0d, rules.PercentForLevel(0), 6);
+        Assert.Equal(AcisDeathExpDefaults.TierLowPercent, rules.PercentForLevel(1), 6);
+        Assert.Equal(AcisDeathExpDefaults.TierLowPercent, rules.PercentForLevel(39), 6);
+        Assert.Equal(AcisDeathExpDefaults.TierMidPercent, rules.PercentForLevel(40), 6);
+        Assert.Equal(AcisDeathExpDefaults.TierMidPercent, rules.PercentForLevel(75), 6);
+        Assert.Equal(AcisDeathExpDefaults.TierHighPercent, rules.PercentForLevel(76), 6);
+        Assert.Equal(AcisDeathExpDefaults.TierHighPercent, rules.PercentForLevel(120), 6);
+        Assert.Equal(AcisDeathExpDefaults.TierLowPercent, rules.PercentForLevel(0), 6);
 
-        Assert.Equal(10, rules.DeathPenaltyChance);   // Character.ini DeathPenaltyChance
+        Assert.Equal(20, rules.DeathPenaltyChance);
         Assert.Equal(RespawnHp, rules.RespawnRestoreHp, 6);
         Assert.Equal(0d, rules.RespawnRestoreMp, 6);
     }
@@ -52,10 +51,9 @@ public sealed class ZoneDeathRulesTests
         long bar = table.ExpToBeLevel(21) - table.ExpToBeLevel(20); // 1_023_775 - 835_854
 
         long lost = rules.ExpLost(20, bar);
-        Assert.Equal((long)Math.Round(bar * 7.625d / 100d), lost);
-        Assert.Equal(14_329, lost);
+        Assert.Equal((long)Math.Round(bar * AcisDeathExpDefaults.TierLowPercent / 100d), lost);
+        Assert.Equal(13_154, lost);
 
-        // The multiplier models Stat.REDUCE_EXP_LOST_BY_* / RateKarmaExpLost.
         Assert.Equal(lost / 2, rules.ExpLost(20, bar, 0.5d));
         Assert.Equal(0, rules.ExpLost(20, 0));
     }
