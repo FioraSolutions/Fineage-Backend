@@ -543,6 +543,59 @@ internal sealed class EconomyPersistService
         }
     }
 
+    /// <summary>
+    /// Merges immutable steal snapshots into commit bags on the persist worker only (#1576).
+    /// </summary>
+    internal static List<EconomyBagWrite> MaterializeEconomyBags(EconomyPersistBagSteal steal)
+    {
+        var byId = new Dictionary<int, EconomyBagWrite>();
+        foreach (var row in steal.Inventories)
+        {
+            byId[row.CharacterId] = new EconomyBagWrite(row.Account, row.CharacterId)
+            {
+                Inventory = row.Inventory,
+                SessionFence = row.SessionFence,
+            };
+        }
+
+        foreach (var row in steal.Warehouses)
+        {
+            var bag = BagFor(byId, row.Account, row.CharacterId);
+            bag.Warehouse = row.Warehouse;
+            bag.SessionFence = row.SessionFence;
+        }
+
+        foreach (var row in steal.Freight)
+        {
+            var bag = BagFor(byId, row.Account, row.CharacterId);
+            bag.Freight = row.Freight;
+            bag.SessionFence = row.SessionFence;
+        }
+
+        var liveInventoryIds = steal.Inventories.Select(t => t.CharacterId).ToHashSet();
+        var liveWarehouseIds = steal.Warehouses.Select(t => t.CharacterId).ToHashSet();
+        var liveFreightIds = steal.Freight.Select(t => t.CharacterId).ToHashSet();
+        foreach (var extra in steal.OfflineBags)
+        {
+            var bag = BagFor(byId, extra.Account, extra.CharacterId);
+            if (extra.Inventory != null && !liveInventoryIds.Contains(extra.CharacterId))
+                bag.Inventory = extra.Inventory;
+            if (extra.Warehouse != null && !liveWarehouseIds.Contains(extra.CharacterId))
+                bag.Warehouse = extra.Warehouse;
+            if (extra.Freight != null && !liveFreightIds.Contains(extra.CharacterId))
+                bag.Freight = extra.Freight;
+        }
+
+        return byId.Values.ToList();
+    }
+
+    static EconomyBagWrite BagFor(Dictionary<int, EconomyBagWrite> byId, string account, int objectId)
+    {
+        if (!byId.TryGetValue(objectId, out var bag))
+            byId[objectId] = bag = new EconomyBagWrite(account, objectId);
+        return bag;
+    }
+
     static List<int> CharacterIdsOf(EconomyPersistBatch batch)
     {
         var ids = new HashSet<int>();
@@ -772,6 +825,13 @@ internal sealed class EconomyPersistService
         try
         {
             LastWriterThreadId = Environment.CurrentManagedThreadId;
+            if (work.Batch.Bags.Count == 0 && work.Batch.BagSteal is { } steal)
+            {
+                long bagsStart = Stopwatch.GetTimestamp();
+                work.Batch.Bags = MaterializeEconomyBags(steal);
+                ZoneWorld.RecordEconomyFlushSubphase(ZoneWorld.PhaseFlushBagsSerialize, bagsStart);
+            }
+
             if (_store == null)
                 return new ApplyOutcome(EconomyPersistCompletionKind.Written, null);
             long holdBackDeadline = Stopwatch.GetTimestamp()
@@ -928,6 +988,40 @@ internal sealed class EconomyPersistService
     }
 }
 
+/// <summary>Immutable bag row data captured under the economy lock at steal time (#1576).</summary>
+internal sealed class EconomyPersistBagSteal
+{
+    public List<InventoryStealRow> Inventories { get; } = [];
+    public List<WarehouseStealRow> Warehouses { get; } = [];
+    public List<FreightStealRow> Freight { get; } = [];
+    public List<OfflineBagStealRow> OfflineBags { get; } = [];
+
+    internal readonly record struct InventoryStealRow(
+        int CharacterId,
+        string Account,
+        AccountSessionFence SessionFence,
+        StoredItem[] Inventory);
+
+    internal readonly record struct WarehouseStealRow(
+        int CharacterId,
+        string Account,
+        AccountSessionFence SessionFence,
+        StoredItem[] Warehouse);
+
+    internal readonly record struct FreightStealRow(
+        int CharacterId,
+        string Account,
+        AccountSessionFence SessionFence,
+        StoredItem[] Freight);
+
+    internal readonly record struct OfflineBagStealRow(
+        string Account,
+        int CharacterId,
+        StoredItem[]? Inventory,
+        StoredItem[]? Warehouse,
+        StoredItem[]? Freight);
+}
+
 /// <summary>Dirty economy containers stolen from <see cref="ZoneWorld"/> for one durable commit.</summary>
 internal sealed class EconomyPersistBatch
 {
@@ -937,6 +1031,9 @@ internal sealed class EconomyPersistBatch
     public List<EconomyBagWrite> OfflineBags { get; } = [];
     public List<EconomyPetBagWrite> PetBags { get; } = [];
     public List<EconomyBagWrite> Bags { get; set; } = [];
+
+    /// <summary>Row snapshots for <see cref="EconomyPersistService.MaterializeEconomyBags"/> on the worker.</summary>
+    public EconomyPersistBagSteal? BagSteal { get; set; }
 
     /// <summary>
     /// The world subsystems saved since the last steal (#996), newest per system. They commit in this batch's
