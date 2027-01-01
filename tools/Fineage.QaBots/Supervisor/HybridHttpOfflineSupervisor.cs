@@ -5,11 +5,11 @@ public sealed class HybridHttpOfflineSupervisor : IAiSupervisor, IDisposable
 {
     readonly OfflineHeuristicSupervisor _offline;
     readonly HttpAiSupervisor _http;
-    readonly QaSupervisorRateLimiter _rateLimiter;
+    readonly IQaSupervisorRateLimiter _rateLimiter;
 
     public HybridHttpOfflineSupervisor(
         QaSupervisorHttpSettings settings,
-        QaSupervisorRateLimiter rateLimiter,
+        IQaSupervisorRateLimiter rateLimiter,
         HttpClient? httpClient = null)
         : this(new OfflineHeuristicSupervisor(), new HttpAiSupervisor(settings, httpClient), rateLimiter)
     {
@@ -18,7 +18,7 @@ public sealed class HybridHttpOfflineSupervisor : IAiSupervisor, IDisposable
     internal HybridHttpOfflineSupervisor(
         OfflineHeuristicSupervisor offline,
         HttpAiSupervisor http,
-        QaSupervisorRateLimiter rateLimiter)
+        IQaSupervisorRateLimiter rateLimiter)
     {
         _offline = offline;
         _http = http;
