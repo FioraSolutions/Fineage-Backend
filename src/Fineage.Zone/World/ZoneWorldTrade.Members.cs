@@ -2,6 +2,7 @@ using Fineage.Game;
 using Fineage.Game.Economy;
 using Fineage.Game.Services;
 using Fineage.Protocol;
+using Fineage.Zone.Augmentation;
 using Fineage.Zone.Trade;
 
 namespace Fineage.Zone.World;
@@ -16,9 +17,11 @@ public sealed partial class ZoneWorld
             if (!TradeRules.OfferStillValid(
                     found: item != null,
                     equipped: item?.IsEquipped == true,
+                    canDropTradeStore: item?.Template.CanDropTradeStore == true,
                     stackable: item?.Template.Stackable == true,
                     offeredCount: row.Count,
-                    availableCount: item?.Count ?? 0))
+                    availableCount: item?.Count ?? 0,
+                    augmented: item != null && AugmentationRules.IsAugmented(item)))
                 return false;
         }
 
@@ -71,14 +74,16 @@ public sealed partial class ZoneWorld
         move.Post(LedgerAccount.Inventory(receiver.ObjectId), item.ItemId, row.Count, pieces);
     }
 
-    static void TransferOfferRow(
+    static bool TransferOfferRow(
         PlayerInventory from,
         PlayerInventory to,
         TradeOfferRow row,
         List<InventoryUpdateEntryMsg> fromChanges,
         List<InventoryUpdateEntryMsg> toChanges)
     {
-        var item = from.Find(row.InventoryObjectId)!;
+        var item = from.Find(row.InventoryObjectId);
+        if (item == null)
+            return false;
         int itemId = item.ItemId;
         int enchant = item.EnchantLevel;
         int before = to.CountOf(itemId);
@@ -86,7 +91,7 @@ public sealed partial class ZoneWorld
         bool stackable = item.Template.Stackable;
 
         if (!from.TryRemoveFromStack(item, (int)row.Count, out bool removedEntirely))
-            return;
+            return false;
 
         if (removedEntirely)
             fromChanges.Add(InventoryMessages.RemoveRow(item, -1));
@@ -99,6 +104,7 @@ public sealed partial class ZoneWorld
             : to.AddRestored(item.ObjectId, itemId, 1, enchant);
         int change = !stackable || before == 0 ? InventoryChange.Add : InventoryChange.Modify;
         toChanges.Add(InventoryMessages.ChangeRow(change, received));
+        return true;
     }
 
     void SendTradeStart(ZoneEntity viewer, int partnerId)

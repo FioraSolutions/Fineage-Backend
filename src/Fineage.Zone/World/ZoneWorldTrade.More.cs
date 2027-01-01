@@ -1,3 +1,4 @@
+using Fineage.Accounts;
 using Fineage.Game;
 using Fineage.Game.Economy;
 using Fineage.Game.Services;
@@ -159,15 +160,43 @@ public sealed partial class ZoneWorld
         {
             ZoneLog.Warn(
                 $"trade settlement refused between {requestor.ObjectId} and {partner.ObjectId}: ledger rejected the postings");
-            CancelTradeSession(session);
             return false;
         }
 
-        foreach (var row in session.RequestorOffers)
-            TransferOfferRow(requestor.Inventory, partner.Inventory, row, requestorChanges, partnerChanges);
-        foreach (var row in session.PartnerOffers)
-            TransferOfferRow(partner.Inventory, requestor.Inventory, row, partnerChanges, requestorChanges);
-        move?.Commit(LedgerHoldingsOf);
+        var requestorBackup = CharacterInventory.Rows(requestor.Inventory);
+        var partnerBackup = CharacterInventory.Rows(partner.Inventory);
+
+        bool transferred = TryTransferTradeOffers(
+            requestor.Inventory,
+            partner.Inventory,
+            session.RequestorOffers,
+            session.PartnerOffers,
+            requestorChanges,
+            partnerChanges);
+        if (!transferred)
+        {
+            ZoneLog.Warn(
+                $"trade settlement rolled back between {requestor.ObjectId} and {partner.ObjectId}: a bag row could not be moved");
+            CharacterInventory.Replace(requestor.Inventory, requestorBackup);
+            CharacterInventory.Replace(partner.Inventory, partnerBackup);
+            return false;
+        }
+
+        if (move != null)
+        {
+            try
+            {
+                move.Commit(LedgerHoldingsOf);
+            }
+            catch (LedgerReconciliationException ex)
+            {
+                ZoneLog.Warn(
+                    $"trade settlement rolled back between {requestor.ObjectId} and {partner.ObjectId}: {ex.Message}");
+                CharacterInventory.Replace(requestor.Inventory, requestorBackup);
+                CharacterInventory.Replace(partner.Inventory, partnerBackup);
+                return false;
+            }
+        }
 
         SaveInventory(requestor.Session, requestor.Inventory);
         SaveInventory(partner.Session, partner.Inventory);
@@ -185,6 +214,36 @@ public sealed partial class ZoneWorld
         }
 
         FinishTradeSession(session, exchanged: true);
+        return true;
+    }
+
+    bool TryTransferTradeOffers(
+        PlayerInventory requestor,
+        PlayerInventory partner,
+        List<TradeOfferRow> requestorOffers,
+        List<TradeOfferRow> partnerOffers,
+        List<InventoryUpdateEntryMsg> requestorChanges,
+        List<InventoryUpdateEntryMsg> partnerChanges)
+    {
+        int successes = 0;
+        foreach (var row in requestorOffers)
+        {
+            if (TradeFailTransferAfterSuccess >= 0 && successes == TradeFailTransferAfterSuccess)
+                return false;
+            if (!TransferOfferRow(requestor, partner, row, requestorChanges, partnerChanges))
+                return false;
+            successes++;
+        }
+
+        foreach (var row in partnerOffers)
+        {
+            if (TradeFailTransferAfterSuccess >= 0 && successes == TradeFailTransferAfterSuccess)
+                return false;
+            if (!TransferOfferRow(partner, requestor, row, partnerChanges, requestorChanges))
+                return false;
+            successes++;
+        }
+
         return true;
     }
 
