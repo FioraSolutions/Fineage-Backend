@@ -204,21 +204,12 @@ public sealed partial class ZoneWorld
             MaxMp = s.MaxMp,
             Feed = (int)Math.Max(0, st.LifeRemainingMs / 1000),
             MaxFeed = (int)(st.LifeTotalMs / 1000),
-            PAtk = (int)Math.Round(StatMods(s).Apply(CombatStat.PAtk, s.PAtk)),
-            PDef = (int)Math.Round(s.PDef),
-            MAtk = (int)Math.Round(s.MAtk),
-            MDef = (int)Math.Round(s.MDef),
-            Accuracy = (int)Math.Round(NpcAccuracy(s)),
-            Evasion = (int)Math.Round(NpcEvasion(s)),
-            Critical = NpcCritPermille(s) / 10,
-            PAtkSpd = NpcPAtkSpd(s),
-            CastSpd = NpcMAtkSpd(s),
-            RunSpeed = (int)s.RunSpeed,
             Following = st.Following,
             TargetObjectId = st.TargetId,
             SkillIds = st.Skills.Select(static k => k.SkillId).ToArray(),
             Dead = s.Dead || s.CurHp <= 0
         };
+        ApplySummonOwnerCombatSheet(info, BuildSummonOwnerCombatSheet(s));
         if (st.Pet is { } pet)
             FillPetInfo(info, s, pet);
         return info;
@@ -1050,8 +1041,8 @@ public sealed partial class ZoneWorld
         SkillDefinition template,
         int level)
     {
-        if (template.TargetType.Equals("PARTY", StringComparison.OrdinalIgnoreCase))
-            return CollectPartyEscapeTargets(owner, template, level);
+        if (SkillDefinition.IsPartyAffectTarget(template.TargetType))
+            return CollectPartyAffectTargets(owner, template, level);
 
         if (IsAuraTarget(template) || IsFrontAuraTarget(template))
         {
