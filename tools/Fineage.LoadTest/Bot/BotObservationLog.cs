@@ -302,22 +302,46 @@ public sealed class BotObservationLog
     public bool TryPickAttackTarget(int? requiredTemplateId, out int targetObjectId) =>
         TryPickAttackTarget(requiredTemplateId, MaxAttackRange, out targetObjectId);
 
-    public bool TryPickAttackTarget(int? requiredTemplateId, int maxRange, out int targetObjectId)
+    public bool TryPickAttackTarget(int? requiredTemplateId, int maxRange, out int targetObjectId) =>
+        TryPickAttackTarget(requiredTemplateId, maxRange, excludedObjectIds: null, out targetObjectId);
+
+    public bool TryPickAttackTarget(
+        int? requiredTemplateId,
+        int maxRange,
+        IReadOnlySet<int>? excludedObjectIds,
+        out int targetObjectId)
     {
         lock (_stateGate)
         {
-            targetObjectId = _tracker.PickAttackableNpc(maxRange, out int dist, requiredTemplateId);
+            targetObjectId = _tracker.PickAttackableNpc(
+                maxRange,
+                out int dist,
+                requiredTemplateId,
+                allowedTemplateIds: null,
+                excludedObjectIds);
             _lastPickedTarget = targetObjectId;
             LastPickedTargetDistance = dist;
             return targetObjectId > 0;
         }
     }
 
-    public bool TryPickAttackTarget(IReadOnlySet<int> allowedTemplateIds, int maxRange, out int targetObjectId)
+    public bool TryPickAttackTarget(IReadOnlySet<int> allowedTemplateIds, int maxRange, out int targetObjectId) =>
+        TryPickAttackTarget(allowedTemplateIds, maxRange, excludedObjectIds: null, out targetObjectId);
+
+    public bool TryPickAttackTarget(
+        IReadOnlySet<int> allowedTemplateIds,
+        int maxRange,
+        IReadOnlySet<int>? excludedObjectIds,
+        out int targetObjectId)
     {
         lock (_stateGate)
         {
-            targetObjectId = _tracker.PickAttackableNpc(maxRange, out int dist, requiredTemplateId: null, allowedTemplateIds);
+            targetObjectId = _tracker.PickAttackableNpc(
+                maxRange,
+                out int dist,
+                requiredTemplateId: null,
+                allowedTemplateIds,
+                excludedObjectIds);
             _lastPickedTarget = targetObjectId;
             LastPickedTargetDistance = dist;
             return targetObjectId > 0;
@@ -1018,7 +1042,8 @@ public sealed class BotObservationLog
             int maxRange,
             out int distance,
             int? requiredTemplateId = null,
-            IReadOnlySet<int>? allowedTemplateIds = null)
+            IReadOnlySet<int>? allowedTemplateIds = null,
+            IReadOnlySet<int>? excludedObjectIds = null)
         {
             distance = -1;
             if (_selfEntityValue == 0 || !_byValue.TryGetValue(_selfEntityValue, out var self))
@@ -1029,6 +1054,8 @@ public sealed class BotObservationLog
             foreach (var ent in _byValue.Values)
             {
                 if (ent.Despawned || !ent.Attackable || ent.Kind != EntityKindNet.Npc || !ent.Alive)
+                    continue;
+                if (excludedObjectIds is not null && excludedObjectIds.Contains(ent.ObjectId))
                     continue;
                 if (requiredTemplateId is int tid && ent.TemplateId != tid)
                     continue;

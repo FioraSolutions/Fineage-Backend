@@ -14,6 +14,7 @@ public sealed class BotMotorProtocol : IMotorProtocol
     int _observedFrameMark;
 
     readonly QaGroundLootIgnore _groundLootIgnore;
+    readonly QaUnreachableHuntTargetIgnore _unreachableHuntTargets;
     readonly QaPickupRequestPacer _pickupPacer;
 
     public BotMotorProtocol(
@@ -21,12 +22,14 @@ public sealed class BotMotorProtocol : IMotorProtocol
         QaTraceRingBuffer trace,
         TimeProvider? time = null,
         QaGroundLootIgnore? groundLootIgnore = null,
+        QaUnreachableHuntTargetIgnore? unreachableHuntTargets = null,
         QaPickupRequestPacer? pickupPacer = null)
     {
         _bot = bot;
         _trace = trace;
         Time = time ?? TimeProvider.System;
         _groundLootIgnore = groundLootIgnore ?? new QaGroundLootIgnore();
+        _unreachableHuntTargets = unreachableHuntTargets ?? new QaUnreachableHuntTargetIgnore();
         _pickupPacer = pickupPacer ?? new QaPickupRequestPacer(Time);
         _monitor = new MotorWorldMonitor(bot.ObservationLog);
     }
@@ -229,11 +232,56 @@ public sealed class BotMotorProtocol : IMotorProtocol
     public bool ObserveInventoryGrewSince(long adenaBefore, int itemsBefore) =>
         _bot.Bag.Adena > adenaBefore || _bot.Bag.Items.Count > itemsBefore;
 
-    public bool TryPickAttackTarget(int? templateId, int maxRange, out int targetObjectId) =>
-        _bot.ObservationLog.TryPickAttackTarget(templateId, maxRange, out targetObjectId);
+    public bool TryPickAttackTarget(int? templateId, int maxRange, out int targetObjectId)
+    {
+        _unreachableHuntTargets.Prune(Time);
+        IReadOnlySet<int> ignored = _unreachableHuntTargets.SnapshotIgnoredObjectIds(Time);
+        return _bot.ObservationLog.TryPickAttackTarget(templateId, maxRange, ignored, out targetObjectId);
+    }
 
-    public bool TryPickHuntTarget(HuntingGround ground, int playerLevel, int maxRange, out int targetObjectId) =>
-        QaHuntTargetPicker.TryPickFromObservation(_bot.ObservationLog, ground, playerLevel, maxRange, out targetObjectId);
+    public bool TryPickHuntTarget(HuntingGround ground, int playerLevel, int maxRange, out int targetObjectId)
+    {
+        _unreachableHuntTargets.Prune(Time);
+        IReadOnlySet<int> ignored = _unreachableHuntTargets.SnapshotIgnoredObjectIds(Time);
+        return QaHuntTargetPicker.TryPickFromObservation(
+            _bot.ObservationLog,
+            ground,
+            playerLevel,
+            maxRange,
+            ignored,
+            out targetObjectId);
+    }
+
+    public bool HasPendingCombatApproach() =>
+        _bot.ObservationLog.Tracker.HasPending(NetOpcode.AttackRequest, Time.GetUtcNow());
+
+    public void IgnoreHuntTarget(int objectId, TimeSpan ttl) =>
+        _unreachableHuntTargets.Ignore(objectId, ttl, Time);
+
+    public void RecordFailedHuntEngagement(int objectId) =>
+        _unreachableHuntTargets.RecordFailedEngagement(objectId, Time);
+
+    public void RecordHuntHit(int objectId) =>
+        _unreachableHuntTargets.RecordHit(objectId);
+
+    public bool IsHuntTargetIgnored(int objectId) =>
+        _unreachableHuntTargets.IsIgnored(objectId, Time);
+
+    public bool HasIgnoredHuntTargetsVisible(QaHuntSliceContext hunt)
+    {
+        _ = hunt;
+        _unreachableHuntTargets.Prune(Time);
+        IReadOnlySet<int> ignored = _unreachableHuntTargets.SnapshotIgnoredObjectIds(Time);
+        if (ignored.Count == 0)
+            return false;
+
+        return _bot.ObservationLog.TryPickAttackTarget(
+                   requiredTemplateId: null,
+                   FightMotor.MeleePickRange,
+                   excludedObjectIds: null,
+                   out int visible)
+            && ignored.Contains(visible);
+    }
 
     public bool IsAttackTargetAlive(int targetObjectId) =>
         _bot.ObservationLog.IsLiveAttackTarget(targetObjectId);

@@ -58,14 +58,33 @@ public sealed class QaLocalHuntTargetTests
     [Fact]
     public void Elven_village_exit_polyline_when_hunt_anchor_is_outside_village()
     {
-        var hunt = HuntingGroundSelector.ResolveHuntTarget(42952, 46988, -3480, playerLevel: 6, null);
-        var waypoints = ElvenVillageExits.ResolveApproachWaypoints(
-            42952,
-            46988,
-            -3480,
-            hunt.AnchorX,
-            hunt.AnchorY,
-            hunt.AnchorZ);
+        const int x = 42952;
+        const int y = 46988;
+        const int z = -3480;
+        var hunt = HuntingGroundSelector.ResolveHuntTarget(x, y, z, playerLevel: 6, null);
+        Assert.Equal("elven_starting", hunt.Ground.Id);
+
+        int destX = hunt.Ground.HuntAnchorX;
+        int destY = hunt.Ground.HuntAnchorY;
+        int destZ = hunt.Ground.HuntAnchorZ;
+        if (QaHuntingSpawnAnchorResolver.TryGetNearestReachableMobSpawn(
+                hunt.Ground,
+                x,
+                y,
+                z,
+                playerLevel: 6,
+                out _,
+                out int ax,
+                out int ay,
+                out int az)
+            && !ElvenVillageExits.IsInsideElvenVillagePeace(ax, ay, az))
+        {
+            destX = ax;
+            destY = ay;
+            destZ = az;
+        }
+
+        var waypoints = ElvenVillageExits.ResolveApproachWaypoints(x, y, z, destX, destY, destZ);
 
         Assert.NotEmpty(waypoints);
         Assert.Contains(waypoints, w => w.X == 45366 && w.Y == 38626);

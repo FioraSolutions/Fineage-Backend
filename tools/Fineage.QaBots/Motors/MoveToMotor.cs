@@ -43,10 +43,16 @@ public sealed class MoveToMotor
                 int nodeZ = QaGeoEngine.SnapGroundZ(node.X, node.Y, node.Z);
                 if (MotorGeometry.IsArrived(snap.X, snap.Y, snap.Z, node.X, node.Y, nodeZ))
                     continue;
+                int legStartX = snap.X;
+                int legStartY = snap.Y;
                 lastLeg = await RunSingleLegAsync(node.X, node.Y, nodeZ, ct, onInterrupted);
-                if (lastLeg.Kind is not MoveResultKind.Arrived)
-                    return lastLeg;
                 snap = _protocol.Observe();
+                if (lastLeg.Kind is MoveResultKind.Arrived)
+                    continue;
+                if (IsGeoNodeCloseEnough(snap.X, snap.Y, snap.Z, node.X, node.Y, nodeZ)
+                    || ProgressedToward(legStartX, legStartY, snap.X, snap.Y, node.X, node.Y))
+                    continue;
+                return lastLeg;
             }
 
             if (MotorGeometry.IsArrived(snap.X, snap.Y, snap.Z, destX, destY, destZ))
@@ -75,6 +81,17 @@ public sealed class MoveToMotor
         }
 
         return await RunSingleLegAsync(destX, destY, destZ, ct, onInterrupted);
+    }
+
+    static bool IsGeoNodeCloseEnough(int x, int y, int z, int nodeX, int nodeY, int nodeZ) =>
+        MotorGeometry.IsArrived(x, y, z, nodeX, nodeY, nodeZ)
+        || MotorGeometry.Distance2d(x, y, nodeX, nodeY) <= MotorGeometry.ArrivalRadiusXy * 3;
+
+    static bool ProgressedToward(int fromX, int fromY, int nowX, int nowY, int destX, int destY)
+    {
+        int before = MotorGeometry.Distance2d(fromX, fromY, destX, destY);
+        int after = MotorGeometry.Distance2d(nowX, nowY, destX, destY);
+        return after + MotorGeometry.GeodataCellUnits < before;
     }
 
     async Task<MoveResult> RunSingleLegAsync(

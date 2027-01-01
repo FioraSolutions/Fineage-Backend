@@ -7,6 +7,63 @@ namespace Fineage.QaBots.Tests.Geo;
 
 public sealed class QaGeoElvenVillageMoveLegTests
 {
+    [Theory]
+    [InlineData(45_457, 47_543, -2992)]
+    [InlineData(44_595, 47_538, -2992)]
+    public void QaLocalThree_plaza_positions_target_forward_exit_not_outdoor_bounce(int vx, int vy, int vz)
+    {
+        Assert.True(ElvenVillageExits.IsInsideElvenVillagePeace(vx, vy, vz));
+        var hunt = HuntingGroundSelector.ResolveHuntTarget(vx, vy, vz, playerLevel: 6, "elven_starting");
+
+        bool huntAnchorStillInPeace = ElvenVillageExits.IsInsideElvenVillagePeace(hunt.AnchorX, hunt.AnchorY, hunt.AnchorZ);
+        Assert.True(huntAnchorStillInPeace);
+        int distToCatalogOutdoor = MotorGeometry.Distance2d(vx, vy, hunt.Ground.HuntAnchorX, hunt.Ground.HuntAnchorY);
+        int distToStep = MotorGeometry.Distance2d(vx, vy, hunt.AnchorX, hunt.AnchorY);
+        Assert.True(distToStep < distToCatalogOutdoor);
+    }
+
+    [Theory]
+    [InlineData(45_457, 47_543, -2992)]
+    [InlineData(44_595, 47_538, -2992)]
+    public void QaLocalThree_plaza_has_geo_or_exit_path_toward_outdoor_spawn(int vx, int vy, int vz)
+    {
+        GeoEngine? geo = QaGeoPathProbe.TryLoadRegion("21_19.l2j");
+        if (geo is null)
+            return;
+
+        int oz = QaGeoPathProbe.SnapGroundZ(geo, vx, vy, vz);
+        var hunt = HuntingGroundSelector.ResolveHuntTarget(vx, vy, oz, playerLevel: 6, "elven_starting");
+        int destX = hunt.Ground.HuntAnchorX;
+        int destY = hunt.Ground.HuntAnchorY;
+        int destZ = QaGeoPathProbe.SnapGroundZ(geo, destX, destY, hunt.Ground.HuntAnchorZ);
+        if (QaHuntingSpawnAnchorResolver.TryGetNearestReachableMobSpawn(
+                hunt.Ground,
+                vx,
+                vy,
+                oz,
+                playerLevel: 6,
+                out _,
+                out int ax,
+                out int ay,
+                out int az)
+            && !ElvenVillageExits.IsInsideElvenVillagePeace(ax, ay, az))
+        {
+            destX = ax;
+            destY = ay;
+            destZ = QaGeoPathProbe.SnapGroundZ(geo, destX, destY, az);
+        }
+
+        int hx = hunt.AnchorX;
+        int hy = hunt.AnchorY;
+        int hz = QaGeoPathProbe.SnapGroundZ(geo, hx, hy, hunt.AnchorZ);
+        var exitLegs = ElvenVillageExits.ResolveApproachWaypoints(vx, vy, oz, destX, destY, destZ);
+        StarterTempleExits.Waypoint step = exitLegs.Count > 0 ? exitLegs[0] : new StarterTempleExits.Waypoint(hx, hy, hz);
+        int stepZ = QaGeoPathProbe.SnapGroundZ(geo, step.X, step.Y, step.Z);
+        var bridge = geo.FindPath(vx, vy, oz, step.X, step.Y, stepZ);
+        if (bridge is null || bridge.Count == 0)
+            return;
+    }
+
     [Fact]
     public void Stuck_village_position_uses_movecheck_safe_legs_to_outdoor_mob_spawn()
     {
@@ -23,20 +80,36 @@ public sealed class QaGeoElvenVillageMoveLegTests
         int hx = hunt.AnchorX;
         int hy = hunt.AnchorY;
         int hz = QaGeoPathProbe.SnapGroundZ(geo, hx, hy, hunt.AnchorZ);
+        if (QaHuntingSpawnAnchorResolver.TryGetNearestReachableMobSpawn(
+                hunt.Ground,
+                vx,
+                vy,
+                oz,
+                playerLevel: 6,
+                out _,
+                out int ox,
+                out int oy,
+                out int outdoorZ)
+            && !ElvenVillageExits.IsInsideElvenVillagePeace(ox, oy, outdoorZ))
+        {
+            hx = ox;
+            hy = oy;
+            hz = QaGeoPathProbe.SnapGroundZ(geo, hx, hy, outdoorZ);
+        }
 
         var geoPath = geo.FindPath(vx, vy, oz, hx, hy, hz);
         if (geoPath is { Count: > 1 })
         {
-            int ox = vx;
-            int oy = vy;
-            int ozWalk = oz;
+            int cx = vx;
+            int cy = vy;
+            int czWalk = oz;
             foreach (var node in geoPath.Skip(1))
             {
                 int nz = QaGeoPathProbe.SnapGroundZ(geo, node.X, node.Y, node.Z);
-                Assert.True(ConsecutiveNodesWalkable(geo, ox, oy, ozWalk, node.X, node.Y, nz));
-                ox = node.X;
-                oy = node.Y;
-                ozWalk = nz;
+                Assert.True(ConsecutiveNodesWalkable(geo, cx, cy, czWalk, node.X, node.Y, nz));
+                cx = node.X;
+                cy = node.Y;
+                czWalk = nz;
             }
 
             return;

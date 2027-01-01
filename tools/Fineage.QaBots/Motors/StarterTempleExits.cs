@@ -1,3 +1,5 @@
+using Fineage.QaBots.Oracle;
+
 namespace Fineage.QaBots.Motors;
 
 /// <summary>
@@ -69,6 +71,27 @@ public static class StarterTempleExits
     static bool RequiresMageStarterExit(int fromX, int fromY, int fromZ, int destX, int destY, int destZ) =>
         IsInsideTalkingIslandMageStarter(fromX, fromY, fromZ)
         && MotorGeometry.Distance2d(fromX, fromY, destX, destY) > MotorGeometry.MaxMoveSegment2d;
+
+    const int MageSchoolExitDoorX = -88576;
+    const int MageSchoolExitDoorY = 248162;
+    public const int NearMageSchoolExitRadius2d = 250;
+
+    public static bool IsNearTalkingIslandMageSchoolExit(int x, int y, int z)
+    {
+        int exitZ = QaGeoEngine.SnapGroundZ(MageSchoolExitDoorX, MageSchoolExitDoorY, z);
+        return MotorGeometry.Distance2d(x, y, MageSchoolExitDoorX, MageSchoolExitDoorY) <= NearMageSchoolExitRadius2d
+            || MotorGeometry.IsArrived(x, y, z, MageSchoolExitDoorX, MageSchoolExitDoorY, exitZ);
+    }
+
+    /// <summary>Exit polyline for the mage school only (no TI village detour polyline).</summary>
+    public static IReadOnlyList<Waypoint> ResolveMageStarterExitForward(int fromX, int fromY, int fromZ, int destX, int destY, int destZ)
+    {
+        if (!RequiresMageStarterExit(fromX, fromY, fromZ, destX, destY, destZ))
+            return Array.Empty<Waypoint>();
+        var slice = new List<Waypoint>();
+        AppendForwardSlice(slice, fromX, fromY, fromZ, TalkingIslandMageStarterExit);
+        return slice;
+    }
 
     public static IReadOnlyList<Waypoint> ResolveApproachWaypoints(int fromX, int fromY, int fromZ, int destX, int destY, int destZ)
     {

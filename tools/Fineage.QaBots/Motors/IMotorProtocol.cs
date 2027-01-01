@@ -47,6 +47,12 @@ public interface IMotorProtocol
     bool TryPickAttackTarget(int? templateId, int maxRange, out int targetObjectId);
     bool TryPickHuntTarget(HuntingGround ground, int playerLevel, int maxRange, out int targetObjectId);
     bool IsAttackTargetAlive(int targetObjectId);
+    bool HasPendingCombatApproach();
+    void IgnoreHuntTarget(int objectId, TimeSpan ttl);
+    void RecordFailedHuntEngagement(int objectId);
+    void RecordHuntHit(int objectId);
+    bool IsHuntTargetIgnored(int objectId);
+    bool HasIgnoredHuntTargetsVisible(QaHuntSliceContext hunt);
 
     Task DelayAsync(TimeSpan delay, CancellationToken ct);
 }

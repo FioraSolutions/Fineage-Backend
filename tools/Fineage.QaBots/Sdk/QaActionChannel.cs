@@ -16,6 +16,7 @@ public sealed partial class QaActionChannel : IQaActionChannel
         FineageBotClient bot,
         QaTraceRingBuffer trace,
         QaGroundLootIgnore? groundLootIgnore = null,
+        QaUnreachableHuntTargetIgnore? unreachableHuntTargets = null,
         QaPickupRequestPacer? pickupPacer = null,
         TimeProvider? time = null)
     {
@@ -23,12 +24,15 @@ public sealed partial class QaActionChannel : IQaActionChannel
         Trace = trace;
         Time = time ?? TimeProvider.System;
         GroundLootIgnore = groundLootIgnore ?? new QaGroundLootIgnore();
+        UnreachableHuntTargets = unreachableHuntTargets ?? new QaUnreachableHuntTargetIgnore();
         PickupPacer = pickupPacer ?? new QaPickupRequestPacer(Time);
-        _motorProtocol = new BotMotorProtocol(_bot, trace, Time, GroundLootIgnore, PickupPacer);
+        _motorProtocol = new BotMotorProtocol(_bot, trace, Time, GroundLootIgnore, UnreachableHuntTargets, PickupPacer);
         Motors = new MotorArbiter(_motorProtocol);
     }
 
     public QaGroundLootIgnore GroundLootIgnore { get; }
+
+    public QaUnreachableHuntTargetIgnore UnreachableHuntTargets { get; }
 
     public QaPickupRequestPacer PickupPacer { get; }
 

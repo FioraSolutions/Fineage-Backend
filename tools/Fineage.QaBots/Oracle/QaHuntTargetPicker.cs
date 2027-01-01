@@ -53,6 +53,15 @@ public static class QaHuntTargetPicker
         HuntingGround ground,
         int playerLevel,
         int maxRange,
+        out int targetObjectId) =>
+        TryPickFromObservation(log, ground, playerLevel, maxRange, excludedObjectIds: null, out targetObjectId);
+
+    public static bool TryPickFromObservation(
+        BotObservationLog log,
+        HuntingGround ground,
+        int playerLevel,
+        int maxRange,
+        IReadOnlySet<int>? excludedObjectIds,
         out int targetObjectId)
     {
         HashSet<int> allowed = AllowedMobTemplates(ground, playerLevel);
@@ -62,6 +71,6 @@ public static class QaHuntTargetPicker
                 allowed.Add(mobId);
         }
 
-        return log.TryPickAttackTarget(allowed, maxRange, out targetObjectId);
+        return log.TryPickAttackTarget(allowed, maxRange, excludedObjectIds, out targetObjectId);
     }
 }

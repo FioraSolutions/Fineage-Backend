@@ -24,6 +24,7 @@ internal sealed class SimulatedMotorProtocol : IMotorProtocol
     readonly Dictionary<int, (int X, int Y, int Z)> _groundPositions = [];
     readonly List<DateTimeOffset> _pickupSendTimes = [];
     readonly QaGroundLootIgnore? _sessionLootIgnore;
+    readonly QaUnreachableHuntTargetIgnore _unreachableHuntTargets = new();
     int _lastRejectFrame;
     bool _respondToMoves = true;
     readonly Queue<MoveLeg> _pendingLegs = new();
@@ -175,10 +176,13 @@ internal sealed class SimulatedMotorProtocol : IMotorProtocol
 
     public bool AutoKillOnAttack { get; set; }
 
+    public bool InvulnerableTarget { get; set; }
+
     public Task<bool> SendSelectAndAttackAsync(int targetObjectId, CancellationToken ct)
     {
-        _damagedTargets.Add((ulong)targetObjectId);
         _frameCount++;
+        if (!InvulnerableTarget)
+            _damagedTargets.Add((ulong)targetObjectId);
         if (AutoKillOnAttack)
         {
             SignalKill();
@@ -347,23 +351,74 @@ internal sealed class SimulatedMotorProtocol : IMotorProtocol
 
     public bool TryPickAttackTarget(int? templateId, int maxRange, out int targetObjectId)
     {
-        _ = templateId;
-        _ = maxRange;
-        targetObjectId = 2002;
-        return _entities[2002].Alive;
+        _unreachableHuntTargets.Prune(_time);
+        IReadOnlySet<int> ignored = _unreachableHuntTargets.SnapshotIgnoredObjectIds(_time);
+        foreach (var (id, ent) in _entities)
+        {
+            if (id == SelfObjectId || !ent.Attackable || !ent.Alive)
+                continue;
+            if (ignored.Contains(id))
+                continue;
+            if (templateId is int tid && id != 2002)
+                continue;
+            targetObjectId = id;
+            return true;
+        }
+
+        targetObjectId = 0;
+        return false;
     }
 
-    public bool TryPickHuntTarget(HuntingGround ground, int playerLevel, int maxRange, out int targetObjectId) =>
-        TryPickAttackTarget(null, maxRange, out targetObjectId);
+    public bool TryPickHuntTarget(HuntingGround ground, int playerLevel, int maxRange, out int targetObjectId)
+    {
+        if (TryPickAttackTarget(null, maxRange, out targetObjectId) && !IsHuntTargetIgnored(targetObjectId))
+            return true;
+        targetObjectId = 0;
+        return false;
+    }
 
     public bool IsAttackTargetAlive(int targetObjectId) =>
         _entities.TryGetValue(targetObjectId, out var e) && e.Alive;
+
+    public bool SimulatePendingCombatApproach { get; set; }
+
+    public bool HasPendingCombatApproach() => SimulatePendingCombatApproach;
+
+    public void IgnoreHuntTarget(int objectId, TimeSpan ttl) =>
+        _unreachableHuntTargets.Ignore(objectId, ttl, _time);
+
+    public void RecordFailedHuntEngagement(int objectId) =>
+        _unreachableHuntTargets.RecordFailedEngagement(objectId, _time);
+
+    public void RecordHuntHit(int objectId) => _unreachableHuntTargets.RecordHit(objectId);
+
+    public bool IsHuntTargetIgnored(int objectId) => _unreachableHuntTargets.IsIgnored(objectId, _time);
+
+    public bool HasIgnoredHuntTargetsVisible(QaHuntSliceContext hunt)
+    {
+        _ = hunt;
+        IReadOnlySet<int> ignored = _unreachableHuntTargets.SnapshotIgnoredObjectIds(_time);
+        if (ignored.Count == 0)
+            return false;
+
+        return TryPickAttackTarget(null, FightMotor.MeleePickRange, out int visible)
+            && _unreachableHuntTargets.IsIgnored(visible, _time);
+    }
+
+    public void SetAttackReachable(int targetObjectId, bool reachable)
+    {
+        if (!reachable)
+            _unreachableHuntTargets.Ignore(targetObjectId, QaUnreachableHuntTargetIgnore.DefaultIgnoreTtl, _time);
+    }
 
     public void SetTargetAlive(int targetObjectId, bool alive)
     {
         if (_entities.TryGetValue(targetObjectId, out var e))
             _entities[targetObjectId] = e with { Alive = alive };
     }
+
+    public void AddAttackTarget(int objectId, int x, int y, int z, bool attackable = true) =>
+        _entities[objectId] = new SimEntity(objectId, x, y, z, true, attackable);
 
     public async Task DelayAsync(TimeSpan delay, CancellationToken ct)
     {

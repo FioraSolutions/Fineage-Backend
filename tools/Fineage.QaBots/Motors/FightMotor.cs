@@ -1,10 +1,12 @@
+using Fineage.QaBots.Sdk;
+
 namespace Fineage.QaBots.Motors;
 
 public sealed class FightMotor
 {
     public const int MeleePickRange = 450;
-    static readonly TimeSpan HitWindow = TimeSpan.FromSeconds(5);
-    static readonly TimeSpan BlacklistDuration = TimeSpan.FromSeconds(60);
+    static readonly TimeSpan HitWindow = TimeSpan.FromSeconds(6);
+    public const int MaxAttackAttemptsPerTarget = 2;
     static readonly TimeSpan PostDeathKillGrace = TimeSpan.FromSeconds(2);
 
     readonly IMotorProtocol _protocol;
@@ -12,7 +14,6 @@ public sealed class FightMotor
     readonly LootMotor _loot;
     readonly RestMotor _rest;
     readonly ReactiveDefenseMotor _defense;
-    readonly Dictionary<int, DateTimeOffset> _blacklist = new();
 
     public FightMotor(IMotorProtocol protocol, MoveToMotor move)
     {
@@ -38,8 +39,6 @@ public sealed class FightMotor
 
     public async Task<MoveResult> HuntOnceAsync(QaHuntSliceContext hunt, CancellationToken ct)
     {
-        ExpireBlacklist();
-
         if (_protocol.IsDisconnected)
             return MoveResult.Refused("disconnect");
 
@@ -47,67 +46,86 @@ public sealed class FightMotor
         if (snap.MaxHp > 0 && snap.CurHp <= 0)
             return MoveResult.Dead();
 
-        if (!TryPickHuntTarget(hunt, out int target) || IsBlacklisted(target))
+        for (int engage = 0; engage < 4; engage++)
         {
-            if (hunt.ApproachAnchor is { X: var ax, Y: var ay, Z: var az } && (ax != 0 || ay != 0 || az != 0))
+            if (!TryPickHuntTarget(hunt, out int target))
+                break;
+
+            await _rest.EnsureStandingAsync(ct);
+
+            int killsBefore = _protocol.KillsBySelf;
+            bool hit = await AttackWithRetryAsync(target, ct);
+            if (hit)
             {
-                var approach = await _move.RunAsync(
-                    ax,
-                    ay,
-                    az,
-                    ct,
-                    onInterrupted: async inner =>
-                    {
-                        if (TryPickHuntTarget(hunt, out _))
-                            return MoveResult.Arrived("hunt target visible");
-                        return null;
-                    }).ConfigureAwait(false);
-                if (!TryPickHuntTarget(hunt, out target) || IsBlacklisted(target))
+                DateTimeOffset killDeadline = _protocol.Time.GetUtcNow() + TimeSpan.FromSeconds(45);
+                while (_protocol.Time.GetUtcNow() < killDeadline)
                 {
-                    if (approach.Kind is MoveResultKind.Arrived)
-                        return MoveResult.Arrived("approaching hunt anchor");
-                    return approach;
+                    ct.ThrowIfCancellationRequested();
+                    if (await TryCompleteKillCycleAsync(killsBefore, target, ct))
+                        return MoveResult.Arrived("kill and loot cycle");
+
+                    if (_protocol.PollIncomingAttack(out int attacker))
+                        await HandleIncomingAttackAsync(target, attacker, ct);
+
+                    await _protocol.DelayAsync(TimeSpan.FromMilliseconds(200), ct);
                 }
+
+                if (await TryCompleteKillCycleAsync(killsBefore, target, ct))
+                    return MoveResult.Arrived("kill and loot cycle");
+
+                return MoveResult.Blocked("kill not observed");
             }
-            else
-                return MoveResult.Arrived("no suitable target");
+
+            if (_protocol.IsHuntTargetIgnored(target))
+                continue;
         }
 
-        await _rest.EnsureStandingAsync(ct);
+        if (TryPickHuntTarget(hunt, out _))
+            return MoveResult.Blocked("visible targets remain but melee failed");
 
-        int killsBefore = _protocol.KillsBySelf;
-        bool hit = await AttackWithRetryAsync(target, ct);
-        if (!hit)
+        if (_protocol.HasIgnoredHuntTargetsVisible(hunt))
+            return MoveResult.Blocked("unreachable hunt targets ignored");
+
+        if (hunt.ApproachAnchor is { X: var ax, Y: var ay, Z: var az } && (ax != 0 || ay != 0 || az != 0))
         {
-            _blacklist[target] = _protocol.Time.GetUtcNow() + BlacklistDuration;
-            return MoveResult.Blocked($"no hit on target {target} after retry");
+            if (_protocol.HasPendingCombatApproach())
+                return MoveResult.Blocked("combat approach in progress");
+
+            var approach = await _move.RunAsync(
+                ax,
+                ay,
+                az,
+                ct,
+                onInterrupted: async inner =>
+                {
+                    if (TryPickHuntTarget(hunt, out _))
+                        return MoveResult.Arrived("hunt target visible");
+                    return null;
+                }).ConfigureAwait(false);
+            if (TryPickHuntTarget(hunt, out _))
+                return MoveResult.Arrived("hunt anchor approach revealed target");
+
+            if (approach.Kind is MoveResultKind.Arrived)
+                return MoveResult.Arrived("approaching hunt anchor");
+            return approach;
         }
 
-        DateTimeOffset killDeadline = _protocol.Time.GetUtcNow() + TimeSpan.FromSeconds(45);
-        while (_protocol.Time.GetUtcNow() < killDeadline)
-        {
-            ct.ThrowIfCancellationRequested();
-            if (await TryCompleteKillCycleAsync(killsBefore, target, ct))
-                return MoveResult.Arrived("kill and loot cycle");
-
-            if (_protocol.PollIncomingAttack(out int attacker))
-                await HandleIncomingAttackAsync(target, attacker, ct);
-
-            await _protocol.DelayAsync(TimeSpan.FromMilliseconds(200), ct);
-        }
-
-        if (await TryCompleteKillCycleAsync(killsBefore, target, ct))
-            return MoveResult.Arrived("kill and loot cycle");
-
-        return MoveResult.Blocked("kill not observed");
+        return MoveResult.Arrived("no suitable target");
     }
 
     bool TryPickHuntTarget(QaHuntSliceContext hunt, out int targetObjectId)
     {
-        if (_protocol.TryPickHuntTarget(hunt.Ground, hunt.PlayerLevel, MeleePickRange, out targetObjectId))
+        if (_protocol.TryPickHuntTarget(hunt.Ground, hunt.PlayerLevel, MeleePickRange, out targetObjectId)
+            && !_protocol.IsHuntTargetIgnored(targetObjectId))
             return true;
-        return hunt.PreferredMobTemplateId is int tid
-            && _protocol.TryPickAttackTarget(tid, MeleePickRange, out targetObjectId);
+
+        if (hunt.PreferredMobTemplateId is int tid
+            && _protocol.TryPickAttackTarget(tid, MeleePickRange, out targetObjectId)
+            && !_protocol.IsHuntTargetIgnored(targetObjectId))
+            return true;
+
+        targetObjectId = 0;
+        return false;
     }
 
     async Task<bool> TryCompleteKillCycleAsync(int killsBefore, int target, CancellationToken ct)
@@ -156,9 +174,20 @@ public sealed class FightMotor
 
     async Task<bool> AttackWithRetryAsync(int targetObjectId, CancellationToken ct)
     {
-        if (await TryLandHitAsync(targetObjectId, ct))
-            return true;
-        return await TryLandHitAsync(targetObjectId, ct);
+        for (int attempt = 0; attempt < MaxAttackAttemptsPerTarget; attempt++)
+        {
+            if (await TryLandHitAsync(targetObjectId, ct))
+            {
+                _protocol.RecordHuntHit(targetObjectId);
+                return true;
+            }
+
+            _protocol.RecordFailedHuntEngagement(targetObjectId);
+            if (_protocol.IsHuntTargetIgnored(targetObjectId))
+                return false;
+        }
+
+        return false;
     }
 
     async Task<bool> TryLandHitAsync(int targetObjectId, CancellationToken ct)
@@ -179,17 +208,4 @@ public sealed class FightMotor
 
         return false;
     }
-
-    void ExpireBlacklist()
-    {
-        DateTimeOffset now = _protocol.Time.GetUtcNow();
-        foreach (var key in _blacklist.Keys.ToList())
-        {
-            if (_blacklist[key] <= now)
-                _blacklist.Remove(key);
-        }
-    }
-
-    bool IsBlacklisted(int targetObjectId) =>
-        _blacklist.TryGetValue(targetObjectId, out var until) && until > _protocol.Time.GetUtcNow();
 }
