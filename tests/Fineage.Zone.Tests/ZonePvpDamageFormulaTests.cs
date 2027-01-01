@@ -1,5 +1,6 @@
 using Fineage.Game;
 using Fineage.Zone.Combat;
+using Fineage.Zone.World;
 using Xunit;
 
 namespace Fineage.Zone.Tests;
@@ -24,6 +25,29 @@ public sealed class ZonePvpDamageFormulaTests
         mods.Add(new SkillStatFunc(CombatStat.PvpMagicalDmg, 'm', [1.05], Order: 0x30), 1);
         double mul = ZoneCombat.PvpAttackerDamageMultiplier(mods, ZoneCombat.PvpDamageChannel.MagicalSkill, true);
         Assert.Equal(1.05, mul, 3);
+    }
+
+    [Fact]
+    public void Aura_flare_ma_down_abnormal_halves_folded_pvp_magical_dmg()
+    {
+        var game = GameData.LoadDefault();
+        var world = TestZoneWorld.Own(new ZoneWorld(
+            loadTestCombat: LoadTestCombatSettings.Disabled,
+            expertisePenalty: true,
+            trainerSpLearn: true,
+            adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
+        var player = new ZoneEntity
+        {
+            ObjectId = 1,
+            Kind = ZoneEntityKind.Player,
+            ClassId = 10,
+            Level = 74,
+            Inventory = new PlayerInventory(game.Items),
+        };
+        world.PlaceEntity(player);
+        ZoneAbnormals.Apply(player.Abnormals, 1231, 1, 3000, 0, 1);
+        double mul = world.PlayerStatMods(player).Apply(CombatStat.PvpMagicalDmg, 1d);
+        Assert.Equal(0.5, mul, 3);
     }
 
     [Fact]

@@ -537,8 +537,23 @@ def sync_stat_effects(check: bool, write: bool) -> int:
 
 
 def _merge_pvp_damage_effects(have: list[dict], want_pvp: list[dict]) -> list[dict]:
-    non_pvp = [e for e in have if e.get("stat") not in PVP_DAMAGE_STATS]
-    return non_pvp + want_pvp
+    """Replace PvP dmg rows in document order; append any new PvP stats missing from *have*."""
+    want_by_stat = {e.get("stat"): e for e in want_pvp if e.get("stat")}
+    out: list[dict] = []
+    seen_pvp: set[str] = set()
+    for e in have:
+        stat = e.get("stat")
+        if stat in PVP_DAMAGE_STATS:
+            seen_pvp.add(stat)
+            if stat in want_by_stat:
+                out.append(want_by_stat[stat])
+        else:
+            out.append(e)
+    for e in want_pvp:
+        stat = e.get("stat")
+        if stat and stat not in seen_pvp:
+            out.append(e)
+    return out
 
 
 def sync_pvp_damage_stats(check: bool, write: bool) -> int:
