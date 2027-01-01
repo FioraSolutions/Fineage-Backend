@@ -45,6 +45,13 @@ namespace Fineage.Net.Contract
             w.WriteByte(m.AttackActive);
         });
 
+        public static byte[] EncodeActionFailed() => Array.Empty<byte>();
+        public static void DecodeActionFailed(ReadOnlySpan<byte> p)
+        {
+            if (p.Length > 0)
+                throw new FormatException("ActionFailed payload must be empty.");
+        }
+
         public static AttackRefusedNetMsg DecodeAttackRefused(ReadOnlySpan<byte> p)
         {
             var r = new Reader(p);
