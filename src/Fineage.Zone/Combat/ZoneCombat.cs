@@ -258,7 +258,8 @@ public static partial class ZoneCombat
 
     /// <summary>Mobius default NPC Pspd 253 → 1976 ms per swing.</summary>
     public static readonly int MobAttackIntervalMs = AttackTimeMs(DefaultNpcPAtkSpd);
-    public const int AggroForgetRange = 3000;
+    /// <summary>aCis changeset 356 — passive/aggressive mobs leave the fight at 2000 planar units from the target.</summary>
+    public const int AggroForgetRange = 2000;
 
     /// <summary>Mobius <c>AttackableAI.autoAttackCondition</c>: beyond this vertical gap targets are ignored.</summary>
     public const int AggroMaxZDelta = 300;

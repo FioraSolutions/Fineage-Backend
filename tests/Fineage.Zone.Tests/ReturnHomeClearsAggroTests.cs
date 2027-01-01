@@ -43,7 +43,7 @@ public sealed class ReturnHomeClearsAggroTests
         return (kit, mob, player);
     }
 
-    /// <summary>Drop the fight from the player side: the target leaves the 3000-unit AggroForgetRange.</summary>
+    /// <summary>Drop the fight from the player side: the target leaves the aCis 2000-unit AggroForgetRange.</summary>
     static async Task DropTargetAsync(NetTestKit kit, ZoneEntity player)
     {
         kit.World.TeleportPlayer(player.Session!, HomeX + 6_000, HomeY, Z);

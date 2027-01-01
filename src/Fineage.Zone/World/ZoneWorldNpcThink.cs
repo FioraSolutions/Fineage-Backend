@@ -363,7 +363,7 @@ public sealed partial class ZoneWorld
         long hdx = npc.X - (long)npc.HomeX;
         long hdy = npc.Y - (long)npc.HomeY;
         long homeDistSq = hdx * hdx + hdy * hdy;
-        if (homeDistSq > driftSq)
+        if (homeDistSq > driftSq && NpcCanMove(npc))
         {
             ReturnHome(npc, now);
             return;
@@ -377,6 +377,8 @@ public sealed partial class ZoneWorld
         if (npc.SiegeNpc != null)
             return;
         if (TryFollowLeader(npc, now))
+            return;
+        if (NpcBlocksRandomWalk(npc) || !NpcCanMove(npc))
             return;
         if (RndBound(npc, RandomWalkRate) != 0)
             return;

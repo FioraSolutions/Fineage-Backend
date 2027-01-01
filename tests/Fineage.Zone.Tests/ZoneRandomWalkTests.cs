@@ -288,12 +288,13 @@ public sealed class ZoneRandomWalkTests
         Assert.True(world.TryGetLivePlayer(session2, out player));
         Assert.True(world.TryGetEntityById(id, out var npc));
         int homeX = npc.HomeX;
-        npc.X = homeX + 800;
+        int pulledX = homeX + 800;
+        npc.X = pulledX;
         world.SetAggroTarget(npc, player.ObjectId);
         npc.AttackTimeoutAtMs = 1;
 
         await world.RunCombatTickAsync(CancellationToken.None);
         Assert.Equal(0, npc.AggroTargetId);
-        Assert.Equal(homeX, npc.X);
+        Assert.Equal(pulledX, npc.X);
     }
 }

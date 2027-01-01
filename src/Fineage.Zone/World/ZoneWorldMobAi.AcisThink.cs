@@ -49,7 +49,7 @@ public sealed partial class ZoneWorld
     void MobDirectChaseStep(ZoneEntity npc, ZoneEntity target, int chaseOffset, long now)
     {
         now = MoveStampTime(now, npc);
-        if (IsTreasureBox(npc.NpcId))
+        if (IsTreasureBox(npc.NpcId) || !NpcCanMove(npc))
             return;
 
         double dx = target.X - npc.X;
@@ -102,7 +102,7 @@ public sealed partial class ZoneWorld
     /// <summary>In melee range but no LOS: pathfind toward the target; debounce while a search or geo path is active.</summary>
     void MobLosChaseStep(ZoneEntity npc, ZoneEntity target, long now)
     {
-        if (IsTreasureBox(npc.NpcId))
+        if (IsTreasureBox(npc.NpcId) || !NpcCanMove(npc))
             return;
 
         PrepareMobChaseRun(npc, now);

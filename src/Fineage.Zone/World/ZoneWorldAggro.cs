@@ -9,7 +9,7 @@ namespace Fineage.Zone.World;
 /// <list type="bullet">
 /// <item>Attackable.addDamageHate: hate += damage·100/(level+7) (min 1); the mob attacks its most hated valid attacker.</item>
 /// <item>AttackableAI.thinkActive: an aggressive mob (isAggressive, aggroRange &gt; 0) picks a live player inside aggroRange (3D).</item>
-/// <item>AttackableAI.thinkAttack: same-clan mobs inside clanHelpRange that are idle join with 1 hate on the target.</item>
+/// <item>aCis thinkAttack + damage path: <see cref="NotifyFactionAssist"/> for same-clan idle peers in clan range (LOS, hate list gate).</item>
 /// <item>AttackStanceTaskManager: AutoAttackStart on entering combat, AutoAttackStop after 15 s idle / when a mob drops its target.</item>
 /// </list>
 /// </summary>
@@ -234,27 +234,6 @@ public sealed partial class ZoneWorld
         ShotNotice(session, SysMsgCannotSeeTarget, "Cannot see target.");
     }
 
-    /// <summary>Mobius clan help: idle same-clan mobs within clanHelpRange of <paramref name="caller"/> attack <paramref name="target"/>.</summary>
-    void CallClanHelp(ZoneEntity caller, ZoneEntity target, long now)
-    {
-        if (caller.Clans == null || caller.ClanHelpRange <= 0 || now < caller.NextClanCallMs)
-            return;
-        caller.NextClanCallMs = now + ClanCallIntervalMs;
-        foreach (int id in _aoi.GetVisible(caller.ObjectId))
-        {
-            if (!_byId.TryGetValue(id, out var other))
-                continue;
-            if (other.Kind != ZoneEntityKind.Npc || ReferenceEquals(other, caller) || other.CurHp <= 0 || !other.Attackable ||
-                other.AggroTargetId > 0 || other.Clans == null || !other.Clans.Any(c => caller.Clans.Contains(c)) ||
-                (caller.IgnoreNpcIds?.Contains(other.NpcId) ?? false) ||
-                !ZoneCombat.Within(caller.X, caller.Y, other.X, other.Y, caller.ClanHelpRange) ||
-                !SameInstance(caller.ObjectId, other.ObjectId))
-                continue;
-            ZoneLog.Info($"[aggro] clan help npc={other.ObjectId} ({other.Name}) for npc={caller.ObjectId} on player={target.ObjectId}");
-            // The helper may be owned by another region: the hate lands at the stage barrier (Mobius addDamageHate 1).
-            Post(new HateMessage(other.ObjectId, target.ObjectId, 1));
-        }
-    }
 
     /// <summary>Fans Net AutoAttackStart/Stop when an entity's stance changes (players: combat window; NPCs: has a target).</summary>
     void TickAttackStance(long now)

@@ -35,7 +35,7 @@ public static partial class ZoneCombat
         return dx * dx + dy * dy <= (long)aggroRange * aggroRange;
     }
 
-    /// <summary>Combat leash / hate forget (Mobius pursuit), not proactive acquisition — always <see cref="AggroForgetRange"/>.</summary>
+    /// <summary>Combat leash / hate forget (aCis 2000 pursuit), not proactive acquisition — always <see cref="AggroForgetRange"/>.</summary>
     public static bool WithinAggroForgetRange(int ax, int ay, int bx, int by)
     {
         long dx = ax - (long)bx;

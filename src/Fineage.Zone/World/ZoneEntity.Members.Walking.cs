@@ -19,4 +19,10 @@ sealed partial class ZoneEntity
 
     /// <summary>Set at materialize from <see cref="NpcRandomAnimationRules.ResolveTemplateEnabled"/>; false until then.</summary>
     public bool RandomAnimationEnabled { get; set; }
+
+    /// <summary>aCis template <c>canMove</c> (false = immobile statue, siege door AI, …).</summary>
+    public bool CanMove { get; set; } = true;
+
+    /// <summary>aCis <c>setIsNoRndWalk(true)</c> on raid/grand bosses at spawn.</summary>
+    public bool IsNoRndWalk { get; set; }
 }
