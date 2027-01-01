@@ -755,7 +755,7 @@ public sealed partial class ZoneWorld
             return;
         if (owner.PrivateStoreType != 0 || _tradeByPlayer.ContainsKey(owner.ObjectId))
             return;
-        if (item.IsEquipped || _pets.IsCollar(item.ItemId) || !item.Template.CanDropTradeStore)
+        if (_pets.IsCollar(item.ItemId) || !ItemTransferRules.IsTradable(item))
         {
             SelfLine(session, SysMsgPetCannotCarry, "Your pet cannot carry this item.");
             return;

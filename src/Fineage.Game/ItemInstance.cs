@@ -36,6 +36,9 @@ public sealed class ItemInstance
 
     public bool IsAugmented => Option1 != 0 || Option2 != 0;
 
+    /// <summary>aCis shadow life mana; <c>-1</c> means not a shadow instance.</summary>
+    public int ShadowMana { get; internal set; } = -1;
+
     /// <summary>Paperdoll slot while worn. Null while the item is only in the bag.</summary>
     public PaperdollSlot? EquippedSlot { get; internal set; }
 

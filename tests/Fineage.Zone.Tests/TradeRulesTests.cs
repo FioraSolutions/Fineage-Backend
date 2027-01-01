@@ -31,7 +31,7 @@ public sealed class TradeRulesTests
         Assert.False(TradeRules.OfferStillValid(false, false, true, true, 1, 0));
         Assert.False(TradeRules.OfferStillValid(true, true, true, true, 1, 5));
         Assert.False(TradeRules.OfferStillValid(true, false, false, true, 1, 5));
-        Assert.False(TradeRules.OfferStillValid(true, false, true, true, 1, 5, augmented: true));
+        Assert.False(TradeRules.OfferStillValid(true, false, false, true, 1, 5));
         Assert.False(TradeRules.OfferStillValid(true, false, true, true, 6, 5));
         Assert.False(TradeRules.OfferStillValid(true, false, true, false, 2, 2));
         Assert.True(TradeRules.OfferStillValid(true, false, true, true, 3, 5));

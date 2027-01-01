@@ -67,7 +67,7 @@ public sealed partial class ZoneWorld
     {
         if (RefuseClientTeleportPendingForSession(session) is { } teleportPending)
             return teleportPending;
-        CommandValidationResult check = ValidateInventoryItemMutation(session, objectId, count, allowWhileFishing: true);
+        CommandValidationResult check = ValidateInventoryItemMutation(session, objectId, count, allowWhileFishing: true, destroy: true);
         if (!check.IsOk)
         {
             if (check.WireCode == "augmented")
@@ -96,7 +96,7 @@ public sealed partial class ZoneWorld
     {
         if (RefuseClientTeleportPendingForSession(session) is { } teleportPending)
             return teleportPending;
-        CommandValidationResult check = ValidateInventoryItemMutation(session, objectId, count, allowWhileFishing: false);
+        CommandValidationResult check = ValidateInventoryItemMutation(session, objectId, count, allowWhileFishing: false, destroy: false);
         if (!check.IsOk)
         {
             if (check.WireCode == FishingProtocol.Busy)

@@ -1,4 +1,5 @@
 using Fineage.Game;
+using Fineage.Game.Services;
 using Fineage.Protocol;
 using Fineage.Protocol.Security;
 
@@ -11,7 +12,8 @@ public sealed partial class ZoneWorld
         ZoneSession session,
         int objectId,
         int count,
-        bool allowWhileFishing)
+        bool allowWhileFishing,
+        bool destroy)
     {
         if (!_byId.TryGetValue(session.ObjectId, out var player) || player.Inventory == null)
             return CommandValidationResult.Fail(
@@ -50,11 +52,13 @@ public sealed partial class ZoneWorld
                 "augmented",
                 "augmented item cannot be discarded");
 
-        if (!item.Template.CanDropTradeStore)
+        if (destroy ? !ItemTransferRules.IsDestroyable(item) : !ItemTransferRules.IsDropable(item))
             return CommandValidationResult.Fail(
                 CommandValidationReason.InvalidState,
-                "bad_request",
-                $"item template {item.ItemId} cannot be destroyed or dropped");
+                destroy ? "bad_request" : "bad_request",
+                destroy
+                    ? $"item template {item.ItemId} cannot be destroyed"
+                    : $"item template {item.ItemId} cannot be dropped");
 
         if (item.Count < count)
             return CommandValidationResult.Fail(

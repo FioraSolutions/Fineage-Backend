@@ -26,15 +26,14 @@ public static class TradeRules
     public static string? OfferItemError(
         bool found,
         bool equipped,
-        bool canDropTradeStore,
+        bool tradable,
         bool stackable,
         long requestedCount,
-        long availableCount,
-        bool augmented = false)
+        long availableCount)
     {
         if (!found)
             return InventoryProtocol.NotOwned;
-        if (equipped || !canDropTradeStore || augmented)
+        if (equipped || !tradable)
             return TradeProtocol.Item;
         if (requestedCount > availableCount)
             return TradeProtocol.Item;
@@ -47,13 +46,12 @@ public static class TradeRules
     public static bool OfferStillValid(
         bool found,
         bool equipped,
-        bool canDropTradeStore,
+        bool tradable,
         bool stackable,
         long offeredCount,
-        long availableCount,
-        bool augmented = false)
+        long availableCount)
     {
-        if (!found || equipped || !canDropTradeStore || augmented || availableCount < offeredCount)
+        if (!found || equipped || !tradable || availableCount < offeredCount)
             return false;
         if (!stackable && offeredCount != 1)
             return false;
