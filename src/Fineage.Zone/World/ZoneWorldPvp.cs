@@ -2,27 +2,29 @@ using Fineage.Accounts;
 using Fineage.Game;
 using Fineage.Protocol;
 
+// aCis 382: Config.loadPlayers(), PvpFlagTaskManager, Formulas.calculateKarmaGain/Lost, L2PcInstance.updateKarmaLoss.
+
 namespace Fineage.Zone.World;
 
 /// <summary>
-/// Interlude PvP flag + karma/PK, matched against L2J Mobius CT_0 Interlude: <c>Player.updatePvPStatus</c>,
-/// <c>Player.onKillUpdatePvPKarma</c>, <c>Player.increasePkKillsAndKarma</c>, <c>Playable.checkIfPvP</c>,
-/// <c>Formulas.calculateKarmaGain</c> / <c>calculateKarmaLost</c>, <c>PlayerStat.addExp</c> and
-/// <c>PvpFlagTaskManager</c> (purple, blinking for the last 20 s). Flag lasts <see cref="PvpNormalTimeMs"/> vs white / <see cref="PvpVsPvpTimeMs"/> vs already-flagged.
+/// Interlude PvP flag + karma/PK, matched against pinned aCis Interlude C6 (382 stable):
+/// <c>Player.updatePvPStatus</c>, <c>onKillUpdatePvPKarma</c>, <c>updateKarmaLoss</c>, <c>Playable.checkIfPvP</c>,
+/// <c>Formulas.calculateKarmaGain</c> / <c>calculateKarmaLost</c>, <c>PvpFlagTaskManager</c>.
+/// Timings from <see cref="AcisPvpKarmaDefaults"/>.
 /// </summary>
 public sealed partial class ZoneWorld
 {
-    /// <summary>pvp.properties <c>PvPVsNormalTime</c> default (ms).</summary>
-    public const int PvpNormalTimeMs = 120_000;
+    /// <summary>aCis <c>Config.PVP_NORMAL_TIME</c> (<c>PvPVsNormalTime</c> default 15000 ms).</summary>
+    public const int PvpNormalTimeMs = AcisPvpKarmaDefaults.PvpNormalTimeMs;
 
-    /// <summary>pvp.properties <c>PvPVsPvPTime</c> default (ms).</summary>
-    public const int PvpVsPvpTimeMs = 60_000;
+    /// <summary>aCis <c>Config.PVP_PVP_TIME</c> (<c>PvPVsPvPTime</c> default 30000 ms).</summary>
+    public const int PvpVsPvpTimeMs = AcisPvpKarmaDefaults.PvpVsPvpTimeMs;
 
-    /// <summary>Mobius PvPFlagTask: <c>updatePvPFlag(2)</c> once the flag has less than this left.</summary>
-    public const int PvpBlinkMs = 20_000;
+    /// <summary>aCis <c>PvpFlagTaskManager</c>: blink when <c>timeLeft - 5000</c> ms remain.</summary>
+    public const int PvpBlinkMs = AcisPvpKarmaDefaults.PvpBlinkMs;
 
-    /// <summary>Mobius <c>Formulas.calculateKarmaLost</c> divisor.</summary>
-    public const int KarmaLostDivisor = 30;
+    /// <summary>aCis <c>Formulas.calculateKarmaLost</c> divisor (15; no <c>rateXp</c>).</summary>
+    public const int KarmaLostDivisor = AcisPvpKarmaDefaults.KarmaLostDivisor;
 
     /// <summary>Mobius CT0 <c>SystemMessageId.YOUR_KARMA_HAS_BEEN_CHANGED_TO_S1</c>.</summary>
     public const int KarmaChangedMessageId = 1282;
@@ -134,9 +136,10 @@ public sealed partial class ZoneWorld
         if (victim.Karma > 0 || victimWasFlagged)
             return;
 
+        // aCis L2PcInstance.onKillUpdatePvPKarma: increment pkKills for a player victim, then calculateKarmaGain(pkKills, isSummon).
+        killer.PkKills++;
         int gain = CalculateKarmaGain(killer.PkKills, isSummon: false);
         killer.Karma = killer.Karma > int.MaxValue - gain ? int.MaxValue : killer.Karma + gain;
-        killer.PkKills++;
         PersistKarmaPk(killer);
         ZoneLog.Info(
             $"[pvp] pk killer={killer.ObjectId} victim={victim.ObjectId} karma={killer.Karma} pk={killer.PkKills}");
@@ -145,47 +148,46 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>
-    /// Mobius CT_0 <c>Formulas.calculateKarmaGain</c> (retail table; <paramref name="pkCount"/> is the count before
-    /// this kill): 720 for the first PK, +360 per PK up to 99, slower to 179, then a flat 43200.
+    /// aCis 382 <c>Formulas.calculateKarmaGain</c> (<c>ref/acis-382-stable/Formulas.java</c>).
+    /// <paramref name="pkCount"/> is the PK counter after increment on this kill.
     /// </summary>
-    internal static int CalculateKarmaGain(int pkCount, bool isSummon)
-    {
-        if (isSummon)
-        {
-            int summon = (int)((((pkCount * 0.375) + 1) * 60) * 4) - 150;
-            return Math.Min(10800, summon);
-        }
-        if (pkCount < 99)
-            return (int)((((pkCount * 0.5) + 1) * 60) * 12);
-        if (pkCount < 180)
-            return (int)((((pkCount * 0.125) + 37.75) * 60) * 12);
-        return 43200;
-    }
+    internal static int CalculateKarmaGain(int pkCount, bool isSummon) =>
+        AcisKarmaPvpOracle.KarmaGain(pkCount, isSummon);
 
     /// <summary>
-    /// Mobius CT0 <c>Formulas.calculateKarmaLost</c> at <paramref name="level"/>:
-    /// <c>(int)((abs(exp / rate) / karmaLossMod) / 30)</c>, capped at the karma held.
+    /// aCis <c>Formulas.calculateKarmaLost</c> at <paramref name="level"/> — <c>(int)(exp / karmaMods[level] / 15)</c>, capped at held karma.
     /// </summary>
-    internal int CalculateKarmaLost(int karma, long exp, int level, float rateXp) =>
-        CalculateKarmaLost(karma, exp, _karmaLoss.ModifierForLevel(level), rateXp);
+    internal int CalculateKarmaLost(int karma, long exp, int level) =>
+        CalculateKarmaLost(karma, exp, _karmaLoss.ModifierForLevel(level));
 
     /// <summary>Test and parity helper with an explicit level modifier.</summary>
-    internal static int CalculateKarmaLost(int karma, long exp, double levelModifier, float rateXp)
+    internal static int CalculateKarmaLost(int karma, long exp, double levelModifier)
     {
         if (karma <= 0 || exp <= 0)
             return 0;
-        float rate = rateXp > 0 ? rateXp : 1f;
-        double lost = (Math.Abs(exp) / rate) / levelModifier / KarmaLostDivisor;
+        if (levelModifier <= 0)
+            return 0;
+        double lost = Math.Abs(exp) / levelModifier / KarmaLostDivisor;
         return Math.Clamp((int)lost, 0, Math.Max(0, karma));
     }
 
-    /// <summary>
-    /// Mobius <c>Player.doDie</c> karma tempfix: a karma player that dies keeps 3/4 of it (under 200 → 0).
-    /// </summary>
-    internal static int KarmaAfterDeath(int karma) => karma <= 0 ? 0 : karma < 200 ? 0 : karma - (karma / 4);
+    /// <summary>aCis <c>Player.updateKarmaLoss(lostExp)</c> on death-penalty XP (not Mobius ×¾ retention).</summary>
+    internal void ApplyKarmaLossFromDeathPenalty(ZoneEntity player, long lostExp)
+    {
+        if (player.Kind != ZoneEntityKind.Player || player.Karma <= 0 || lostExp <= 0)
+            return;
+        if (WieldsCursedWeapon(player))
+            return;
+
+        int lost = CalculateKarmaLost(player.Karma, lostExp, player.Level);
+        if (lost <= 0)
+            return;
+
+        player.Karma = Math.Max(0, player.Karma - lost);
+    }
 
     /// <summary>
-    /// Mobius <c>PlayerStat.decreaseKarma</c> after <c>super.addExp</c>: uses the player's current level row.
+    /// aCis <c>PlayerStat.addExp</c> → <c>updateKarmaLoss</c>: uses the player's current level row.
     /// Called for every <c>exp &gt; 0</c> where Mobius <c>super.addExp</c> would return true (including max-level full bar).
     /// </summary>
     void DecreaseKarmaByGainedExp(ZoneEntity player, long gainedExp)
@@ -195,11 +197,11 @@ public sealed partial class ZoneWorld
         if (WieldsCursedWeapon(player) || InPvpArea(player))
             return;
 
-        int lost = CalculateKarmaLost(player.Karma, gainedExp, player.Level, (float)_rates.RateXp);
+        int lost = CalculateKarmaLost(player.Karma, gainedExp, player.Level);
         if (lost <= 0)
             return;
 
-        player.Karma -= lost;
+        player.Karma = Math.Max(0, player.Karma - lost);
         PersistKarmaPk(player);
         ZoneLog.Info($"[pvp] karma -{lost} object={player.ObjectId} karma={player.Karma}");
 
@@ -240,7 +242,7 @@ public sealed partial class ZoneWorld
         }
     }
 
-    /// <summary>Mobius PvPFlagTask: blink for the last 20 s, then drop the flag and repaint the nameplate.</summary>
+    /// <summary>aCis <c>PvpFlagTaskManager</c>: blink for the last 5 s, then drop the flag and repaint the nameplate.</summary>
     void TickPvpFlags(long now)
     {
         foreach (var player in Players())
