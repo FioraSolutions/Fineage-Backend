@@ -1041,8 +1041,8 @@ public sealed partial class ZoneWorld
         SkillDefinition template,
         int level)
     {
-        if (template.TargetType.Equals("PARTY", StringComparison.OrdinalIgnoreCase))
-            return CollectPartyEscapeTargets(owner, template, level);
+        if (SkillDefinition.IsPartyAffectTarget(template.TargetType))
+            return CollectPartyAffectTargets(owner, template, level);
 
         if (IsAuraTarget(template) || IsFrontAuraTarget(template))
         {
