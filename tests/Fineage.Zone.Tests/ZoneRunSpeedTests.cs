@@ -111,18 +111,18 @@ public sealed class ZoneRunSpeedTests
         float baseRun = player.BaseRunSpeed * ElfDexBonus;
         float baseWalk = player.BaseWalkSpeed * ElfDexBonus;
 
-        // Mobius Slow 3: runSpd ×0.7 — a mul func, so it scales every base the one speed stat folds onto.
+        // aCis 1160 Slow 3: #runSpd 0.5 from lv2 onward (1100-1199.xml:724, 748).
         ZoneAbnormals.Apply(player.Abnormals, 1160, 3, 120, kit.Now.ToUnixTimeMilliseconds(), 3);
         Assert.True(kit.World.RefreshRunSpeed(player));
-        Assert.Equal(baseRun * 0.7f, player.RunSpeed, 3);
-        Assert.Equal(baseWalk * 0.7f, player.WalkSpeed, 3);
+        Assert.Equal(baseRun * 0.5f, player.RunSpeed, 3);
+        Assert.Equal(baseWalk * 0.5f, player.WalkSpeed, 3);
         Assert.True(ZoneWorld.MoveSpeedOf(player) < baseRun);
 
-        // Swim bases are 50 in every Interlude player template: 50 × 1.15 × 0.7 = 40.25.
+        // Swim bases are 50 in every Interlude player template: 50 × 1.15 × 0.5 = 28.75.
         player.InWater = true;
         kit.World.RefreshRunSpeed(player);
-        Assert.Equal(50f * ElfDexBonus * 0.7f, player.SwimRunSpeed, 3);
-        Assert.Equal(50f * ElfDexBonus * 0.7f, player.SwimWalkSpeed, 3);
+        Assert.Equal(50f * ElfDexBonus * 0.5f, player.SwimRunSpeed, 3);
+        Assert.Equal(50f * ElfDexBonus * 0.5f, player.SwimWalkSpeed, 3);
         Assert.True(ZoneWorld.MoveSpeedOf(player) < 50f);
     }
 
@@ -179,28 +179,30 @@ public sealed class ZoneRunSpeedTests
         var (kit, _, player, _) = await SetupAsync();
         float baseRun = player.BaseRunSpeed * ElfDexBonus;
 
-        // Super Haste 7029 puts runSpd at ×5 — PlayerStat.getRunSpeed caps the result at Config.MAX_RUN_SPEED.
-        ZoneAbnormals.Apply(player.Abnormals, 7029, 5, 120, kit.Now.ToUnixTimeMilliseconds(), 5);
+        // aCis 7029 lv4: runSpd mul 2.0 (7000-7099.xml #amount); run hits MaxRunSpeed before walk does.
+        ZoneAbnormals.Apply(player.Abnormals, 7029, 4, 1200, kit.Now.ToUnixTimeMilliseconds(), 4);
         kit.World.RefreshRunSpeed(player);
         Assert.Equal(ZoneCombat.MaxRunSpeed, player.RunSpeed);
-        Assert.Equal(ZoneCombat.MaxRunSpeed, player.WalkSpeed);
-        Assert.True(baseRun * 5f > ZoneCombat.MaxRunSpeed);
+        float baseWalk = player.BaseWalkSpeed * ElfDexBonus;
+        Assert.Equal(Math.Min(ZoneCombat.MaxRunSpeed, baseWalk * 2f), player.WalkSpeed, 3);
+        Assert.True(baseRun * 2f > ZoneCombat.MaxRunSpeed);
     }
 
-    /// <summary>Mobius 07000-07099.xml StatModify runSpd PER 100/200/300/400% → ×2..×5 before the player cap.</summary>
+    /// <summary>aCis 7029 Super Haste #amount 1.25 / 1.5 / 1.75 / 2.0 (7000-7099.xml:109–117).</summary>
     [Fact]
     public async Task Super_haste_run_spd_mul_scales_for_each_skill_level()
     {
         var (kit, _, player, _) = await SetupAsync();
         float baseRun = player.BaseRunSpeed * ElfDexBonus;
-        foreach ((int level, int mul) in new[] { (1, 2), (2, 3), (3, 4), (4, 5) })
+        float baseWalk = player.BaseWalkSpeed * ElfDexBonus;
+        foreach ((int level, double mul) in new[] { (1, 1.25), (2, 1.5), (3, 1.75), (4, 2.0) })
         {
             player.Abnormals.Clear();
             ZoneAbnormals.Apply(player.Abnormals, 7029, level, 1200, kit.Now.ToUnixTimeMilliseconds(), level);
             kit.World.RefreshRunSpeed(player);
-            float expected = Math.Min(ZoneCombat.MaxRunSpeed, baseRun * mul);
-            Assert.Equal(expected, player.RunSpeed, 3);
-            Assert.Equal(Math.Min(ZoneCombat.MaxRunSpeed, player.BaseWalkSpeed * ElfDexBonus * mul), player.WalkSpeed, 3);
+            float expectedRun = Math.Min(ZoneCombat.MaxRunSpeed, baseRun * (float)mul);
+            Assert.Equal(expectedRun, player.RunSpeed, 3);
+            Assert.Equal(Math.Min(ZoneCombat.MaxRunSpeed, baseWalk * (float)mul), player.WalkSpeed, 3);
         }
     }
 
