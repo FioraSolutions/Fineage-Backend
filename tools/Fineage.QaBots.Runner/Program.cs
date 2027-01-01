@@ -3,6 +3,8 @@ using Fineage.QaBots;
 using Fineage.QaBots.Reporting;
 using Fineage.QaBots.Scenarios;
 using Fineage.QaBots.Sdk;
+using Fineage.QaBots.Supervisor;
+using Fineage.QaBots.Supervisor.LifeReview;
 
 if (args.Length > 0 && string.Equals(args[0], "scan-server-logs", StringComparison.OrdinalIgnoreCase))
 {
@@ -60,8 +62,13 @@ var runOptions = new QaRunOptions
     LoginLogPath = Arg(args, "--login-log"),
     ZoneLogPath = Arg(args, "--zone-log"),
     ZonePid = zonePid,
-    RequirePerfGates = requirePerfGates
+    RequirePerfGates = requirePerfGates,
+    ReportDir = reportDir
 };
+
+var supervisorMode = QaSupervisorFactory.ParseModeFromEnvironment();
+QaSupervisorStartup.ValidateForRunner(supervisorMode);
+_ = QaLifeReviewInterval.ParseFromEnvironment();
 
 var scenario = QaScenarioLoader.Load(scenarioPath);
 string commit = ResolveCommit();

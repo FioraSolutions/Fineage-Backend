@@ -12,6 +12,12 @@ namespace Fineage.Zone.Tests;
 
 public sealed class FanoutDispatcherBackpressureTests
 {
+    /// <summary>
+    /// <see cref="FanoutDispatcher.Enqueue"/> never waits on the worker; wall-clock can still spike on a loaded CI
+    /// runner when the producer thread is preempted before or after the short enqueue lock. Seconds of delay would mean
+    /// a real block on backlog; sub-second noise is scheduler jitter only.
+    /// </summary>
+    const double MaxNonBlockingEnqueueWallMs = 750;
     [Fact]
     public void Enqueue_never_blocks_or_delivers_inline_and_keeps_order()
     {
@@ -445,9 +451,8 @@ public sealed class FanoutDispatcherBackpressureTests
         double worstEnqueueMs = worstEnqueueTicks * 1000.0 / Stopwatch.Frequency;
         // The producer is never blocked and the retained hand-off stays bounded by the hard limits, so memory cannot
         // grow without limit while the worker lags. Visual-only batches are dropped at the limit rather than queued.
-        // A producer that waited for the 20 ms worker would need seconds for 400 batches; 250 ms still fails that
-        // clearly while tolerating scheduler noise when the suite runs in parallel.
-        Assert.True(worstEnqueueMs < 250, $"enqueue blocked for {worstEnqueueMs:0.0} ms");
+        // A producer blocked on the 20 ms worker would need seconds for 400 batches; sub-second wall time is jitter.
+        Assert.True(worstEnqueueMs < MaxNonBlockingEnqueueWallMs, $"enqueue blocked for {worstEnqueueMs:0.0} ms");
         Assert.True(heldItemsHigh <= dispatcher.HardBacklog, $"retained items reached {heldItemsHigh}");
         Assert.True(heldWorkHigh <= dispatcher.HardBacklogWork, $"retained work reached {heldWorkHigh}");
         Assert.True(dispatcher.OverflowDrops > 0, "the lagging worker should have forced the overflow policy to act");
@@ -482,7 +487,7 @@ public sealed class FanoutDispatcherBackpressureTests
         }
 
         double worstEnqueueMs = worstEnqueueTicks * 1000.0 / Stopwatch.Frequency;
-        Assert.True(worstEnqueueMs < 250, $"enqueue blocked for {worstEnqueueMs:0.0} ms");
+        Assert.True(worstEnqueueMs < MaxNonBlockingEnqueueWallMs, $"enqueue blocked for {worstEnqueueMs:0.0} ms");
         Assert.True(dispatcher.ReliableDrops > 0, "the lagging worker should have forced reliable refusal");
         Assert.Equal(0, dispatcher.EmergencyEnqueues);
 

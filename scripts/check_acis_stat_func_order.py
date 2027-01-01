@@ -17,7 +17,6 @@ from skill_stat_func_core import (  # noqa: E402
     SkillStatFuncError,
     _func_tag,
     collect_stat_funcs,
-    is_passive_skill,
     load_acis_skill_index,
     FUNC_TAGS,
 )
@@ -148,8 +147,6 @@ def check_order_convention(skills_dir: Path) -> list[str]:
     errs: list[str] = []
     acis = load_acis_skill_index(skills_dir)
     for sid, sk in acis.items():
-        if not is_passive_skill(sk):
-            continue
         try:
             collect_stat_funcs(sk)
         except SkillStatFuncError:

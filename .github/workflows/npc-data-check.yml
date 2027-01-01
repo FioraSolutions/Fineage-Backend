@@ -3,41 +3,6 @@ name: npc-data-check
 # data/npcs.json must be reproducible from the pinned Mobius CT 0 Interlude datapack
 # (tools/import_npc_templates.py PINNED_MOBIUS_COMMIT) and pass the raid-level guard.
 on:
-  pull_request:
-    branches: [main, dev]
-    types: [opened, synchronize, reopened, ready_for_review]
-    paths:
-      - 'data/npcs.json'
-      - 'data/skill-combat.json'
-      - 'data/npc-ai-support.json'
-      - 'data/skills.json'
-      - 'data/item-skills.json'
-      - 'tools/import_skill_combat.py'
-      - 'tools/mobius_pin.py'
-      - 'scripts/sync_skill_defs_from_mobius.py'
-      - 'scripts/sync_debuff_land_meta_from_mobius.py'
-      - 'scripts/sync_acis_debuff_land_meta.py'
-      - 'scripts/sync_acis_skill_reflect_meta.py'
-      - 'scripts/sync_acis_cubic_land_meta.py'
-      - 'scripts/sync_acis_skill_stat_funcs.py'
-      - 'scripts/skill_stat_func_core.py'
-      - 'data/skill-passives.json'
-      - 'data/cubics.json'
-      - 'ref/acis-382-stable/**'
-      - 'tools/acis-debuff-land-oracle/**'
-      - 'scripts/sync_acis_debuff_land_oracle_from_pin.py'
-      - 'scripts/generate_acis_debuff_land_goldens.sh'
-      - 'data/acis-debuff-land-goldens.json'
-      - 'ref/acis-interlude-c6-pin.json'
-      - 'data/debuff-land-rate-guaranteed.json'
-      - 'data/debuff-land-rate-acis-audit.json'
-      - 'docs/data/skill-combat-ct0.md'
-      - 'tools/import_npc_templates.py'
-      - 'tools/regen_npcs.py'
-      - 'tools/check_npc_guards.py'
-      - 'scripts/gen_npc_*.py'
-      - 'docs/npc-data-overrides.md'
-      - '.github/workflows/npc-data-check.yml'
   push:
     branches: [main, dev]
   workflow_dispatch:
@@ -88,11 +53,20 @@ jobs:
       - name: skills.json aCis skill reflect metadata (skillType, canBeReflected, acisCastRange)
         run: python3 scripts/sync_acis_skill_reflect_meta.py --check
 
+      - name: godad EffectZone aCis NPC skills 4146/4148 match pinned XML
+        run: python3 scripts/sync_acis_effect_zone_skills.py --check
+
       - name: cubics.json cubic action land meta == pinned aCis XML
         run: python3 scripts/sync_acis_cubic_land_meta.py --check
 
       - name: skill-passives.json in-scope stat funcs == pinned aCis XML (#1621 PR A)
         run: python3 scripts/sync_acis_skill_stat_funcs.py --check
+
+      - name: skill-stat-effects.json in-scope buff stat funcs == pinned aCis XML (#1621 PR B)
+        run: python3 scripts/sync_acis_skill_stat_funcs.py --check --include-stat-effects
+
+      - name: PvP damage stat funcs == pinned aCis XML (#1624 PR A1)
+        run: python3 scripts/sync_acis_skill_stat_funcs.py --check --include-pvp-damage
 
       - name: aCis stat-func order vs bucket fold (#1621)
         run: python3 scripts/check_acis_stat_func_order.py

@@ -84,7 +84,8 @@ public sealed class ZoneStatPipelineTests
         Assert.Equal(3, sense.Funcs[0].ValueAt(1));
         Assert.True(stats.TryGet(311, out var protection));
         Assert.Equal(CombatStat.DamageZoneVuln, protection.Funcs[0].Stat);
-        Assert.Equal('s', protection.Funcs[0].Op);
+        // aCis 311 Dance of Protection: <addMul stat="damageZoneVuln" val="30"/> (0300-0399.xml:332).
+        Assert.Equal('p', protection.Funcs[0].Op);
         Assert.Equal(30, protection.Funcs[0].ValueAt(1));
         Assert.True(passives.TryGet(293, out var twoHand));
         Assert.Equal(CombatStat.PAtk, twoHand.Funcs[0].Stat);
@@ -97,12 +98,15 @@ public sealed class ZoneStatPipelineTests
         Assert.Equal(CombatStat.Fall, ironBody.Funcs[0].Stat);
         Assert.Equal(0.6, ironBody.Funcs[0].ValueAt(1));
         Assert.True(stats.TryGet(423, out var infernal));
-        Assert.Equal(CombatStat.FirePower, infernal.Funcs[0].Stat);
-        Assert.Equal(10, infernal.Funcs[0].ValueAt(1));
-        Assert.Equal(CombatStat.FireRes, infernal.Funcs[1].Stat);
+        // aCis 423 Infernal Form: fireRes addMul then firePower add (0400-0499.xml:598–599).
+        Assert.Equal(CombatStat.FireRes, infernal.Funcs[0].Stat);
+        Assert.Equal('p', infernal.Funcs[0].Op);
+        Assert.Equal(3, infernal.Funcs[0].ValueAt(1));
+        Assert.Equal(CombatStat.FirePower, infernal.Funcs[1].Stat);
+        Assert.Equal(15, infernal.Funcs[1].ValueAt(1));
         Assert.True(stats.TryGet(94, out var rage));
-        Assert.Equal(new[] { "BOW", "DAGGER", "FIST", "DUALFIST" }, rage.Funcs[0].Using);
-        Assert.Equal(new[] { "lrhand" }, rage.Funcs[2].UsingSlot);
+        Assert.Contains(rage.Funcs, f => f.Using != null && f.Using.Contains("BOW") && f.Using.Contains("DAGGER"));
+        Assert.Contains(rage.Funcs, f => f.Stat == CombatStat.PDef && f.Op == 'm' && f.ValueAt(1) == 0.8);
     }
 
     [Fact]
@@ -220,7 +224,8 @@ public sealed class ZoneStatPipelineTests
         Assert.NotNull(template);
         Assert.Equal(100, world.SkillMpCost(p, template, 100));
         ZoneAbnormals.Apply(p.Abnormals, 415, 1, 1200, 0, 1);
-        Assert.Equal(70, world.SkillMpCost(p, template, 100));
+        // aCis 415 lv1: PhysicalMpConsumeRate mul 0.9 (0400-0499.xml #PhysicalMpConsumeRate table).
+        Assert.Equal(90, world.SkillMpCost(p, template, 100));
     }
 
     [Fact]
@@ -234,13 +239,14 @@ public sealed class ZoneStatPipelineTests
     }
 
     [Fact]
-    public void Skill_mastery_uses_str_for_interlude_value_two()
+    public void Skill_mastery_formula_matches_acis_skill_mastery_stat()
     {
-        var always = new ScriptedRandom(0); // Next(100) == 0, so any chance > 0 lands
-        Assert.False(ZoneCombat.RollSkillMastery(always, 0, 1, 2, 2));
-        Assert.True(ZoneCombat.RollSkillMastery(always, 2, 1, 2, 99)); // STR path
-        Assert.True(ZoneCombat.RollSkillMastery(always, 4, 1, 99, 2)); // INT path
-        Assert.False(ZoneCombat.RollSkillMastery(always, 2, 1, 2, 2, isStatic: true));
+        var game = GameData.LoadDefault();
+        var skill = game.Skills.Find(3)!;
+        var always = new ScriptedRandom(0);
+        Assert.False(ZoneCombat.RollSkillMastery(always, 0, false, 2, 2, skill));
+        Assert.True(ZoneCombat.RollSkillMastery(always, 2, false, 2.5, 1, skill));
+        Assert.True(ZoneCombat.RollSkillMastery(always, 2, true, 1, 2.5, skill));
     }
 
     [Fact]

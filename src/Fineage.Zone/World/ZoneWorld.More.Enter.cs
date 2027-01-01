@@ -608,6 +608,7 @@ public sealed partial class ZoneWorld
         SyncClanStanding(entity);
         // No-restart oust and rule-zone membership are world admission. Oust moves the body before AOI enter.
         ApplyNoRestartOnLogin(entity, loaded.Stored?.LastAccess);
+        UpdateEffectZoneMembership(entity);
         UpdateRuleZoneState(entity);
         BossZoneOnLoginAfterEnter(entity);
         // Login-created characters already have the kit in the store; this still posts

@@ -24,6 +24,7 @@ public sealed partial class ZoneWorld
         UpdateNoLandingState(e);
         UpdateDamageZoneMembership(e);
         UpdateBossZoneOnMove(e);
+        UpdateEffectZoneMembership(e);
         UpdateRuleZoneState(e);
         BossZoneAfterEnvironmentUpdated(e);
     }

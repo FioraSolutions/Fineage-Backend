@@ -24,7 +24,7 @@ CANONICAL_STAT_NAMES: frozenset[str] = frozenset(
         "maxHp", "maxMp", "maxCp", "healEffect", "pReuse", "mReuse", "dReuse", "sDef", "rShld",
         "reflectDam", "reflectSkillPhysic", "reflectSkillMagic", "vengeancePdam", "vengeanceMdam", "absorbDam",
         "physicalMpConsumeRate", "magicalMpConsumeRate", "danceMpConsumeRate", "shieldDefAngle",
-        "skillCritical", "skillCriticalProbability", "atkCountMax", "powerAttackAngle", "pAtkRange",
+        "skillCritical", "skillCriticalProbability", "skillMastery", "atkCountMax", "powerAttackAngle", "pAtkRange",
         "breath", "fall", "cancelVuln", "debuffVuln", "bleedVuln", "poisonVuln", "stunVuln", "paralyzeVuln",
         "rootVuln", "sleepVuln", "derangementVuln", "holyPower", "firePower", "waterPower", "windPower",
         "earthPower", "darkPower", "darkRes", "holyRes", "fireRes", "waterRes", "windRes", "earthRes",
@@ -70,6 +70,9 @@ XML_OP_TO_JSON: dict[str, str] = {
 }
 
 FUNC_TAGS = set(XML_OP_TO_JSON)
+
+# #1624 A1: parsed only via collect_stat_funcs_for_stats(..., PVP_DAMAGE_STAT_NAMES), not full passive collect.
+PVP_DAMAGE_STAT_NAMES: frozenset[str] = frozenset({"pvpPhysDmg", "pvpPhysSkillsDmg", "pvpMagicalDmg"})
 
 
 class SkillStatFuncError(Exception):
@@ -254,12 +257,15 @@ def effect_row(
     fn: ET.Element,
     tables: dict[str, list[str]],
     levels: int,
+    *,
+    allow_pvp_damage_stats: bool = False,
 ) -> dict:
     tag = _func_tag(fn)
     if tag not in SUPPORTED_XML_OPS:
         raise SkillStatFuncError(skill_id, f"unsupported op <{fn.tag}>")
     stat = canonical_stat(fn.get("stat"))
-    if stat not in CANONICAL_STAT_NAMES and stat not in BASE_STAT_NAMES:
+    allowed_pvp = allow_pvp_damage_stats and stat in PVP_DAMAGE_STAT_NAMES
+    if stat not in CANONICAL_STAT_NAMES and stat not in BASE_STAT_NAMES and not allowed_pvp:
         raise SkillStatFuncError(skill_id, f"unsupported stat {fn.get('stat')!r} (canonical {stat!r})")
     raw = fn.get("val")
     if is_enchant_ref(raw):
@@ -314,6 +320,32 @@ def collect_stat_funcs(skill: ET.Element) -> list[dict]:
             if _func_tag(fn) not in FUNC_TAGS:
                 continue
             out.append(effect_row(skill_id, fn, tables, levels))
+    return out
+
+
+def collect_stat_funcs_for_stats(skill: ET.Element, stats: frozenset[str]) -> list[dict]:
+    """Emit only rows whose stat is in *stats*; does not treat other funcs as errors."""
+    skill_id = int(skill.get("id"))
+    levels = int(skill.get("levels") or 1)
+    tables = skill_tables(skill)
+    fr = skill.find("for")
+    if fr is None:
+        return []
+    allow_pvp = stats <= PVP_DAMAGE_STAT_NAMES
+    out: list[dict] = []
+    for parent in [fr, *list(fr.findall("effect"))]:
+        ename = parent.get("name") if parent is not fr else None
+        if ename in ("DefenceTrait", "AttackTrait"):
+            continue
+        for fn in parent:
+            if _func_tag(fn) not in FUNC_TAGS:
+                continue
+            stat = canonical_stat(fn.get("stat"))
+            if stat not in stats:
+                continue
+            out.append(
+                effect_row(skill_id, fn, tables, levels, allow_pvp_damage_stats=allow_pvp)
+            )
     return out
 
 

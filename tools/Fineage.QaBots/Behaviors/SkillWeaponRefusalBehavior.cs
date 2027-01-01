@@ -6,6 +6,8 @@ namespace Fineage.QaBots.Behaviors;
 
 public sealed class SkillWeaponRefusalBehavior : IQaBehavior
 {
+    public QaBehaviorActivityExpectation ActivityExpectation => QaBehaviorActivityExpectation.Passive;
+
     public string Name => "skill_weapon_refusal";
 
     public async Task<QaActionResult> ExecuteAsync(QaBehaviorContext ctx, CancellationToken ct)

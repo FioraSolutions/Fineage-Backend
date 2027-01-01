@@ -66,15 +66,17 @@ public sealed class ZonePhysCritModsTests
     }
 
     [Fact]
-    public void Catalogs_carry_critDmg_blowRate_pSkillEvas()
+    public void Catalogs_carry_critDmg_blowRate_cancel_vuln()
     {
         var effects = SkillStatEffectCatalog.LoadDefault();
-        Assert.True(effects.TryGet(76, out var duel)); // Duelist Spirit / critDmg
-        Assert.Contains(duel.Funcs, f => f.Stat == CombatStat.CritDmg);
-        Assert.True(effects.TryGet(355, out var focusChance));
-        Assert.Contains(focusChance.Funcs, f => f.Stat == CombatStat.BlowRate);
+        Assert.True(effects.TryGet(76, out var bearSpirit)); // Bear Spirit Totem: cAtk → critDmg mul
+        Assert.Contains(bearSpirit.Funcs, f => f.Stat == CombatStat.CritDmg);
+        Assert.True(effects.TryGet(355, out var focusDeath));
+        Assert.Contains(focusDeath.Funcs, f => f.Stat == CombatStat.BlowRate);
         Assert.True(effects.TryGet(111, out var ultimateEvasion));
-        Assert.Contains(ultimateEvasion.Funcs, f => f.Stat == CombatStat.PSkillEvasion);
+        // aCis 111: rEvas add + cancelVuln addMul — no pSkillEvas in pinned XML (0100-0199.xml:300–301).
+        Assert.Contains(ultimateEvasion.Funcs, f => f.Stat == CombatStat.Evasion && f.Op == 'a');
+        Assert.Contains(ultimateEvasion.Funcs, f => f.Stat == CombatStat.CancelVuln && f.Op == 'p');
 
         var passives = SkillStatEffectCatalog.LoadPassives();
         Assert.True(passives.TryGet(432, out var daggerMastery));
