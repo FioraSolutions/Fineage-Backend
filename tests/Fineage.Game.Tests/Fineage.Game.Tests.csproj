@@ -54,5 +54,6 @@
     <Content Include="..\..\data\henna.json" Link="data\henna.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\data\armor-sets.json" Link="data\armor-sets.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\data\item-equip-skills.json" Link="data\item-equip-skills.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\Fineage.Zone.Tests\Fixtures\acis-bow-mp-consume.json" Link="Fixtures\acis-bow-mp-consume.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
