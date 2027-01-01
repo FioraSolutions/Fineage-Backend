@@ -88,6 +88,20 @@ public sealed class ShopRulesTests
     }
 
     [Fact]
+    public void Return_capped_at_maxCount_never_overshoots_limited_stock()
+    {
+        var list = new BuyListDefinition(1, [30001], [new BuyProduct(300, 50, maxCount: 1, restockMinutes: 1)]);
+        var stock = new ShopStock(BuyListCatalog.From([list]));
+        var buyer = Bag(adena: 500, swordPrice: 1000, swordEnchant: 0);
+        Assert.True(ShopTrade.Buy(buyer, Catalog(), list, [new ShopLine(300, 1)], 0, 0, 1_000_000, 80, stock, nowUnixMs: 1_000).Ok);
+        Assert.Equal(0, stock.Available(1, 300, 1_000));
+        stock.Return(1, 300, 1);
+        Assert.Equal(1, stock.Available(1, 300, 1_000));
+        stock.Return(1, 300, 1);
+        Assert.Equal(1, stock.Available(1, 300, 1_000));
+    }
+
+    [Fact]
     public void Exc_multisell_keeps_the_ingredient_enchant()
     {
         var catalog = Catalog();

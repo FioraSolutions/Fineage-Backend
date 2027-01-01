@@ -81,6 +81,7 @@ public static partial class ShopTrade
         if (subtotal > inventory.CountOf(AdenaItemId))
             return ShopMutation.Fail(ShopDeny.Adena);
 
+        var result = new ShopMutation { CastleTax = Math.Min(castleTax, subtotal) };
         var taken = new List<(int ItemId, int Count)>();
         foreach (var (itemId, count) in wanted)
         {
@@ -93,10 +94,10 @@ public static partial class ShopTrade
             }
 
             taken.Add((itemId, count));
+            result.StockTaken.Add(new ShopStockTake(list.Id, itemId, count));
         }
 
         var backup = inventory.SnapshotRows();
-        var result = new ShopMutation { CastleTax = Math.Min(castleTax, subtotal) };
         try
         {
             PayAdena(inventory, (int)subtotal, result);

@@ -23,7 +23,7 @@ public sealed class NetShopTests
     internal const int Adena = 57;
     internal const int Sword = 100;
     internal const int Potion = 200;
-    const int Stone = 300;
+    internal const int Stone = 300;
     const int Anvil = 400;
     internal const int Blade = 500;
 
@@ -244,13 +244,14 @@ public sealed class NetShopTests
 
     internal static WorldBench Flat(
         MutableClock clock, GameData game, string mapId = "shop_flat", ulong? seed = null,
-        int x = Spawns.HumanStartX, int y = Spawns.HumanStartY, int z = Spawns.HumanStartZ) =>
+        int x = Spawns.HumanStartX, int y = Spawns.HumanStartY, int z = Spawns.HumanStartZ,
+        BuyListCatalog? buyLists = null) =>
         new(LoadTestCombatSettings.Disabled, game, clock: () => clock.Now, spawns: MerchantSpawns(mapId, x, y, z), mapId: mapId,
-            buyLists: BuyLists(), multisells: MultiLists(), simulationSeed: seed,
+            buyLists: buyLists ?? BuyLists(), multisells: MultiLists(), simulationSeed: seed,
             html: MerchantHtml(),
             bypasses: Fineage.Zone.NpcHtml.BypassRegistry.CreateDefault(MerchantHtml()));
 
-    static WorldBench Limited(MutableClock clock) =>
+    internal static WorldBench Limited(MutableClock clock) =>
         new(LoadTestCombatSettings.Disabled, GameData.From(Catalog(), new StarterKits([])),
             clock: () => clock.Now, spawns: MerchantSpawns("shop_flat"), mapId: "shop_flat",
             buyLists: LimitLists(), multisells: MultiLists(),
@@ -311,7 +312,7 @@ public sealed class NetShopTests
             ReferencePrice: 2000, Weight: 100)
     ]);
 
-    static Fineage.Protocol.BuyListMsg LastBuyList(NetBridgeRecorder rec) =>
+    internal static Fineage.Protocol.BuyListMsg LastBuyList(NetBridgeRecorder rec) =>
         Assert.IsType<Fineage.Protocol.BuyListMsg>(rec.Of(nameof(IWorldEventPublisher.FanoutBuyList)).Last()[1]);
 
     internal static Fineage.Protocol.SellListMsg LastSellList(NetBridgeRecorder rec) =>

@@ -23,6 +23,9 @@ public readonly record struct ShopLine(int ItemId, int Count);
 
 public readonly record struct ShopObjectLine(int ObjectId, int Count);
 
+/// <summary>Limited buylist stock reserved during <see cref="ShopTrade.Buy"/> before the ledger commits.</summary>
+public readonly record struct ShopStockTake(int ListId, int ItemId, int Count);
+
 public readonly record struct ShopTouch(ShopTouchKind Kind, ItemInstance Item);
 
 /// <summary>Value that reached or left the player in a trade; <see cref="InstanceIds"/> lists non-stackable pieces.</summary>
@@ -35,6 +38,9 @@ public sealed class ShopMutation
     public string MissingName { get; private init; } = "";
     public List<ShopTouch> Touches { get; } = [];
     public List<ItemInstance> Taken { get; } = [];
+
+    /// <summary>Limited stock decremented during buy; restored when the ledger refuses the move.</summary>
+    public List<ShopStockTake> StockTaken { get; } = [];
 
     /// <summary>What the player received, adena included, as the rule priced it.</summary>
     public List<ShopTransfer> Gained { get; } = [];
