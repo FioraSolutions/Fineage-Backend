@@ -79,6 +79,17 @@ public sealed partial class ZoneWorld
             var template = _game.Skills.Require(e.SkillId);
             if (!SkillPersistRules.CanStoreEffect(template, e.SkillId, _herbs.IsHerbSkill(e.SkillId)))
                 continue;
+            if (template != null &&
+                BlockBuffSlotPolicy.IsBuffBlocked(
+                    entity.Abnormals,
+                    template.SkillId,
+                    e.Level,
+                    template.AbnormalType,
+                    template.IsDebuff,
+                    _skillEffects,
+                    _acisEffectStack,
+                    AbnormalSkillResolver))
+                continue;
             string slot = template?.AbnormalType ?? "";
             ZoneAbnormals.Apply(
                 entity.Abnormals,

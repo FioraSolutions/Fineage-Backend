@@ -75,7 +75,7 @@ public sealed partial class ZoneWorld
         // aCis CharEffectList: a weaker same-stackOrder buff is suspended (not a resist). BlockBuffSlot still
         // consumes a cast that never writes an icon.
         RunDispelBySlotProbabilityOnLand(target, template.SkillId, levelData.Level, attacker);
-        if (IncomingSlotBlocked(target, template.AbnormalType))
+        if (IncomingSlotBlocked(target, template, levelData))
             return true;
         int divine = 0;
         if (target.Kind == ZoneEntityKind.Player)
@@ -165,31 +165,31 @@ public sealed partial class ZoneWorld
     /// A live abnormal whose skill carries <c>BlockBuffSlot</c> names the abnormal types that cannot land.
     /// An empty slot list is missing data: it blocks nothing and is logged once per skill id.
     /// </summary>
-    bool IncomingSlotBlocked(ZoneEntity target, string incomingSlot)
+    bool IncomingSlotBlocked(ZoneEntity target, SkillDefinition template, SkillLevelData levelData)
     {
-        if (string.IsNullOrWhiteSpace(incomingSlot))
-            return false;
         foreach (var ab in target.Abnormals)
         {
+            if (!BlockBuffSlotPolicy.BlockerAbnormalIsActive(ab, AbnormalSkillResolver))
+                continue;
             if (!_skillEffects.TryGet(ab.Id, out var rows))
                 continue;
             foreach (var row in rows)
             {
-                if (!row.Name.Equals(PlayableAttackRules.BlockBuffSlotEffect, StringComparison.OrdinalIgnoreCase))
-                    continue;
-                if (string.IsNullOrWhiteSpace(row.Slot))
-                {
+                if (row.Name.Equals(PlayableAttackRules.BlockBuffSlotEffect, StringComparison.OrdinalIgnoreCase)
+                    && string.IsNullOrWhiteSpace(row.Slot))
                     NoteMissingBlockSlot(ab.Id);
-                    continue;
-                }
-                foreach (var part in row.Slot.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-                {
-                    if (part.Equals(incomingSlot, StringComparison.OrdinalIgnoreCase))
-                        return true;
-                }
             }
         }
-        return false;
+
+        return BlockBuffSlotPolicy.IsBuffBlocked(
+            target.Abnormals,
+            template.SkillId,
+            levelData.Level,
+            template.AbnormalType,
+            template.IsDebuff,
+            _skillEffects,
+            _acisEffectStack,
+            AbnormalSkillResolver);
     }
 
     void NoteEmptyBlockSlot(int skillId)
