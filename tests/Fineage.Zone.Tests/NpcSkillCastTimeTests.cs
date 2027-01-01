@@ -53,13 +53,18 @@ public sealed class NpcSkillCastTimeTests
         NetTestKit kit, NetBridgeRecorder rec, ZoneEntity mob, int skillId, int level)
     {
         var (session, victim) = await kit.EnterAsync();
-        victim.X = mob.X - 30;
+        var template = TestCatalogs.Game.Skills.Require(skillId);
+        int castRange = template.AcisCastRange > 0 ? template.AcisCastRange : template.CastRange;
+        // aCis thinkAttack short/long buckets: short only when dist &lt;= 150, long only when dist &gt; 150.
+        int separation = castRange > 150 ? 200 : 40;
+        victim.X = mob.X - separation;
         victim.Y = mob.Y;
         victim.Z = mob.Z;
         victim.MaxHp = victim.CurHp = 50_000;
         session.X = victim.X;
         session.Y = victim.Y;
         session.Z = victim.Z;
+        kit.World.MoveAoiNow(victim.ObjectId, victim.X, victim.Y);
         mob.CurMp = mob.MaxMp = 10_000;
         mob.Heading = 32_768;
         kit.World.SetAggroTarget(mob, victim.ObjectId);

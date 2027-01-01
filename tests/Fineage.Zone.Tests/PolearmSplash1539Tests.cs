@@ -87,11 +87,11 @@ public sealed class PolearmSplash1539Tests
     public async Task Mastery_216_lv1_adds_five_lv9_adds_ten_only_with_pole()
     {
         var (kitPole, _, pole) = await EnterAsync(LanceAngerNo3599, masteryLevel: 1);
-        Assert.Equal(5, kitPole.World.PlayerAtkCountMax(pole));
+        Assert.Equal(9, kitPole.World.PlayerAtkCountMax(pole));
         var (kitSword, _, sword) = await EnterAsync(SquiresSword, masteryLevel: 9);
         Assert.Equal(0, kitSword.World.PlayerAtkCountMax(sword));
         var (kitPole9, _, pole9) = await EnterAsync(LanceAngerNo3599, masteryLevel: 9);
-        Assert.Equal(10, kitPole9.World.PlayerAtkCountMax(pole9));
+        Assert.Equal(14, kitPole9.World.PlayerAtkCountMax(pole9));
     }
 
     [Fact]

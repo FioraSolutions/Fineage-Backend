@@ -81,12 +81,37 @@ public sealed partial class ZoneWorld
         return true;
     }
 
+    int TotalAcisSeedVariousPower(ZoneEntity player, long now)
+    {
+        int sum = 0;
+        for (int i = 0; i < 3; i++)
+            sum += AcisElementSeedPower(player, i, now);
+        return sum;
+    }
+
+    int AcisElementSeedPower(ZoneEntity player, string element, long now) =>
+        element.ToUpperInvariant() switch
+        {
+            "FIRE" => AcisElementSeedPower(player, 0, now),
+            "WATER" => AcisElementSeedPower(player, 1, now),
+            "WIND" => AcisElementSeedPower(player, 2, now),
+            _ => 0
+        };
+
     bool PlayerConditionMet(ZoneEntity player, SkillPlayerCondition cond, long now)
     {
         if (cond.Type.Equals("elementSeeds", StringComparison.OrdinalIgnoreCase))
-            return TotalElementSeeds(player, now) >= Math.Max(1, cond.Value);
+        {
+            int need = Math.Max(1, cond.Value);
+            int total = Math.Max(TotalElementSeeds(player, now), TotalAcisSeedVariousPower(player, now));
+            return total >= need;
+        }
         if (cond.Type.Equals("elementSeed", StringComparison.OrdinalIgnoreCase))
-            return ElementSeedCount(player, cond.Arg, now) >= Math.Max(1, cond.Value);
+        {
+            int need = Math.Max(1, cond.Value);
+            int count = Math.Max(ElementSeedCount(player, cond.Arg, now), AcisElementSeedPower(player, cond.Arg, now));
+            return count >= need;
+        }
         if (cond.Type.Equals("activeEffectIdLvl", StringComparison.OrdinalIgnoreCase))
         {
             if (!int.TryParse(cond.Arg, out int skillId) || skillId <= 0)

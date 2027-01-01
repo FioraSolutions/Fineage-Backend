@@ -15,22 +15,33 @@ public sealed class ZonePassiveRunningNightTests
     {
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (_, player) = await kit.EnterAsync(classId: 0, level: 40);
-        player.KnownSkills[Esprit] = 8;
+        player.CurHp = Math.Max(1, player.MaxHp - 500);
         player.Sitting = false;
         player.MoveActive = false;
-        player.Running = true;
-        double standing = kit.World.RegenRate(player).Hp;
+        player.Running = false;
+        double standingBare = kit.World.RegenRate(player).Hp;
 
         player.MoveActive = true;
         player.Running = false;
-        double walking = kit.World.RegenRate(player).Hp;
+        double walkingBare = kit.World.RegenRate(player).Hp;
 
         player.Running = true;
-        double running = kit.World.RegenRate(player).Hp;
+        double runningBare = kit.World.RegenRate(player).Hp;
 
-        Assert.True(running > standing, $"running {running} vs standing {standing}");
-        Assert.True(walking < standing, $"walking base rate {walking} vs standing {standing}");
-        Assert.True(running > walking, $"running {running} vs walking {walking}");
+        Assert.True(walkingBare < standingBare, $"aCis walking ×1.0 vs standing ×1.1: {walkingBare} vs {standingBare}");
+        Assert.True(runningBare < standingBare, $"aCis running posture ×0.7 vs standing ×1.1: {runningBare} vs {standingBare}");
+
+        player.KnownSkills[Esprit] = 8;
+        ZoneWorld.InvalidatePlayerStatModsCache(player);
+        double runningWithEsprit = kit.World.RegenRate(player).Hp;
+        Assert.True(runningWithEsprit > runningBare,
+            $"Esprit regHp add under running gate: {runningWithEsprit} vs bare run {runningBare}");
+
+        player.MoveActive = false;
+        player.Running = false;
+        ZoneWorld.InvalidatePlayerStatModsCache(player);
+        double standingWithSkill = kit.World.RegenRate(player).Hp;
+        Assert.Equal(standingBare, standingWithSkill, precision: 3);
     }
 
     [Fact]

@@ -116,8 +116,10 @@ public sealed class RequestExpiryTests
     public async Task A_duel_challenge_nobody_answers_tells_the_challenger_with_1931()
     {
         var (kit, rec) = World();
-        var (challenger, challengerEntity) = await kit.EnterAsync(classId: 0);
-        var (target, targetEntity) = await kit.EnterAsync(classId: 1);
+        var (challenger, challengerEntity) = await kit.EnterAsync(classId: 0,
+            x: NetTestKit.CombatX, y: NetTestKit.CombatY, z: NetTestKit.CombatZ);
+        var (target, targetEntity) = await kit.EnterAsync(classId: 1,
+            x: NetTestKit.CombatX + 100, y: NetTestKit.CombatY, z: NetTestKit.CombatZ);
 
         Assert.Null(await kit.World.TryDuelCommandAsync(challenger,
             new DuelCommandNetMsg { Kind = DuelCommandKind.Request, TargetName = targetEntity.Name }, default));

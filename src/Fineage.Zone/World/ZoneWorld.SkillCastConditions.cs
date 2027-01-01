@@ -327,18 +327,24 @@ public sealed partial class ZoneWorld
             4 => "DWARF",
             _ => "HUMAN"
         };
-        public override int ElementSeedTotal
+        public override int ElementSeedTotal =>
+            Math.Max(SumMobiusElementSeeds(), world.TotalAcisSeedVariousPower(player, _now));
+
+        int SumMobiusElementSeeds()
         {
-            get
-            {
-                int n = 0;
-                foreach (var key in player.ElementSeedCounts.Keys)
-                    n += world.ElementSeedCount(player, key, _now);
-                return n;
-            }
+            int n = 0;
+            foreach (var key in player.ElementSeedCounts.Keys)
+                n += world.ElementSeedCount(player, key, _now);
+            return n;
         }
-        public override int ElementSeedCount(string element) =>
-            string.IsNullOrWhiteSpace(element) ? 0 : world.ElementSeedCount(player, element.ToUpperInvariant(), _now);
+
+        public override int ElementSeedCount(string element)
+        {
+            if (string.IsNullOrWhiteSpace(element))
+                return 0;
+            string e = element.ToUpperInvariant();
+            return Math.Max(world.ElementSeedCount(player, e, _now), world.AcisElementSeedPower(player, e, _now));
+        }
 
         public override int ElementSeedPower(int seedIndex) =>
             world.AcisElementSeedPower(player, seedIndex, _now);

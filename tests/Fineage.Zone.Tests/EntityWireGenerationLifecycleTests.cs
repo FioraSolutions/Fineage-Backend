@@ -6,6 +6,7 @@ using Fineage.Net.Host;
 using Fineage.Protocol;
 using Fineage.Zone;
 using Fineage.Zone.Combat;
+using Fineage.Zone.Geo;
 using Fineage.Zone.Interest;
 using Fineage.Zone.Net;
 using Fineage.Zone.World;
@@ -41,7 +42,7 @@ public sealed class EntityWireGenerationLifecycleTests
     [Fact]
     public async Task Relog_userinfo_and_enter_spawn_share_auth_generation()
     {
-        using var bench = new WorldBench(LoadTestCombatSettings.Disabled);
+        using var bench = new WorldBench(LoadTestCombatSettings.Disabled, geo: GeoEngine.Empty);
         var handoff = ZoneHandoffTestKit.HandoffStore(bench.Store, bench.World);
         var handler = EnterHandler(bench.World, bench.Store, handoff, bench.Now);
         var player = await bench.EnterAsync();
@@ -78,7 +79,7 @@ public sealed class EntityWireGenerationLifecycleTests
     public async Task Aoi_leave_and_reenter_keeps_same_wire_generation()
     {
         var clock = new SteppedClock(DateTimeOffset.FromUnixTimeMilliseconds(1_800_000_000_000));
-        using var bench = new WorldBench(LoadTestCombatSettings.Disabled, clock: () => clock.Now);
+        using var bench = new WorldBench(LoadTestCombatSettings.Disabled, clock: () => clock.Now, geo: GeoEngine.Empty);
         var observer = await bench.EnterAsync(clearRecorder: false);
         var mob = bench.World.SpawnMonsterAt(20001, observer.Player.X + 80, observer.Player.Y, observer.Player.Z);
         uint genAtSpawn = mob.WireGeneration;
@@ -116,7 +117,7 @@ public sealed class EntityWireGenerationLifecycleTests
     [Fact]
     public async Task Fast_relog_watcher_sees_despawn_gen1_then_spawn_gen2()
     {
-        using var bench = new WorldBench(LoadTestCombatSettings.Disabled);
+        using var bench = new WorldBench(LoadTestCombatSettings.Disabled, geo: GeoEngine.Empty);
         var watcher = await bench.EnterAsync();
         var subject = await bench.EnterAsync(x: watcher.Player.X + 50, y: watcher.Player.Y);
         Assert.Contains(subject.ObjectId, watcher.Player.Knownlist);

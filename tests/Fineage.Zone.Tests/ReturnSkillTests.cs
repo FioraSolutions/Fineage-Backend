@@ -22,7 +22,7 @@ public sealed class ReturnSkillTests
     const int Fear = 1092;
     const int NoEscapeInsideX = -114_546, NoEscapeInsideY = -249_922, NoEscapeInsideZ = -2_950;
     const int GrandBossX = 200_918, GrandBossY = -126_815, GrandBossZ = 1_428;
-    const int DuelX = 46_045, DuelY = 41_251, DuelZ = -3_440;
+    const int DuelX = NetTestKit.CombatX, DuelY = NetTestKit.CombatY, DuelZ = NetTestKit.CombatZ;
     const int WildernessX = 48_000, WildernessY = -100_000, WildernessZ = -3_500;
     /// <summary>Map cell for <see cref="WildernessX"/>/<see cref="WildernessY"/>; elf Return lands in this region's normals.</summary>
     const string ElfWildernessReturnRegion = "town_of_schuttgart";
