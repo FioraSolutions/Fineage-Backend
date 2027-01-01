@@ -47,6 +47,7 @@ data/*
 !data/skill-persist-flags.json
 !data/skill-dots.json
 !data/skill-mdots.json
+!data/skill-hots.json
 !data/skill-trees.json
 !data/skill-enchant-tree.json
 !data/henna.json

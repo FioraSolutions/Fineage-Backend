@@ -25,6 +25,8 @@ public sealed class ZoneAbnormalEntry
     public int MdotTicksRemaining { get; set; }
     /// <summary>aCis <c>count="0x7fffffff"</c> toggle mdots — do not decrement tick budget.</summary>
     public bool MdotInfinite { get; set; }
+    /// <summary>Remaining aCis HealOverTime/ManaHealOverTime ticks (<c>L2Effect._count</c>).</summary>
+    public int HotTicksRemaining { get; set; }
     /// <summary>
     /// Mobius <c>BuffInfo.getEffector()</c> object id for the DOT CP gate. 0 when the abnormal came from a
     /// persisted/restored effect or a system source with no attacker; a DOT tick then resolves no attacker and

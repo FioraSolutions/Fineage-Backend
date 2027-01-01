@@ -24,6 +24,7 @@ public sealed partial class ZoneWorld
 
         TickDotDamage(entity, now);
         TickMdotDamage(entity, now);
+        TickHotHeal(entity, now);
         TickToggleDrain(entity, now);
 
         if (!ZoneAbnormals.TickExpired(entity.Abnormals, now))
@@ -117,7 +118,7 @@ public sealed partial class ZoneWorld
             // carries that effector id so a playable attacker spends CP exactly like any other hit.
             ZoneEntity? attacker = ab.EffectorObjectId > 0 &&
                 _byId.TryGetValue(ab.EffectorObjectId, out var effector) ? effector : null;
-            var dealt = ApplyTargetDamage(entity, attacker, amount);
+            var dealt = ApplyTargetDamage(entity, attacker, amount, awake: false, isDot: true);
             totalDmg += dealt.Split.TotalLoss;
             ab.NextDotAtUnixMs = now + dot.TickMs;
             hurt |= dealt.Split.TotalLoss > 0;

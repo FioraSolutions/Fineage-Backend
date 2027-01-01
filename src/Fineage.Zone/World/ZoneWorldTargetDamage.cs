@@ -19,7 +19,13 @@ public sealed partial class ZoneWorld
     /// Summon incoming damage follows <c>SummonStatus.reduceHp</c>. Healing, death/respawn,
     /// max-vital setup and admin writes never call here.
     /// </summary>
-    internal TargetDamageOutcome ApplyTargetDamage(ZoneEntity target, ZoneEntity? attacker, int damage, bool ignoreCp = false)
+    internal TargetDamageOutcome ApplyTargetDamage(
+        ZoneEntity target,
+        ZoneEntity? attacker,
+        int damage,
+        bool ignoreCp = false,
+        bool awake = true,
+        bool isDot = false)
     {
         if (damage <= 0 || target.Dead)
             return TargetDamageOutcome.None;
@@ -31,12 +37,12 @@ public sealed partial class ZoneWorld
         {
             if (target.Kind == ZoneEntityKind.Player)
             {
-                var redirect = ApplyPlayerRedirects(target, attacker, damage);
+                var redirect = ApplyPlayerRedirects(target, attacker, damage, awake, isDot);
                 damage = redirect.Remaining;
                 transferPainToServitor = redirect.TransferPainToServitor;
             }
             else if (target.Summon is not null)
-                damage = ApplySummonRedirects(target, attacker, damage);
+                damage = ApplySummonRedirects(target, attacker, damage, awake, isDot);
 
             if (damage <= 0)
                 return new TargetDamageOutcome(DamageSplit.None, transferPainToServitor, 0);
@@ -47,19 +53,23 @@ public sealed partial class ZoneWorld
         if (split.CpLoss > 0)
             target.CurCp = Math.Max(0, target.CurCp - split.CpLoss);
         if (split.HpLoss > 0)
+        {
             target.CurHp = Math.Max(0, target.CurHp - split.HpLoss);
+            // aCis CharacterStatus.reduceHp → stopEffectsOnDamage(awake); DoT keeps sleep through awake=false.
+            StopEffectsOnDamage(target, awake);
+        }
         return new TargetDamageOutcome(split, transferPainToServitor, damage);
     }
 
     readonly record struct PlayerRedirectResult(int Remaining, int TransferPainToServitor);
 
-    PlayerRedirectResult ApplyPlayerRedirects(ZoneEntity target, ZoneEntity attacker, int damage)
+    PlayerRedirectResult ApplyPlayerRedirects(ZoneEntity target, ZoneEntity attacker, int damage, bool awake, bool isDot)
     {
         var plan = BuildPlayerRedirectPlan(target, attacker, damage);
         ZoneEntity? servitor = ServitorOf(target);
 
         if (plan.ToServitor > 0 && servitor is not null)
-            ApplyTargetDamage(servitor, attacker, plan.ToServitor);
+            ApplyTargetDamage(servitor, attacker, plan.ToServitor, awake: awake, isDot: isDot);
 
         if (plan.MpLoss > 0 || plan.ShieldBroken || plan.ShieldAbsorbed)
         {
@@ -73,7 +83,7 @@ public sealed partial class ZoneWorld
 
         ZoneEntity? caster = EligiblePlayerTransferCaster(target);
         if ((plan.CpOnCaster > 0 || plan.PartyShare > 0) && caster is not null)
-            ApplyTransferredToCaster(caster, attacker, plan);
+            ApplyTransferredToCaster(caster, attacker, plan, awake, isDot);
 
         return new PlayerRedirectResult(plan.Remaining, plan.ToServitor);
     }
@@ -105,7 +115,7 @@ public sealed partial class ZoneWorld
             IncomingDamage.TransferPainRange,
             exclusive: true);
 
-    int ApplySummonRedirects(ZoneEntity summon, ZoneEntity attacker, int damage)
+    int ApplySummonRedirects(ZoneEntity summon, ZoneEntity attacker, int damage, bool awake, bool isDot)
     {
         ZoneEntity? owner = OwnerOf(summon);
         // Mobius only transfers when getTransferingDamageTo() is set; there is no implicit owner fallback.
@@ -140,18 +150,18 @@ public sealed partial class ZoneWorld
             caster is not null && AttackerAbsorbsCp(attacker, caster));
 
         if ((plan.CpOnCaster > 0 || plan.PartyShare > 0) && caster is not null)
-            ApplyTransferredToCaster(caster, attacker, plan);
+            ApplyTransferredToCaster(caster, attacker, plan, awake, isDot);
 
         return plan.Remaining;
     }
 
-    void ApplyTransferredToCaster(ZoneEntity caster, ZoneEntity attacker, IncomingDamagePlan plan)
+    void ApplyTransferredToCaster(ZoneEntity caster, ZoneEntity attacker, IncomingDamagePlan plan, bool awake, bool isDot)
     {
         // reduceCp (and the transferDmg mutation) already ran inside the planner; just honour the results.
         if (plan.CpOnCaster > 0)
             ReduceCp(caster, plan.CpOnCaster);
         if (plan.PartyShare > 0)
-            ApplyTargetDamage(caster, attacker, plan.PartyShare);
+            ApplyTargetDamage(caster, attacker, plan.PartyShare, awake: awake, isDot: isDot);
     }
 
 
@@ -217,8 +227,14 @@ public sealed partial class ZoneWorld
         return before - target.CurCp;
     }
 
-    internal TargetDamageOutcome ApplyTargetDamageOnStep(ZoneEntity target, ZoneEntity? attacker, int damage, bool ignoreCp = false) =>
-        ApplyTargetDamage(target, attacker, damage, ignoreCp);
+    internal TargetDamageOutcome ApplyTargetDamageOnStep(
+        ZoneEntity target,
+        ZoneEntity? attacker,
+        int damage,
+        bool ignoreCp = false,
+        bool awake = true,
+        bool isDot = false) =>
+        ApplyTargetDamage(target, attacker, damage, ignoreCp, awake, isDot);
 
     internal TargetDamageOutcome ApplySkillDamageToPlayerOnStep(ZoneEntity attacker, ZoneEntity target, int damage, long now, byte flags = 0) =>
         ApplySkillDamageToPlayer(attacker, target, damage, now, flags);

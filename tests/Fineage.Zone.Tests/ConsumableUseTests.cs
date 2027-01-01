@@ -70,11 +70,11 @@ public sealed class ConsumableUseTests
         var (s, p) = await kit.EnterAsync(classId: 18);
         int potion = Grant(kit, p, LesserHealingPotion);
         p.CurHp = 1;
-        int expected = Math.Min(p.MaxHp, 1 + 8 * 3);
 
         Assert.Null(await kit.World.TryUseItemAsync(s, potion, CancellationToken.None));
 
-        Assert.Equal(expected, p.CurHp);
+        // aCis skill 2031: 7×16 HP on the abnormal tick scheduler, not upfront Mobius power×ticks.
+        Assert.Equal(1, p.CurHp);
         Assert.Equal(0, p.Inventory!.CountOf(LesserHealingPotion));
         var update = Assert.IsType<InventoryUpdateMsg>(
             rec.Of(nameof(IWorldEventPublisher.FanoutInventoryUpdate))[^1][1]);
@@ -82,7 +82,6 @@ public sealed class ConsumableUseTests
         // HealOverTime 2031 is 15 s: the potion icon has to reach the client, not only the HP bar.
         Assert.Contains(p.Abnormals, a => a.Id == 2031);
         Assert.NotEmpty(rec.Of(nameof(IWorldEventPublisher.FanoutAbnormalStatusUpdate)));
-        Assert.NotEmpty(rec.Of(nameof(IWorldEventPublisher.FanoutStatusUpdate)));
     }
 
     [Fact]

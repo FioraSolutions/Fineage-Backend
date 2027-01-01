@@ -5,6 +5,7 @@ using Fineage.Game.Skills;
 using Fineage.Protocol;
 using Fineage.Zone.Combat;
 using Fineage.Zone.Inventory;
+using Fineage.Zone.Simulation;
 
 namespace Fineage.Zone.World;
 
@@ -113,15 +114,25 @@ public sealed partial class ZoneWorld
                     abnormals = true;
                     break;
                 case "healOverTime":
-                    // Mobius HealOverTime ticks `power` HP `ticks` times over abnormalTime. The zone has no periodic
-                    // heal scheduler, so the whole amount lands at once and the icon still shows for the duration.
-                    hpTotal += Math.Max(0, effect.Power) * Math.Max(1, effect.Ticks);
+                    // aCis EffectHealOverTime.onActionTime — periodic heals from data/skill-hots.json (not upfront power*ticks).
+                    if (!_skillHots.TryGet(effect.SkillId, out _))
+                    {
+                        ZoneLog.Error(
+                            $"consumable item={item.ItemId} skill={effect.SkillId} missing HOT row in {SkillHotCatalog.FileName}");
+                        return InventoryProtocol.ConditionRestricted;
+                    }
                     CastBuff(player, player, effect.SkillId,
                         Math.Max(1, effect.SkillLevel),
                         Math.Max(1, effect.AbnormalLevel),
                         Math.Max(1, effect.DurationSeconds));
+                    long hotNow = NowUnixMs();
+                    foreach (var ab in player.Abnormals)
+                    {
+                        if (ab.Id != effect.SkillId)
+                            continue;
+                        InitHotOnAbnormal(ab, effect.SkillId, effect.SkillLevel, hotNow);
+                    }
                     abnormals = true;
-                    vitals = true;
                     break;
                 case "heal":
                     hpTotal += Math.Max(0, effect.Power);
@@ -226,7 +237,11 @@ public sealed partial class ZoneWorld
         player.ItemReuseUntilMs[item.ItemId] = now + Math.Max(0, use.ReuseDelayMs);
 
         if (abnormals)
+        {
+            if (player.Abnormals.Count > 0)
+                _byId.Join(player, ActiveSets.WithAbnormals);
             FanoutAbnormal(player);
+        }
         if (vitals)
             FanoutVitals(player, PlayerVitalsStatus(player));
         if (penaltyCleared)
