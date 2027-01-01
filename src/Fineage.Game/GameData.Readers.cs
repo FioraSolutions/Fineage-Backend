@@ -95,7 +95,8 @@ public sealed partial class GameData
                 row.BlessedSpiritshot,
                 row.Quest,
                 row.ForNpc,
-                row.Temporary));
+                row.Temporary,
+                row.Dropable ?? !row.Quest));
         }
 
         try

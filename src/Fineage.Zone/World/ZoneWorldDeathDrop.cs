@@ -5,7 +5,7 @@ using Fineage.Protocol;
 
 namespace Fineage.Zone.World;
 
-/// <summary>Mobius <c>Player.onDieDropItem</c>: inventory/equip items onto the death tile by karma/NPC rates.</summary>
+/// <summary>aCis <c>Player.onDieDropItem</c>: inventory/equip items onto the death tile by karma/NPC rates.</summary>
 public sealed partial class ZoneWorld
 {
     /// <summary>
@@ -24,19 +24,30 @@ public sealed partial class ZoneWorld
 
         _byId.TryGetValue(killerObjectId, out var killer);
         bool killerIsNpc = killer is { Kind: ZoneEntityKind.Npc };
-        // Mobius onDieDropItem: nothing drops when a player kills you inside a PVP zone (arena / siege).
+        // aCis onDieDropItem: white victims in a one-sided clan war skip drops when killed by a player.
+        if (player.Karma <= 0
+            && killer is { Kind: ZoneEntityKind.Player }
+            && killer.PledgeType != PledgeProtocol.Academy
+            && player.PledgeType != PledgeProtocol.Academy)
+        {
+            int killerClan = ClanIdFor(killer.ObjectId);
+            int victimClan = ClanIdFor(player.ObjectId);
+            if (killerClan != 0 && victimClan != 0 && Declared(killerClan, victimClan))
+                return;
+        }
+
+        // aCis: (!isInsideZone(PVP) || pk == null) — no drop when a player kills you inside a PVP zone.
         if (killer is { Kind: ZoneEntityKind.Player } && InPvpArea(player))
-            return;
-        if (killer is { Kind: ZoneEntityKind.Player } && AtMutualWar(killer, player))
             return;
         var rates = _deathDrop.RatesFor(player.Karma, player.PkKills, killerIsNpc, player.Level);
         if (rates is not { } r)
             return;
 
+        int petControlItemId = PetEntityOf(player)?.Summon?.Pet?.ControlItemId ?? 0;
         var candidates = new List<DeathDropRules.DropCandidate>(player.Inventory.Items.Count);
         foreach (var item in player.Inventory.Items)
         {
-            if (!item.Template.CanDropTradeStore)
+            if (!DeathDropRules.CanDieDrop(item, _deathDrop.NonDroppableItemIds, petControlItemId))
                 continue;
             candidates.Add(new DeathDropRules.DropCandidate(
                 item.ObjectId,

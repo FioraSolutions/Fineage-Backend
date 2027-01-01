@@ -34,6 +34,8 @@ public sealed partial class GameData
         public int Weight { get; set; }
         /// <summary>Null when the file omits the flag. Omitted means the item can be sold.</summary>
         public bool? Sellable { get; set; }
+        /// <summary>Null when omitted; quest rows default to not droppable.</summary>
+        public bool? Dropable { get; set; }
         public bool Quest { get; set; }
         /// <summary>Mobius weapon <c>set stat</c> values (replace the class fist base when equipped).</summary>
         public int PAtk { get; set; }
