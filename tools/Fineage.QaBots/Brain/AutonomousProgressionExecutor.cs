@@ -371,32 +371,47 @@ public sealed class AutonomousProgressionExecutor
             BuyCount = config.BuyCount,
         };
 
-        if (config.MerchantNpcTemplateId is int merchantId
-            && ctx.Channel is QaActionChannel channel)
-        {
-            QaWorldSnapshot snap = await channel.ObserveAsync(ct);
-            if (QaNpcAnchorCatalog.TryGetNearest(merchantId, snap.X, snap.Y, out int mx, out int my, out int mz)
-                && MotorGeometry.Distance2d(snap.X, snap.Y, mx, my) > 300)
-                await channel.Motors.MoveToAsync(mx, my, mz, ct).ConfigureAwait(false);
-        }
-
-        using var buyBudget = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        buyBudget.CancelAfter(QaResupplyCooldown.BuyActionBudget);
         try
         {
-            QaActionResult result = await buy.ExecuteAsync(ctx, buyBudget.Token);
-            if (result is QaActionResult.Ok)
-                return result;
+            const int maxSingleSliceBuyApproach2d = 5000;
+            if (config.MerchantNpcTemplateId is int merchantId
+                && ctx.Channel is QaActionChannel channel)
+            {
+                QaWorldSnapshot snap = await channel.ObserveAsync(ct);
+                if (QaNpcAnchorCatalog.TryGetNearest(merchantId, snap.X, snap.Y, out int mx, out int my, out int mz))
+                {
+                    int merchantDist = MotorGeometry.Distance2d(snap.X, snap.Y, mx, my);
+                    if (merchantDist > maxSingleSliceBuyApproach2d)
+                    {
+                        ctx.AutonomousState.ResupplyBlockedUntil =
+                            ctx.RunTime.GetUtcNow() + QaResupplyCooldown.BuyFailureCooldown;
+                        return new QaActionResult.Ok(
+                            $"buy deferred: merchant {merchantId} too far ({merchantDist}u > {maxSingleSliceBuyApproach2d}u) — hunt first");
+                    }
 
-            ctx.AutonomousState.ResupplyBlockedUntil =
-                ctx.RunTime.GetUtcNow() + QaResupplyCooldown.BuyFailureCooldown;
-            return new QaActionResult.Ok($"buy deferred: {result}");
-        }
-        catch (OperationCanceledException) when (buyBudget.IsCancellationRequested && !ct.IsCancellationRequested)
-        {
-            ctx.AutonomousState.ResupplyBlockedUntil =
-                ctx.RunTime.GetUtcNow() + QaResupplyCooldown.BuyFailureCooldown;
-            return new QaActionResult.Ok("buy deferred: buy_action_budget_timeout");
+                    if (merchantDist > 300)
+                        await channel.Motors.MoveToAsync(mx, my, mz, ct).ConfigureAwait(false);
+                }
+            }
+
+            using var buyBudget = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            buyBudget.CancelAfter(QaResupplyCooldown.BuyActionBudget);
+            try
+            {
+                QaActionResult result = await buy.ExecuteAsync(ctx, buyBudget.Token);
+                if (result is QaActionResult.Ok)
+                    return result;
+
+                ctx.AutonomousState.ResupplyBlockedUntil =
+                    ctx.RunTime.GetUtcNow() + QaResupplyCooldown.BuyFailureCooldown;
+                return new QaActionResult.Ok($"buy deferred: {result}");
+            }
+            catch (OperationCanceledException) when (buyBudget.IsCancellationRequested && !ct.IsCancellationRequested)
+            {
+                ctx.AutonomousState.ResupplyBlockedUntil =
+                    ctx.RunTime.GetUtcNow() + QaResupplyCooldown.BuyFailureCooldown;
+                return new QaActionResult.Ok("buy deferred: buy_action_budget_timeout");
+            }
         }
         finally
         {
@@ -447,7 +462,12 @@ public sealed class AutonomousProgressionExecutor
         {
             int killsBefore = ctx.Bot.ObservationLog.Tracker.KillsBySelf;
             var approachAnchor = QaHuntApproach.ResolveApproachAnchor(ctx, snap, mobId);
-            var hunt = await channel.Motors.HuntOnceAsync(mobId, ct, approachAnchor);
+            var huntContext = new QaHuntSliceContext(
+                huntTarget.Ground,
+                snap.Level,
+                mobId,
+                approachAnchor);
+            var hunt = await channel.Motors.HuntOnceAsync(huntContext, ct);
             var result = hunt.ToActionResult();
             if (ctx.Bot.ObservationLog.Tracker.KillsBySelf > killsBefore)
             {

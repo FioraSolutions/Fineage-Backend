@@ -32,7 +32,7 @@ public static class QaHuntApproach
     {
         string? groundId = ctx.CurrentStep?.HuntingGroundId
             ?? ctx.Scenario.HuntingGroundId;
-        var hunt = HuntingGroundSelector.ResolveHuntTarget(
+        ResolvedHuntTarget hunt = HuntingGroundSelector.ResolveHuntTarget(
             snap.X,
             snap.Y,
             snap.Z,

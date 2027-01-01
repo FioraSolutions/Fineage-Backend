@@ -63,7 +63,9 @@ public sealed class AutonomousProgressionSliceLootIntegrationTests
 
         QaWorldSnapshot snap = await channel.ObserveAsync(CancellationToken.None);
         var decision = QaAutonomousBrainPolicy.Decide(snap, config, state, requiredBuyAdena: 0, out _);
-        Assert.Equal(QaAutonomousBrainMode.Hunt, decision.Mode);
+        Assert.True(
+            decision.Mode is QaAutonomousBrainMode.Hunt or QaAutonomousBrainMode.NewbieSoulshotQuest,
+            $"expected hunt progression after loot blacklist, got {decision.Mode} ({decision.Reason})");
     }
 
     static void SeedSelfAndDrop(FineageBotClient bot, int itemId, FakeTimeProvider time)

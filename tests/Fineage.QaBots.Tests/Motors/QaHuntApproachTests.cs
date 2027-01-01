@@ -39,8 +39,8 @@ public sealed class QaHuntApproachTests
 
         (int x, int y, int z) = QaHuntApproach.ResolveApproachAnchor(ctx, snap, 18342);
 
-        Assert.Equal(-86706, x);
-        Assert.Equal(252106, y);
+        Assert.Equal(-88576, x);
+        Assert.Equal(248162, y);
         Assert.NotEqual((snap.X, snap.Y, snap.Z), (x, y, z));
     }
 }

@@ -1,3 +1,4 @@
+using Fineage.QaBots.Oracle;
 using Fineage.QaBots.Sdk;
 
 namespace Fineage.QaBots.Motors;
@@ -42,6 +43,7 @@ public interface IMotorProtocol
     bool ObserveInventoryGrewSince(long adenaBefore, int itemsBefore);
 
     bool TryPickAttackTarget(int? templateId, int maxRange, out int targetObjectId);
+    bool TryPickHuntTarget(HuntingGround ground, int playerLevel, int maxRange, out int targetObjectId);
     bool IsAttackTargetAlive(int targetObjectId);
 
     Task DelayAsync(TimeSpan delay, CancellationToken ct);

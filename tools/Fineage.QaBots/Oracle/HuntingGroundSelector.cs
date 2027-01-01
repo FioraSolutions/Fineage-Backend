@@ -108,8 +108,23 @@ public static class HuntingGroundSelector
         string? preferredGroundId = null)
     {
         HuntingGround ground = SelectNearestForPosition(x, y, z, playerLevel, preferredGroundId);
-        if (QaHuntingSpawnAnchorResolver.TryGetNearestMobSpawn(ground, x, y, out int mobId, out int ax, out int ay, out int az))
-            return new ResolvedHuntTarget(ground, mobId, ax, ay, az);
+
+        if (StarterTempleExits.IsInsideTalkingIslandMageStarter(x, y, z))
+        {
+            int exitX = -88576;
+            int exitY = 248162;
+            int exitZ = QaGeoEngine.SnapGroundZ(exitX, exitY, z);
+            int mobId = PrimaryMobId(ground);
+            if (QaHuntingSpawnAnchorResolver.TryGetNearestReachableMobSpawn(ground, exitX, exitY, exitZ, playerLevel, out int outdoorMob, out _, out _, out _))
+                mobId = outdoorMob;
+            return new ResolvedHuntTarget(ground, mobId, exitX, exitY, exitZ);
+        }
+
+        if (QaHuntingSpawnAnchorResolver.TryGetNearestReachableMobSpawn(ground, x, y, z, playerLevel, out int mob, out int ax, out int ay, out int az))
+            return new ResolvedHuntTarget(ground, mob, ax, ay, az);
+
+        if (QaHuntingSpawnAnchorResolver.TryGetNearestMobSpawn(ground, x, y, out mob, out ax, out ay, out az))
+            return new ResolvedHuntTarget(ground, mob, ax, ay, az);
 
         return new ResolvedHuntTarget(
             ground,

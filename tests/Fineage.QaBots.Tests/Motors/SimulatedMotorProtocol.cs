@@ -1,4 +1,5 @@
 using Fineage.QaBots.Motors;
+using Fineage.QaBots.Oracle;
 using Fineage.QaBots.Sdk;
 using Fineage.QaBots.Tests.Supervisor;
 
@@ -333,6 +334,9 @@ internal sealed class SimulatedMotorProtocol : IMotorProtocol
         targetObjectId = 2002;
         return _entities[2002].Alive;
     }
+
+    public bool TryPickHuntTarget(HuntingGround ground, int playerLevel, int maxRange, out int targetObjectId) =>
+        TryPickAttackTarget(null, maxRange, out targetObjectId);
 
     public bool IsAttackTargetAlive(int targetObjectId) =>
         _entities.TryGetValue(targetObjectId, out var e) && e.Alive;

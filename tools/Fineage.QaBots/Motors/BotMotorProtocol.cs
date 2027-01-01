@@ -1,6 +1,7 @@
 using Fineage.LoadTest.Bot;
 using Fineage.Net.Contract;
 using Fineage.Protocol;
+using Fineage.QaBots.Oracle;
 using Fineage.QaBots.Sdk;
 
 namespace Fineage.QaBots.Motors;
@@ -221,6 +222,9 @@ public sealed class BotMotorProtocol : IMotorProtocol
 
     public bool TryPickAttackTarget(int? templateId, int maxRange, out int targetObjectId) =>
         _bot.ObservationLog.TryPickAttackTarget(templateId, maxRange, out targetObjectId);
+
+    public bool TryPickHuntTarget(HuntingGround ground, int playerLevel, int maxRange, out int targetObjectId) =>
+        QaHuntTargetPicker.TryPickFromObservation(_bot.ObservationLog, ground, playerLevel, maxRange, out targetObjectId);
 
     public bool IsAttackTargetAlive(int targetObjectId) =>
         _bot.ObservationLog.IsLiveAttackTarget(targetObjectId);

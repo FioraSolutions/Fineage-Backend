@@ -1,4 +1,5 @@
 using Fineage.QaBots.Motors;
+using Fineage.QaBots.Oracle;
 using Fineage.QaBots.Sdk;
 
 namespace Fineage.QaBots.Behaviors;
@@ -29,8 +30,17 @@ public sealed class FightNpcBehavior : IQaBehavior
 
             int killsBefore = ctx.Bot.ObservationLog.Tracker.KillsBySelf;
             QaWorldSnapshot observe = await channel.ObserveAsync(ct);
-            var approachAnchor = QaHuntApproach.ResolveApproachAnchor(ctx, observe, fightTemplate);
-            var hunt = await channel.Motors.HuntOnceAsync(fightTemplate, ct, approachAnchor);
+            string? groundId = ctx.CurrentStep?.HuntingGroundId ?? ctx.Scenario.HuntingGroundId;
+            var huntTarget = HuntingGroundSelector.ResolveHuntTarget(
+                observe.X,
+                observe.Y,
+                observe.Z,
+                observe.Level,
+                groundId);
+            int mobId = fightTemplate ?? huntTarget.MobTemplateId;
+            var approachAnchor = QaHuntApproach.ResolveApproachAnchor(ctx, observe, mobId);
+            var huntContext = new QaHuntSliceContext(huntTarget.Ground, observe.Level, mobId, approachAnchor);
+            var hunt = await channel.Motors.HuntOnceAsync(huntContext, ct);
             var result = hunt.ToActionResult();
             if (result is QaActionResult.Refused or QaActionResult.ConfigurationError)
                 return result;

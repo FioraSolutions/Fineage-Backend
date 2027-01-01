@@ -28,6 +28,16 @@ public sealed class FightMotor
         CancellationToken ct,
         (int X, int Y, int Z)? approachAnchor = null)
     {
+        QaHuntSliceContext fallback = new(
+            new Oracle.HuntingGround("ad_hoc", "ad hoc", 1, 80, "", 0, 0, 0, fightTemplateId is int tid ? [tid] : [], []),
+            _protocol.Observe().Level,
+            fightTemplateId,
+            approachAnchor ?? (0, 0, 0));
+        return await HuntOnceAsync(fallback, ct).ConfigureAwait(false);
+    }
+
+    public async Task<MoveResult> HuntOnceAsync(QaHuntSliceContext hunt, CancellationToken ct)
+    {
         ExpireBlacklist();
 
         if (_protocol.IsDisconnected)
@@ -37,17 +47,30 @@ public sealed class FightMotor
         if (snap.MaxHp > 0 && snap.CurHp <= 0)
             return MoveResult.Dead();
 
-        if (!_protocol.TryPickAttackTarget(fightTemplateId, MeleePickRange, out int target) || IsBlacklisted(target))
+        if (!TryPickHuntTarget(hunt, out int target) || IsBlacklisted(target))
         {
-            if (approachAnchor is { } anchor)
+            if (hunt.ApproachAnchor is { X: var ax, Y: var ay, Z: var az } && (ax != 0 || ay != 0 || az != 0))
             {
-                var approach = await _move.RunAsync(anchor.X, anchor.Y, anchor.Z, ct).ConfigureAwait(false);
-                if (approach.Kind is MoveResultKind.Arrived)
-                    return MoveResult.Arrived("approaching hunt anchor");
-                return approach;
+                var approach = await _move.RunAsync(
+                    ax,
+                    ay,
+                    az,
+                    ct,
+                    onInterrupted: async inner =>
+                    {
+                        if (TryPickHuntTarget(hunt, out _))
+                            return MoveResult.Arrived("hunt target visible");
+                        return null;
+                    }).ConfigureAwait(false);
+                if (!TryPickHuntTarget(hunt, out target) || IsBlacklisted(target))
+                {
+                    if (approach.Kind is MoveResultKind.Arrived)
+                        return MoveResult.Arrived("approaching hunt anchor");
+                    return approach;
+                }
             }
-
-            return MoveResult.Arrived("no suitable target");
+            else
+                return MoveResult.Arrived("no suitable target");
         }
 
         await _rest.EnsureStandingAsync(ct);
@@ -77,6 +100,14 @@ public sealed class FightMotor
             return MoveResult.Arrived("kill and loot cycle");
 
         return MoveResult.Blocked("kill not observed");
+    }
+
+    bool TryPickHuntTarget(QaHuntSliceContext hunt, out int targetObjectId)
+    {
+        if (_protocol.TryPickHuntTarget(hunt.Ground, hunt.PlayerLevel, MeleePickRange, out targetObjectId))
+            return true;
+        return hunt.PreferredMobTemplateId is int tid
+            && _protocol.TryPickAttackTarget(tid, MeleePickRange, out targetObjectId);
     }
 
     async Task<bool> TryCompleteKillCycleAsync(int killsBefore, int target, CancellationToken ct)

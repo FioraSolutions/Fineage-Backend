@@ -42,6 +42,12 @@ public sealed class MotorArbiter
             preempt => _fight.HuntOnceAsync(fightTemplateId, preempt, approachAnchor),
             ct);
 
+    public async Task<MoveResult> HuntOnceAsync(QaHuntSliceContext hunt, CancellationToken ct) =>
+        await RunExclusiveAsync(
+            MotorPriority.Goal,
+            preempt => _fight.HuntOnceAsync(hunt, preempt),
+            ct);
+
     public Task<RestMotorOutcome> RunRestAsync(RestThresholds thresholds, CancellationToken ct) =>
         RunExclusivePassiveAsync(
             MotorPriority.Rest,

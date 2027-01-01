@@ -9,6 +9,17 @@ public static class QaHuntingSpawnAnchorResolver
     static readonly object LoadGate = new();
     static IReadOnlyList<SpawnRow>? _cache;
 
+    public static IEnumerable<SpawnRow> EnumerateSpawnRows(HuntingGround ground)
+    {
+        foreach (SpawnRow row in LoadRows())
+        {
+            if (ground.FineageSpawnFiles.Count > 0
+                && !ground.FineageSpawnFiles.Any(f => row.SourceFile.EndsWith(f, StringComparison.OrdinalIgnoreCase)))
+                continue;
+            yield return row;
+        }
+    }
+
     public static bool TryGetNearestMobSpawn(
         HuntingGround ground,
         int fromX,
@@ -16,39 +27,65 @@ public static class QaHuntingSpawnAnchorResolver
         out int mobTemplateId,
         out int x,
         out int y,
+        out int z) =>
+        TryGetNearestMobSpawn(ground, fromX, fromY, fromZ: 0, playerLevel: 1, requireGeoReachable: false, out mobTemplateId, out x, out y, out z);
+
+    public static bool TryGetNearestReachableMobSpawn(
+        HuntingGround ground,
+        int fromX,
+        int fromY,
+        int fromZ,
+        int playerLevel,
+        out int mobTemplateId,
+        out int x,
+        out int y,
+        out int z)
+    {
+        return TryGetNearestMobSpawn(ground, fromX, fromY, fromZ, playerLevel, requireGeoReachable: true, out mobTemplateId, out x, out y, out z);
+    }
+
+    static bool TryGetNearestMobSpawn(
+        HuntingGround ground,
+        int fromX,
+        int fromY,
+        int fromZ,
+        int playerLevel,
+        bool requireGeoReachable,
+        out int mobTemplateId,
+        out int x,
+        out int y,
         out int z)
     {
         mobTemplateId = 0;
         x = y = z = 0;
-        if (ground.MobNpcIds.Count == 0)
-            return false;
+        HashSet<int> allowed = QaHuntTargetPicker.AllowedMobTemplates(ground, playerLevel);
+        if (allowed.Count == 0)
+            allowed = new HashSet<int>(ground.MobNpcIds);
 
-        var allowed = new HashSet<int>(ground.MobNpcIds);
-        SpawnRow? best = null;
-        int bestDist = int.MaxValue;
-        foreach (SpawnRow row in LoadRows())
+        var ranked = new List<(int Dist, SpawnRow Row)>();
+        foreach (SpawnRow row in EnumerateSpawnRows(ground))
         {
             if (!allowed.Contains(row.NpcId))
                 continue;
-            if (ground.FineageSpawnFiles.Count > 0
-                && !ground.FineageSpawnFiles.Any(f => row.SourceFile.EndsWith(f, StringComparison.OrdinalIgnoreCase)))
-                continue;
-
-            int dist = MotorGeometry.Distance2d(fromX, fromY, row.X, row.Y);
-            if (dist >= bestDist)
-                continue;
-            bestDist = dist;
-            best = row;
+            ranked.Add((MotorGeometry.Distance2d(fromX, fromY, row.X, row.Y), row));
         }
 
-        if (best is null)
-            return false;
+        ranked.Sort((a, b) => a.Dist.CompareTo(b.Dist));
+        foreach ((int _, SpawnRow row) in ranked)
+        {
+            if (requireGeoReachable
+                && !QaGeoEngine.IsStraightMoveReachable(fromX, fromY, fromZ, row.X, row.Y, row.Z)
+                && !QaGeoEngine.HasPath(fromX, fromY, fromZ, row.X, row.Y, row.Z))
+                continue;
 
-        mobTemplateId = best.NpcId;
-        x = best.X;
-        y = best.Y;
-        z = best.Z;
-        return true;
+            mobTemplateId = row.NpcId;
+            x = row.X;
+            y = row.Y;
+            z = row.Z;
+            return true;
+        }
+
+        return false;
     }
 
     static IReadOnlyList<SpawnRow> LoadRows()
@@ -91,5 +128,5 @@ public static class QaHuntingSpawnAnchorResolver
         }
     }
 
-    sealed record SpawnRow(int NpcId, int X, int Y, int Z, string SourceFile);
+    public sealed record SpawnRow(int NpcId, int X, int Y, int Z, string SourceFile);
 }

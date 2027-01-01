@@ -313,6 +313,17 @@ public sealed class BotObservationLog
         }
     }
 
+    public bool TryPickAttackTarget(IReadOnlySet<int> allowedTemplateIds, int maxRange, out int targetObjectId)
+    {
+        lock (_stateGate)
+        {
+            targetObjectId = _tracker.PickAttackableNpc(maxRange, out int dist, requiredTemplateId: null, allowedTemplateIds);
+            _lastPickedTarget = targetObjectId;
+            LastPickedTargetDistance = dist;
+            return targetObjectId > 0;
+        }
+    }
+
     public BotObservationLog(int botId, BotBagTracker? bag = null)
     {
         BotId = botId;
@@ -1003,7 +1014,11 @@ public sealed class BotObservationLog
         /// Nearest living attackable NPC within <paramref name="maxRange"/> of the observer.
         /// The observer is the entity whose spawn was marked <c>IsSelf</c>.
         /// </summary>
-        public int PickAttackableNpc(int maxRange, out int distance, int? requiredTemplateId = null)
+        public int PickAttackableNpc(
+            int maxRange,
+            out int distance,
+            int? requiredTemplateId = null,
+            IReadOnlySet<int>? allowedTemplateIds = null)
         {
             distance = -1;
             if (_selfEntityValue == 0 || !_byValue.TryGetValue(_selfEntityValue, out var self))
@@ -1016,6 +1031,8 @@ public sealed class BotObservationLog
                 if (ent.Despawned || !ent.Attackable || ent.Kind != EntityKindNet.Npc || !ent.Alive)
                     continue;
                 if (requiredTemplateId is int tid && ent.TemplateId != tid)
+                    continue;
+                if (allowedTemplateIds is not null && !allowedTemplateIds.Contains(ent.TemplateId))
                     continue;
                 int dist = Distance(self.X, self.Y, ent.X, ent.Y);
                 if (dist > maxRange)

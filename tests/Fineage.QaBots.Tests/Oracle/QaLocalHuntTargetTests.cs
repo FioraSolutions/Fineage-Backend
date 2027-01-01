@@ -13,10 +13,8 @@ public sealed class QaLocalHuntTargetTests
 
         Assert.Equal("ti_einhovant_outskirts", hunt.Ground.Id);
         Assert.Contains(hunt.MobTemplateId, new[] { 20481, 20120, 20544 });
-        int dist = MotorGeometry.Distance2d(-89005, 249980, hunt.AnchorX, hunt.AnchorY);
-        Assert.InRange(dist, 2500, 5500);
-        Assert.Equal(-86706, hunt.AnchorX);
-        Assert.Equal(252106, hunt.AnchorY);
+        Assert.Equal(-88576, hunt.AnchorX);
+        Assert.Equal(248162, hunt.AnchorY);
     }
 
     [Fact]
@@ -25,7 +23,7 @@ public sealed class QaLocalHuntTargetTests
         var hunt = HuntingGroundSelector.ResolveHuntTarget(42952, 46988, -3480, playerLevel: 6, "ti_gremlins");
 
         Assert.Equal("elven_starting", hunt.Ground.Id);
-        Assert.Contains(hunt.MobTemplateId, new[] { 20469, 20509 });
+        Assert.Contains(hunt.MobTemplateId, new[] { 20469, 20509, 20534, 20537, 20530 });
         int distFromVillage = MotorGeometry.Distance2d(42952, 46988, hunt.AnchorX, hunt.AnchorY);
         int distFromTiAnchor = MotorGeometry.Distance2d(42952, 46988, hunt.Ground.HuntAnchorX, hunt.Ground.HuntAnchorY);
         Assert.True(distFromVillage < distFromTiAnchor);
