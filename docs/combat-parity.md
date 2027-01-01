@@ -27,7 +27,7 @@ Feature-level status lives in [`mobius-parity-matrix.md`](mobius-parity-matrix.m
 5. NPC SS / spiritshot stock+chance done (#257 / #259); MagicSkillUse SS glow (2154) and raid-boss materialize shot stock still open.
 6. Wire: Unity client handler for `MagicSkillCanceled` `0x03AD` (zone emits on abort); clan war `RelationChanged` on declare/stop — PvP-flag-only relation polish open (#807).
 7. Pets / summons — matrix #17 (largest remaining combat feature).
-8. Spoil Festival 302 / Sweeper Festival 444 (AoE) not wired.
+8. ~~Spoil Festival 302 / Sweeper Festival 444 (AoE)~~ — Spoil Festival 302 wired; Festive Sweeper 444 (`TARGET_AREA_CORPSE_MOB`, affectRange 200) sweeps spoiled corpses in radius via `CorpseAffectTargets`.
 
 ## Slice 6 — attack-skill damage and timing
 - `data/skill-combat.json` (374 Mobius skills): power/mpConsume/mpInitialConsume per level, hit/cool/reuse, castRange.
@@ -153,9 +153,11 @@ Rules in `data/spoil.json` + `Fineage.Game.Services.SpoilRules`; applied by `Zon
 | Death | `RollCorpse` spoil list separate from droplist | Unchanged: `data/drops` corpse entries rolled only when spoiled |
 | Corpse time | DefaultCorpseTime 7 s + SpoiledCorpseExtendTime 10 s when spoiled | Same (17 s). **Fixed:** spoiled corpses no longer wait forever; unswept spoil decays with the corpse. |
 | Sweeper 42 | `ConditionPlayerCanSweep`: spoiled (343), spoiler or looter party (683), not old corpse — ≥2 s before decay (1247), slots/weight | Same; bag full 195 / weight 196 |
+| Festive Sweeper 444 | `TARGET_AREA_CORPSE_MOB` + `SWEEP`: same sweep gates per corpse in `skillRadius` 200 around the selected corpse primary; one `mpConsume` | `CorpseAffectTargets` + `ApplySweep` at hitTime; datapack `affectRange` 200, `mpConsume` 12 (aCis `0400-0499.xml`) |
+| Spoil Festival 302 | AREA spoil on living attackables in affect range | Wired (`HostileAffectTargets` + `ApplySpoil`) |
 | Loot | `takeSweep` → sweeper (party: `distributeItem`) + ConsumeBody | Done (#260): FINDERS_KEEPERS / RANDOM* / BY_TURN* via `PartyLootRules`; spoil respects *INCLUDING_SPOIL; adena split in range. Ground pickup uses the same rules with `spoil=false`. |
 
-Stubs: Spoil Festival 302 / Sweeper Festival 444 (AoE) not wired; spoil success ignores Mobius MEN/level-bonus extras (base `calcMagicSuccess` only). Admin hooks (opcodes 30/31, `FINEAGE_ZONE_ADMIN`) reuse the same core (admin spoil skips the roll and hate).
+Stubs: spoil success ignores Mobius MEN/level-bonus extras (base `calcMagicSuccess` only). Admin hooks (opcodes 30/31, `FINEAGE_ZONE_ADMIN`) reuse the same core (admin spoil skips the roll and hate).
 
 ## Herbs (auto-use on pickup)
 
@@ -185,7 +187,7 @@ Mobius `Creature.doCast` → `onMagicLaunchedTimer` → `onMagicHitTimer` → `c
 - At cast start: target/range checks, `mpInitialConsume` + reuse, MagicSkillUse fan-out, casting window. Spoil's free pre-checks (109 invalid, 357 already spoiled) stay at start.
 - At hitTime: the same launch checks as attack skills — target still alive (player target for friendly skills, NPC for bad ones), within escape range (`effectRange`, else `castRange`; self casts skip range/LoS) and in sight — then launch `mpConsume` (plus active song/dance surcharge on dances only), optional `hpConsume`, then the effect. Short MP at hit: SysMsg 24, `abortCast`, no effect and no HP cost. Item/free casts skip launch MP (`ChargeLaunchMp` false).
 - Interrupts: `skills.json` now carries Mobius `isMagic` as `magicType` (0 physical, 1 magic, 2 static) and `effectRange` (`scripts/gen_skill_cast_meta.py`, 366 / 264 of 622 skills). `breakCast` only interrupts magic/static casts, so Shield/Might/Heal/curses can be broken by a mob hit (SysMsg 27, effect lost) while Spoil (physical) cannot.
-- Still immediate: Sweeper 42 (static, 0.5 s — loot on cast start), NPC-cast newbie buffs / blessing, herbs, playtest abnormals.
+- At hitTime (0.5 s): Sweeper 42 and Festive Sweeper 444 (loot via `ApplySweep` / area sweep). Still immediate: NPC-cast newbie buffs / blessing, herbs, playtest abnormals.
 - Deferred: full channeling model, magicLvl/land-rate polish, buffs on magic crit, client cast-bar cancel packet.
 ## Movement speed (Mobius `Stat.MOVE_SPEED` / `runSpd`)
 

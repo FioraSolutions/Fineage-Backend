@@ -13,6 +13,7 @@ public sealed class SpoilRulesTests
         Assert.True(rules.IsSpoilSkill(302));
         Assert.Equal(28, rules.MagicLevel(302, 1));
         Assert.True(rules.IsSweepSkill(42));
+        Assert.True(rules.IsSweepSkill(444));
         Assert.Equal(10, rules.MagicLevel(254, 1));
         Assert.Equal(72, rules.MagicLevel(254, 11));
         Assert.Equal(72, rules.MagicLevel(254, 30));

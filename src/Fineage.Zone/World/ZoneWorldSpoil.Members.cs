@@ -89,12 +89,25 @@ public sealed partial class ZoneWorld
     string? TrySkillUseSpoilOrSweep(ZoneSession session, ZoneEntity player, SkillUseIntent request, SkillDefinition template,
         SkillLevelData levelData, int level, long now, bool sweep)
     {
-        int targetId = request.TargetObjectId > 0 ? request.TargetObjectId : session.SelectedTargetId;
-        if (targetId <= 0 || !_byId.TryGetValue(targetId, out var target) || !VisibleTo(player.ObjectId, targetId))
-            return SkillProtocol.Target;
+        bool areaSweep = sweep && SkillDefinition.IsAreaCorpseMobTarget(template.TargetType);
         bool areaSpoil = !sweep && template.TargetType.Equals("AREA", StringComparison.OrdinalIgnoreCase);
+        ZoneEntity target;
+        if (areaSweep)
+        {
+            if (!TryResolveAreaCorpseMobHostileTarget(session, player, request, template, now, out var primary,
+                    out var areaSweepError, sweepGates: true))
+                return areaSweepError;
+            target = primary!;
+        }
+        else
+        {
+            int targetId = request.TargetObjectId > 0 ? request.TargetObjectId : session.SelectedTargetId;
+            if (targetId <= 0 || !_byId.TryGetValue(targetId, out var picked) || !VisibleTo(player.ObjectId, targetId))
+                return SkillProtocol.Target;
+            target = picked;
+        }
 
-        if (sweep)
+        if (sweep && !areaSweep)
         {
             if (!TryValidateMobCorpseForSkill(session, player, target, template, request.SkillId, sweep: true,
                     requireDrainWindow: false, request.PendingTargetWireGeneration, out var sweepError))
@@ -102,12 +115,12 @@ public sealed partial class ZoneWorld
             if (!TryEnsureSingleCorpseCastRange(session, player, target, request, template, now, out var rangeError))
                 return rangeError;
         }
-        else if (target.Kind != ZoneEntityKind.Npc || !target.Attackable)
+        else if (!sweep && (target.Kind != ZoneEntityKind.Npc || !target.Attackable))
         {
             Notice(session, _spoilRules.Messages.InvalidTarget, "Invalid target.");
             return null;
         }
-        else if (!InSkillCastRange(player, target, template.CastRange))
+        else if (!sweep && !InSkillCastRange(player, target, template.CastRange))
         {
             long travelMs = ApproachTarget(player, target, SkillCastReach(template.CastRange, player, target));
             if (travelMs < 0)
@@ -115,7 +128,7 @@ public sealed partial class ZoneWorld
             player.Intent.AutoAttackTargetId = 0;
             SetPlayerCombatTarget(session, player, target);
             player.Intent.PendingCastSkillId = request.SkillId;
-            player.Intent.PendingCastTargetId = targetId;
+            player.Intent.PendingCastTargetId = target.ObjectId;
             player.Intent.PendingCastAtUnixMs = now + travelMs;
             return null;
         }
@@ -166,7 +179,13 @@ public sealed partial class ZoneWorld
             {
                 if (t.ObjectId != corpseId || RequireWireGeneration(t) != corpseWire || !IsNpcCorpse(t, at))
                     return;
-                ApplySweep(session, player, t);
+                if (areaSweep)
+                {
+                    foreach (var corpse in CorpseAffectTargets(player, t, template, level, at))
+                        ApplySweep(session, player, corpse);
+                }
+                else
+                    ApplySweep(session, player, t);
             }, allowDeadTarget: true);
         }
         else
