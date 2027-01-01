@@ -540,6 +540,11 @@ public sealed partial class PostgresAccountStore
             () => _inner.TryReplaceShortcuts(account, characterId, fence, shortcuts),
             conn => ReplaceChildRows(conn, account, characterId, fence, (c, t, id) => NormalizedStoreWriter.ReplaceShortcuts(c, t, id, shortcuts)));
 
+    public bool TryReplaceAutoShots(string account, int characterId, AccountSessionFence fence, IReadOnlyList<int> itemIds) =>
+        RunSilent(
+            () => _inner.TryReplaceAutoShots(account, characterId, fence, itemIds),
+            conn => ReplaceChildRows(conn, account, characterId, fence, (c, t, id) => NormalizedStoreWriter.ReplaceAutoShots(c, t, id, itemIds)));
+
     public bool TryReplaceMacros(string account, int characterId, AccountSessionFence fence, IReadOnlyList<StoredMacro> macros) =>
         RunSilent(
             () => _inner.TryReplaceMacros(account, characterId, fence, macros),

@@ -161,6 +161,8 @@ public sealed record CharacterRecord(
     IReadOnlyList<StoredItem>? Freight = null,
     bool Newbie = true,
     IReadOnlyList<StoredShortcut>? Shortcuts = null,
+    /// <summary>Mobius auto soul/spirit shot item ids (RequestAutoSoulShot). Null = never saved.</summary>
+    IReadOnlyList<int>? AutoShotItemIds = null,
     /// <summary>Mobius <c>character_macroses</c>. Null = never saved.</summary>
     IReadOnlyList<StoredMacro>? Macros = null,
     IReadOnlyList<StoredSkill>? LearnedSkills = null,

@@ -392,6 +392,7 @@ public sealed partial class ZoneWorld
         SaveVitals(session, entity);
         SaveQuestProgress(session, entity);
         SaveEffects(session, entity);
+        SaveAutoShots(session, entity);
         SavePresence(session, entity.X, entity.Y, entity.Z, touchAccess: false);
     }
 

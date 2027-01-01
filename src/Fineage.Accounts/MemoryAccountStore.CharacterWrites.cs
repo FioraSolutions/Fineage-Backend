@@ -359,6 +359,20 @@ public sealed partial class MemoryAccountStore
             character.Shortcuts = shortcuts.OrderBy(s => s.WorldSlot).Select(CopyShortcut).ToList());
     }
 
+    public bool TryReplaceAutoShots(string account, int characterId, AccountSessionFence fence, IReadOnlyList<int> itemIds)
+    {
+        ArgumentNullException.ThrowIfNull(itemIds);
+        var seen = new HashSet<int>();
+        foreach (int id in itemIds)
+        {
+            if (id < 1 || !seen.Add(id))
+                return false;
+        }
+
+        return TryMutateCharacter(account, characterId, fence, character =>
+            character.AutoShotItemIds = itemIds.OrderBy(id => id).ToList());
+    }
+
     public bool TryReplaceMacros(string account, int characterId, AccountSessionFence fence, IReadOnlyList<StoredMacro> macros)
     {
         ArgumentNullException.ThrowIfNull(macros);

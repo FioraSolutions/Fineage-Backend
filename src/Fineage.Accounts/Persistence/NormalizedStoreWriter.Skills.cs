@@ -136,6 +136,53 @@ static partial class NormalizedStoreWriter
         }
     }
 
+    public static void ReplaceAutoShots(
+        NpgsqlConnection conn,
+        NpgsqlTransaction? tx,
+        int characterId,
+        IReadOnlyList<int>? itemIds)
+    {
+        using (var del = conn.CreateCommand())
+        {
+            del.Transaction = tx;
+            del.CommandText = "DELETE FROM character_auto_shots WHERE character_id = @id";
+            del.Parameters.AddWithValue("id", characterId);
+            del.ExecuteNonQuery();
+        }
+
+        if (itemIds == null)
+            return;
+
+        foreach (int itemId in itemIds)
+        {
+            using var ins = conn.CreateCommand();
+            ins.Transaction = tx;
+            ins.CommandText =
+                """
+                INSERT INTO character_auto_shots (character_id, item_id)
+                VALUES (@cid, @iid)
+                ON CONFLICT (character_id, item_id) DO NOTHING
+                """;
+            ins.Parameters.AddWithValue("cid", characterId);
+            ins.Parameters.AddWithValue("iid", itemId);
+            ins.ExecuteNonQuery();
+        }
+    }
+
+    static List<int>? ReadAutoShots(JsonElement character)
+    {
+        if (!character.TryGetProperty("autoShotItemIds", out var arr) || arr.ValueKind != JsonValueKind.Array)
+            return null;
+        var rows = new List<int>();
+        foreach (var el in arr.EnumerateArray())
+        {
+            if (el.ValueKind == JsonValueKind.Number && el.TryGetInt32(out int id) && id > 0)
+                rows.Add(id);
+        }
+
+        return rows;
+    }
+
     public static void ReplaceMacros(
         NpgsqlConnection conn,
         NpgsqlTransaction? tx,

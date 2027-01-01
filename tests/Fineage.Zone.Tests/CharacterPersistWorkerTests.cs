@@ -254,10 +254,37 @@ public sealed class CharacterPersistWorkerTests
         }
     }
 
+    [Fact]
+    public void ReplaceAutoShots_coalesces_to_the_latest_version()
+    {
+        var store = MemoryAccountStore.InMemory();
+        var created = Character(store, "ashots", "Ash");
+        var counting = CountingStore.Wrap(store);
+        var worker = new CharacterPersistWorker(counting.Proxy);
+        var persist = new ZoneCharacterPersist(counting.Proxy, worker);
+        var session = BoundSession(created, store);
+        worker.Start();
+        worker.Pause();
+
+        persist.ReplaceAutoShots(session, [1835]);
+        persist.ReplaceAutoShots(session, [1835, 2509]);
+        persist.ReplaceAutoShots(session, [2509]);
+        Assert.Equal(1, worker.PendingCount);
+        Assert.Equal(0, counting.AutoShotWrites);
+
+        worker.Resume();
+        worker.Drain(TimeSpan.FromSeconds(5));
+        worker.Stop();
+
+        Assert.Equal([2509], store.FindById(created.Account, created.Id)!.AutoShotItemIds!);
+        Assert.Equal(1, counting.AutoShotWrites);
+    }
+
     class CountingStore : DispatchProxy
     {
         public IAccountStore Inner = null!;
         public int PresenceWrites;
+        public int AutoShotWrites;
         public IAccountStore Proxy => (IAccountStore)(object)this;
 
         public static CountingStore Wrap(IAccountStore inner)
@@ -271,6 +298,8 @@ public sealed class CharacterPersistWorkerTests
         {
             if (targetMethod!.Name == nameof(IAccountStore.TrySavePresence))
                 PresenceWrites++;
+            if (targetMethod.Name == nameof(IAccountStore.TryReplaceAutoShots))
+                AutoShotWrites++;
             return targetMethod.Invoke(Inner, args);
         }
     }

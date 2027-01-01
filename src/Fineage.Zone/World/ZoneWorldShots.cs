@@ -106,7 +106,10 @@ public sealed partial class ZoneWorld
                     soul ? "You do not have enough soulshots for that." : "You do not have enough spiritshots for that.");
                 // Mobius: auto use switches itself off when the stack cannot pay for a charge.
                 if (player.AutoShots.Remove(shot.ItemId))
+                {
                     SendAutoShotState(session, player, shot.ItemId, t.Name, false);
+                    SaveAutoShots(session, player);
+                }
                 return false;
         }
 
@@ -129,7 +132,10 @@ public sealed partial class ZoneWorld
             ShotNotice(session, soul ? SysMsgNotEnoughSoulshots : SysMsgNotEnoughSpiritshots,
                 soul ? "You do not have enough soulshots for that." : "You do not have enough spiritshots for that.");
             if (player.AutoShots.Remove(shot.ItemId))
+            {
                 SendAutoShotState(session, player, shot.ItemId, t.Name, false);
+                SaveAutoShots(session, player);
+            }
             return false;
         }
 
@@ -161,7 +167,10 @@ public sealed partial class ZoneWorld
         SaveInventory(session, player.Inventory);
         ZoneLog.Info($"shot object={player.ObjectId} item={shot.ItemId} consumed={need} left={(removed ? 0 : stack.Count)} auto={quiet}");
         if (removed && player.AutoShots.Remove(shot.ItemId))
+        {
             SendAutoShotState(session, player, shot.ItemId, t.Name, false);
+            SaveAutoShots(session, player);
+        }
         return true;
     }
 
@@ -180,7 +189,10 @@ public sealed partial class ZoneWorld
         if (!enable)
         {
             if (player.AutoShots.Remove(itemId))
+            {
                 SendAutoShotState(session, player, itemId, stack?.Template.Name ?? "", false);
+                SaveAutoShots(session, player);
+            }
             return null;
         }
         if (ShotRules.AutoEnableError(
@@ -211,6 +223,7 @@ public sealed partial class ZoneWorld
             TryChargeBeastShot(session, player, liveStack, quiet: false);
         else
             TryChargeShot(session, player, liveStack, quiet: false);
+        SaveAutoShots(session, player);
         return null;
     }
 
@@ -235,6 +248,7 @@ public sealed partial class ZoneWorld
                 player.AutoShots.Remove(itemId);
                 if (!IsBeastShot(itemId))
                     SendAutoShotState(player.Session, player, itemId, "", false);
+                SaveAutoShots(player.Session, player);
                 continue;
             }
             if (IsBeastShot(itemId))

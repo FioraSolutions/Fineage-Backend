@@ -84,6 +84,7 @@ public sealed partial class MemoryAccountStore
         public List<StoredItemDto>? Freight { get; set; }
         public bool Newbie { get; set; } = true;
         public List<StoredShortcutDto>? Shortcuts { get; set; }
+        public List<int>? AutoShotItemIds { get; set; }
         public List<StoredMacroDto>? Macros { get; set; }
         public List<StoredSkillDto>? LearnedSkills { get; set; }
         public int DeathPenaltyLevel { get; set; }

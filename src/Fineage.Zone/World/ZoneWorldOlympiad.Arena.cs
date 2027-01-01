@@ -94,12 +94,15 @@ public sealed partial class ZoneWorld
         // Mobius: shots discharged, auto shots off, restricted gear off, short reuses ready.
         player.SoulshotCharged = false;
         player.SpiritshotCharge = 0;
-        foreach (int shotId in player.AutoShots.ToList())
+        var enabledAutoShots = player.AutoShots.ToList();
+        foreach (int shotId in enabledAutoShots)
         {
             player.AutoShots.Remove(shotId);
             if (player.Session is { } shotSession)
                 SendAutoShotState(shotSession, player, shotId, _game.Items.Require(shotId).Name, false);
         }
+        if (enabledAutoShots.Count > 0 && player.Session is { } autoSession)
+            SaveAutoShots(autoSession, player);
         UnequipOlympiadRestricted(player);
         ResetOlympiadReuse(player);
         RefreshClanSkills(player, ClanOf(player.ObjectId)); // clan skills rest inside

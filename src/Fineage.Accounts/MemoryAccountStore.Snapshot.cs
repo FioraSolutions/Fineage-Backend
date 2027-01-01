@@ -311,6 +311,7 @@ public sealed partial class MemoryAccountStore
             character.Shortcuts == null
                 ? null
                 : character.Shortcuts.Select(s => new StoredShortcut(s.Slot, s.Page, s.Type, s.Id, s.Level)).ToArray(),
+            character.AutoShotItemIds?.ToArray(),
             character.Macros == null
                 ? null
                 : character.Macros.Select(m => new StoredMacro(

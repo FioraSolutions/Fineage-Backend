@@ -433,6 +433,7 @@ public sealed partial class ZoneWorld
         }
 
         LoadShortcuts(entity, stored);
+        LoadAutoShots(entity, stored);
         LoadMacros(entity, stored);
         RefreshGradePenalty(entity);
         EnsureFreightLoaded(entity, stored);
