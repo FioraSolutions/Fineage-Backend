@@ -164,6 +164,44 @@ public sealed class KillRewardTests
         Assert.Equal(2, KillNotices(rec).Count);
     }
 
+    /// <summary>aCis L2Attackable.java:384-385 — dead party members are skipped before reward.</summary>
+    [Fact]
+    public async Task Dead_in_range_party_mate_earns_no_kill_exp()
+    {
+        var (kit, mob, _) = await SetupAsync();
+        var (_, killer) = await kit.EnterAsync();
+        var (_, mate) = await kit.EnterAsync(x: NetTestKit.ElfX + 50);
+        kit.World.FormQuestParty(killer, mate);
+        mate.Dead = true;
+        mate.CurHp = 0;
+        long baseMate = mate.Exp;
+        mob.DamageBy[killer.ObjectId] = 1000;
+
+        kit.World.ApplyQuestKillReward(killer, mob);
+
+        Assert.Equal(0, mate.Exp - baseMate);
+        Assert.Equal(MobExp, killer.Exp);
+    }
+
+    /// <summary>aCis Util.checkIfInRange(ALT_PARTY_RANGE, corpse, member, true) — vertical separation counts.</summary>
+    [Fact]
+    public async Task Party_mate_beyond_3D_vertical_range_earns_no_kill_exp()
+    {
+        var (kit, mob, _) = await SetupAsync();
+        var (_, near) = await kit.EnterAsync();
+        int zFar = near.Z + PartyLootDistributionAcisTests.PartyReachVerticalMargin;
+        var (_, far) = await kit.EnterAsync(x: near.X + 10, y: near.Y, z: zFar);
+        kit.World.FormQuestParty(near, far);
+        long baseFar = far.Exp;
+        mob.DamageBy[near.ObjectId] = 500;
+        mob.DamageBy[far.ObjectId] = 500;
+
+        kit.World.ApplyQuestKillReward(near, mob);
+
+        Assert.Equal(0, far.Exp - baseFar);
+        Assert.Equal(MobExp, near.Exp);
+    }
+
     [Fact]
     public async Task Attacker_out_of_party_range_gets_nothing()
     {

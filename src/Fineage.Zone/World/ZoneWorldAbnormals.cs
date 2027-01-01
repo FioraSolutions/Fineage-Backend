@@ -10,6 +10,19 @@ namespace Fineage.Zone.World;
 
 public sealed partial class ZoneWorld
 {
+    readonly AcisSkillEffectStackCatalog _acisEffectStack = AcisSkillEffectStackCatalog.LoadDefault();
+
+    internal EffectListSlotPolicy.SkillResolver TestAbnormalSkillResolver => AbnormalSkillResolver;
+
+    EffectListSlotPolicy.SkillResolver AbnormalSkillResolver => new(
+        id => _game.Skills.Find(id)?.IsDebuff ?? false,
+        id => _game.Skills.Find(id) is { } t && IsToggleSkill(t),
+        id =>
+        {
+            if (_acisEffectStack.TryGet(id, 1, out var row) && row.AcisSkillType.Length > 0)
+                return row.AcisSkillType;
+            return _game.Skills.Find(id)?.AcisSkillType ?? "";
+        });
     /// <summary>
     /// Apply a skill abnormal. Debuffs roll pinned aCis <c>calcSkillSuccess</c> / <c>calcEffectSuccess</c>
     /// unless <paramref name="force"/> (admin packs). Returns false when resisted (no abnormal written).
@@ -59,21 +72,29 @@ public sealed partial class ZoneWorld
                     template))
                 duration *= 2;
         }
-        // The land roll already passed; a lower-level same-slot occupant is rejected silently
-        // (Mobius EffectList.add returns without initializeEffects) and is not a resist.
-        // A live BlockBuffSlot lists abnormal types that must not land. The set is the live
-        // abnormals, so the block ends when that abnormal expires.
+        // aCis CharEffectList: a weaker same-stackOrder buff is suspended (not a resist). BlockBuffSlot still
+        // consumes a cast that never writes an icon.
+        RunDispelBySlotProbabilityOnLand(target, template.SkillId, levelData.Level, attacker);
         if (IncomingSlotBlocked(target, template.AbnormalType))
             return true;
-        if (!ZoneAbnormals.Apply(
-            target.Abnormals,
+        int divine = 0;
+        if (target.Kind == ZoneEntityKind.Player)
+            target.KnownSkills.TryGetValue(EffectListSlotPolicy.DivineInspirationSkillId, out divine);
+        var applyArgs = ZoneAbnormalApplyArgs.FromCatalog(
+            _acisEffectStack,
             template.SkillId,
+            levelData.Level,
             levelData.AbnormalLevel,
             duration,
             nowUnixMs,
-            levelData.Level,
             template.AbnormalType,
-            effectorObjectId: attacker?.ObjectId ?? 0))
+            attacker?.ObjectId ?? 0,
+            template,
+            AbnormalSkillResolver,
+            EffectListSlotPolicy.MaxBuffCount(divine),
+            _herbs.IsHerbSkill(template.SkillId),
+            isSevenSigns: false);
+        if (!ZoneAbnormals.Apply(target.Abnormals, applyArgs))
             return true;
         if (TryFindAbnormal(target, template.SkillId, out var applied))
             InitMdotOnAbnormal(applied, template.SkillId, levelData.Level, nowUnixMs);

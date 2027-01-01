@@ -20,7 +20,8 @@ sealed class SummonState
     public int UpkeepCount { get; init; }
     public long UpkeepIntervalMs { get; init; }
     public long UpkeepRemainingMs { get; set; }
-    public double ExpMultiplier { get; init; } = 1;
+    /// <summary>aCis <c>Servitor.getExpPenalty</c>: owner keeps (1 − penalty) of kill exp/sp while the servitor is out.</summary>
+    public float ExpPenalty { get; init; }
     public IReadOnlyList<(int SkillId, int Level)> Skills { get; set; } = [];
 
     /// <summary>Mobius <c>Summon.getFollowStatus</c>: true runs after the owner, false stays put.</summary>
