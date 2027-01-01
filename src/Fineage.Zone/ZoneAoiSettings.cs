@@ -1,6 +1,7 @@
 using Fineage.Accounts;
 using Fineage.Game.Economy;
 using Fineage.Zone.Bosses;
+using Fineage.Zone.Geo;
 using Fineage.Zone.Interest;
 using Fineage.Zone.Olympiad;
 using Fineage.Zone.Punishment;
@@ -56,7 +57,8 @@ public static class ZoneAoiSettings
         ILedgerJournal? ledgerJournal = null,
         PunishmentManager? punishments = null,
         RaidBossPointsManager? raidBossPoints = null,
-        Fineage.Zone.Time.IZoneTime? time = null)
+        Fineage.Zone.Time.IZoneTime? time = null,
+        GeoEngine? geo = null)
     {
         int spawnProtection = ZonePlayerSpawnSettings.SpawnProtectionSecondsFromEnvironment();
         if (aoi != null)
@@ -67,6 +69,7 @@ public static class ZoneAoiSettings
                 trainerSpLearn,
                 adminPolicy,
                 aoi: aoi,
+                geo: geo,
                 accounts: accounts,
                 sevenSigns: sevenSigns,
                 festivalRuntime: festivalRuntime,
@@ -89,6 +92,7 @@ public static class ZoneAoiSettings
                 trainerSpLearn,
                 adminPolicy,
                 aoi: new GridAoi(cell),
+                geo: geo,
                 accounts: accounts,
                 sevenSigns: sevenSigns,
                 festivalRuntime: festivalRuntime,
@@ -104,8 +108,8 @@ public static class ZoneAoiSettings
 
         int range = InterestRange;
         return range <= 0
-            ? new ZoneWorld(loadTestCombat, expertisePenalty, trainerSpLearn, adminPolicy, accounts: accounts, sevenSigns: sevenSigns, includeEnabledMaps: includeEnabledMaps, bosses: bosses, olympiad: olympiad, ledgerJournal: ledgerJournal, punishments: punishments, raidBossPoints: raidBossPoints, time: time, playerSpawnProtectionSeconds: spawnProtection)
-            : new ZoneWorld(loadTestCombat, expertisePenalty, trainerSpLearn, adminPolicy, aoi: new RangeAoi(range), accounts: accounts, sevenSigns: sevenSigns, includeEnabledMaps: includeEnabledMaps, bosses: bosses, olympiad: olympiad, ledgerJournal: ledgerJournal, punishments: punishments, raidBossPoints: raidBossPoints, time: time, playerSpawnProtectionSeconds: spawnProtection);
+            ? new ZoneWorld(loadTestCombat, expertisePenalty, trainerSpLearn, adminPolicy, geo: geo, accounts: accounts, sevenSigns: sevenSigns, includeEnabledMaps: includeEnabledMaps, bosses: bosses, olympiad: olympiad, ledgerJournal: ledgerJournal, punishments: punishments, raidBossPoints: raidBossPoints, time: time, playerSpawnProtectionSeconds: spawnProtection)
+            : new ZoneWorld(loadTestCombat, expertisePenalty, trainerSpLearn, adminPolicy, aoi: new RangeAoi(range), geo: geo, accounts: accounts, sevenSigns: sevenSigns, includeEnabledMaps: includeEnabledMaps, bosses: bosses, olympiad: olympiad, ledgerJournal: ledgerJournal, punishments: punishments, raidBossPoints: raidBossPoints, time: time, playerSpawnProtectionSeconds: spawnProtection);
     }
 
     static int ReadInt(string name, int fallback, int min, int max)

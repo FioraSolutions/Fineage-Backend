@@ -125,6 +125,18 @@ GUARD_GLOBS: dict[str, tuple[str, ...]] = {
         ".github/workflows/pr-guards.yml",
         "scripts/ci-pr-guards.sh",
     ),
+    "geodata-regions-check": (
+        "data/geodata-regions.json",
+        "data/spawns/**",
+        "data/raidbosses.json",
+        "data/map-regions.json",
+        "data/water-zones.json",
+        "scripts/gen-geodata-regions.py",
+        "tests/Fineage.Zone.Tests/GeodataRegionsCoverageTests.cs",
+        ".github/workflows/pr-guards.yml",
+        "scripts/ci-pr-guards.sh",
+        "scripts/ci-pr-paths-touch.py",
+    ),
     "teleports-check": (
         "data/teleports.json",
         "data/html/teleporter/**",

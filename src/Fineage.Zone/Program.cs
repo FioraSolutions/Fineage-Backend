@@ -203,7 +203,7 @@ try
     string dataDir = Path.Combine(AppContext.BaseDirectory, "data");
     Required.Registry.AssertBootPacksPresent(dataDir);
     Fineage.Zone.RequiredData.RequiredDataCrossCheck.AssertClean(dataDir, Required.Registry);
-    _ = GeoEngine.LoadDefault();
+    var geo = GeoEngine.LoadDefault();
     // Composition root: the only place the environment is read for these two boot-time world flags; ZoneWorld
     // receives them explicitly and never consults the environment itself.
     // #1589a: sim-thread IAccountStore Postgres opens are counted in fineage.accounts.sim_thread_postgres_access only.
@@ -222,7 +222,8 @@ try
         ledgerJournal: accounts.OpenLedgerJournal(),
         punishments: punishments,
         raidBossPoints: raidBossPoints,
-        time: time);
+        time: time,
+        geo: geo);
     long loadedAtUnixMs = time.UtcNow.ToUnixTimeMilliseconds();
     world.UseWorldState(worldState);
     world.UseLottery(Fineage.Zone.Lottery.LotteryBoard.Open(worldState, loadedAtUnixMs));

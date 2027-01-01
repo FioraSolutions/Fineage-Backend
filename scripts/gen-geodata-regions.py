@@ -1,0 +1,190 @@
+#!/usr/bin/env python3
+"""Generate data/geodata-regions.json (Tier B world tile manifest for production geodata).
+
+Tier B covers every Interlude 32768-unit map tile that the enabled world datapack can place actors on,
+plus map-region respawn tiles that also have swim water cuboids (Mobius water movement needs geo).
+
+Rules (keep GeodataRegionsCoverageTests in sync):
+  1. Enabled spawn maps (data/spawns/*.json): NPC x/y, territory nodes, and map filenames ending in _XX_YY.json.
+  2. Enabled raid bosses (data/raidbosses.json).
+  3. Map-region respawn points (data/map-regions.json) when the tile is already in (1–2) OR water-zones.json
+     names a cuboid XX_YY_* on that tile.
+
+Tile index matches MapRegionCatalog / GeoEngine: (x >> 15) + 20, (y >> 15) + 18.
+
+Usage:
+  python3 scripts/gen-geodata-regions.py
+  python3 scripts/gen-geodata-regions.py --check
+"""
+from __future__ import annotations
+
+import json
+import math
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+OUT = ROOT / "data" / "geodata-regions.json"
+SPAWNS = ROOT / "data" / "spawns"
+RAID_BOSSES = ROOT / "data" / "raidbosses.json"
+MAP_REGIONS = ROOT / "data" / "map-regions.json"
+WATER_ZONES = ROOT / "data" / "water-zones.json"
+
+TILE_SIZE = 32768
+TILE_OFFSET_X = 20
+TILE_OFFSET_Y = 18
+TIER_B_TILE_COUNT = 103
+REGION_RE = re.compile(r"^(\d+)_(\d+)$")
+FILENAME_TILE_RE = re.compile(r"_(\d+)_(\d+)\.json$")
+WATER_NAME_RE = re.compile(r"^(\d+_\d+)_")
+
+
+def tile_index(world_x: int, world_y: int) -> tuple[int, int]:
+    return (math.floor(world_x / TILE_SIZE) + TILE_OFFSET_X, math.floor(world_y / TILE_SIZE) + TILE_OFFSET_Y)
+
+
+def tile_name(tx: int, ty: int) -> str:
+    return f"{tx}_{ty}"
+
+
+def parse_tile_name(name: str) -> tuple[int, int]:
+    m = REGION_RE.match(name)
+    if not m:
+        raise ValueError(f"invalid region name {name!r}")
+    return int(m.group(1)), int(m.group(2))
+
+
+def water_tile_stems() -> set[str]:
+    if not WATER_ZONES.is_file():
+        raise SystemExit(f"missing {WATER_ZONES}")
+    stems: set[str] = set()
+    for zone in json.loads(WATER_ZONES.read_text(encoding="utf-8")):
+        m = WATER_NAME_RE.match(zone.get("name", ""))
+        if m:
+            stems.add(m.group(1))
+    return stems
+
+
+def collect_base_tiles() -> set[tuple[int, int]]:
+    if not SPAWNS.is_dir():
+        raise SystemExit(f"missing spawn directory {SPAWNS}")
+    tiles: set[tuple[int, int]] = set()
+    for path in sorted(SPAWNS.glob("*.json")):
+        doc = json.loads(path.read_text(encoding="utf-8"))
+        if not doc.get("enabled", False):
+            continue
+        m = FILENAME_TILE_RE.search(path.name)
+        if m:
+            tiles.add((int(m.group(1)), int(m.group(2))))
+        for npc in doc.get("npcs", []):
+            if "x" in npc and "y" in npc:
+                tiles.add(tile_index(int(npc["x"]), int(npc["y"])))
+        for terr in doc.get("territories", []) or []:
+            for node in terr.get("nodes", []) or terr.get("points", []) or []:
+                if isinstance(node, list) and len(node) >= 2:
+                    tiles.add(tile_index(int(node[0]), int(node[1])))
+                elif isinstance(node, dict) and "x" in node and "y" in node:
+                    tiles.add(tile_index(int(node["x"]), int(node["y"])))
+    if not RAID_BOSSES.is_file():
+        raise SystemExit(f"missing {RAID_BOSSES}")
+    for row in json.loads(RAID_BOSSES.read_text(encoding="utf-8")).get("bosses", []):
+        if row.get("enabled", True) is False:
+            continue
+        if "x" in row and "y" in row:
+            tiles.add(tile_index(int(row["x"]), int(row["y"])))
+    if not tiles:
+        raise SystemExit("Tier B base tile set is empty (no enabled spawn / raid coordinates)")
+    return tiles
+
+
+def collect_respawn_tiles() -> set[tuple[int, int]]:
+    if not MAP_REGIONS.is_file():
+        raise SystemExit(f"missing {MAP_REGIONS}")
+    tiles: set[tuple[int, int]] = set()
+    doc = json.loads(MAP_REGIONS.read_text(encoding="utf-8"))
+    for region in doc.get("regions", []):
+        for pt in region.get("respawnPoints", []):
+            tiles.add(tile_index(int(pt["x"]), int(pt["y"])))
+    return tiles
+
+
+def collect_tier_b_tiles() -> list[str]:
+    base = collect_base_tiles()
+    respawn = collect_respawn_tiles()
+    water = water_tile_stems()
+    tier: set[tuple[int, int]] = set(base)
+    for t in respawn:
+        name = tile_name(*t)
+        if t in base or name in water:
+            tier.add(t)
+    names = sorted(tile_name(tx, ty) for tx, ty in tier)
+    if len(names) != TIER_B_TILE_COUNT:
+        raise SystemExit(
+            f"Tier B tile count is {len(names)}, expected {TIER_B_TILE_COUNT}; "
+            "update TIER_B_TILE_COUNT only after verifying spawn/water/map-region inputs"
+        )
+    return names
+
+
+def build_document(regions: list[str]) -> dict:
+    return {
+        "version": 2,
+        "tier": "B",
+        "reference": (
+            "Generated by scripts/gen-geodata-regions.py. Tier B = enabled world occupancy tiles "
+            "(spawns + raid bosses) plus map-region respawn tiles that have swim water cuboids."
+        ),
+        "regions": regions,
+    }
+
+
+def write_manifest() -> None:
+    regions = collect_tier_b_tiles()
+    text = json.dumps(build_document(regions), indent=2, ensure_ascii=False) + "\n"
+    OUT.write_text(text, encoding="utf-8")
+    print(f"wrote {OUT.relative_to(ROOT)} ({len(regions)} regions)")
+
+
+def check_manifest() -> None:
+    if not OUT.is_file():
+        raise SystemExit(f"missing {OUT} (run python3 scripts/gen-geodata-regions.py)")
+    doc = json.loads(OUT.read_text(encoding="utf-8"))
+    expected = collect_tier_b_tiles()
+    on_disk = doc.get("regions")
+    if not isinstance(on_disk, list) or not all(isinstance(r, str) for r in on_disk):
+        raise SystemExit(f"{OUT}: regions must be a non-empty string array")
+    if on_disk != expected:
+        import difflib
+
+        diff = "\n".join(
+            difflib.unified_diff(
+                [f"{r}\n" for r in on_disk],
+                [f"{r}\n" for r in expected],
+                fromfile=str(OUT),
+                tofile="expected",
+            )
+        )
+        raise SystemExit(
+            f"{OUT} is stale ({len(on_disk)} regions on disk, {len(expected)} expected).\n"
+            f"Regenerate: python3 scripts/gen-geodata-regions.py\n{diff}"
+        )
+    seen: set[str] = set()
+    for name in on_disk:
+        if name in seen:
+            raise SystemExit(f"{OUT}: duplicate region {name}")
+        seen.add(name)
+        parse_tile_name(name)
+    print(f"ok {OUT.relative_to(ROOT)} ({len(on_disk)} Tier B regions)")
+
+
+def main() -> int:
+    if "--check" in sys.argv[1:]:
+        check_manifest()
+        return 0
+    write_manifest()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

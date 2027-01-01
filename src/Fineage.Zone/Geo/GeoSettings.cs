@@ -43,11 +43,19 @@ public static class GeoSettings
             if (doc.RootElement.TryGetProperty("regions", out var regions) && regions.ValueKind == JsonValueKind.Array)
             {
                 var list = new List<string>();
+                var seen = new HashSet<string>(StringComparer.Ordinal);
                 foreach (var el in regions.EnumerateArray())
                 {
                     if (el.ValueKind != JsonValueKind.String || el.GetString() is not { Length: > 0 } name)
                         throw new InvalidDataException($"[geo] {manifest} regions must be non-empty strings.");
-                    list.Add(name.Trim());
+                    name = name.Trim();
+                    if (!seen.Add(name))
+                    {
+                        throw new InvalidDataException(
+                            $"[geo] {manifest} lists duplicate region {name}.");
+                    }
+
+                    list.Add(name);
                 }
 
                 if (list.Count == 0)

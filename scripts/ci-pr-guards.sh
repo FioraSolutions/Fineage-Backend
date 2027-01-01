@@ -170,6 +170,11 @@ run_teleports_check() {
   python3 tools/import_acis_teleports.py --check
 }
 
+run_geodata_regions_check() {
+  echo "=== geodata-regions-check ==="
+  python3 scripts/gen-geodata-regions.py --check
+}
+
 cd "$(git rev-parse --show-toplevel)"
 git fetch origin "$BASE_REF" --depth=1 2>/dev/null || true
 
@@ -184,5 +189,6 @@ if paths_touch quest-data-check; then run_quest_data_check; else skip_guard ques
 if paths_touch acis-regen-check; then run_acis_regen_check; else skip_guard acis-regen-check; fi
 if paths_touch zone-types-check; then run_zone_types_check; else skip_guard zone-types-check; fi
 if paths_touch teleports-check; then run_teleports_check; else skip_guard teleports-check; fi
+if paths_touch geodata-regions-check; then run_geodata_regions_check; else skip_guard geodata-regions-check; fi
 
 echo "pr-guards finished OK."
