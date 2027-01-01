@@ -403,6 +403,20 @@ public sealed partial class ZoneWorld
 
     internal void StopCharacterSnapshots() => _snapshots.Stop();
 
+    internal void StartClanWorldPersist() => _clanWorldPersist.Start();
+
+    internal void PauseClanWorldPersist() => _clanWorldPersist.Pause();
+
+    internal void ResumeClanWorldPersist() => _clanWorldPersist.Resume();
+
+    internal void StopClanWorldPersist() => _clanWorldPersist.Stop();
+
+    internal int ClanWorldPersistWriterThreadId => _clanWorldPersist.LastWriterThreadId;
+
+    internal bool ClanWorldPersistPending => _clanWorldPersist.PendingCount > 0;
+
+    internal bool DrainClanWorldPersist(TimeSpan budget) => _clanWorldPersist.Drain(budget);
+
     internal void StartEconomyPersist() => _economyPersist?.Start();
 
     internal void StopEconomyPersist() => _economyPersist?.Stop();

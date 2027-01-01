@@ -118,7 +118,7 @@ public sealed partial class ZoneWorld
         var owners = new Dictionary<int, int>();
         foreach (var clan in _clan.All)
             owners[clan.Id] = clan.CastleId;
-        return _accounts.SaveSiege(_siege.Board.ExportCastles(), _siege.Board.ExportClans(), owners);
+        return _clanWorld.EnqueueSiege(_siege.Board.ExportCastles(), _siege.Board.ExportClans(), owners);
     }
 
     SiegeClanInfo? ClanInfoFor(int characterId)
