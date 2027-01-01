@@ -24,19 +24,19 @@ public sealed class ZoneAbnormalStackTests
         int maxBuff = int.MaxValue,
         string acisType = "BUFF",
         bool debuff = false) => new()
-    {
-        EffectId = id,
-        AbnormalLevel = abnormalLevel > 0 ? abnormalLevel : level,
-        DurationSeconds = 120,
-        NowUnixMs = 0,
-        SkillLevel = level,
-        StackType = stackType,
-        StackOrder = stackOrder,
-        MaxBuffCount = maxBuff,
-        SkillResolver = BuffOnly,
-        AcisSkillType = acisType,
-        IsDebuff = debuff
-    };
+        {
+            EffectId = id,
+            AbnormalLevel = abnormalLevel > 0 ? abnormalLevel : level,
+            DurationSeconds = 120,
+            NowUnixMs = 0,
+            SkillLevel = level,
+            StackType = stackType,
+            StackOrder = stackOrder,
+            MaxBuffCount = maxBuff,
+            SkillResolver = BuffOnly,
+            AcisSkillType = acisType,
+            IsDebuff = debuff
+        };
 
     [Fact]
     public void Same_stack_equal_order_replaces_and_refreshes_duration()
