@@ -430,9 +430,6 @@ public sealed partial class ZoneWorld
     /// <summary>Test hook: the next logout flush throws (simulates a failing character store).</summary>
     internal bool FailNextLogoutFlush { get; set; }
 
-    /// <summary>Tests only. When &gt;= 0, the trade row transfer with this zero-based index fails after prior rows succeed.</summary>
-    internal int TradeFailTransferAfterSuccess { get; set; } = -1;
-
     /// <summary>
     /// Drains queued character snapshots, then drops the account session lease. Lease release must follow the flush so
     /// background persist workers still hold a valid <see cref="AccountSessionFence"/>.

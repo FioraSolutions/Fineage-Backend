@@ -1,5 +1,6 @@
 using Fineage.Accounts;
 using Fineage.Game;
+using Fineage.Testing;
 using Fineage.Game.Economy;
 using Fineage.Protocol;
 using Fineage.Zone.Augmentation;
@@ -12,8 +13,6 @@ namespace Fineage.Zone.Tests;
 public sealed class TradeCommitEligibilityTests
 {
     const int Adena = 57;
-    const int Harvester = 5125;
-
     static bool Offerable(ItemInstance item) =>
         !item.IsEquipped && item.Template.CanDropTradeStore && item.Count >= 1 && !AugmentationRules.IsAugmented(item);
 
@@ -59,53 +58,41 @@ public sealed class TradeCommitEligibilityTests
     }
 
     [Fact]
-    public async Task A_failed_row_transfer_rolls_back_both_bags_and_persisted_rows()
+    public async Task Journal_rejection_after_transfer_restores_bags_and_persisted_rows()
     {
-        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
+        var journal = new RejectTradeSettleJournal();
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, ledgerJournal: journal);
         bench.World.StartCharacterSnapshots();
         try
         {
-            var seller = await bench.EnterAsync("trs", "TrSeller",
-                items: [new StoredItem(Harvester, 1, -1), new StoredItem(Harvester, 1, -1), new StoredItem(Adena, 50, -1)]);
-            var buyer = await bench.EnterAsync("trb", "TrBuyer", items: [new StoredItem(Adena, 500, -1)]);
-            int pieceA = seller.Slots(Harvester)[0];
-            int pieceB = seller.Slots(Harvester)[1];
+            var seller = await bench.EnterAsync("jrs", "JrSeller");
+            var buyer = await bench.EnterAsync("jrb", "JrBuyer");
+            Assert.Null(await bench.World.TryGiveItemAsync(buyer.Session, Adena, 500, default));
+            var piece = seller.Inventory.Items.First(item => Offerable(item) && !item.Template.Stackable);
             int buyerAdena = buyer.Slot(Adena);
-            var sellerRowsBefore = CharacterInventory.Rows(seller.Inventory);
-            var buyerRowsBefore = CharacterInventory.Rows(buyer.Inventory);
-            var sellerSavedBefore = seller.Saved();
-            var buyerSavedBefore = buyer.Saved();
+
+            var sellerRows = CharacterInventory.Rows(seller.Inventory);
+            var buyerRows = CharacterInventory.Rows(buyer.Inventory);
+            var sellerSaved = seller.Saved();
+            var buyerSaved = buyer.Saved();
 
             Assert.Null(await bench.World.TryTradeRequestAsync(
                 seller.Session, new TradeRequestMsg { TargetObjectId = buyer.ObjectId }, default));
             Assert.Null(await bench.World.TryTradeAnswerAsync(
                 buyer.Session, new TradeAnswerRequestMsg { RequestorObjectId = seller.ObjectId, Response = 1 }, default));
             Assert.Null(await bench.World.TryTradeAddItemAsync(
-                seller.Session, new TradeAddItemRequestMsg { InventoryObjectId = pieceA, Count = 1 }, default));
+                seller.Session, new TradeAddItemRequestMsg { InventoryObjectId = piece.ObjectId, Count = 1 }, default));
             Assert.Null(await bench.World.TryTradeAddItemAsync(
-                seller.Session, new TradeAddItemRequestMsg { InventoryObjectId = pieceB, Count = 1 }, default));
-            Assert.Null(await bench.World.TryTradeAddItemAsync(
-                buyer.Session, new TradeAddItemRequestMsg { InventoryObjectId = buyerAdena, Count = 200 }, default));
-
-            bench.World.TradeFailTransferAfterSuccess = 1;
+                buyer.Session, new TradeAddItemRequestMsg { InventoryObjectId = buyerAdena, Count = 100 }, default));
             Assert.Null(await bench.World.TryTradeDoneAsync(seller.Session, new TradeDoneRequestMsg { Response = 1 }, default));
             Assert.Null(await bench.World.TryTradeDoneAsync(buyer.Session, new TradeDoneRequestMsg { Response = 1 }, default));
-            bench.World.TradeFailTransferAfterSuccess = -1;
 
-            Assert.Equal(sellerRowsBefore, CharacterInventory.Rows(seller.Inventory));
-            Assert.Equal(buyerRowsBefore, CharacterInventory.Rows(buyer.Inventory));
-            Assert.DoesNotContain(bench.Ledger.Entries, entry => entry.Transaction.Kind == LedgerTxKind.TradeSettle);
-
-            Assert.Equal(sellerSavedBefore, seller.Saved());
-            Assert.Equal(buyerSavedBefore, buyer.Saved());
-
-            Assert.Null(await bench.World.TryMoveAsync(
-                seller.Session, seller.Player.X + 1, seller.Player.Y, seller.Player.Z, CancellationToken.None));
+            Assert.Equal(sellerRows, CharacterInventory.Rows(seller.Inventory));
+            Assert.Equal(buyerRows, CharacterInventory.Rows(buyer.Inventory));
             bench.World.StepSimulation();
-            Assert.Equal(sellerRowsBefore, CharacterInventory.Rows(seller.Inventory));
-            Assert.Equal(buyerRowsBefore, CharacterInventory.Rows(buyer.Inventory));
-            Assert.Equal(sellerSavedBefore, seller.Saved());
-            Assert.Equal(buyerSavedBefore, buyer.Saved());
+            Assert.Equal(sellerSaved, seller.Saved());
+            Assert.Equal(buyerSaved, buyer.Saved());
+            Assert.DoesNotContain(bench.Ledger.Entries, entry => entry.Transaction.Kind == LedgerTxKind.TradeSettle);
         }
         finally
         {
@@ -113,11 +100,25 @@ public sealed class TradeCommitEligibilityTests
         }
     }
 
-    static async Task OpenAsync(NetTestKit kit, ZoneSession seller, ZoneSession buyer, ZoneEntity sellerEntity)
+    static async Task<(NetTestKit Kit, ZoneSession Seller, ZoneEntity SellerEntity)> OpenAsync(
+        NetTestKit kit, ZoneSession seller, ZoneSession buyer, ZoneEntity sellerEntity)
     {
         Assert.Null(await kit.World.TryTradeRequestAsync(
             seller, new TradeRequestMsg { TargetObjectId = buyer.ObjectId }, default));
         Assert.Null(await kit.World.TryTradeAnswerAsync(
             buyer, new TradeAnswerRequestMsg { RequestorObjectId = sellerEntity.ObjectId, Response = 1 }, default));
+        return (kit, seller, sellerEntity);
     }
+
+    /// <summary>Refuses durable journal writes for trade settlement so <see cref="LedgerMove.Commit"/> rolls bags back.</summary>
+    sealed class RejectTradeSettleJournal : MemoryLedgerJournal
+    {
+        public override void Append(LedgerEntry entry)
+        {
+            if (entry.Transaction.Kind == LedgerTxKind.TradeSettle)
+                throw new LedgerReconciliationException("test journal rejected TradeSettle");
+            base.Append(entry);
+        }
+    }
+
 }

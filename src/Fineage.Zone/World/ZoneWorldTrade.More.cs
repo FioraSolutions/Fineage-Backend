@@ -163,43 +163,15 @@ public sealed partial class ZoneWorld
             return false;
         }
 
-        var requestorBackup = CharacterInventory.Rows(requestor.Inventory);
-        var partnerBackup = CharacterInventory.Rows(partner.Inventory);
-
-        bool transferred = TryTransferTradeOffers(
-            requestor.Inventory,
-            partner.Inventory,
-            session.RequestorOffers,
-            session.PartnerOffers,
-            requestorChanges,
-            partnerChanges);
-        if (!transferred)
-        {
-            ZoneLog.Warn(
-                $"trade settlement rolled back between {requestor.ObjectId} and {partner.ObjectId}: a bag row could not be moved");
-            CharacterInventory.Replace(requestor.Inventory, requestorBackup);
-            CharacterInventory.Replace(partner.Inventory, partnerBackup);
+        if (!ApplyTradeInventorySettlement(
+                requestor,
+                partner,
+                session.RequestorOffers,
+                session.PartnerOffers,
+                move,
+                requestorChanges,
+                partnerChanges))
             return false;
-        }
-
-        if (move != null)
-        {
-            try
-            {
-                move.Commit(LedgerHoldingsOf);
-            }
-            catch (LedgerReconciliationException ex)
-            {
-                ZoneLog.Warn(
-                    $"trade settlement rolled back between {requestor.ObjectId} and {partner.ObjectId}: {ex.Message}");
-                CharacterInventory.Replace(requestor.Inventory, requestorBackup);
-                CharacterInventory.Replace(partner.Inventory, partnerBackup);
-                return false;
-            }
-        }
-
-        SaveInventory(requestor.Session, requestor.Inventory);
-        SaveInventory(partner.Session, partner.Inventory);
 
         if (requestorChanges.Count > 0)
         {
@@ -217,7 +189,58 @@ public sealed partial class ZoneWorld
         return true;
     }
 
-    bool TryTransferTradeOffers(
+    /// <summary>
+    /// Moves offered rows after ledger <see cref="LedgerMove.CheckCommit"/> succeeds; rolls back both bags on failure.
+    /// </summary>
+    bool ApplyTradeInventorySettlement(
+        ZoneEntity requestor,
+        ZoneEntity partner,
+        List<TradeOfferRow> requestorOffers,
+        List<TradeOfferRow> partnerOffers,
+        LedgerMove? move,
+        List<InventoryUpdateEntryMsg> requestorChanges,
+        List<InventoryUpdateEntryMsg> partnerChanges)
+    {
+        var requestorBackup = CharacterInventory.Rows(requestor.Inventory!);
+        var partnerBackup = CharacterInventory.Rows(partner.Inventory!);
+
+        if (!TryTransferTradeOffers(
+                requestor.Inventory!,
+                partner.Inventory!,
+                requestorOffers,
+                partnerOffers,
+                requestorChanges,
+                partnerChanges))
+        {
+            ZoneLog.Warn(
+                $"trade settlement rolled back between {requestor.ObjectId} and {partner.ObjectId}: a bag row could not be moved");
+            CharacterInventory.Replace(requestor.Inventory!, requestorBackup);
+            CharacterInventory.Replace(partner.Inventory!, partnerBackup);
+            return false;
+        }
+
+        if (move != null)
+        {
+            try
+            {
+                move.Commit(LedgerHoldingsOf);
+            }
+            catch (LedgerReconciliationException ex)
+            {
+                ZoneLog.Warn(
+                    $"trade settlement rolled back between {requestor.ObjectId} and {partner.ObjectId}: {ex.Message}");
+                CharacterInventory.Replace(requestor.Inventory!, requestorBackup);
+                CharacterInventory.Replace(partner.Inventory!, partnerBackup);
+                return false;
+            }
+        }
+
+        SaveInventory(requestor.Session!, requestor.Inventory!);
+        SaveInventory(partner.Session!, partner.Inventory!);
+        return true;
+    }
+
+    static bool TryTransferTradeOffers(
         PlayerInventory requestor,
         PlayerInventory partner,
         List<TradeOfferRow> requestorOffers,
@@ -225,23 +248,16 @@ public sealed partial class ZoneWorld
         List<InventoryUpdateEntryMsg> requestorChanges,
         List<InventoryUpdateEntryMsg> partnerChanges)
     {
-        int successes = 0;
         foreach (var row in requestorOffers)
         {
-            if (TradeFailTransferAfterSuccess >= 0 && successes == TradeFailTransferAfterSuccess)
-                return false;
             if (!TransferOfferRow(requestor, partner, row, requestorChanges, partnerChanges))
                 return false;
-            successes++;
         }
 
         foreach (var row in partnerOffers)
         {
-            if (TradeFailTransferAfterSuccess >= 0 && successes == TradeFailTransferAfterSuccess)
-                return false;
             if (!TransferOfferRow(partner, requestor, row, partnerChanges, requestorChanges))
                 return false;
-            successes++;
         }
 
         return true;
