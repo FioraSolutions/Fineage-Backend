@@ -255,6 +255,13 @@ public sealed partial class MemoryAccountStore
         });
     }
 
+    public bool TrySaveNewbieRewardMask(string account, int characterId, AccountSessionFence fence, int mask)
+    {
+        if (mask < 0)
+            return false;
+        return TryMutateCharacter(account, characterId, fence, character => character.NewbieRewardMask = mask);
+    }
+
     public bool TryReplaceQuests(string account, int characterId, AccountSessionFence fence, IReadOnlyList<QuestSaveRow> quests)
     {
         ArgumentNullException.ThrowIfNull(quests);

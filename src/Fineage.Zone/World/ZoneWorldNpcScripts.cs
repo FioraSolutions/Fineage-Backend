@@ -36,6 +36,7 @@ public sealed partial class ZoneWorld
             "raid_boss_info" => RaidbossInfoBypass(session, player, npc, scriptEvent),
             "npc_location_info" => NpcLocationInfoBypass(session, player, npc, scriptEvent),
             "shadow_weapons" => ShadowWeaponsBypass(session, player, npc, scriptEvent),
+            "miss_queen" => MissQueenBypass(session, player, npc, scriptEvent),
             "toi_vortex" => ToIVortexBypass(session, player, npc, scriptEvent),
             "echo_crystals" => EchoCrystalsBypass(session, player, npc, scriptEvent),
             "valakas_teleport" => ValakasTeleportersBypass(session, player, npc, scriptEvent),

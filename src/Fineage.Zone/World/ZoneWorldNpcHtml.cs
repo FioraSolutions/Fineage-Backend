@@ -182,6 +182,12 @@ public sealed partial class ZoneWorld
             HealerTrainerBypass(session, player, npc, "");
             return;
         }
+        if (page == 0 && NpcScripts.TryScriptForNpc(npc.NpcId, out script) &&
+            script.Pipeline.Equals("miss_queen", StringComparison.Ordinal))
+        {
+            MissQueenBypass(session, player, npc, "");
+            return;
+        }
         SendHtml(session, player, npc, _pages.ReadNpcPage(session.Language, npc.NpcType, npc.NpcId, page, out string pageSource), pageSource);
     }
 

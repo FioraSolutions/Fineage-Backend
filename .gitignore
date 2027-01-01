@@ -71,6 +71,7 @@ data/*
 !data/boats.json
 !data/gm-teleports.json
 !data/newbie-buffs.json
+!data/newbie-coupons.json
 !data/item-weights.json
 !data/spawns/
 !data/spawns/**

@@ -217,7 +217,7 @@ static partial class NormalizedStoreReader
                c.death_penalty_level, c.karma, c.pk_kills, c.pvp_kills,
                c.henna_dye1, c.henna_dye2, c.henna_dye3,
                c.created_at, c.last_access, c.delete_at,
-               c.max_cp, c.cp, c.block_all
+               c.max_cp, c.cp, c.block_all, c.newbie_reward_mask
         FROM characters c
         """;
 
@@ -260,7 +260,8 @@ static partial class NormalizedStoreReader
         int MaxCp,
         int Cp,
         bool BlockAll,
-        bool BlockAllKnown);
+        bool BlockAllKnown,
+        int NewbieRewardMask);
 
     static CharacterRecord? ReadOneCharacter(NpgsqlConnection conn, NpgsqlCommand cmd)
     {
@@ -316,7 +317,8 @@ static partial class NormalizedStoreReader
             reader.FieldCount > 35 && !reader.IsDBNull(35) ? reader.GetInt32(35) : 0,
             reader.FieldCount > 36 && !reader.IsDBNull(36) ? reader.GetInt32(36) : 0,
             reader.FieldCount > 37 && !reader.IsDBNull(37) && reader.GetBoolean(37),
-            reader.FieldCount > 37 && !reader.IsDBNull(37));
+            reader.FieldCount > 37 && !reader.IsDBNull(37),
+            reader.FieldCount > 38 && !reader.IsDBNull(38) ? reader.GetInt32(38) : 0);
 
     static CharacterRecord Materialize(NpgsqlConnection conn, CharacterStub stub)
     {
@@ -367,6 +369,7 @@ static partial class NormalizedStoreReader
             warehouse,
             freight,
             stub.Newbie,
+            stub.NewbieRewardMask,
             shortcuts,
             autoShots,
             macros,

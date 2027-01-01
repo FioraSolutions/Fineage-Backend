@@ -231,4 +231,14 @@ public sealed class VillageMasterTests
         Assert.Equal("30462-33.html", Masters.Talk("DarkElfChange1", 30462, Who(0, 1, 20))!.Page);
         Assert.Null(Masters.Event("DarkElfChange1", 30462, "9", Who(2, 31, 20), _ => 1)); // no such option
     }
+
+    [Fact]
+    public void Dark_elf_second_class_transfer_rewards_c_grade_coupons_like_other_races()
+    {
+        int[] marks = [2633, 3172, 3307];
+        var ok = Masters.Event("DarkElfChange2", 30474, "0", Who(2, 32, 40), id => marks.Contains(id) ? 1 : 0)!;
+        Assert.Equal(8870, ok.RewardItemId);
+        Assert.Equal(15, ok.RewardCount);
+        Assert.Equal(33, ok.Change!.ClassId);
+    }
 }

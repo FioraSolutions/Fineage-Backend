@@ -170,6 +170,9 @@ sealed class ZonePlayerIdentityPayload
     public int ClanId { get; set; }
     public bool Newbie { get; set; } = true;
 
+    /// <summary>aCis <c>Player.getNewbie()</c> reward bitmask (MissQueen coupon bits 16 and 32).</summary>
+    public int NewbieRewardMask { get; set; }
+
     /// <summary>Mobius wedding: <c>_coupleId</c> / <c>_partnerId</c> / <c>_married</c>.</summary>
     public int CoupleId { get; set; }
     public int PartnerId { get; set; }

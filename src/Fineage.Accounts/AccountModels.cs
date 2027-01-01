@@ -160,6 +160,8 @@ public sealed record CharacterRecord(
     IReadOnlyList<StoredItem>? Warehouse = null,
     IReadOnlyList<StoredItem>? Freight = null,
     bool Newbie = true,
+    /// <summary>aCis <c>Player.getNewbie()</c> one-time reward bits (MissQueen 16/32, etc.).</summary>
+    int NewbieRewardMask = 0,
     IReadOnlyList<StoredShortcut>? Shortcuts = null,
     /// <summary>Mobius auto soul/spirit shot item ids (RequestAutoSoulShot). Null = never saved.</summary>
     IReadOnlyList<int>? AutoShotItemIds = null,

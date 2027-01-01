@@ -346,6 +346,85 @@ public sealed partial class ZoneWorld
     const int ShadowWeaponCouponD = 8869;
     const int ShadowWeaponCouponC = 8870;
 
+    Fineage.Game.Services.NewbieCouponCatalog? _newbieCoupons;
+
+    Fineage.Game.Services.NewbieCouponCatalog NewbieCoupons =>
+        _newbieCoupons ??= Fineage.Game.Services.NewbieCouponCatalog.LoadDefault();
+
+    /// <summary>aCis Interlude C6 <c>custom.MissQueen</c>: apprentice / traveler weapon coupons and multisell warehouse.</summary>
+    string? MissQueenBypass(ZoneSession session, ZoneEntity player, ZoneEntity npc, string scriptEvent)
+    {
+        var rules = NewbieCoupons;
+        if (!rules.Enabled)
+            return SendMissQueenPage(session, player, npc, string.IsNullOrWhiteSpace(scriptEvent) ? "31760.htm" : scriptEvent);
+
+        if (!rules.NpcIds.Contains(npc.NpcId))
+        {
+            ZoneLog.Error($"[npc-script] MissQueen npcId={npc.NpcId} is not listed in data/{Fineage.Game.Services.NewbieCouponCatalog.FileName}");
+            return FinishUnhandledScriptPage(session, player, npc, Fineage.Game.Services.NewbieCouponCatalog.ScriptId, scriptEvent, "wrong npc");
+        }
+
+        if (string.IsNullOrWhiteSpace(scriptEvent))
+            return SendMissQueenPage(session, player, npc, "31760.htm");
+
+        if (_game.Items.Require(rules.ApprenticeCouponItemId) is null)
+            ZoneLog.Error($"[npc-script] MissQueen missing item id={rules.ApprenticeCouponItemId} in data/items.json");
+        if (_game.Items.Require(rules.TravelerCouponItemId) is null)
+            ZoneLog.Error($"[npc-script] MissQueen missing item id={rules.TravelerCouponItemId} in data/items.json");
+
+        int classLevel = ClassLevelOf(player);
+        int level = player.Level;
+        int pk = player.PkKills;
+        int mask = player.NewbieRewardMask;
+
+        if (scriptEvent.Equals("newbie_give_coupon", StringComparison.OrdinalIgnoreCase))
+        {
+            if (level < rules.MinLevel || level > rules.MaxLevel || pk != 0 || classLevel != 0)
+                return SendMissQueenPage(session, player, npc, "31760-3.htm");
+            if ((mask & Fineage.Game.Services.NewbieCouponCatalog.ApprenticeCouponBit) != 0)
+                return SendMissQueenPage(session, player, npc, "31760-1.htm");
+            player.NewbieRewardMask = mask | Fineage.Game.Services.NewbieCouponCatalog.ApprenticeCouponBit;
+            _persist.SaveNewbieRewardMask(session, player.NewbieRewardMask);
+            if (!NpcScriptGiveItem(session, player, rules.ApprenticeCouponItemId, 1))
+                return "bad_request";
+            return SendMissQueenPage(session, player, npc, "31760-2.htm");
+        }
+
+        if (scriptEvent.Equals("traveller_give_coupon", StringComparison.OrdinalIgnoreCase))
+        {
+            if (level < rules.MinLevel || level > rules.MaxLevel || pk != 0 || classLevel != 1)
+                return SendMissQueenPage(session, player, npc, "31760-6.htm");
+            if ((mask & Fineage.Game.Services.NewbieCouponCatalog.TravelerCouponBit) != 0)
+                return SendMissQueenPage(session, player, npc, "31760-4.htm");
+            player.NewbieRewardMask = mask | Fineage.Game.Services.NewbieCouponCatalog.TravelerCouponBit;
+            _persist.SaveNewbieRewardMask(session, player.NewbieRewardMask);
+            if (!NpcScriptGiveItem(session, player, rules.TravelerCouponItemId, 1))
+                return "bad_request";
+            return SendMissQueenPage(session, player, npc, "31760-5.htm");
+        }
+
+        if (scriptEvent.EndsWith(".htm", StringComparison.OrdinalIgnoreCase) ||
+            scriptEvent.EndsWith(".html", StringComparison.OrdinalIgnoreCase))
+            return SendMissQueenPage(session, player, npc, scriptEvent);
+
+        return FinishUnhandledScriptPage(session, player, npc, Fineage.Game.Services.NewbieCouponCatalog.ScriptId, scriptEvent, "unknown event");
+    }
+
+    string? SendMissQueenPage(ZoneSession session, ZoneEntity player, ZoneEntity npc, string fileName)
+    {
+        string path = $"miss_queen/{fileName}";
+        if (!TryPage(session.Language, path, out var html) || string.IsNullOrWhiteSpace(html))
+        {
+            ZoneLog.Error($"[npc-script] MissQueen missing HTML data/html/{path}");
+            SendHtml(session, player, npc,
+                $"<html><body>%npcname%:<br>My text is missing:<br>data/html/{path}</body></html>");
+            return null;
+        }
+
+        SendHtml(session, player, npc, html);
+        return null;
+    }
+
     Fineage.Zone.NpcScripts.NpcLocationInfoCatalog? _npcLocationInfo;
 
     bool TryFindNpcSpawnPoint(int npcId, out int x, out int y, out int z)

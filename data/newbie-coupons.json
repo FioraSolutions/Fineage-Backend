@@ -1,0 +1,11 @@
+{
+  "reference": "aCis Interlude C6 custom.MissQueen (DrLecter/Nyaran): npcs 31760-31766, coupons 7832/7833, multisell 317606001/317606003.",
+  "enabled": true,
+  "apprenticeCouponItemId": 7832,
+  "travelerCouponItemId": 7833,
+  "minLevel": 6,
+  "maxLevel": 25,
+  "apprenticeMultisellId": 317606001,
+  "travelerMultisellId": 317606003,
+  "npcIds": [31760, 31761, 31762, 31763, 31764, 31765, 31766]
+}

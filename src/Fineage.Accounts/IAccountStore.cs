@@ -154,6 +154,9 @@ public interface IAccountStore
     /// </summary>
     bool TrySaveKarmaPk(string account, int characterId, AccountSessionFence fence, int karma, int pkKills, int pvpKills);
 
+    /// <summary>Writes aCis <c>Player.getNewbie()</c> one-time reward bits (MissQueen coupon flags).</summary>
+    bool TrySaveNewbieRewardMask(string account, int characterId, AccountSessionFence fence, int mask);
+
     /// <summary>Replace the character's known craft recipe list ids (Mobius recipe book).</summary>
     bool TryReplaceKnownRecipes(string account, int characterId, AccountSessionFence fence, IReadOnlyList<int> recipeIds);
 

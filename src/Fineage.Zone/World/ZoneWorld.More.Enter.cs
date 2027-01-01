@@ -396,6 +396,7 @@ public sealed partial class ZoneWorld
             ClanId = ClanIdFor(session.ObjectId),
             Warehouse = warehouse,
             Newbie = stored?.Newbie ?? true,
+            NewbieRewardMask = Math.Max(0, stored?.NewbieRewardMask ?? 0),
             DeathPenaltyLevel = Math.Clamp(stored?.DeathPenaltyLevel ?? 0, 0, DeathPenalty.MaxLevel),
             Karma = Math.Max(0, stored?.Karma ?? 0),
             PkKills = Math.Max(0, stored?.PkKills ?? 0),
