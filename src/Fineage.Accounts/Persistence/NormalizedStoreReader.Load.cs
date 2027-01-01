@@ -158,6 +158,25 @@ static partial class NormalizedStoreReader
         return rows.Count == 0 ? null : rows;
     }
 
+    static List<int>? LoadAutoShots(NpgsqlConnection conn, int characterId)
+    {
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText =
+            """
+            SELECT item_id
+            FROM character_auto_shots
+            WHERE character_id = @cid
+            ORDER BY item_id
+            """;
+        cmd.Parameters.AddWithValue("cid", characterId);
+        var rows = new List<int>();
+        using var reader = cmd.ExecuteReader();
+        while (reader.Read())
+            rows.Add(reader.GetInt32(0));
+
+        return rows.Count == 0 ? null : rows;
+    }
+
     static List<StoredMacro>? LoadMacros(NpgsqlConnection conn, int characterId)
     {
         using var cmd = conn.CreateCommand();

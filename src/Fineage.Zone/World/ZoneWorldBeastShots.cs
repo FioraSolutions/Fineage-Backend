@@ -158,6 +158,7 @@ public sealed partial class ZoneWorld
         NetBridge?.FanoutAutoSoulShot([owner.ObjectId], itemId, false);
         if (notify)
             ShotNotice(session, SysMsgAutoShotOff, $"The automatic use of {name} has been deactivated.");
+        SaveAutoShots(session, owner);
     }
 
     void FanoutBeastShotVfx(ZoneEntity summon, bool soul, bool blessed)
@@ -194,6 +195,8 @@ public sealed partial class ZoneWorld
             if (stack == null)
             {
                 owner.AutoShots.Remove(itemId);
+                if (owner.Session is { } missingSession)
+                    SaveAutoShots(missingSession, owner);
                 continue;
             }
             bool soul = IsBeastSoulshot(itemId);

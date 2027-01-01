@@ -175,6 +175,9 @@ public interface IAccountStore
     /// <summary>Replaces the character's hotbar (Mobius character_shortcuts). An empty list is a real save.</summary>
     bool TryReplaceShortcuts(string account, int characterId, AccountSessionFence fence, IReadOnlyList<StoredShortcut> shortcuts);
 
+    /// <summary>Replaces enabled auto-shot item ids (Mobius character_auto_shots). An empty list is a real save.</summary>
+    bool TryReplaceAutoShots(string account, int characterId, AccountSessionFence fence, IReadOnlyList<int> itemIds);
+
     /// <summary>Replaces the character's macros (Mobius character_macroses). An empty list is a real save.</summary>
     bool TryReplaceMacros(string account, int characterId, AccountSessionFence fence, IReadOnlyList<StoredMacro> macros);
 

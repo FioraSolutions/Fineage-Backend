@@ -28,6 +28,7 @@ static partial class NormalizedStoreWriter
                      "DELETE FROM character_skills",
                      "DELETE FROM character_macros",
                      "DELETE FROM character_shortcuts",
+                     "DELETE FROM character_auto_shots",
                      "DELETE FROM character_quest_vars",
                      "DELETE FROM character_quests",
                      "DELETE FROM character_items"
@@ -291,6 +292,7 @@ static partial class NormalizedStoreWriter
         ReplaceItems(conn, tx, character.Id, character.Items, character.Warehouse, character.Freight);
         ReplaceQuests(conn, tx, character.Id, character.Quests);
         ReplaceShortcuts(conn, tx, character.Id, character.Shortcuts);
+        ReplaceAutoShots(conn, tx, character.Id, character.AutoShotItemIds);
         ReplaceMacros(conn, tx, character.Id, character.Macros);
         ReplaceLearnedSkills(conn, tx, character.Id, character.LearnedSkills);
         ReplaceEffects(conn, tx, character.Id, character.Effects);

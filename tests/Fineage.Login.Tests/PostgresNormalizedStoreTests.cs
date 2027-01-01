@@ -259,6 +259,41 @@ public class PostgresNormalizedStoreTests
     }
 
     [Fact]
+    public void Auto_shots_land_in_character_auto_shots_and_reload()
+    {
+        using var db = PostgresTestSchema.Create();
+
+        string suffix = Guid.NewGuid().ToString("n")[..8];
+        string account = "pgas" + suffix;
+        int characterId;
+        const int soulshot = 1835;
+        const int spiritshot = 2509;
+        using (var store = db.OpenStore())
+        {
+            var service = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
+            Assert.True(service.Register(account, "secretsecret1").Ok);
+            var created = service.CreateHuman(account, "As" + suffix, HumanClasses.Fighter);
+            Assert.True(created.Ok, created.Message);
+            characterId = created.Value!.Id;
+            Assert.True(store.TryReplaceAutoShots(account, characterId, default, [soulshot, spiritshot]));
+        }
+
+        using (var conn = db.OpenConnection())
+        {
+            using var cmd = conn.CreateCommand();
+            cmd.CommandText = "SELECT count(*) FROM character_auto_shots WHERE character_id = @id";
+            cmd.Parameters.AddWithValue("id", characterId);
+            Assert.Equal(2L, (long)cmd.ExecuteScalar()!);
+        }
+
+        using var reopened = db.OpenStore();
+        var rows = reopened.FindById(account, characterId)!.AutoShotItemIds!;
+        Assert.Equal(2, rows.Count);
+        Assert.Contains(soulshot, rows);
+        Assert.Contains(spiritshot, rows);
+    }
+
+    [Fact]
     public void Item_custom_types_roundtrip_through_postgres_inventory()
     {
         using var db = PostgresTestSchema.Create();

@@ -237,6 +237,14 @@ sealed class ZoneCharacterPersist
             (store, resolved) => store.TryReplaceShortcuts(session.Account, session.ObjectId, resolved, copy));
     }
 
+    public bool ReplaceAutoShots(ZoneSession session, IReadOnlyList<int> itemIds)
+    {
+        RequireSessionFence(session, nameof(ReplaceAutoShots));
+        var copy = Copy(itemIds);
+        return Write(nameof(ReplaceAutoShots), Character, session.ObjectId, session.Account, economic: false, session.SessionFence,
+            (store, resolved) => store.TryReplaceAutoShots(session.Account, session.ObjectId, resolved, copy));
+    }
+
     public bool ReplaceMacros(ZoneSession session, IReadOnlyList<StoredMacro> macros)
     {
         RequireSessionFence(session, nameof(ReplaceMacros));

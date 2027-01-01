@@ -127,6 +127,7 @@ public sealed partial class ZoneWorld
             {
                 NotifyTutorial(player, TutorialScript.EnterWorld);
                 NetEnterWorldShadowSense(session);
+                NetEnterWorldRestoreAutoShots(session);
                 return 0;
             });
     }
