@@ -160,7 +160,7 @@ public sealed class NpcTemplateSpawnTests
                 Assert.InRange(row.ObjectId, NpcObjectIdAllocator.First, NpcObjectIdAllocator.ExclusiveEnd - 1));
         }
 
-        Assert.True(spawns.GetMap("ti_village_road").Enabled);
+        Assert.False(spawns.GetMap(SpawnCatalog.TalkingIslandVillageRoadMapId).Enabled);
     }
 
     [Fact]
@@ -200,9 +200,15 @@ public sealed class NpcTemplateSpawnTests
         Assert.Equal(enabled.NpcObjectIds, hosted.NpcObjectIds);
         Assert.True(hosted.NpcObjectIds.Count > baseline.Count);
         int bosses = BossCatalog.LoadDefault().Bosses.Count(b => new MapFilteredBossSpawnPolicy(true).ShouldSpawn(b));
-        Assert.Equal(baseline.Count + extra + bosses, enabled.NpcObjectIds.Count);
+        var fixtureIds = SpawnCatalog.OptInOnlySpawnObjectIds(TestCatalogs.Spawns);
+        int fixtureInBaseline = baseline.Count(fixtureIds.Contains);
+        Assert.Equal(baseline.Count + extra + bosses - fixtureInBaseline, enabled.NpcObjectIds.Count);
         foreach (int id in baseline)
+        {
+            if (fixtureIds.Contains(id))
+                continue;
             Assert.Contains(id, enabled.NpcObjectIds);
+        }
         Assert.Contains(60013, enabled.NpcObjectIds);
     }
 

@@ -1,7 +1,7 @@
 {
   "mapId": "ti_village_road",
-  "enabled": true,
-  "comment": "TI gremlin road spawns (Mobius TalkingIslandMonsters supplement).",
+  "enabled": false,
+  "comment": "Smoke/QA road gremlins (npc 20001). Opt in like ti_cedric; live host uses training_hall_gremlins + ti_monsters.",
   "npcs": [
     {
       "objectId": 50101,

@@ -1,6 +1,10 @@
+using Fineage.Zone;
 using Fineage.Zone.Geo;
 using Fineage.Zone.Spawns;
+using Fineage.Zone.World;
 using Xunit;
+
+using Fineage.Net.Host;
 
 namespace Fineage.Zone.Tests;
 
@@ -85,4 +89,35 @@ public sealed class GrandMasterBitzSpawnTests
     }
 
     const int CellSize = GeoEngine.CellSize;
+
+    const int SmokeRoxxyObjectId = 50_010;
+    const int SmokeBitzObjectId = 50_011;
+    const int CedricHallSmokeAnchorX = TalkingIsland.SpawnX + 300;
+
+    [Fact]
+    public void Live_enabled_world_has_one_datapack_bitz_and_no_smoke_duplicates_at_cedric_hall()
+    {
+        var world = TestZoneWorld.Own(new ZoneWorld(
+            loadTestCombat: LoadTestCombatSettings.Disabled,
+            expertisePenalty: true,
+            trainerSpLearn: true,
+            includeEnabledMaps: true,
+            adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
+
+        var bitz = new List<ZoneEntity>();
+        foreach (int objectId in world.NpcObjectIds)
+        {
+            Assert.True(world.TryGetEntityById(objectId, out var npc));
+            if (npc.NpcId == BitzNpcId)
+                bitz.Add(npc);
+            Assert.False(objectId is SmokeRoxxyObjectId or SmokeBitzObjectId,
+                "smoke quest duplicate object ids must not materialise when ti_village is live");
+            if (npc.NpcId == BitzNpcId && npc.X == CedricHallSmokeAnchorX)
+                Assert.Fail("Grand Master Bitz must not spawn at the Cedric training-hall smoke anchor.");
+        }
+
+        var live = Assert.Single(bitz);
+        Assert.Equal(BitzObjectId, live.ObjectId);
+        Assert.Equal((BitzX, BitzY, BitzZ), (live.X, live.Y, live.Z));
+    }
 }

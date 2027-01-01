@@ -18,7 +18,10 @@ public static class TalkingIsland
 
     public static readonly NpcInfoMsg[] Gremlins = LoadGremlins();
 
-    /// <summary>Roxxy and Bitz, used by the Talking Island smoke quest. Not part of the gremlin spawnlist.</summary>
+    /// <summary>
+    /// Roxxy and Bitz for Cedric-hall-only smoke worlds (Q998). Omitted when spawn maps already schedule both npc ids
+    /// (e.g. <c>ti_village.json</c> on the live host).
+    /// </summary>
     public static readonly NpcInfoMsg[] Villagers =
     [
         Villager(50010, 30006, "Roxxy", SpawnX + 300, SpawnY, 0),

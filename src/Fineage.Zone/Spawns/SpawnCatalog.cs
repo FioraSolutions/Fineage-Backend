@@ -21,7 +21,45 @@ public sealed class SpawnCatalog
     public const string SmokeMapId = DefaultMapId;
 
     public const string TalkingIslandVillageMapId = "ti_village";
+
+    /// <summary>Two gremlin rows for smoke/QA; disabled on the live host like <see cref="SmokeMapId"/>.</summary>
+    public const string TalkingIslandVillageRoadMapId = "ti_village_road";
+
     public const string SpawnsDirectoryName = "spawns";
+
+    /// <summary>Hardcoded Q998 smoke villagers from <see cref="TalkingIsland.Villagers"/> (Cedric anchor).</summary>
+    public static ReadOnlySpan<int> SmokeBootstrapQuestNpcObjectIds => [50_010, 50_011];
+
+    /// <summary>
+    /// Spawn JSON present in the datapack but not part of retail Mobius world coverage on a live host. Loaded only when
+    /// a test/smoke host opts in (single active map, <c>FINEAGE_ZONE_MAPS</c>, or <c>FINEAGE_ZONE_EXTRA_MAPS</c>).
+    /// </summary>
+    public static bool IsOptInOnlyMap(string mapId)
+    {
+        if (string.IsNullOrWhiteSpace(mapId))
+            return false;
+        if (mapId.StartsWith("loadtest_", StringComparison.Ordinal))
+            return true;
+        return string.Equals(mapId, SmokeMapId, StringComparison.Ordinal)
+            || string.Equals(mapId, TalkingIslandVillageRoadMapId, StringComparison.Ordinal);
+    }
+
+    /// <summary>Every spawn object id from maps that must not materialize on a default live host.</summary>
+    public static IReadOnlySet<int> OptInOnlySpawnObjectIds(SpawnCatalog catalog)
+    {
+        var ids = new HashSet<int>();
+        foreach (var (mapId, map) in catalog.Maps)
+        {
+            if (!IsOptInOnlyMap(mapId))
+                continue;
+            foreach (var row in map.Npcs)
+                ids.Add(row.ObjectId);
+        }
+
+        foreach (int id in SmokeBootstrapQuestNpcObjectIds)
+            ids.Add(id);
+        return ids;
+    }
 
     static readonly JsonSerializerOptions JsonOptions = new()
     {

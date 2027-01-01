@@ -27,7 +27,8 @@ Local SoT: `./scripts/run-local-net.sh start` leaves map filters empty and sets
 
 | Env | Use when |
 |-----|----------|
-| `FINEAGE_ZONE_INCLUDE_ENABLED_MAPS=0` | Single-map smoke (`ti_cedric` active map) or fast unit worlds |
+| `FINEAGE_ZONE_INCLUDE_ENABLED_MAPS=0` | Single-map smoke (`ti_cedric` active map, even though it ships disabled) or fast unit worlds |
+| `FINEAGE_ZONE_EXTRA_MAPS=ti_cedric,ti_village_road` | Add smoke TI gremlin fixtures on top of the live world (QA bots, CI smokes) |
 | `FINEAGE_ZONE_MAPS=a,b,c` | Explicit whitelist only (dev shards, load tests) |
 | `FINEAGE_ZONE_BOUNDS=minX,minY,maxX,maxY[;…]` | Keep spawn rows inside boxes (multi-box `;` separated) |
 
@@ -40,7 +41,7 @@ default config (no `FINEAGE_ZONE_MAPS` edit):
 
 | Role | `mapId` (spawn JSON) |
 |------|----------------------|
-| Talking Island village | `ti_village`, road `ti_village_road`, training `ti_cedric`, mobs `ti_monsters` |
+| Talking Island village | `ti_village`, mobs `ti_monsters`, training gremlins `training_hall_gremlins` (smoke-only: `ti_cedric`, `ti_village_road` — disabled, opt in via env) |
 | Elven Village | `elven_village`, underground `elven_fortress`, mobs `elven_monsters` |
 | Dark Elf Village | `dark_elven_village`, mobs `dark_elven_monsters` |
 | Orc Village | `orc_village`, mobs `orc_monsters` |

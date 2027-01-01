@@ -68,7 +68,7 @@ public sealed class CityTeleportSpawnTests
             Assert.NotEmpty(map.Npcs);
         }
 
-        Assert.True(catalog.GetMap("ti_village_road").Enabled);
+        Assert.False(catalog.GetMap(SpawnCatalog.TalkingIslandVillageRoadMapId).Enabled);
     }
 
     /// <summary>

@@ -24,12 +24,12 @@ public sealed class SpawnMapEnablementTests
     public void Datapack_enables_all_spawn_json_maps()
     {
         var catalog = SpawnCatalog.LoadDefault();
-        // Load-test maps (loadtest_*) ship disabled and are opted in via FINEAGE_ZONE_EXTRA_MAPS; every world map is on.
-        var world = catalog.Maps.Where(kv => !kv.Key.StartsWith("loadtest_", StringComparison.Ordinal)).ToList();
+        // Load-test and smoke maps ship disabled; live hosts opt in via env. Every other map is enabled.
+        var world = catalog.Maps.Where(kv => !SpawnCatalog.IsOptInOnlyMap(kv.Key)).ToList();
         int enabled = world.Count(kv => kv.Value.Enabled);
         Assert.InRange(enabled, 180, 200);
         Assert.Equal(world.Count, enabled);
-        Assert.All(catalog.Maps.Where(kv => kv.Key.StartsWith("loadtest_", StringComparison.Ordinal)), kv => Assert.False(kv.Value.Enabled));
+        Assert.All(catalog.Maps.Where(kv => SpawnCatalog.IsOptInOnlyMap(kv.Key)), kv => Assert.False(kv.Value.Enabled));
     }
 
     [Fact]
