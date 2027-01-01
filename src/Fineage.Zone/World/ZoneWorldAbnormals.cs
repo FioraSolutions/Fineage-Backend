@@ -45,13 +45,18 @@ public sealed partial class ZoneWorld
             return false;
 
         int duration = durationSeconds ?? template.AbnormalTimeSeconds;
-        // Independent of the reuse roll: Mobius calcSkillMastery may double the abnormal time.
+        // aCis L2Skill.getEffects: separate calcSkillMastery roll doubles effect period (L2Effect constructor).
         if (durationSeconds == null && attacker is { Kind: ZoneEntityKind.Player } && duration > 0)
         {
             var ps = PlayerStats(attacker);
             var attrs = EffectiveAttributes(attacker);
             if (ZoneCombat.RollSkillMastery(
-                    Rng(_combatRandom, attacker), ps.SkillCritical, ps.SkillCriticalProbability, attrs.StrBonus, attrs.IntBonus))
+                    Rng(_combatRandom, attacker),
+                    ps.SkillMastery,
+                    ZoneCombat.IsMageClass(attacker.ClassId),
+                    attrs.StrBonus,
+                    attrs.IntBonus,
+                    template))
                 duration *= 2;
         }
         // The land roll already passed; a lower-level same-slot occupant is rejected silently
@@ -91,6 +96,15 @@ public sealed partial class ZoneWorld
     {
         if (!HasImmobileBuffEffect(target))
             return;
+        SyncImmobilizeMovementHalt(target);
+    }
+
+    /// <summary>
+    /// Mobius <c>clientStopMoving</c> on immobilize: advance to the server anchor, clear intent, owner
+    /// <c>ActionFailed</c> + zero <c>MoveState</c> when the pawn was moving.
+    /// </summary>
+    internal void SyncImmobilizeMovementHalt(ZoneEntity target)
+    {
         long now = NowUnixMs();
         AdvanceMove(target, now);
         target.Intent.QueuedMove = null;
@@ -100,6 +114,7 @@ public sealed partial class ZoneWorld
         StopTimedMove(target);
         if (target.Session is { } session)
             SyncSession(target, session);
+        NotifyOwnerActionFailed(target);
         if (!wasMoving || NetBridge == null)
             return;
         FanoutStopInPlace(target);

@@ -88,6 +88,11 @@ namespace Fineage.Net.Contract
         /// Replaces the retired server-side quest-mark opcode; retail marks stay client-side.
         /// </summary>
         public const ushort AttackRefused = 0x0345;
+        /// <summary>
+        /// Zone → owner: Mobius <c>ActionFailed</c> (retail 0x25). Empty body — unlocks the client without changing
+        /// movement, cast swing, or gait (<see cref="ChangeMoveType"/>).
+        /// </summary>
+        public const ushort ActionFailed = 0x034A;
         /// <summary>Zone → client: Mobius <c>ExShowQuestMark(questId)</c> after a quest cond change (retail QuestTreeWnd event 730).</summary>
         public const ushort ShowQuestMark = 0x0347;
         /// <summary>Zone → client: newbie tutorial UI (TutorialShowHtml, question mark, client events).</summary>

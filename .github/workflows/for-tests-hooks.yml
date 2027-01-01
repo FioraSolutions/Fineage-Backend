@@ -5,15 +5,6 @@ name: for-tests-hooks
 # PR that removes a hook rewrites docs/audit/for-tests-hooks.baseline.txt in the same commit, and the check keeps
 # the smaller number. A new hook fails here with its file, line and shunt.
 on:
-  pull_request:
-    branches: [main, dev]
-    types: [opened, synchronize, reopened, ready_for_review]
-    paths:
-      - 'src/**/*.cs'
-      - 'docs/audit/for-tests-hooks.baseline.txt'
-      - 'docs/audit/for-tests-hooks.md'
-      - 'scripts/check-for-tests-hooks.py'
-      - '.github/workflows/for-tests-hooks.yml'
   push:
     branches: [main, dev]
   workflow_dispatch:

@@ -74,8 +74,12 @@ public sealed partial class ZoneWorld
         var t = TargetBlowStats(target, attacker);
         // Mobius calcBlowDamage: isPvP = attacker.isPlayable() && target.isPlayable(); calcBackstabDamage narrows the
         // target to isPlayer(). A summon is playable, so only Backstab differs.
-        bool pvp = IsPlayable(attacker) &&
-                   (blow == BlowEffect.Backstab ? target.Kind == ZoneEntityKind.Player : IsPlayable(target));
+        bool targetPlayable = blow == BlowEffect.Backstab
+            ? target.Kind == ZoneEntityKind.Player
+            : IsPlayable(target);
+        bool pvp = ZoneCombat.PlayableVsPlayable(IsPlayable(attacker), targetPlayable);
+        double pvpAtkMul = ZoneCombat.PvpAttackerDamageMultiplier(
+            PvpAttackerMods(attacker), ZoneCombat.PvpDamageChannel.PhysicalSkill, pvp);
         int magicLevel = combat.MagicLevelAt(level);
         if (magicLevel <= 0)
             magicLevel = attacker.Level;
@@ -85,7 +89,7 @@ public sealed partial class ZoneWorld
             combat.BaseCritRate, a.StrBonus, t.ShieldRate, t.ShieldDef, a.CritDamageMod,
             ZoneCombat.AttackTraitBonus(a.Weapon, target.DefenceTraits, a.AttackTraits), a.CritDamageAdd,
             combat.FullLethal, combat.HalfLethal, magicLevel, target.Level, target.CurHp,
-            Lethalable(target), pvp ? a.Mods.Apply(CombatStat.PvpPhysSkillDmg, 1d) : 1d)
+            Lethalable(target), pvpAtkMul)
         {
             PvpDefenceMod = pvp ? t.Mods.Apply(CombatStat.PvpPhysSkillDef, 1d) : 1d,
             DefenceCritDamageMod = t.Mods.Apply(CombatStat.DefCritDamage, 1d),
@@ -159,6 +163,18 @@ public sealed partial class ZoneWorld
     /// <summary>Mobius <c>isPlayable</c>: a player or a summon (any kind of servitor / pet).</summary>
     internal static bool IsPlayable(ZoneEntity entity) =>
         entity.Kind == ZoneEntityKind.Player || entity.Summon != null;
+
+    /// <summary>
+    /// PvP damage bonuses for aCis <c>attacker.calcStat(PVP_*_DMG)</c>: the credited player owner's folded mods for
+    /// playables (Mobius <c>Summon.asPlayer</c> / aCis <c>L2Summon.getOwner()</c> stat calculators), else NPC abnormals.
+    /// </summary>
+    internal CombatStatMods PvpAttackerMods(ZoneEntity attacker) =>
+        CreditOf(attacker).Kind == ZoneEntityKind.Player
+            ? PlayerStatMods(CreditOf(attacker))
+            : StatMods(attacker);
+
+    static bool PlayableVsPlayableFor(ZoneEntity attacker, ZoneEntity target) =>
+        ZoneCombat.PlayableVsPlayable(IsPlayable(attacker), IsPlayable(target));
 
     /// <summary>Target defence numbers shared by the blow and the physical/magical skill paths.</summary>
     internal TargetBlowNumbers DefenceAgainst(ZoneEntity attacker, ZoneEntity target) =>

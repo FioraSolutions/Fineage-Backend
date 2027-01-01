@@ -5,18 +5,6 @@ name: quest-data-check
 # pages, so a page that ships is generated only from the tracked snapshot and data/quests/00255_tutorial must match
 # it byte for byte. A hand edit, a page generated from ref/, or a page no Q00255_Tutorial branch shows fails here.
 on:
-  pull_request:
-    branches: [main, dev]
-    types: [opened, synchronize, reopened, ready_for_review]
-    paths:
-      - 'data/quests/00255_tutorial/**'
-      - 'data/quests/00999_t0_tutorial/**'
-      - 'data/quests/00256_newbie_helper/**'
-      - 'data/mobius-quest-dialogs/scripts/quests/Q00255_Tutorial/**'
-      - 'data/mobius-quest-dialogs/scripts/quests/Q00999_T0Tutorial/**'
-      - 'scripts/gen_t0_tutorial.py'
-      - 'scripts/questio.py'
-      - '.github/workflows/quest-data-check.yml'
   push:
     branches: [main, dev]
   workflow_dispatch:

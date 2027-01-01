@@ -72,6 +72,8 @@ public sealed class MovementPacketHandler
                 }),
                 envelope.RequestSequence,
                 ct).ConfigureAwait(false);
+            await conn.SendAsync(NetOpcode.ActionFailed, NetCodec.EncodeActionFailed(), envelope.RequestSequence, ct)
+                .ConfigureAwait(false);
             return;
         }
 

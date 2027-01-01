@@ -15,6 +15,19 @@ public sealed class PrivateStoreRulesTests
         Assert.Equal(PrivateStoreProtocol.Item, PrivateStoreRules.BuyRowShapeError(1, 1, 0));
         Assert.Equal(PrivateStoreProtocol.Adena, PrivateStoreRules.AdenaLineError(ShopTrade.MaxAdena, 2, 0));
         Assert.Null(PrivateStoreRules.AdenaLineError(10, 3, 0));
+        Assert.Equal(PrivateStoreProtocol.Adena, PrivateStoreRules.AdenaLineError(long.MaxValue, 2, 0));
+    }
+
+    [Fact]
+    public void TryAddLine_accumulates_with_overflow_guards()
+    {
+        long total = ShopTrade.MaxAdena - 5;
+        Assert.Equal(PrivateStoreProtocol.Adena, PrivateStoreRules.TryAddLine(ref total, 3, 2));
+        total = 0;
+        Assert.Null(PrivateStoreRules.TryAddLine(ref total, 1_000, 1_000_000));
+        Assert.Equal(1_000_000_000L, total);
+        total = 0;
+        Assert.Equal(PrivateStoreProtocol.Adena, PrivateStoreRules.TryAddLine(ref total, long.MaxValue, 4));
     }
 
     [Fact]

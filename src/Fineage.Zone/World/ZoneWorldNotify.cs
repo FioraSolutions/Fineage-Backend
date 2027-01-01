@@ -24,4 +24,12 @@ public sealed partial class ZoneWorld
             Text = text,
             Params = args
         });
+
+    /// <summary>Mobius <c>ActionFailed</c> (retail 0x25): plain unlock, no gait or cast side effects.</summary>
+    internal void NotifyOwnerActionFailed(ZoneEntity player)
+    {
+        if (player.Session == null || NetBridge == null)
+            return;
+        NetBridge.FanoutActionFailed([player.ObjectId]);
+    }
 }
