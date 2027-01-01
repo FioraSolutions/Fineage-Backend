@@ -9,16 +9,111 @@ namespace Fineage.QaBots.Sdk;
 public sealed partial class QaActionChannel : IQaActionChannel
 {
     readonly FineageBotClient _bot;
+    readonly BotMotorProtocol _motorProtocol;
     readonly List<QaPendingCommand> _pending = [];
 
-    public QaActionChannel(FineageBotClient bot, QaTraceRingBuffer trace)
+    public QaActionChannel(
+        FineageBotClient bot,
+        QaTraceRingBuffer trace,
+        QaGroundLootIgnore? groundLootIgnore = null,
+        QaUnreachableHuntTargetIgnore? unreachableHuntTargets = null,
+        QaFailedMoveCoordinateIgnore? failedMoveCoordinates = null,
+        QaPickupRequestPacer? pickupPacer = null,
+        TimeProvider? time = null)
     {
         _bot = bot;
         Trace = trace;
-        Motors = new MotorArbiter(new BotMotorProtocol(_bot, trace));
+        Time = time ?? TimeProvider.System;
+        GroundLootIgnore = groundLootIgnore ?? new QaGroundLootIgnore();
+        FailedMoveCoordinates = failedMoveCoordinates ?? new QaFailedMoveCoordinateIgnore();
+        UnreachableHuntTargets = unreachableHuntTargets ?? new QaUnreachableHuntTargetIgnore();
+        PickupPacer = pickupPacer ?? new QaPickupRequestPacer(Time);
+        _motorProtocol = new BotMotorProtocol(
+            _bot,
+            trace,
+            Time,
+            GroundLootIgnore,
+            UnreachableHuntTargets,
+            PickupPacer,
+            FailedMoveCoordinates);
+        Motors = new MotorArbiter(_motorProtocol);
     }
 
+    public QaGroundLootIgnore GroundLootIgnore { get; }
+
+    public QaFailedMoveCoordinateIgnore FailedMoveCoordinates { get; }
+
+    public QaUnreachableHuntTargetIgnore UnreachableHuntTargets { get; }
+
+    public QaPickupRequestPacer PickupPacer { get; }
+
     public MotorArbiter Motors { get; }
+
+    public bool IsSitting => _motorProtocol.IsSitting;
+
+    public void RefreshMotorMonitor() => _motorProtocol.NoteObservationFrames();
+
+    public bool PollIncomingAttack(out int attackerObjectId) =>
+        _motorProtocol.PollIncomingAttack(out attackerObjectId);
+
+    public int? PickNearestGroundLoot(int maxRange) => PickNearestLootTarget(maxRange);
+
+    public bool IsLootPickupBlocked(int groundObjectId) => IsLootPickupBlocked(groundObjectId, Time.GetUtcNow());
+
+    public bool IsLootPickupBlocked(int groundObjectId, DateTimeOffset now)
+    {
+        if (GroundLootIgnore.IsPickupBlocked(groundObjectId, now))
+            return true;
+        if (!_bot.IsSessionPickupBlocked(groundObjectId, now))
+            return false;
+        SyncSessionPickupBlock(groundObjectId, now);
+        return true;
+    }
+
+    public void SyncSessionPickupBlock(int groundObjectId, DateTimeOffset? now = null)
+    {
+        DateTimeOffset at = now ?? Time.GetUtcNow();
+        if (TryGetGroundItemPosition(groundObjectId, out int gx, out int gy, out int gz))
+            GroundLootIgnore.ApplySessionWireBlock(groundObjectId, at, gx, gy, gz);
+        else
+            GroundLootIgnore.ApplySessionWireBlock(groundObjectId, at);
+        _motorProtocol.NotifySessionPickupWireBlocked(groundObjectId);
+    }
+
+    public int? PickNearestLootTarget(int maxRange)
+    {
+        PruneGroundLootIgnores();
+        foreach (int objectId in _bot.ObservationLog.ListGroundItemsInRange(maxRange))
+        {
+            if (IsLootPickupBlocked(objectId))
+                continue;
+            if (_bot.ObservationLog.TryGetGroundItemPosition(objectId, out int gx, out int gy, out int gz)
+                && GroundLootIgnore.IsPositionIgnored(gx, gy, gz, Time))
+                continue;
+            return objectId;
+        }
+
+        return null;
+    }
+
+    internal TimeProvider Time { get; }
+
+    void PruneGroundLootIgnores() => GroundLootIgnore.Prune(Time);
+
+    public void IgnoreGroundLoot(int groundObjectId, TimeSpan? ttl = null) =>
+        GroundLootIgnore.Ignore(groundObjectId, ttl ?? QaGroundLootIgnore.DefaultIgnoreTtl, Time);
+
+    public void RecordFailedGroundLoot(int groundObjectId, TimeSpan? ttl = null)
+    {
+        _ = ttl;
+        if (TryGetGroundItemPosition(groundObjectId, out int gx, out int gy, out int gz))
+            GroundLootIgnore.CompletePickupWithoutGain(groundObjectId, Time, gx, gy, gz);
+        else
+            GroundLootIgnore.CompletePickupWithoutGain(groundObjectId, Time);
+    }
+
+    public bool TryGetGroundItemPosition(int groundObjectId, out int x, out int y, out int z) =>
+        _bot.ObservationLog.TryGetGroundItemPosition(groundObjectId, out x, out y, out z);
 
     public int BotId => _bot.BotId;
     public QaTraceRingBuffer Trace { get; }
@@ -110,11 +205,8 @@ public sealed partial class QaActionChannel : IQaActionChannel
         long adenaBefore = _bot.Bag.Adena;
         int itemsBefore = _bot.Bag.Items.Count;
         TrackPending("pickup", budget, $"ground={groundObjectId}");
-        Trace.Record("out", nameof(NetOpcode.PickupRequest), $"ground={groundObjectId}", DateTimeOffset.UtcNow);
-        await _bot.SendZoneAsync(
-            NetOpcode.PickupRequest,
-            NetCodec.EncodePickupRequest(new PickupRequestNetMsg { GroundObjectId = groundObjectId }),
-            ct);
+        if (!await SendPickupRequestAsync(groundObjectId, ct).ConfigureAwait(false))
+            return new QaActionResult.Refused("pickup_capped", "pickup send blocked by session cap");
         return await WaitUntilAsync(
             budget,
             ct,
@@ -223,7 +315,7 @@ public sealed partial class QaActionChannel : IQaActionChannel
             NetCodec.EncodeReviveRequest(new ReviveRequestNetMsg { Action = DeathProtocol.ReviveToVillage }),
             ct);
 
-        return await WaitUntilAsync(
+        QaActionResult reviveResult = await WaitUntilAsync(
             budget,
             ct,
             () =>
@@ -233,11 +325,20 @@ public sealed partial class QaActionChannel : IQaActionChannel
                     return new QaActionResult.Ok("revived to village");
                 if (_bot.ObservationLog.ContainsOpcodeAfter(mark, NetOpcode.Revive))
                     return new QaActionResult.Ok("revive opcode observed");
+                if (_bot.ObservationLog.ContainsOpcodeAfter(mark, NetOpcode.TeleportToLocation))
+                    return new QaActionResult.Ok("revive teleport observed");
                 if (_bot.ObservationLog.ContainsRejectAfter(mark, out string? code))
                     return new QaActionResult.Refused(code ?? "reject", "revive rejected");
                 return null;
             },
             "revive to village timed out");
+
+        if (reviveResult is QaActionResult.Ok)
+        {
+            await _bot.CompleteClientTeleportAppearingAsync(ct, "revive_to_village").ConfigureAwait(false);
+        }
+
+        return reviveResult;
     }
 
     public async Task<QaActionResult> RelogAsync(TimeSpan budget, CancellationToken ct)

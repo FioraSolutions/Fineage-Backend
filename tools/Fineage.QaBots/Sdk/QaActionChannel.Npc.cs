@@ -1,5 +1,6 @@
 using Fineage.Net.Contract;
 using Fineage.Protocol;
+using Fineage.QaBots.Oracle;
 
 namespace Fineage.QaBots.Sdk;
 
@@ -74,12 +75,15 @@ public sealed partial class QaActionChannel
 
     async Task<bool> MoveNpcIntoTalkRangeAsync(int npcTemplateId, int talkRange, TimeSpan budget, CancellationToken ct)
     {
+        const int sightRange = 3500;
         DateTimeOffset deadline = DateTimeOffset.UtcNow + budget;
+        int idleWithoutTarget = 0;
         while (DateTimeOffset.UtcNow < deadline)
         {
             ct.ThrowIfCancellationRequested();
             if (TryResolveNpc(npcTemplateId, talkRange, out int npcObjectId, out int dist))
             {
+                idleWithoutTarget = 0;
                 if (dist <= talkRange - 20)
                     return true;
                 if (_bot.ObservationLog.TryGetEntityPosition(npcObjectId, out int nx, out int ny, out int nz))
@@ -93,7 +97,28 @@ public sealed partial class QaActionChannel
                     if (move is QaActionResult.Refused)
                         return false;
                 }
+
+                continue;
             }
+
+            if (TryResolveNpc(npcTemplateId, sightRange, out npcObjectId, out dist)
+                && _bot.ObservationLog.TryGetEntityPosition(npcObjectId, out int fx, out int fy, out int fz))
+            {
+                idleWithoutTarget = 0;
+                await Motors.MoveToAsync(fx, fy, fz, ct);
+                continue;
+            }
+
+            if (QaNpcAnchorCatalog.TryGet(npcTemplateId, out int ax, out int ay, out int az))
+            {
+                idleWithoutTarget = 0;
+                await Motors.MoveToAsync(ax, ay, az, ct);
+                continue;
+            }
+
+            idleWithoutTarget++;
+            if (idleWithoutTarget > 20)
+                return false;
 
             await Task.Delay(100, ct);
         }

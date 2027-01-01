@@ -1,3 +1,5 @@
+using Fineage.QaBots.Oracle;
+
 namespace Fineage.QaBots.Motors;
 
 /// <summary>
@@ -13,6 +15,24 @@ public static class StarterTempleExits
     [
         new(-71384, 258304, -3104),
         new(-71292, 258524, -3148),
+    ];
+
+    /// <summary>
+    /// TI mage school (Einhovant) → village gate → outdoor gremlin road (data/peace-zones.json mage_start_peace_2,
+    /// data/spawns/ti_village.json npc 30001, data/spawns/ti_village_road.json gremlin 20001).
+    /// </summary>
+    public static readonly Waypoint[] TalkingIslandMageStarterExit =
+    [
+        new(-88576, 248162, -3340),
+        new(-86706, 252106, -3716),
+    ];
+
+    public static readonly Waypoint[] TalkingIslandMageToVillageExit =
+    [
+        new(-88576, 248162, -3340),
+        new(-86385, 243267, -3717),
+        new(-82428, 245203, -3712),
+        new(-71300, 259500, -3120),
     ];
 
     static readonly Waypoint[] ClassSpawnEnvelope =
@@ -41,31 +61,102 @@ public static class StarterTempleExits
         && !IsInsideTalkingIslandHallInterior(destX, destY, destZ);
 
     /// <summary>Forward waypoints only — skips legs already at or behind the bot along the exit polyline.</summary>
+    public static bool IsInsideTalkingIslandMageStarter(int x, int y, int z)
+    {
+        if (z < -4043 || z > -2659)
+            return false;
+        return x >= -91512 && x <= -88418 && y >= 247096 && y <= 250239;
+    }
+
+    static bool RequiresMageStarterExit(int fromX, int fromY, int fromZ, int destX, int destY, int destZ) =>
+        IsInsideTalkingIslandMageStarter(fromX, fromY, fromZ)
+        && MotorGeometry.Distance2d(fromX, fromY, destX, destY) > MotorGeometry.MaxMoveSegment2d;
+
+    const int MageSchoolExitDoorX = -88576;
+    const int MageSchoolExitDoorY = 248162;
+    public const int NearMageSchoolExitRadius2d = 250;
+
+    public static bool IsNearTalkingIslandMageSchoolExit(int x, int y, int z)
+    {
+        int exitZ = QaGeoEngine.SnapGroundZ(MageSchoolExitDoorX, MageSchoolExitDoorY, z);
+        return MotorGeometry.Distance2d(x, y, MageSchoolExitDoorX, MageSchoolExitDoorY) <= NearMageSchoolExitRadius2d
+            || MotorGeometry.IsArrived(x, y, z, MageSchoolExitDoorX, MageSchoolExitDoorY, exitZ);
+    }
+
+    /// <summary>Exit polyline for the mage school only (no TI village detour polyline).</summary>
+    public static IReadOnlyList<Waypoint> ResolveMageStarterExitForward(int fromX, int fromY, int fromZ, int destX, int destY, int destZ)
+    {
+        if (!RequiresMageStarterExit(fromX, fromY, fromZ, destX, destY, destZ))
+            return Array.Empty<Waypoint>();
+        var slice = new List<Waypoint>();
+        AppendForwardSliceTowardDestination(slice, fromX, fromY, fromZ, TalkingIslandMageStarterExit, destX, destY);
+        return slice;
+    }
+
     public static IReadOnlyList<Waypoint> ResolveApproachWaypoints(int fromX, int fromY, int fromZ, int destX, int destY, int destZ)
     {
-        if (!RequiresHallExit(fromX, fromY, fromZ, destX, destY, destZ))
-            return [];
-
-        int start = 0;
-        for (int i = 0; i < TalkingIslandHumanTempleExit.Length; i++)
+        var combined = new List<Waypoint>();
+        if (RequiresMageStarterExit(fromX, fromY, fromZ, destX, destY, destZ))
         {
-            var wp = TalkingIslandHumanTempleExit[i];
+            Waypoint[] polyline = IsLocalMageOutskirtsDestination(fromX, fromY, destX, destY)
+                ? TalkingIslandMageStarterExit
+                : TalkingIslandMageToVillageExit;
+            AppendForwardSlice(combined, fromX, fromY, fromZ, polyline);
+        }
+
+        combined.AddRange(ElvenVillageExits.ResolveApproachWaypoints(fromX, fromY, fromZ, destX, destY, destZ));
+        if (RequiresHallExit(fromX, fromY, fromZ, destX, destY, destZ))
+            AppendForwardSlice(combined, fromX, fromY, fromZ, TalkingIslandHumanTempleExit);
+        return combined;
+    }
+
+    static bool IsLocalMageOutskirtsDestination(int fromX, int fromY, int destX, int destY) =>
+        MotorGeometry.Distance2d(fromX, fromY, destX, destY) <= 8_500;
+
+    internal static void AppendForwardSlice(List<Waypoint> dest, int fromX, int fromY, int fromZ, Waypoint[] polyline)
+    {
+        int start = 0;
+        for (int i = 0; i < polyline.Length; i++)
+        {
+            var wp = polyline[i];
             if (MotorGeometry.IsArrived(fromX, fromY, fromZ, wp.X, wp.Y, wp.Z))
                 start = i + 1;
         }
 
-        if (start >= TalkingIslandHumanTempleExit.Length)
-            return [];
+        for (int i = start; i < polyline.Length; i++)
+            dest.Add(polyline[i]);
+    }
 
-        var slice = new Waypoint[TalkingIslandHumanTempleExit.Length - start];
-        Array.Copy(TalkingIslandHumanTempleExit, start, slice, 0, slice.Length);
-        return slice;
+    internal static void AppendForwardSliceTowardDestination(
+        List<Waypoint> dest,
+        int fromX,
+        int fromY,
+        int fromZ,
+        Waypoint[] polyline,
+        int destX,
+        int destY)
+    {
+        int fromDist = MotorGeometry.Distance2d(fromX, fromY, destX, destY);
+        foreach (Waypoint wp in polyline)
+        {
+            if (MotorGeometry.IsArrived(fromX, fromY, fromZ, wp.X, wp.Y, wp.Z))
+                continue;
+
+            int wpDist = MotorGeometry.Distance2d(wp.X, wp.Y, destX, destY);
+            if (wpDist + MotorGeometry.GeodataCellUnits >= fromDist)
+                continue;
+
+            dest.Add(wp);
+        }
+
+        if (dest.Count == 0)
+            AppendForwardSlice(dest, fromX, fromY, fromZ, polyline);
     }
 
     /// <summary>Next catalog exit waypoint ahead of the bot (for stuck recovery), or null if none.</summary>
-    public static Waypoint? NextForwardExitWaypoint(int fromX, int fromY, int fromZ)
+    public static Waypoint? NextForwardExitWaypoint(int fromX, int fromY, int fromZ, int destX, int destY, int destZ)
     {
-        foreach (var wp in ResolveApproachWaypoints(fromX, fromY, fromZ, destX: -71292, destY: 258524, destZ: -3148))
+        foreach (var wp in ResolveApproachWaypoints(fromX, fromY, fromZ, destX, destY, destZ))
             return wp;
         return null;
     }

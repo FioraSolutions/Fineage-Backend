@@ -174,11 +174,11 @@ public sealed class QaAutonomousBrainPolicyTests
     }
 
     [Fact]
-    public void Hysteresis_rest_does_not_oscillate_between_30_and_90_percent()
+    public void Hysteresis_rest_does_not_oscillate_between_40_and_85_percent()
     {
         var config = DefaultConfig();
         var state = new QaAutonomousBrainPolicyState { AutoSoulshotEnabled = true, CurrentGroundId = "ti_gremlins" };
-        var hpLevels = new[] { 25, 40, 55, 70, 85, 92 };
+        var hpLevels = new[] { 25, 42, 55, 70, 84, 90 };
 
         var modes = hpLevels.Select(hp =>
         {

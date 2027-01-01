@@ -1,4 +1,5 @@
 using Fineage.QaBots.Motors;
+using Fineage.QaBots.Oracle;
 using Fineage.QaBots.Sdk;
 using Fineage.QaBots.Tests.Supervisor;
 
@@ -19,17 +20,26 @@ internal sealed class SimulatedMotorProtocol : IMotorProtocol
     readonly HashSet<ulong> _damagedTargets = [];
     readonly Dictionary<int, SimEntity> _entities = new();
     readonly HashSet<int> _groundItems = [];
+    readonly Dictionary<int, DateTimeOffset> _ignoredGroundLoot = [];
     readonly Dictionary<int, (int X, int Y, int Z)> _groundPositions = [];
     readonly List<DateTimeOffset> _pickupSendTimes = [];
+    readonly QaGroundLootIgnore? _sessionLootIgnore;
+    readonly QaUnreachableHuntTargetIgnore _unreachableHuntTargets = new();
+    readonly QaFailedMoveCoordinateIgnore _failedMoveCoordinates;
     int _lastRejectFrame;
     bool _respondToMoves = true;
     readonly Queue<MoveLeg> _pendingLegs = new();
     int _lastMoveStateFrame;
     int _hpRegenPerTick = 8;
 
-    public SimulatedMotorProtocol(FakeTimeProvider time)
+    public SimulatedMotorProtocol(
+        FakeTimeProvider time,
+        QaGroundLootIgnore? sessionLootIgnore = null,
+        QaFailedMoveCoordinateIgnore? failedMoveCoordinates = null)
     {
         _time = time;
+        _sessionLootIgnore = sessionLootIgnore;
+        _failedMoveCoordinates = failedMoveCoordinates ?? new QaFailedMoveCoordinateIgnore();
         SelfObjectId = 1001;
         _entities[SelfObjectId] = new SimEntity(SelfObjectId, -71350, 258298, -3104, true, false);
         _entities[2002] = new SimEntity(2002, -71300, 258280, -3104, true, true);
@@ -37,6 +47,7 @@ internal sealed class SimulatedMotorProtocol : IMotorProtocol
 
     public int SelfObjectId { get; }
     public TimeProvider Time => _time;
+    public QaFailedMoveCoordinateIgnore FailedMoveCoordinates => _failedMoveCoordinates;
     public float MoveSpeed => MotorGeometry.DefaultMoveSpeed;
     public bool IsDisconnected { get; set; }
     public int FrameCount => _frameCount;
@@ -63,6 +74,7 @@ internal sealed class SimulatedMotorProtocol : IMotorProtocol
     public IReadOnlyList<DateTimeOffset> PickupSendTimes => _pickupSendTimes;
 
     public bool RejectAllPickups { get; set; }
+    public bool StuckGroundLoot { get; set; }
 
     public void AddGroundLoot(params int[] objectIds)
     {
@@ -140,6 +152,8 @@ internal sealed class SimulatedMotorProtocol : IMotorProtocol
     {
         if (_sitting)
             return Task.FromResult(SendMoveOutcome.Refused);
+        if (HasPendingCombatApproach())
+            return Task.FromResult(SendMoveOutcome.Refused);
 
         _moves.Add(new MoveCommand(destX, destY, destZ));
         if (_respondToMoves)
@@ -170,10 +184,13 @@ internal sealed class SimulatedMotorProtocol : IMotorProtocol
 
     public bool AutoKillOnAttack { get; set; }
 
+    public bool InvulnerableTarget { get; set; }
+
     public Task<bool> SendSelectAndAttackAsync(int targetObjectId, CancellationToken ct)
     {
-        _damagedTargets.Add((ulong)targetObjectId);
         _frameCount++;
+        if (!InvulnerableTarget)
+            _damagedTargets.Add((ulong)targetObjectId);
         if (AutoKillOnAttack)
         {
             SignalKill();
@@ -185,6 +202,22 @@ internal sealed class SimulatedMotorProtocol : IMotorProtocol
 
     public Task<bool> SendPickupAsync(int groundObjectId, CancellationToken ct)
     {
+        int? gx = null, gy = null, gz = null;
+        if (_groundPositions.TryGetValue(groundObjectId, out var pos))
+        {
+            gx = pos.X;
+            gy = pos.Y;
+            gz = pos.Z;
+        }
+
+        if (_sessionLootIgnore is not null)
+        {
+            if (_sessionLootIgnore.IsPickupBlocked(groundObjectId, _time))
+                return Task.FromResult(false);
+            if (!_sessionLootIgnore.TryRegisterPickupSend(groundObjectId, _time, out _, gx, gy, gz))
+                return Task.FromResult(false);
+        }
+
         _pickupSendTimes.Add(_time.GetUtcNow());
         _frameCount++;
         if (RejectAllPickups)
@@ -193,13 +226,23 @@ internal sealed class SimulatedMotorProtocol : IMotorProtocol
             return Task.FromResult(true);
         }
 
+        if (StuckGroundLoot)
+            return Task.FromResult(true);
+
         if (_groundItems.Remove(groundObjectId))
         {
             _groundPositions.Remove(groundObjectId);
             _itemCount++;
+            _sessionLootIgnore?.RecordPickupGain(groundObjectId);
         }
 
         return Task.FromResult(true);
+    }
+
+    public bool ContainsPositionCorrectionAfter(int frameMark) => false;
+
+    public void NotifyGroundLootPickupGain(int groundObjectId)
+    {
     }
 
     public bool ContainsMoveStateAfter(int frameMark)
@@ -273,7 +316,43 @@ internal sealed class SimulatedMotorProtocol : IMotorProtocol
     public IReadOnlyList<int> ListGroundLootInRange(int maxRange)
     {
         _ = maxRange;
-        return _groundItems.OrderBy(static id => id).ToList();
+        PruneIgnoredLoot();
+        return _groundItems
+            .Where(id => !_ignoredGroundLoot.ContainsKey(id))
+            .Where(id => _sessionLootIgnore?.IsIgnored(id, _time) != true)
+            .OrderBy(static id => id)
+            .ToList();
+    }
+
+    public void IgnoreGroundLoot(int groundObjectId, TimeSpan ttl)
+    {
+        _ignoredGroundLoot[groundObjectId] = _time.GetUtcNow() + ttl;
+        _sessionLootIgnore?.Ignore(groundObjectId, ttl, _time);
+        if (_groundPositions.TryGetValue(groundObjectId, out var pos))
+            _sessionLootIgnore?.IgnorePosition(pos.X, pos.Y, pos.Z, _time, ttl);
+    }
+
+    public bool IsGroundLootIgnored(int groundObjectId)
+    {
+        PruneIgnoredLoot();
+        if (_sessionLootIgnore?.IsIgnored(groundObjectId, _time) == true)
+            return true;
+        return _ignoredGroundLoot.ContainsKey(groundObjectId);
+    }
+
+    public bool IsGroundItemVisible(int groundObjectId) => _groundItems.Contains(groundObjectId);
+
+    public void RecordPickupFailed(int groundObjectId, int? x = null, int? y = null, int? z = null) =>
+        _sessionLootIgnore?.RecordPickupFailed(groundObjectId, _time, x, y, z);
+
+    void PruneIgnoredLoot()
+    {
+        DateTimeOffset now = _time.GetUtcNow();
+        foreach (int key in _ignoredGroundLoot.Keys.ToList())
+        {
+            if (_ignoredGroundLoot[key] <= now)
+                _ignoredGroundLoot.Remove(key);
+        }
     }
 
     public bool ObserveInventoryGrew(long adenaBefore, int itemsBefore) =>
@@ -284,20 +363,74 @@ internal sealed class SimulatedMotorProtocol : IMotorProtocol
 
     public bool TryPickAttackTarget(int? templateId, int maxRange, out int targetObjectId)
     {
-        _ = templateId;
-        _ = maxRange;
-        targetObjectId = 2002;
-        return _entities[2002].Alive;
+        _unreachableHuntTargets.Prune(_time);
+        IReadOnlySet<int> ignored = _unreachableHuntTargets.SnapshotIgnoredObjectIds(_time);
+        foreach (var (id, ent) in _entities)
+        {
+            if (id == SelfObjectId || !ent.Attackable || !ent.Alive)
+                continue;
+            if (ignored.Contains(id))
+                continue;
+            if (templateId is int tid && id != 2002)
+                continue;
+            targetObjectId = id;
+            return true;
+        }
+
+        targetObjectId = 0;
+        return false;
+    }
+
+    public bool TryPickHuntTarget(HuntingGround ground, int playerLevel, int maxRange, out int targetObjectId)
+    {
+        if (TryPickAttackTarget(null, maxRange, out targetObjectId) && !IsHuntTargetIgnored(targetObjectId))
+            return true;
+        targetObjectId = 0;
+        return false;
     }
 
     public bool IsAttackTargetAlive(int targetObjectId) =>
         _entities.TryGetValue(targetObjectId, out var e) && e.Alive;
+
+    public bool SimulatePendingCombatApproach { get; set; }
+
+    public bool HasPendingCombatApproach() => SimulatePendingCombatApproach;
+
+    public void IgnoreHuntTarget(int objectId, TimeSpan ttl) =>
+        _unreachableHuntTargets.Ignore(objectId, ttl, _time);
+
+    public void RecordFailedHuntEngagement(int objectId) =>
+        _unreachableHuntTargets.RecordFailedEngagement(objectId, _time);
+
+    public void RecordHuntHit(int objectId) => _unreachableHuntTargets.RecordHit(objectId);
+
+    public bool IsHuntTargetIgnored(int objectId) => _unreachableHuntTargets.IsIgnored(objectId, _time);
+
+    public bool HasIgnoredHuntTargetsVisible(QaHuntSliceContext hunt)
+    {
+        _ = hunt;
+        IReadOnlySet<int> ignored = _unreachableHuntTargets.SnapshotIgnoredObjectIds(_time);
+        if (ignored.Count == 0)
+            return false;
+
+        return TryPickAttackTarget(null, FightMotor.MeleePickRange, out int visible)
+            && _unreachableHuntTargets.IsIgnored(visible, _time);
+    }
+
+    public void SetAttackReachable(int targetObjectId, bool reachable)
+    {
+        if (!reachable)
+            _unreachableHuntTargets.Ignore(targetObjectId, QaUnreachableHuntTargetIgnore.DefaultIgnoreTtl, _time);
+    }
 
     public void SetTargetAlive(int targetObjectId, bool alive)
     {
         if (_entities.TryGetValue(targetObjectId, out var e))
             _entities[targetObjectId] = e with { Alive = alive };
     }
+
+    public void AddAttackTarget(int objectId, int x, int y, int z, bool attackable = true) =>
+        _entities[objectId] = new SimEntity(objectId, x, y, z, true, attackable);
 
     public async Task DelayAsync(TimeSpan delay, CancellationToken ct)
     {

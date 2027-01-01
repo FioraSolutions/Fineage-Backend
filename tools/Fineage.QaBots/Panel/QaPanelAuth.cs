@@ -6,10 +6,29 @@ namespace Fineage.QaBots.Panel;
 public static class QaPanelAuth
 {
     public const string PanelTokenEnvironmentVariable = "FINEAGE_QA_PANEL_TOKEN";
+    public const string DisableAuthEnvironmentVariable = "QA_PANEL_DISABLE_AUTH";
 
-    public static bool TryValidateBearer(string? authorizationHeader, string expectedToken, out string failureReason)
+    public static bool IsLoopbackAuthDisabled(string bindAddress, string? panelToken)
+    {
+        if (!IsLoopbackBind(bindAddress))
+            return false;
+        string? flag = Environment.GetEnvironmentVariable(DisableAuthEnvironmentVariable);
+        if (string.Equals(flag, "1", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(flag, "true", StringComparison.OrdinalIgnoreCase))
+            return true;
+        return string.IsNullOrWhiteSpace(panelToken);
+    }
+
+    public static bool TryValidateBearer(
+        string? authorizationHeader,
+        string expectedToken,
+        out string failureReason,
+        bool allowMissingOnLoopback = false)
     {
         failureReason = "";
+        if (allowMissingOnLoopback && string.IsNullOrWhiteSpace(authorizationHeader))
+            return true;
+
         if (string.IsNullOrEmpty(expectedToken))
         {
             failureReason = "panel token not configured";

@@ -6,11 +6,13 @@ using Microsoft.AspNetCore.Mvc;
 string bind = ResolveBind(args);
 string? panelToken = Environment.GetEnvironmentVariable(QaPanelAuth.PanelTokenEnvironmentVariable);
 QaPanelAuth.ValidateStartupBind(bind, panelToken);
-if (string.IsNullOrWhiteSpace(panelToken))
+bool loopbackAuthDisabled = QaPanelAuth.IsLoopbackAuthDisabled(bind, panelToken);
+if (string.IsNullOrWhiteSpace(panelToken) && !loopbackAuthDisabled)
 {
     throw new InvalidOperationException(
-        $"{QaPanelAuth.PanelTokenEnvironmentVariable} must be set for the QA panel (fail closed).");
+        $"{QaPanelAuth.PanelTokenEnvironmentVariable} must be set for the QA panel (fail closed), or bind loopback with {QaPanelAuth.DisableAuthEnvironmentVariable}=1.");
 }
+panelToken ??= "";
 
 var secretsPath = QaPanelSecretsStore.ResolveDefaultPath();
 var secrets = new QaPanelSecretsStore(secretsPath);
@@ -34,10 +36,9 @@ var app = builder.Build();
 
 app.Use(async (context, next) =>
 {
-    if (string.Equals(context.Request.Path.Value, "/", StringComparison.OrdinalIgnoreCase)
-        || context.Request.Path.StartsWithSegments("/api"))
+    if (context.Request.Path.StartsWithSegments("/api"))
     {
-        if (string.IsNullOrEmpty(panelToken))
+        if (string.IsNullOrEmpty(panelToken) && !loopbackAuthDisabled)
         {
             context.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
             await context.Response.WriteAsync("panel token not configured").ConfigureAwait(false);
@@ -52,9 +53,10 @@ app.Use(async (context, next) =>
             auth = $"Bearer {queryToken[0]}";
         }
 
-        if (!QaPanelAuth.TryValidateBearer(auth, panelToken, out _))
+        if (!QaPanelAuth.TryValidateBearer(auth, panelToken, out string failure, loopbackAuthDisabled))
         {
             context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            await context.Response.WriteAsync(failure).ConfigureAwait(false);
             return;
         }
     }
@@ -62,7 +64,7 @@ app.Use(async (context, next) =>
     await next().ConfigureAwait(false);
 });
 
-app.MapGet("/", () => Results.Content(QaPanelUi.Html, "text/html"));
+app.MapGet("/", () => Results.Content(QaPanelUi.BuildHtml(loopbackAuthDisabled), "text/html"));
 
 app.MapGet("/api/summary", () =>
 {
@@ -218,6 +220,7 @@ static object ToBotDto(QaBotLiveSnapshot snap, bool includeDetail = false)
         snap.CurrentQuestId,
         snap.Kills,
         snap.Deaths,
+        snap.Adena,
         snap.AnomalyCount,
         snap.RestartCount,
         snap.LastError,

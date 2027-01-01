@@ -1,3 +1,4 @@
+using Fineage.QaBots.Oracle;
 using Fineage.QaBots.Sdk;
 
 namespace Fineage.QaBots.Motors;
@@ -7,6 +8,7 @@ public interface IMotorProtocol
 {
     int SelfObjectId { get; }
     TimeProvider Time { get; }
+    Sdk.QaFailedMoveCoordinateIgnore FailedMoveCoordinates { get; }
     QaWorldSnapshot Observe();
     bool IsDisconnected { get; }
     float MoveSpeed { get; }
@@ -21,8 +23,10 @@ public interface IMotorProtocol
 
     Task<bool> SendSelectAndAttackAsync(int targetObjectId, CancellationToken ct);
     Task<bool> SendPickupAsync(int groundObjectId, CancellationToken ct);
+    void NotifyGroundLootPickupGain(int groundObjectId);
 
     bool ContainsMoveStateAfter(int frameMark);
+    bool ContainsPositionCorrectionAfter(int frameMark);
     bool ContainsRejectAfter(int frameMark, out string? code);
     bool PollIncomingAttack(out int attackerObjectId);
     bool PollSelfHpDrop();
@@ -33,12 +37,23 @@ public interface IMotorProtocol
 
     int? PickNearestGroundLoot(int maxRange);
     IReadOnlyList<int> ListGroundLootInRange(int maxRange);
+    void IgnoreGroundLoot(int groundObjectId, TimeSpan ttl);
+    bool IsGroundLootIgnored(int groundObjectId);
     bool TryGetGroundItemPosition(int groundObjectId, out int x, out int y, out int z);
+    bool IsGroundItemVisible(int groundObjectId);
+    void RecordPickupFailed(int groundObjectId, int? x = null, int? y = null, int? z = null);
     bool ObserveInventoryGrew(long adenaBefore, int itemsBefore);
     bool ObserveInventoryGrewSince(long adenaBefore, int itemsBefore);
 
     bool TryPickAttackTarget(int? templateId, int maxRange, out int targetObjectId);
+    bool TryPickHuntTarget(HuntingGround ground, int playerLevel, int maxRange, out int targetObjectId);
     bool IsAttackTargetAlive(int targetObjectId);
+    bool HasPendingCombatApproach();
+    void IgnoreHuntTarget(int objectId, TimeSpan ttl);
+    void RecordFailedHuntEngagement(int objectId);
+    void RecordHuntHit(int objectId);
+    bool IsHuntTargetIgnored(int objectId);
+    bool HasIgnoredHuntTargetsVisible(QaHuntSliceContext hunt);
 
     Task DelayAsync(TimeSpan delay, CancellationToken ct);
 }

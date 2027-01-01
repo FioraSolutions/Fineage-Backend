@@ -302,11 +302,46 @@ public sealed class BotObservationLog
     public bool TryPickAttackTarget(int? requiredTemplateId, out int targetObjectId) =>
         TryPickAttackTarget(requiredTemplateId, MaxAttackRange, out targetObjectId);
 
-    public bool TryPickAttackTarget(int? requiredTemplateId, int maxRange, out int targetObjectId)
+    public bool TryPickAttackTarget(int? requiredTemplateId, int maxRange, out int targetObjectId) =>
+        TryPickAttackTarget(requiredTemplateId, maxRange, excludedObjectIds: null, out targetObjectId);
+
+    public bool TryPickAttackTarget(
+        int? requiredTemplateId,
+        int maxRange,
+        IReadOnlySet<int>? excludedObjectIds,
+        out int targetObjectId)
     {
         lock (_stateGate)
         {
-            targetObjectId = _tracker.PickAttackableNpc(maxRange, out int dist, requiredTemplateId);
+            targetObjectId = _tracker.PickAttackableNpc(
+                maxRange,
+                out int dist,
+                requiredTemplateId,
+                allowedTemplateIds: null,
+                excludedObjectIds);
+            _lastPickedTarget = targetObjectId;
+            LastPickedTargetDistance = dist;
+            return targetObjectId > 0;
+        }
+    }
+
+    public bool TryPickAttackTarget(IReadOnlySet<int> allowedTemplateIds, int maxRange, out int targetObjectId) =>
+        TryPickAttackTarget(allowedTemplateIds, maxRange, excludedObjectIds: null, out targetObjectId);
+
+    public bool TryPickAttackTarget(
+        IReadOnlySet<int> allowedTemplateIds,
+        int maxRange,
+        IReadOnlySet<int>? excludedObjectIds,
+        out int targetObjectId)
+    {
+        lock (_stateGate)
+        {
+            targetObjectId = _tracker.PickAttackableNpc(
+                maxRange,
+                out int dist,
+                requiredTemplateId: null,
+                allowedTemplateIds,
+                excludedObjectIds);
             _lastPickedTarget = targetObjectId;
             LastPickedTargetDistance = dist;
             return targetObjectId > 0;
@@ -368,6 +403,7 @@ public sealed class BotObservationLog
 
         int _killsBySelf;
         int _deathsSeen;
+        int _selfDeaths;
         readonly Dictionary<int, int> _knownSkills = new();
         int _selfCurMp;
         int _selfMaxMp;
@@ -384,6 +420,8 @@ public sealed class BotObservationLog
         public int KillsBySelf => _killsBySelf;
         /// <summary>EntityDie frames for any watched entity.</summary>
         public int DeathsSeen => _deathsSeen;
+        /// <summary>EntityDie frames where the dead entity is this bot.</summary>
+        public int SelfDeaths => _selfDeaths;
         public int SkillSampleCount => _skillSampleCount;
         public int AttackTimeoutCount => _attackTimeoutCount;
         public int SkillTimeoutCount => _skillTimeoutCount;
@@ -489,6 +527,7 @@ public sealed class BotObservationLog
             t._lastCommandTargetDistance = _lastCommandTargetDistance;
             t._killsBySelf = _killsBySelf;
             t._deathsSeen = _deathsSeen;
+            t._selfDeaths = _selfDeaths;
             foreach (var (skill, ready) in _skillReadyAt)
                 t._skillReadyAt[skill] = ready;
             t._spawnObservations.AddRange(_spawnObservations);
@@ -662,6 +701,8 @@ public sealed class BotObservationLog
                     {
                         var die = NetCodec.DecodeEntityDie(payload);
                         _deathsSeen++;
+                        if (_selfEntityValue != 0 && die.EntityValue == _selfEntityValue)
+                            _selfDeaths++;
                         if (_selfEntityValue != 0 && (ulong)(uint)die.KillerObjectId == _selfEntityValue)
                             _killsBySelf++;
                         if (_byValue.TryGetValue(die.EntityValue, out var dead))
@@ -997,7 +1038,12 @@ public sealed class BotObservationLog
         /// Nearest living attackable NPC within <paramref name="maxRange"/> of the observer.
         /// The observer is the entity whose spawn was marked <c>IsSelf</c>.
         /// </summary>
-        public int PickAttackableNpc(int maxRange, out int distance, int? requiredTemplateId = null)
+        public int PickAttackableNpc(
+            int maxRange,
+            out int distance,
+            int? requiredTemplateId = null,
+            IReadOnlySet<int>? allowedTemplateIds = null,
+            IReadOnlySet<int>? excludedObjectIds = null)
         {
             distance = -1;
             if (_selfEntityValue == 0 || !_byValue.TryGetValue(_selfEntityValue, out var self))
@@ -1009,7 +1055,11 @@ public sealed class BotObservationLog
             {
                 if (ent.Despawned || !ent.Attackable || ent.Kind != EntityKindNet.Npc || !ent.Alive)
                     continue;
+                if (excludedObjectIds is not null && excludedObjectIds.Contains(ent.ObjectId))
+                    continue;
                 if (requiredTemplateId is int tid && ent.TemplateId != tid)
+                    continue;
+                if (allowedTemplateIds is not null && !allowedTemplateIds.Contains(ent.TemplateId))
                     continue;
                 int dist = Distance(self.X, self.Y, ent.X, ent.Y);
                 if (dist > maxRange)

@@ -110,7 +110,7 @@ public sealed class HttpAiSupervisor : IAiSupervisor, IDisposable
                 throw CreateFailure(ex.Message);
             }
 
-            string classification = QaSupervisorClassifications.NormalizeOrThrow(dto?.Classification);
+            string classification = QaSupervisorClassifications.TryNormalize(dto?.Classification);
             return new QaSupervisorResponse
             {
                 Classification = classification,

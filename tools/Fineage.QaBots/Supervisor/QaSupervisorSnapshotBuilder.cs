@@ -21,7 +21,7 @@ public static class QaSupervisorSnapshotBuilder
             snapshot.Inventory.Adena,
             snapshot.InParty,
             snapshot.ClanId,
-            tracker.DeathsSeen,
+            tracker.SelfDeaths,
             tracker.KillsBySelf);
     }
 

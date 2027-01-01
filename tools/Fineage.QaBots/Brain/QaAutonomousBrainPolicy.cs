@@ -32,6 +32,11 @@ public enum QaDeathRecoveryPhase
 public sealed class QaAutonomousBrainPolicyState
 {
     public bool IsResting { get; set; }
+    public string? ActiveActionLabel { get; set; }
+    public int SliceStartKills { get; set; }
+    public long SliceStartExp { get; set; }
+    public long SliceStartProgress { get; set; }
+    public int SliceStartOutboundFrames { get; set; }
     public QaDeathRecoveryPhase DeathRecoveryPhase { get; set; }
     public int DeathsAtCurrentGround { get; set; }
     public string? CurrentGroundId { get; set; }
@@ -40,7 +45,14 @@ public sealed class QaAutonomousBrainPolicyState
     public int LastShotStack { get; set; }
     public QaAutonomousBrainMode? LastMode { get; set; }
     public int StateSwitchesWithoutProgress { get; set; }
+    public DateTimeOffset ResupplyBlockedUntil { get; set; }
     public List<QaBrainImportantEvent> ImportantEvents { get; } = [];
+}
+
+public static class QaResupplyCooldown
+{
+    public static readonly TimeSpan BuyFailureCooldown = TimeSpan.FromMinutes(3);
+    public static readonly TimeSpan BuyActionBudget = TimeSpan.FromSeconds(30);
 }
 
 public sealed class QaAutonomousBrainConfig
@@ -56,8 +68,8 @@ public sealed class QaAutonomousBrainConfig
     public int MaxInventoryBagSlots { get; init; } = 80;
     public int MaxDeathsPerGround { get; init; } = 2;
     public int MaxStateSwitchesWithoutProgress { get; init; } = 10;
-    public const double DefaultRestStartHpFraction = 0.30;
-    public const double DefaultRestStopHpFraction = 0.90;
+    public const double DefaultRestStartHpFraction = 0.40;
+    public const double DefaultRestStopHpFraction = 0.85;
 
     public double RestStartHpFraction { get; init; } = DefaultRestStartHpFraction;
     public double RestStopHpFraction { get; init; } = DefaultRestStopHpFraction;
@@ -209,6 +221,18 @@ public static class QaAutonomousBrainPolicy
 
             if (canAffordBuy)
             {
+                if (state.ResupplyBlockedUntil > DateTimeOffset.UtcNow)
+                {
+                    state.AutoSoulshotEnabled = false;
+                    return FinalizeDecision(
+                        new QaAutonomousBrainDecision(QaAutonomousBrainMode.Hunt, "resupply_cooldown"),
+                        snapshot,
+                        config,
+                        state,
+                        shotStack,
+                        ref terminal);
+                }
+
                 if (snapshot.Inventory.Bag.Count >= config.MaxInventoryBagSlots)
                 {
                     terminal = new QaActionResult.Stopped(

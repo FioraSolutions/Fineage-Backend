@@ -47,14 +47,14 @@ public static class QaSupervisorBridge
         if (host is null)
             return;
 
-        int deaths = ctx.Bot.ObservationLog.Tracker.DeathsSeen;
-        ctx.NoteDeathsSeen(deaths, time);
-        if (ctx.RecentDeathCount(TimeSpan.FromSeconds(120), time) < 3)
+        int deaths = ctx.Bot.ObservationLog.Tracker.SelfDeaths;
+        ctx.NoteSelfDeaths(deaths, time);
+        if (ctx.RecentSelfDeathCount(TimeSpan.FromSeconds(120), time) < 3)
             return;
 
         var trigger = new QaSupervisorTrigger(
             "death_burst",
-            $"at least 3 deaths within 120s (total {deaths})",
+            $"at least 3 self deaths within 120s (total {deaths})",
             time.GetUtcNow());
         Enqueue(host, ctx, snapshot, trigger, runId, commit, oracle: null);
     }

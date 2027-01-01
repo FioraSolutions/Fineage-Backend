@@ -79,7 +79,8 @@ public sealed class QaPanelSupervisorRuntime : IDisposable
             new Uri(_settings.ProviderBaseUrl),
             apiKey!,
             _settings.Model,
-            (prompt, completion) => _hourly.RecordActualTokens(prompt, completion));
+            (prompt, completion) => _hourly.RecordActualTokens(prompt, completion),
+            requestTimeout: TimeSpan.FromSeconds(40));
         var hybrid = new QaPanelHybridSupervisor(http, _sharedLimiter);
         _ownedSupervisor = hybrid;
         _slot.Replace(hybrid, hybrid);

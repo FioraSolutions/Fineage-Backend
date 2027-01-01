@@ -39,9 +39,20 @@ public sealed partial class FineageBotClient
     internal async Task RunMixedBehaviorTickAsync(IReadOnlyList<FineageBotClient> fleet, CancellationToken ct) =>
         await RunLegacyMixedBehaviorTickAsync(fleet, ct);
 
+    /// <summary>Unit tests capture zone frames without a live zone socket.</summary>
+    internal Func<ushort, byte[], CancellationToken, Task>? TestZoneWriteSink { get; set; }
+
     internal async Task ZoneWritePublicAsync(ushort opcode, byte[] payload, CancellationToken ct)
     {
         _lastSentOpcode = opcode;
+        if (!TryAcceptPickupZoneWrite(opcode, payload))
+            return;
+        if (TestZoneWriteSink is { } sink)
+        {
+            await sink(opcode, payload, ct).ConfigureAwait(false);
+            return;
+        }
+
         await ZoneWriteAsync(opcode, payload, ct);
     }
 

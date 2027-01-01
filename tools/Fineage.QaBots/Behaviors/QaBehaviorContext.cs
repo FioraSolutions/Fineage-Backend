@@ -1,4 +1,5 @@
 using Fineage.LoadTest.Bot;
+using Fineage.QaBots.Brain;
 using Fineage.QaBots.Invariants;
 using Fineage.QaBots.Scenarios;
 using Fineage.QaBots.Sdk;
@@ -56,24 +57,42 @@ public sealed class QaBehaviorContext
 
     public QaLifeReviewTracker LifeReview { get; }
 
-    readonly Queue<DateTimeOffset> _recentDeathMarks = new();
+    readonly Queue<DateTimeOffset> _recentSelfDeathMarks = new();
 
-    public void NoteDeathsSeen(int deathsSeen, TimeProvider time)
+    public QaAutonomousBrainPolicyState AutonomousState { get; } = new();
+
+    /// <summary>Wall clock cap for the current autonomous slice or brain action.</summary>
+    public DateTimeOffset? ActionDeadline { get; set; }
+
+    public TimeSpan EffectiveCommandBudget
     {
-        int previous = DeathsSeenBaseline;
-        for (int i = previous; i < deathsSeen; i++)
-            _recentDeathMarks.Enqueue(time.GetUtcNow());
-        DeathsSeenBaseline = deathsSeen;
+        get
+        {
+            if (ActionDeadline is null)
+                return CommandBudget;
+            double seconds = (ActionDeadline.Value - RunTime.GetUtcNow()).TotalSeconds;
+            if (seconds <= 0)
+                return TimeSpan.FromSeconds(1);
+            return TimeSpan.FromSeconds(Math.Min(CommandBudget.TotalSeconds, seconds));
+        }
     }
 
-    public int DeathsSeenBaseline { get; private set; }
+    public void NoteSelfDeaths(int selfDeaths, TimeProvider time)
+    {
+        int previous = SelfDeathsBaseline;
+        for (int i = previous; i < selfDeaths; i++)
+            _recentSelfDeathMarks.Enqueue(time.GetUtcNow());
+        SelfDeathsBaseline = selfDeaths;
+    }
 
-    public int RecentDeathCount(TimeSpan window, TimeProvider time)
+    public int SelfDeathsBaseline { get; private set; }
+
+    public int RecentSelfDeathCount(TimeSpan window, TimeProvider time)
     {
         DateTimeOffset cutoff = time.GetUtcNow() - window;
-        while (_recentDeathMarks.Count > 0 && _recentDeathMarks.Peek() < cutoff)
-            _recentDeathMarks.Dequeue();
-        return _recentDeathMarks.Count;
+        while (_recentSelfDeathMarks.Count > 0 && _recentSelfDeathMarks.Peek() < cutoff)
+            _recentSelfDeathMarks.Dequeue();
+        return _recentSelfDeathMarks.Count;
     }
 
     public QaBehaviorContext? Peer(int botId)

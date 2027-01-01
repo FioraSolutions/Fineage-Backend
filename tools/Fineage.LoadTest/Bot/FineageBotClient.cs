@@ -35,6 +35,7 @@ public sealed partial class FineageBotClient : IAsyncDisposable
     readonly BotObservationLog _observation;
     readonly BotPeerDirectory _peers;
     readonly BotBagTracker _bag = new();
+    readonly BotSessionPickupGate _sessionPickupGate = new();
     Task? _receiveTask;
     CancellationTokenSource _receiveCts = new();
     ushort _lastRecvOpcode;
@@ -95,6 +96,10 @@ public sealed partial class FineageBotClient : IAsyncDisposable
     public BotStats Stats => _stats;
     public BotObservationLog ObservationLog => _observation;
     public BotBagTracker Bag => _bag;
+    public BotSessionPickupGate SessionPickupGate => _sessionPickupGate;
+
+    public bool IsSessionPickupBlocked(int groundObjectId, DateTimeOffset? now = null) =>
+        SessionPickupGate.IsBlocked(groundObjectId, now ?? DateTimeOffset.UtcNow);
     public int SelfObjectId => (int)_selfEntity;
 
     /// <summary>Closes the zone session and re-enters the world on a fresh socket (QA persistence checks).</summary>
@@ -852,6 +857,14 @@ public sealed partial class FineageBotClient : IAsyncDisposable
     static string TlsTargetHost(string host) =>
         host is "127.0.0.1" or "::1" ? "localhost" : host;
 
+    bool TryAcceptPickupZoneWrite(ushort opcode, ReadOnlySpan<byte> payload)
+    {
+        if (opcode != NetOpcode.PickupRequest)
+            return true;
+        var pickup = NetCodec.DecodePickupRequest(payload);
+        return SessionPickupGate.TryAllowSend(pickup.GroundObjectId, DateTimeOffset.UtcNow, out _);
+    }
+
     static async Task<Stream> ConnectNetTlsAsync(TcpClient tcp, string targetHost, CancellationToken ct)
     {
         NetTlsSpkiPins pins = NetTlsSpkiPins.LoadFromConfigured();
@@ -863,6 +876,8 @@ public sealed partial class FineageBotClient : IAsyncDisposable
     {
         if (transportEpoch >= 0 && Volatile.Read(ref _zoneTransportEpoch) != transportEpoch)
             return;
+        if (!TryAcceptPickupZoneWrite(opcode, payload))
+            return;
 
         // The behavior loop and the receive loop (party answers) both write to this socket. NetFraming.WriteAsync
         // frames and writes without a lock, so two interleaved writes would splice their bytes and the server
@@ -872,7 +887,10 @@ public sealed partial class FineageBotClient : IAsyncDisposable
         {
             if (transportEpoch >= 0 && Volatile.Read(ref _zoneTransportEpoch) != transportEpoch)
                 return;
-            await NetFraming.WriteAsync(_zoneStream!, new PacketEnvelope
+            if (_zoneStream is null)
+                throw new InvalidOperationException(
+                    $"bot {BotId}: zone not connected; cannot send opcode 0x{opcode:X4}");
+            await NetFraming.WriteAsync(_zoneStream, new PacketEnvelope
             {
                 Opcode = opcode,
                 RequestSequence = unchecked(++_zoneSeq),

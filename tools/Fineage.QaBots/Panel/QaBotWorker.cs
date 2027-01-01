@@ -2,6 +2,7 @@ using Fineage.LoadTest.Bot;
 using Fineage.LoadTest.Models;
 using Fineage.QaBots;
 using Fineage.QaBots.Behaviors;
+using Fineage.QaBots.Brain;
 using Fineage.QaBots.Invariants;
 using Fineage.QaBots.Reporting;
 using Fineage.QaBots.Scenarios;
@@ -167,12 +168,16 @@ public sealed class QaBotWorker : IAsyncDisposable
         var ctx = new QaBehaviorContext(scenario, client, channel, rng, new QaInventoryLedger(), lifeReviewInterval)
         {
             RunId = runId,
-            RunTime = _time
+            RunTime = _time,
         };
         ctx.Ledger.Note(QaInventoryChangeCause.Initial, "panel enter world");
 
         QaWorldSnapshot snap = await channel.ObserveAsync(ct).ConfigureAwait(false);
-        QaServerValidationResult state = QaServerValidator.ValidateCharacterState(scenario, snap);
+        RefreshSnapshot(snap, ctx, action: "enter_world");
+        QaServerValidationResult state = QaServerValidator.ValidateCharacterState(
+            scenario,
+            snap,
+            allowPanelResumeAboveExpectedLevel: true);
         if (!state.Ok)
             throw new InvalidOperationException($"{state.FailureCode}: {state.Detail}");
 
@@ -181,7 +186,7 @@ public sealed class QaBotWorker : IAsyncDisposable
         var lifeReviewSink = new QaPanelLifeReviewSink(_feed);
         var lifeReviewHost = new QaLifeReviewHost(new QaPanelLifeReviewWriter(lifeReviewSink), suspiciousReproWriter: null);
         var invariantRunner = QaInvariantRunner.CreateDefault(new InventoryPersistenceInvariant());
-        var behavior = QaBehaviorCatalog.Resolve("autonomous_progression");
+        var behavior = QaBehaviorCatalog.Resolve(AutonomousProgressionBehavior.NameConst);
         var step = scenario.Steps.FirstOrDefault()
             ?? throw new InvalidOperationException("panel scenario requires at least one step.");
 
@@ -189,6 +194,31 @@ public sealed class QaBotWorker : IAsyncDisposable
         ctx.CurrentStepId = step.Id;
         _snapshot.CurrentGoal = $"target L{step.TargetLevel ?? scenario.TargetLevel ?? 12}";
         _snapshot.CurrentAction = step.Behavior;
+
+        using var telemetryCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        async Task PublishLiveTelemetryAsync(CancellationToken telemetryCt)
+        {
+            if (client.Stats.Disconnected)
+                return;
+            try
+            {
+                QaWorldSnapshot live = await channel.ObserveAsync(telemetryCt).ConfigureAwait(false);
+                RefreshSnapshot(live, ctx, ResolveActiveActionLabel(ctx, step));
+            }
+            catch (OperationCanceledException) when (telemetryCt.IsCancellationRequested)
+            {
+                /* expected */
+            }
+            catch
+            {
+                /* transient observe failures */
+            }
+        }
+
+        Task telemetryTask = QaPeriodicTelemetryPublisher.RunAsync(
+            PublishLiveTelemetryAsync,
+            TimeSpan.FromSeconds(1),
+            telemetryCts.Token);
 
         while (!ct.IsCancellationRequested)
         {
@@ -204,11 +234,13 @@ public sealed class QaBotWorker : IAsyncDisposable
             }
             catch (OperationCanceledException) when (!ct.IsCancellationRequested)
             {
-                result = new QaActionResult.Timeout("autonomous step budget exceeded");
+                result = new QaActionResult.Timeout(AutonomousProgressionExecutor.SliceZeroProgressDetail);
             }
 
             snap = await channel.ObserveAsync(ct).ConfigureAwait(false);
-            RefreshSnapshot(snap, ctx);
+            string actionLabel = ResolveActiveActionLabel(ctx, step);
+            RefreshSnapshot(snap, ctx, actionLabel);
+
             QaSupervisorBridge.RefreshSignals(ctx, _time);
             QaSupervisorBridge.ObserveDisplacementStall(
                 supervisorHost, ctx, snap, behavior, runId, _config.CommitSha, _time);
@@ -223,9 +255,23 @@ public sealed class QaBotWorker : IAsyncDisposable
                     supervisorHost, ctx, snap, finding, runId, _config.CommitSha);
             }
 
-            if (result is QaActionResult.Ok)
+            if (AutonomousProgressionBehavior.IsSliceContinuation(result))
             {
                 AppendLog("info", "autonomous slice ok");
+                continue;
+            }
+
+            if (AutonomousProgressionBehavior.IsSliceZeroProgress(result))
+            {
+                string stallDetail = ((QaActionResult.Timeout)result).Detail;
+                RecordAnomaly("slice_stall", stallDetail);
+                AppendLog("warn", stallDetail);
+                continue;
+            }
+
+            if (result is QaActionResult.Ok)
+            {
+                AppendLog("info", "autonomous step ok");
                 continue;
             }
 
@@ -254,9 +300,24 @@ public sealed class QaBotWorker : IAsyncDisposable
             if (result is QaActionResult.ConfigurationError or QaActionResult.Stopped)
                 throw new InvalidOperationException($"{code}: {detail}");
         }
+
+        await telemetryCts.CancelAsync().ConfigureAwait(false);
+        try
+        {
+            await telemetryTask.ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            /* expected */
+        }
     }
 
-    void RefreshSnapshot(QaWorldSnapshot snap, QaBehaviorContext ctx)
+    static string ResolveActiveActionLabel(QaBehaviorContext ctx, QaScenarioStep step) =>
+        ctx.AutonomousState.ActiveActionLabel
+        ?? ctx.AutonomousState.LastMode?.ToString()
+        ?? step.Behavior;
+
+    void RefreshSnapshot(QaWorldSnapshot snap, QaBehaviorContext ctx, string action)
     {
         _snapshot.Level = snap.Level;
         _snapshot.ClassId = snap.ClassId;
@@ -265,7 +326,9 @@ public sealed class QaBotWorker : IAsyncDisposable
         _snapshot.Z = snap.Z;
         _snapshot.ZoneRegion = $"world ({snap.X},{snap.Y})";
         _snapshot.Kills = ctx.Bot.ObservationLog.Tracker.KillsBySelf;
-        _snapshot.Deaths = ctx.Bot.ObservationLog.Tracker.DeathsSeen;
+        _snapshot.Deaths = ctx.Bot.ObservationLog.Tracker.SelfDeaths;
+        _snapshot.Adena = snap.Inventory.Adena;
+        _snapshot.CurrentAction = action;
         _snapshot.CurrentQuestId = ctx.CurrentQuestIdForReport;
         _snapshot.AnomalyCount = _anomalyCount;
         _snapshot.LastUpdatedAt = _time.GetUtcNow();

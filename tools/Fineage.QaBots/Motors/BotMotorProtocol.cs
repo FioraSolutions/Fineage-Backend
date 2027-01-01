@@ -1,6 +1,7 @@
 using Fineage.LoadTest.Bot;
 using Fineage.Net.Contract;
 using Fineage.Protocol;
+using Fineage.QaBots.Oracle;
 using Fineage.QaBots.Sdk;
 
 namespace Fineage.QaBots.Motors;
@@ -12,14 +13,33 @@ public sealed class BotMotorProtocol : IMotorProtocol
     readonly MotorWorldMonitor _monitor;
     int _observedFrameMark;
 
-    public BotMotorProtocol(FineageBotClient bot, QaTraceRingBuffer trace, TimeProvider? time = null)
+    readonly QaGroundLootIgnore _groundLootIgnore;
+    readonly QaUnreachableHuntTargetIgnore _unreachableHuntTargets;
+    readonly QaFailedMoveCoordinateIgnore _failedMoveCoordinates;
+    readonly QaPickupRequestPacer _pickupPacer;
+
+    public BotMotorProtocol(
+        FineageBotClient bot,
+        QaTraceRingBuffer trace,
+        TimeProvider? time = null,
+        QaGroundLootIgnore? groundLootIgnore = null,
+        QaUnreachableHuntTargetIgnore? unreachableHuntTargets = null,
+        QaPickupRequestPacer? pickupPacer = null,
+        QaFailedMoveCoordinateIgnore? failedMoveCoordinates = null)
     {
         _bot = bot;
         _trace = trace;
         Time = time ?? TimeProvider.System;
+        _groundLootIgnore = groundLootIgnore ?? new QaGroundLootIgnore();
+        _unreachableHuntTargets = unreachableHuntTargets ?? new QaUnreachableHuntTargetIgnore();
+        _failedMoveCoordinates = failedMoveCoordinates ?? new QaFailedMoveCoordinateIgnore();
+        _pickupPacer = pickupPacer ?? new QaPickupRequestPacer(Time);
         _monitor = new MotorWorldMonitor(bot.ObservationLog);
     }
 
+    public QaFailedMoveCoordinateIgnore FailedMoveCoordinates => _failedMoveCoordinates;
+
+    public FineageBotClient Bot => _bot;
     public TimeProvider Time { get; }
     public int SelfObjectId => _bot.SelfObjectId;
     public bool IsDisconnected => _bot.Stats.Disconnected;
@@ -66,6 +86,12 @@ public sealed class BotMotorProtocol : IMotorProtocol
 
     public async Task<SendMoveOutcome> SendMoveAsync(int destX, int destY, int destZ, CancellationToken ct)
     {
+        if (HasPendingCombatApproach())
+        {
+            if (!await WaitForCombatPendingClearAsync(TimeSpan.FromSeconds(4), ct).ConfigureAwait(false))
+                return SendMoveOutcome.Refused;
+        }
+
         int mark = FrameCount;
         _trace.Record("out", nameof(NetOpcode.MoveInput), $"dest={destX},{destY},{destZ}", Time.GetUtcNow());
         await _bot.SendTrackedZoneAsync(
@@ -117,16 +143,59 @@ public sealed class BotMotorProtocol : IMotorProtocol
 
     public async Task<bool> SendPickupAsync(int groundObjectId, CancellationToken ct)
     {
+        int? gx = null, gy = null, gz = null;
+        if (TryGetGroundItemPosition(groundObjectId, out int px, out int py, out int pz))
+        {
+            gx = px;
+            gy = py;
+            gz = pz;
+        }
+
+        if (_bot.IsSessionPickupBlocked(groundObjectId, Time.GetUtcNow()))
+        {
+            _groundLootIgnore.ApplySessionWireBlock(groundObjectId, Time, gx, gy, gz);
+            return false;
+        }
+
+        if (!_groundLootIgnore.TryRegisterPickupSend(groundObjectId, Time, out _, gx, gy, gz))
+            return false;
+
+        if (_bot.IsSessionPickupBlocked(groundObjectId, Time.GetUtcNow()))
+        {
+            _groundLootIgnore.ApplySessionWireBlock(groundObjectId, Time, gx, gy, gz);
+            return false;
+        }
+
+        await _pickupPacer.WaitForSlotAsync(ct).ConfigureAwait(false);
         _trace.Record("out", nameof(NetOpcode.PickupRequest), $"ground={groundObjectId}", Time.GetUtcNow());
         await _bot.SendZoneAsync(
             NetOpcode.PickupRequest,
             NetCodec.EncodePickupRequest(new PickupRequestNetMsg { GroundObjectId = groundObjectId }),
-            ct);
+            ct).ConfigureAwait(false);
         return true;
+    }
+
+    public void NotifyGroundLootPickupGain(int groundObjectId) =>
+        _groundLootIgnore.RecordPickupGain(groundObjectId);
+
+    public void NotifySessionPickupWireBlocked(int groundObjectId)
+    {
+        int? gx = null, gy = null, gz = null;
+        if (TryGetGroundItemPosition(groundObjectId, out int px, out int py, out int pz))
+        {
+            gx = px;
+            gy = py;
+            gz = pz;
+        }
+
+        _groundLootIgnore.ApplySessionWireBlock(groundObjectId, Time, gx, gy, gz);
     }
 
     public bool ContainsMoveStateAfter(int frameMark) =>
         _bot.ObservationLog.ContainsOpcodeAfter(frameMark, NetOpcode.MoveState);
+
+    public bool ContainsPositionCorrectionAfter(int frameMark) =>
+        _bot.ObservationLog.ContainsOpcodeAfter(frameMark, NetOpcode.PositionCorrection);
 
     public bool ContainsRejectAfter(int frameMark, out string? code) =>
         _bot.ObservationLog.ContainsRejectAfter(frameMark, out code);
@@ -151,14 +220,49 @@ public sealed class BotMotorProtocol : IMotorProtocol
         return _monitor.SawDamageToTarget(targetObjectId);
     }
 
-    public int? PickNearestGroundLoot(int maxRange) =>
-        _bot.ObservationLog.TryPickNearestGroundItem(SelfObjectId, maxRange);
+    public int? PickNearestGroundLoot(int maxRange)
+    {
+        foreach (int objectId in ListGroundLootInRange(maxRange))
+            return objectId;
+        return null;
+    }
 
-    public IReadOnlyList<int> ListGroundLootInRange(int maxRange) =>
-        _bot.ObservationLog.ListGroundItemsInRange(maxRange);
+    public IReadOnlyList<int> ListGroundLootInRange(int maxRange)
+    {
+        _groundLootIgnore.Prune(Time);
+        DateTimeOffset now = Time.GetUtcNow();
+        return _bot.ObservationLog.ListGroundItemsInRange(maxRange)
+            .Where(id => !_groundLootIgnore.IsPickupBlocked(id, now))
+            .Where(id => !_bot.IsSessionPickupBlocked(id, now))
+            .Where(id => !IsGroundLootPositionIgnored(id))
+            .ToList();
+    }
+
+    public void IgnoreGroundLoot(int groundObjectId, TimeSpan ttl)
+    {
+        _groundLootIgnore.Ignore(groundObjectId, ttl, Time);
+        if (TryGetGroundItemPosition(groundObjectId, out int x, out int y, out int z))
+            _groundLootIgnore.IgnorePosition(x, y, z, Time, ttl);
+    }
+
+    public bool IsGroundLootIgnored(int groundObjectId) =>
+        _groundLootIgnore.IsPickupBlocked(groundObjectId, Time);
+
+    bool IsGroundLootPositionIgnored(int groundObjectId)
+    {
+        if (!_bot.ObservationLog.TryGetGroundItemPosition(groundObjectId, out int x, out int y, out int z))
+            return false;
+        return _groundLootIgnore.IsPositionIgnored(x, y, z, Time);
+    }
 
     public bool TryGetGroundItemPosition(int groundObjectId, out int x, out int y, out int z) =>
         _bot.ObservationLog.TryGetGroundItemPosition(groundObjectId, out x, out y, out z);
+
+    public bool IsGroundItemVisible(int groundObjectId) =>
+        _bot.ObservationLog.ListGroundItemsInRange(5000).Contains(groundObjectId);
+
+    public void RecordPickupFailed(int groundObjectId, int? x = null, int? y = null, int? z = null) =>
+        _groundLootIgnore.CompletePickupWithoutGain(groundObjectId, Time, x, y, z);
 
     public bool ObserveInventoryGrew(long adenaBefore, int itemsBefore) =>
         ObserveInventoryGrewSince(adenaBefore, itemsBefore);
@@ -166,8 +270,70 @@ public sealed class BotMotorProtocol : IMotorProtocol
     public bool ObserveInventoryGrewSince(long adenaBefore, int itemsBefore) =>
         _bot.Bag.Adena > adenaBefore || _bot.Bag.Items.Count > itemsBefore;
 
-    public bool TryPickAttackTarget(int? templateId, int maxRange, out int targetObjectId) =>
-        _bot.ObservationLog.TryPickAttackTarget(templateId, maxRange, out targetObjectId);
+    public bool TryPickAttackTarget(int? templateId, int maxRange, out int targetObjectId)
+    {
+        _unreachableHuntTargets.Prune(Time);
+        IReadOnlySet<int> ignored = _unreachableHuntTargets.SnapshotIgnoredObjectIds(Time);
+        return _bot.ObservationLog.TryPickAttackTarget(templateId, maxRange, ignored, out targetObjectId);
+    }
+
+    public bool TryPickHuntTarget(HuntingGround ground, int playerLevel, int maxRange, out int targetObjectId)
+    {
+        _unreachableHuntTargets.Prune(Time);
+        IReadOnlySet<int> ignored = _unreachableHuntTargets.SnapshotIgnoredObjectIds(Time);
+        return QaHuntTargetPicker.TryPickFromObservation(
+            _bot.ObservationLog,
+            ground,
+            playerLevel,
+            maxRange,
+            ignored,
+            out targetObjectId);
+    }
+
+    public bool HasPendingCombatApproach() =>
+        _bot.ObservationLog.Tracker.HasPending(NetOpcode.AttackRequest, Time.GetUtcNow());
+
+    async Task<bool> WaitForCombatPendingClearAsync(TimeSpan budget, CancellationToken ct)
+    {
+        DateTimeOffset deadline = Time.GetUtcNow() + budget;
+        while (Time.GetUtcNow() < deadline)
+        {
+            ct.ThrowIfCancellationRequested();
+            if (!HasPendingCombatApproach())
+                return true;
+            await DelayAsync(TimeSpan.FromMilliseconds(100), ct).ConfigureAwait(false);
+        }
+
+        return !HasPendingCombatApproach();
+    }
+
+    public void IgnoreHuntTarget(int objectId, TimeSpan ttl) =>
+        _unreachableHuntTargets.Ignore(objectId, ttl, Time);
+
+    public void RecordFailedHuntEngagement(int objectId) =>
+        _unreachableHuntTargets.RecordFailedEngagement(objectId, Time);
+
+    public void RecordHuntHit(int objectId) =>
+        _unreachableHuntTargets.RecordHit(objectId);
+
+    public bool IsHuntTargetIgnored(int objectId) =>
+        _unreachableHuntTargets.IsIgnored(objectId, Time);
+
+    public bool HasIgnoredHuntTargetsVisible(QaHuntSliceContext hunt)
+    {
+        _ = hunt;
+        _unreachableHuntTargets.Prune(Time);
+        IReadOnlySet<int> ignored = _unreachableHuntTargets.SnapshotIgnoredObjectIds(Time);
+        if (ignored.Count == 0)
+            return false;
+
+        return _bot.ObservationLog.TryPickAttackTarget(
+                   requiredTemplateId: null,
+                   FightMotor.MeleePickRange,
+                   excludedObjectIds: null,
+                   out int visible)
+            && ignored.Contains(visible);
+    }
 
     public bool IsAttackTargetAlive(int targetObjectId) =>
         _bot.ObservationLog.IsLiveAttackTarget(targetObjectId);

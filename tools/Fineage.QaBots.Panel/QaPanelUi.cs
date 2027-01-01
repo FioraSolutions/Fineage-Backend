@@ -2,7 +2,10 @@ namespace Fineage.QaBots.Panel.Host;
 
 public static class QaPanelUi
 {
-    public const string Html = """
+    public static string BuildHtml(bool loopbackAuthOptional) =>
+        HtmlTemplate.Replace("__LOOPBACK_AUTH_OPTIONAL__", loopbackAuthOptional ? "true" : "false");
+
+    const string HtmlTemplate = """
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -42,6 +45,7 @@ public static class QaPanelUi
     <p style="color:var(--muted)">Enter panel token (<code>FINEAGE_QA_PANEL_TOKEN</code>).</p>
     <label>Token</label>
     <input id="tokenInput" type="password" autocomplete="current-password" />
+    <p id="loginError" style="color:var(--err);display:none"></p>
     <div style="margin-top:.75rem"><button id="loginBtn">Open dashboard</button></div>
   </div>
   <div id="app" style="display:none">
@@ -71,9 +75,9 @@ public static class QaPanelUi
           <h2 style="margin-top:0;font-size:1rem">AI supervisor</h2>
           <label>Mode</label>
           <select id="supMode">
-            <option value="Disabled">disabled</option>
-            <option value="StuckAndLifeReview">stuck + life review</option>
-            <option value="Active">active (HTTP)</option>
+            <option value="Disabled">Disabled</option>
+            <option value="StuckAndLifeReview">Stuck + life review (offline)</option>
+            <option value="Active">Active (HTTP supervisor)</option>
           </select>
           <label>Provider base URL</label>
           <input id="supUrl" />
@@ -105,20 +109,51 @@ public static class QaPanelUi
     </main>
   </div>
 <script>
-let token = sessionStorage.getItem('qaPanelToken') || '';
+const loopbackAuthOptional = __LOOPBACK_AUTH_OPTIONAL__;
+const params = new URLSearchParams(location.search);
+let token = params.get('token') || sessionStorage.getItem('qaPanelToken') || '';
+if (params.has('token')) {
+  params.delete('token');
+  const qs = params.toString();
+  history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + location.hash);
+}
 const $ = (id) => document.getElementById(id);
-function authHeaders() { return { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }; }
+const loginError = $('loginError');
+function authHeaders() {
+  const h = { 'Content-Type': 'application/json' };
+  if (token) h['Authorization'] = 'Bearer ' + token;
+  return h;
+}
+const supDraft = { dirty: false };
+function markSupDirty() { supDraft.dirty = true; }
+['supMode','supUrl','supModel','supCalls','supTokens'].forEach(id => {
+  const el = $(id); if (el) el.addEventListener('input', markSupDirty);
+});
 async function api(path, opts={}) {
   const res = await fetch(path, { ...opts, headers: { ...authHeaders(), ...(opts.headers||{}) } });
-  if (res.status === 401) { sessionStorage.removeItem('qaPanelToken'); location.reload(); }
+  if (res.status === 401) {
+    sessionStorage.removeItem('qaPanelToken');
+    token = '';
+    $('login').style.display = 'block';
+    $('app').style.display = 'none';
+    showLoginError('Invalid or missing panel token. Set FINEAGE_QA_PANEL_TOKEN and try again.');
+    throw new Error('401');
+  }
   if (!res.ok) throw new Error(await res.text());
   return res.status === 204 ? null : res.json();
 }
-function showApp() { $('login').style.display='none'; $('app').style.display='block'; }
-$('loginBtn').onclick = () => { token = $('tokenInput').value.trim(); sessionStorage.setItem('qaPanelToken', token); showApp(); tick(); };
-if (token) { showApp(); }
+function showApp() { $('login').style.display='none'; $('app').style.display='block'; if (loginError) loginError.style.display='none'; }
+function showLoginError(msg) { if (loginError) { loginError.textContent = msg; loginError.style.display='block'; } }
+$('loginBtn').onclick = async () => {
+  token = $('tokenInput').value.trim();
+  sessionStorage.setItem('qaPanelToken', token);
+  try { await api('/api/summary'); showApp(); tick(); }
+  catch (e) { showLoginError('Invalid or missing panel token. Set FINEAGE_QA_PANEL_TOKEN and try again.'); }
+};
+if (token) { $('tokenInput').value = token; showApp(); }
+else if (loopbackAuthOptional) showApp();
 async function tick() {
-  if (!token) return;
+  if (!token && !loopbackAuthOptional) return;
   try {
     const summary = await api('/api/summary');
     const bar = summary.summary;
@@ -133,7 +168,7 @@ async function tick() {
       <td>${b.characterName}<br><small>${b.account}</small></td>
       <td>${b.level}</td>
       <td><small>${b.zoneRegion}<br>(${b.x},${b.y},${b.z})</small></td>
-      <td>${b.kills}/${b.deaths}</td>
+      <td>${b.kills}/${b.deaths}<br><small>${b.adena ?? 0} adena</small></td>
       <td class="row-actions">
         <button data-act="start" data-id="${b.botId}">Start</button>
         <button data-act="stop" data-id="${b.botId}">Stop</button>
@@ -141,21 +176,26 @@ async function tick() {
         <button data-act="detail" data-id="${b.botId}">Logs</button>
       </td></tr>`).join('');
     const sup = summary.supervisor;
-    $('supMode').value = sup.panelMode;
-    $('supUrl').value = sup.providerBaseUrl;
-    $('supModel').value = sup.model;
-    $('supCalls').value = sup.maxCallsPerHour;
-    $('supTokens').value = sup.maxTokensPerHour;
+    if (!supDraft.dirty) {
+      $('supMode').value = sup.panelMode;
+      $('supUrl').value = sup.providerBaseUrl;
+      $('supModel').value = sup.model;
+      $('supCalls').value = sup.maxCallsPerHour;
+      $('supTokens').value = sup.maxTokensPerHour;
+    }
     const sec = await api('/api/secrets');
     $('keyHint').textContent = sec.configured ? `Key configured (${sec.hint})` : 'No API key stored.';
     const decisions = await api('/api/feed/decisions');
     $('decisions').textContent = (decisions.items||[]).map(d => `[${d.at}] bot ${d.botId} ${d.classification}: ${d.summary}`).join('\n');
     const reviews = await api('/api/feed/life-reviews');
     $('reviews').textContent = (reviews.items||[]).map(r => `[${r.at}] bot ${r.botId} ${r.verdict}: ${r.summary}`).join('\n');
-  } catch (e) { console.error(e); }
+  } catch (e) {
+    console.error(e);
+    if (e.message && e.message.includes('401')) showLoginError('Session expired or invalid token.');
+  }
   setTimeout(tick, 3000);
 }
-if (token) tick();
+if (token || loopbackAuthOptional) tick();
 document.body.addEventListener('click', async (ev) => {
   const btn = ev.target.closest('button[data-act]');
   if (!btn) return;
@@ -172,7 +212,7 @@ document.body.addEventListener('click', async (ev) => {
 });
 $('startAll').onclick = () => api('/api/orchestrator/start-all', { method:'POST' });
 $('stopAll').onclick = () => api('/api/orchestrator/stop-all', { method:'POST' });
-$('presetDeepSeek').onclick = () => { $('supUrl').value = 'https://api.deepseek.com/v1'; $('supModel').value = 'deepseek-chat'; };
+$('presetDeepSeek').onclick = () => { $('supUrl').value = 'https://api.deepseek.com/v1'; $('supModel').value = 'deepseek-chat'; markSupDirty(); };
 $('saveSup').onclick = async () => {
   const body = {
     panelMode: $('supMode').value,
@@ -182,6 +222,7 @@ $('saveSup').onclick = async () => {
     maxTokensPerHour: Number($('supTokens').value)
   };
   await api('/api/supervisor/settings', { method:'PUT', body: JSON.stringify(body) });
+  supDraft.dirty = false;
 };
 $('saveKey').onclick = async () => {
   const v = $('apiKey').value.trim(); if (!v) return;

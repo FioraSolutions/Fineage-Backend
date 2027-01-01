@@ -1,3 +1,5 @@
+using Fineage.QaBots.Sdk;
+
 namespace Fineage.QaBots.Motors;
 
 public sealed class LootMotor
@@ -5,8 +7,8 @@ public sealed class LootMotor
     public const int LootRange = 400;
     public const int PickupEngageRange = 100;
     public const int MaxPickupAttemptsPerItem = 2;
-    public static readonly TimeSpan MinPickupSpacing = TimeSpan.FromMilliseconds(400);
-    static readonly TimeSpan DropWaitBudget = TimeSpan.FromSeconds(2);
+    public static readonly TimeSpan MinPickupSpacing = QaPickupRequestPacer.MinSpacing;
+    static readonly TimeSpan DropWaitBudget = TimeSpan.FromSeconds(8);
 
     readonly IMotorProtocol _protocol;
     readonly MoveToMotor? _move;
@@ -43,13 +45,14 @@ public sealed class LootMotor
             bool progressed = false;
             foreach (int objectId in ground)
             {
-                if (abandoned.Contains(objectId))
+                if (abandoned.Contains(objectId) || _protocol.IsGroundLootIgnored(objectId))
                     continue;
 
                 int tryCount = attempts.GetValueOrDefault(objectId);
                 if (tryCount >= MaxPickupAttemptsPerItem)
                 {
                     abandoned.Add(objectId);
+                    _protocol.IgnoreGroundLoot(objectId, QaGroundLootIgnore.StubbornLootIgnoreTtl);
                     continue;
                 }
 
@@ -63,6 +66,7 @@ public sealed class LootMotor
                         if (approach.Kind is MoveResultKind.Dead or MoveResultKind.Refused)
                         {
                             abandoned.Add(objectId);
+                            _protocol.IgnoreGroundLoot(objectId, QaGroundLootIgnore.StubbornLootIgnoreTtl);
                             continue;
                         }
                     }
@@ -73,27 +77,57 @@ public sealed class LootMotor
                 long adenaBefore = _protocol.Observe().Inventory.Adena;
                 int itemsBefore = _protocol.Observe().Inventory.Bag.Count;
                 int mark = _protocol.FrameCount;
-                await _protocol.SendPickupAsync(objectId, ct);
+                if (!await _protocol.SendPickupAsync(objectId, ct))
+                {
+                    abandoned.Add(objectId);
+                    _protocol.IgnoreGroundLoot(objectId, QaGroundLootIgnore.StubbornLootIgnoreTtl);
+                    continue;
+                }
+
                 nextPickupAllowed = _protocol.Time.GetUtcNow() + MinPickupSpacing;
                 attempts[objectId] = tryCount + 1;
                 progressed = true;
 
-                bool success = await WaitForPickupResultAsync(mark, adenaBefore, itemsBefore, ct);
+                bool success = await WaitForPickupResultAsync(mark, objectId, adenaBefore, itemsBefore, ct);
                 if (success)
                 {
+                    _protocol.NotifyGroundLootPickupGain(objectId);
                     picked++;
                     abandoned.Add(objectId);
                     continue;
                 }
 
-                if (_protocol.ContainsRejectAfter(mark, out _))
+                int? failGx = null, failGy = null, failGz = null;
+                if (_protocol.TryGetGroundItemPosition(objectId, out int px, out int py, out int pz))
+                {
+                    failGx = px;
+                    failGy = py;
+                    failGz = pz;
+                }
+
+                _protocol.RecordPickupFailed(objectId, failGx, failGy, failGz);
+                if (_protocol is BotMotorProtocol botProto && botProto.Bot.IsSessionPickupBlocked(objectId, _protocol.Time.GetUtcNow()))
+                    botProto.NotifySessionPickupWireBlocked(objectId);
+                int tries = attempts[objectId];
+                if (_protocol.IsGroundLootIgnored(objectId)
+                    || _protocol.ContainsRejectAfter(mark, out _)
+                    || tries >= MaxPickupAttemptsPerItem)
+                {
                     abandoned.Add(objectId);
+                    _protocol.IgnoreGroundLoot(objectId, QaGroundLootIgnore.StubbornLootIgnoreTtl);
+                }
             }
 
             if (!progressed)
             {
                 await _protocol.DelayAsync(TimeSpan.FromMilliseconds(150), ct);
             }
+        }
+
+        foreach (var (objectId, tries) in attempts)
+        {
+            if (tries > 0 && !abandoned.Contains(objectId))
+                _protocol.IgnoreGroundLoot(objectId, QaGroundLootIgnore.StubbornLootIgnoreTtl);
         }
 
         return picked;
@@ -110,9 +144,14 @@ public sealed class LootMotor
         }
     }
 
-    async Task<bool> WaitForPickupResultAsync(int mark, long adenaBefore, int itemsBefore, CancellationToken ct)
+    async Task<bool> WaitForPickupResultAsync(
+        int mark,
+        int groundObjectId,
+        long adenaBefore,
+        int itemsBefore,
+        CancellationToken ct)
     {
-        DateTimeOffset pickupDeadline = _protocol.Time.GetUtcNow() + TimeSpan.FromSeconds(2);
+        DateTimeOffset pickupDeadline = _protocol.Time.GetUtcNow() + QaGroundLootIgnore.PickupGainWaitBudget;
         while (_protocol.Time.GetUtcNow() < pickupDeadline)
         {
             ct.ThrowIfCancellationRequested();
@@ -122,6 +161,12 @@ public sealed class LootMotor
                 return false;
             await _protocol.DelayAsync(TimeSpan.FromMilliseconds(100), ct);
         }
+
+        if (_protocol.ObserveInventoryGrewSince(adenaBefore, itemsBefore))
+            return true;
+
+        if (!_protocol.IsGroundItemVisible(groundObjectId))
+            _protocol.RecordPickupFailed(groundObjectId);
 
         return false;
     }

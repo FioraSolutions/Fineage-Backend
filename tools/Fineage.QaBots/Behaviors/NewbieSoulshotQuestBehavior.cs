@@ -14,6 +14,7 @@ public sealed class NewbieSoulshotQuestBehavior : IQaBehavior
             ?? throw new InvalidOperationException($"{Name} requires QaActionChannel");
         QaWorldSnapshot snap = await channel.ObserveAsync(ct);
         NewbieShotQuestStep step = NewbieShotQuestOracle.NextStep(snap);
+        ctx.AutonomousState.ActiveActionLabel = $"newbie_{step.Action}";
         if (step.Action == NewbieShotQuestAction.TalkNewbieHelper && step.Reason == "none")
             return new QaActionResult.Ok("newbie shot quest not applicable");
 
@@ -54,7 +55,7 @@ public sealed class NewbieSoulshotQuestBehavior : IQaBehavior
             : null;
         if (NewbieShotQuestOracle.IsMageBaseClass(snap.ClassId))
             watch = NewbieShotQuestOracle.NoviceSpiritshotItemId;
-        var result = await channel.NpcFirstTalkAsync(step.NpcTemplateId, watch, ctx.CommandBudget, ct);
+        var result = await channel.NpcFirstTalkAsync(step.NpcTemplateId, watch, ctx.EffectiveCommandBudget, ct);
         if (result is QaActionResult.Ok)
             ctx.ProgressCounter++;
         return result;
@@ -76,7 +77,7 @@ public sealed class NewbieSoulshotQuestBehavior : IQaBehavior
             expectCond: null,
             expectItemId: shotItem,
             linkLabelContains: null,
-            ctx.CommandBudget,
+            ctx.EffectiveCommandBudget,
             ct);
         if (dialog is QaActionResult.Ok)
         {
@@ -90,7 +91,7 @@ public sealed class NewbieSoulshotQuestBehavior : IQaBehavior
                 step.NpcTemplateId,
                 bypass,
                 shotItem,
-                ctx.CommandBudget,
+                ctx.EffectiveCommandBudget,
                 ct);
             if (bypassed is QaActionResult.Ok)
                 ctx.ProgressCounter++;
@@ -109,7 +110,7 @@ public sealed class NewbieSoulshotQuestBehavior : IQaBehavior
         var result = await channel.NpcFirstTalkAsync(
             step.NpcTemplateId,
             NewbieShotQuestOracle.NewbieTravelTokenItemId,
-            ctx.CommandBudget,
+            ctx.EffectiveCommandBudget,
             ct);
         if (result is QaActionResult.Ok)
             ctx.ProgressCounter++;
