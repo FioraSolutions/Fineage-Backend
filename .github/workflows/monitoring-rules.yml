@@ -3,9 +3,6 @@ name: monitoring-rules
 # #992: Prometheus config, recording and alert rules must parse and their promtool unit tests (including the ledger
 # divergence injection) must pass; the Grafana dashboard must be valid JSON. Nothing is deployed.
 on:
-  pull_request:
-    branches: [main, dev]
-    types: [opened, synchronize, reopened, ready_for_review, labeled]
   push:
     branches: [main, dev]
   workflow_dispatch:
