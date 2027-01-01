@@ -104,8 +104,8 @@ cover them.
 | `RelationBitsOnStep` | `src/Fineage.Zone/World/ZoneWorldPledge.Wars.cs:319` | <summary>Test hook: relation bits <paramref name="subject"/> shows to <paramref name="viewer"/>.</summary> |
 | `SetClanReputation` | `src/Fineage.Zone/World/ZoneWorldPledge.cs:214` | <summary>Test hook: set a clan's reputation (persisted, broadcast).</summary> |
 | `SetClanLevel` | `src/Fineage.Zone/World/ZoneWorldPledge.cs:226` | <summary>Test hook: set a clan's level directly (persisted, broadcast).</summary> |
-| `UpdatePvPStatusOnHit` | `src/Fineage.Zone/World/ZoneWorldPvp.cs:371` | <summary>Test hook: apply PvP status as if <paramref name="attacker"/> damaged <paramref name="target"/>.</summary> |
-| `UpdatePvPKarmaOnKill` | `src/Fineage.Zone/World/ZoneWorldPvp.cs:378` | <summary>Test hook: run kill karma/PK rules.</summary> |
+| `UpdatePvPStatusOnHit` | `src/Fineage.Zone/World/ZoneWorldPvp.cs:373` | <summary>Test hook: apply PvP status as if <paramref name="attacker"/> damaged <paramref name="target"/>.</summary> |
+| `UpdatePvPKarmaOnKill` | `src/Fineage.Zone/World/ZoneWorldPvp.cs:380` | <summary>Test hook: run kill karma/PK rules.</summary> |
 | `ApplyQuestKillEntity` | `src/Fineage.Zone/World/ZoneWorldQuestSpawns.cs:289` | <summary>Test hook: kill credit as a dying NPC gives it (owned spawns included).</summary> |
 | `SpawnQuestNpcNear` | `src/Fineage.Zone/World/ZoneWorldQuests.More.cs:83` | <summary>Test hook: place a talk NPC and run <c>spawn_npc</c> outcomes near it.</summary> |
 | `CountNpcByTemplate` | `src/Fineage.Zone/World/ZoneWorldQuests.More.cs:97` | <summary>Test hook: count live NPCs with the given template id.</summary> |
