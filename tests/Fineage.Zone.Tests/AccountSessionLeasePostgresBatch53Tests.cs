@@ -58,16 +58,21 @@ public sealed class AccountSessionLeasePostgresBatch53Tests
         PostgresAccountStore pg,
         string account,
         string hero,
-        StoredItem[]? items = null)
+        StoredItem[]? items = null,
+        bool createAccount = true)
     {
-        Assert.Equal(AddAccountStatus.Created, pg.TryAddAccount(account, "h", "s", 10_000, null));
-        Assert.Equal(CreateCharacterStatus.Ok, pg.TryAddCharacter(account, hero, 0, 0, 0, out var created, items));
+        if (createAccount)
+        {
+            Assert.Equal(AddAccountStatus.Created, pg.TryAddAccount(account, "h", "s", 10_000, null));
+            Assert.Equal(CreateCharacterStatus.Ok, pg.TryAddCharacter(account, hero, 0, 0, 0, out var created, items));
+        }
+
         var login = new LoginService(
             pg,
             new ZoneTicketStore(pg, bench.World.SessionOwner),
             WorldStatePunishments.Gate(pg),
             LoginServiceDependencies.Create(bench.Now));
-        int charId = created!.Id;
+        int charId = pg.FindByName(account, hero)!.Id;
         var play = login.Select(account, charId);
         Assert.True(play.Ok && play.Value != null, play.Message);
         var session = new ZoneSession();
@@ -110,7 +115,7 @@ public sealed class AccountSessionLeasePostgresBatch53Tests
 
         using var bench = BootBench(store);
         bench.World.StartPersistWorkers();
-        BenchPlayer player = await EnterPgAsync(bench, store, account, "Lag");
+        BenchPlayer player = await EnterPgAsync(bench, store, account, "Lag", createAccount: false);
         Assert.Equal(fence.Generation, player.Session.SessionFence.Generation);
 
         IReadOnlyList<AccountSessionLeaseOnlineSession> refused = store.RefreshAccountSessionLeasesOnline(
@@ -179,6 +184,7 @@ public sealed class AccountSessionLeasePostgresBatch53Tests
         using var store = db.OpenStore();
         long before = TotalAdenaInDb(db);
         using var bench = BootBench(store);
+        bench.World.StartPersistWorkers();
         var seller = await EnterPgAsync(
             bench, store, "sell" + db.Suffix, "Sell", [new StoredItem(Adena, 100, -1)]);
         var buyer = await EnterPgAsync(
@@ -197,11 +203,7 @@ public sealed class AccountSessionLeasePostgresBatch53Tests
                 AccountSessionLeaseCaptureMode.HandoffTicket,
                 out _));
 
-        IReadOnlyList<AccountSessionLeaseOnlineSession> refused = store.RefreshAccountSessionLeasesOnline(
-        [
-            new AccountSessionLeaseOnlineSession(seller.Ticket.Account, seller.ObjectId, stolen),
-        ]);
-        Assert.Single(refused);
+        AccountSessionLeaseWorkerTestsUtil.InvokeWorkerRefresh(bench.World);
         bench.World.RunOnWorldThread(() =>
         {
             Assert.Equal(1, AccountSessionLeaseWorkerTestsUtil.DrainStolenSessions(bench.World));
@@ -256,7 +258,7 @@ public sealed class AccountSessionLeasePostgresBatch53Tests
             return gate;
         }
 
-        sealed class Proxy : DispatchProxy
+        class Proxy : DispatchProxy
         {
             BlockingCommitStore _gate = null!;
             IAccountStore _inner = null!;
@@ -299,4 +301,13 @@ static class AccountSessionLeaseWorkerTestsUtil
             .GetValue(world)!;
 
     public static int DrainStolenSessions(ZoneWorld world) => GetWorker(world).DrainStolenSessions(world);
+
+    public static void InvokeWorkerRefresh(ZoneWorld world)
+    {
+        MethodInfo? refresh = typeof(AccountSessionLeaseWorker).GetMethod(
+            "TryRefreshAllOnline",
+            BindingFlags.Instance | BindingFlags.NonPublic);
+        Assert.NotNull(refresh);
+        refresh.Invoke(GetWorker(world), null);
+    }
 }

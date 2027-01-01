@@ -504,7 +504,13 @@ public sealed partial class ZoneWorld
 
     internal void StopCharacterSnapshots() => _snapshots.Stop();
 
-    internal void StartEconomyPersist() => _economyPersist?.Start();
+    internal void StartEconomyPersist()
+    {
+        // Hand-stepped tests start economy without the full loop; the logout lane must be live too so
+        // BeginLogoutSave stays visible until PersistUnlinkSnapshot runs off-thread (#1581 / #1586 relog chain).
+        _logoutPersist.Start();
+        _economyPersist?.Start();
+    }
 
     internal void StopEconomyPersist() => _economyPersist?.Stop();
 

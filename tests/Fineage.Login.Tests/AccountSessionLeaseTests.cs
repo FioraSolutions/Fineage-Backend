@@ -208,6 +208,7 @@ public sealed class AccountSessionLeaseTests
         const string account = "mirror-enter";
         int characterId;
         AccountSessionFence fence;
+        string zone = ZoneIdentity.Resolve();
         using (var store = db.OpenStore())
         {
             Assert.Equal(AddAccountStatus.Created, store.TryAddAccount(account, "hash", "salt", 10_000, null));
@@ -215,7 +216,7 @@ public sealed class AccountSessionLeaseTests
                 CreateCharacterStatus.Ok,
                 store.TryAddCharacter(account, "MirrorEnter", HumanClasses.Fighter, HumanClasses.RaceHuman, HumanClasses.SexMale, out var created));
             characterId = created!.Id;
-            fence = AccountSessionLeaseTestKit.AcquireLease(store, account, characterId);
+            fence = AccountSessionLeaseTestKit.AcquireLease(store, account, characterId, zone);
         }
 
         using (var lagging = db.OpenStore())
@@ -225,7 +226,7 @@ public sealed class AccountSessionLeaseTests
                 lagging.TryAcquireAccountSessionLease(
                     account,
                     characterId,
-                    "zone-other",
+                    zone,
                     Guid.NewGuid(),
                     AccountSessionLeaseCaptureMode.HandoffTicket,
                     out AccountSessionFence newer));

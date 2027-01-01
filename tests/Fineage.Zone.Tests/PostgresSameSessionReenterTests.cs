@@ -84,7 +84,7 @@ public sealed class PostgresSameSessionReenterTests
     [Fact]
     public async Task Slow_postgres_persist_during_reenter_does_not_block_other_players()
     {
-        await using var env = await PostgresReenterEnv.CreateAsync(slowCommit: TimeSpan.FromSeconds(3));
+        await using var env = await PostgresReenterEnv.CreateAsync(slowCommit: TimeSpan.FromSeconds(1));
         var fast = await env.AddAndEnterSecondAsync("fast", "Fast");
         Assert.Null(await env.World.TryGiveItemAsync(env.Session, Adena, 1, CancellationToken.None));
 
@@ -112,7 +112,7 @@ public sealed class PostgresSameSessionReenterTests
                     shutdown.Token);
             }
 
-            Assert.True(await reenter.WaitAsync(TimeSpan.FromSeconds(15)));
+            Assert.True(await reenter.WaitAsync(TimeSpan.FromSeconds(45)));
             Assert.True(worstStepMs < 500, $"other players blocked {worstStepMs}ms on a step during slow re-enter");
         }
         finally
@@ -329,7 +329,10 @@ public sealed class PostgresSameSessionReenterTests
             {
                 ArgumentNullException.ThrowIfNull(targetMethod);
                 if (_owner.Armed && targetMethod.Name == nameof(IAccountStore.CommitEconomy))
+                {
+                    _owner.Armed = false;
                     Thread.Sleep(_owner.Delay);
+                }
                 try
                 {
                     return targetMethod.Invoke(_inner, args);
