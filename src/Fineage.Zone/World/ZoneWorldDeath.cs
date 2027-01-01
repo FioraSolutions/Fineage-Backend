@@ -154,6 +154,8 @@ public sealed partial class ZoneWorld
             && killer.Kind == ZoneEntityKind.Player)
             OnKillUpdatePvPKarma(killer, player, wasFlagged);
 
+        int karmaBeforeDeathPenalty = player.Karma;
+
         // Mobius Player.onDeath runs the exp penalty before the Die packet goes out, so the client's exp bar and the
         // Death Penalty level are already the post-death values on the death screen.
         ApplyDeathConsequences(player, killerObjectId, noblesseBlessing);
@@ -163,18 +165,10 @@ public sealed partial class ZoneWorld
             OnCursedOwnerDeath(player, killerEntity);
         else
             OnCursedOwnerDeath(player, null);
-        // Mobius Player.doDie karma tempfix: a dying PK keeps 3/4 of its karma (under 200 → 0).
-        bool karmaChanged = false;
-        if (player.Karma > 0)
-        {
-            int karmaBefore = player.Karma;
-            player.Karma = KarmaAfterDeath(player.Karma);
-            if (player.Karma != karmaBefore)
-            {
-                karmaChanged = true;
-                PersistKarmaPk(player);
-            }
-        }
+        // aCis death karma is reduced in ApplyDeathExpLoss via updateKarmaLoss(lostExp) (before exp removal).
+        bool karmaChanged = player.Karma != karmaBeforeDeathPenalty;
+        if (karmaChanged)
+            PersistKarmaPk(player);
 
         if (karmaChanged)
             BroadcastKarma(player);
