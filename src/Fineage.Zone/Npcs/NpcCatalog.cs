@@ -78,6 +78,8 @@ public sealed record NpcTemplate(
     /// resolved from NPC skillList <c>DefenceTrait</c> passives. Missing key = 1.0.
     /// </summary>
     IReadOnlyDictionary<string, double>? DefenceTraits = null,
+    /// <summary>Folded aCis weapon vuln multipliers from NPC skillList passives.</summary>
+    IReadOnlyDictionary<string, double>? WeaponVulnMul = null,
     /// <summary>Mobius skillList ∩ skill-combat.json attack skills (PhysicalSpecial / DDMagic / …).</summary>
     IReadOnlyList<NpcAiSkill>? AiSkills = null,
     /// <summary>Mobius <c>ai skill minChance</c> (default 7).</summary>
@@ -332,6 +334,7 @@ public sealed class NpcCatalog
                 Math.Max(0, row.SsCount),
                 Math.Max(0, row.SpsCount),
                 row.DefenceTraits is { Count: > 0 } ? row.DefenceTraits : null,
+                row.WeaponVulnMul is { Count: > 0 } ? row.WeaponVulnMul : null,
                 ParseAiSkills(row.AiSkills),
                 row.MinSkillChance > 0 ? row.MinSkillChance : 7,
                 row.MaxSkillChance > 0 ? row.MaxSkillChance : 15,
@@ -436,6 +439,8 @@ public sealed class NpcCatalog
         public int SpsCount { get; set; }
         /// <summary>Mobius weapon defenceTraits multipliers (sword/bow/…).</summary>
         public Dictionary<string, double>? DefenceTraits { get; set; }
+        /// <summary>Folded aCis <c>*WpnVuln</c> from skillList passives.</summary>
+        public Dictionary<string, double>? WeaponVulnMul { get; set; }
         public List<AiSkillDto>? AiSkills { get; set; }
         public int MinSkillChance { get; set; }
         public int MaxSkillChance { get; set; }

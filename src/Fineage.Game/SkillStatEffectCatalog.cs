@@ -112,7 +112,16 @@ public sealed class SkillStatEffectCatalog
         ["manaShield"] = CombatStat.ManaShield,
         ["transDamToPlayer"] = CombatStat.TransDamToPlayer,
         ["cancel"] = CombatStat.Cancel,
-        ["damageZoneVuln"] = CombatStat.DamageZoneVuln
+        ["damageZoneVuln"] = CombatStat.DamageZoneVuln,
+        ["bowWpnVuln"] = CombatStat.BowWpnVuln,
+        ["bluntWpnVuln"] = CombatStat.BluntWpnVuln,
+        ["daggerWpnVuln"] = CombatStat.DaggerWpnVuln,
+        ["swordWpnVuln"] = CombatStat.SwordWpnVuln,
+        ["dualWpnVuln"] = CombatStat.DualWpnVuln,
+        ["dualFistWpnVuln"] = CombatStat.DualFistWpnVuln,
+        ["poleWpnVuln"] = CombatStat.PoleWpnVuln,
+        ["bigSwordWpnVuln"] = CombatStat.BigSwordWpnVuln,
+        ["bigBluntWpnVuln"] = CombatStat.BigBluntWpnVuln,
     };
 
     static readonly Dictionary<string, SkillPosition> PositionNames = new(StringComparer.OrdinalIgnoreCase)
@@ -540,6 +549,10 @@ public sealed class SkillStatEffectCatalog
         }
         return mods;
     }
+
+    /// <summary>Resolve a catalog stat key to <see cref="CombatStat"/> (for folded NPC weapon vuln rows).</summary>
+    public static bool TryCombatStatKey(string statKey, out CombatStat stat) =>
+        StatNames.TryGetValue(statKey, out stat);
 
     public static SkillStatEffectCatalog LoadPassives() => LoadFile(PassivesFileName, strictPassives: true);
 

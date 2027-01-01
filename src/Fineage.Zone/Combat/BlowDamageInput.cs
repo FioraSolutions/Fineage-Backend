@@ -9,6 +9,8 @@ namespace Fineage.Zone.Combat;
 /// <c>PVP_PHYS_SKILL_DEF</c>: Mobius multiplies the defence after <c>calcShldUse</c> added <c>shldDef</c>, so it
 /// cannot be folded into <paramref name="Defence"/>.
 /// </param>
+using Fineage.Game;
+
 public readonly record struct BlowDamageInput(
     BlowEffect Effect,
     double PAtk,
@@ -25,6 +27,8 @@ public readonly record struct BlowDamageInput(
     int ShieldDef = 0,
     double PvpBonus = 1d)
 {
+    /// <summary>Target stat funcs for aCis <c>DAGGER_WPN_VULN</c> on blow damage.</summary>
+    public CombatStatMods? TargetDefenceMods { get; init; }
     public double DefenceMultiplier { get; init; } = 1d;
     public double DefenceCritDamageMod { get; init; } = 1d;
     public double DefenceCritDamageAdd { get; init; }

@@ -45,11 +45,12 @@ public sealed class ZoneWeaponTraitTests
     [Fact]
     public void Catalog_loads_bow_resist_on_dismal_pole()
     {
-        // 21004 Dismal Pole — Resist Bow Weapons lv5 (BOW 1.5) × CT 0 race passive 4416 (BOW "1" → 1.01)
+        // 21004 Dismal Pole — aCis Resist Archery skill 4071 lv5 → bowWpnVuln 0.5 (Mobius bow defenceTrait stripped).
         var npc = NpcCatalog.LoadDefault().Get(21004);
-        Assert.NotNull(npc.DefenceTraits);
-        Assert.Equal(1.515, npc.DefenceTraits!["bow"], 3);
-        Assert.Equal(0.485, ZoneCombat.WeaponTraitBonus(WeaponType.Bow, npc.DefenceTraits), 3);
+        Assert.NotNull(npc.WeaponVulnMul);
+        Assert.Equal(0.5, npc.WeaponVulnMul!["bowWpnVuln"], 4);
+        if (npc.DefenceTraits != null)
+            Assert.False(npc.DefenceTraits.ContainsKey("bow"));
     }
 
     [Fact]

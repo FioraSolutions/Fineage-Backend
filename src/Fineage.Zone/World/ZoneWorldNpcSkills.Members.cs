@@ -392,8 +392,11 @@ public sealed partial class ZoneWorld
             PvpAttackerMods(npc), ZoneCombat.PvpDamageChannel.PhysicalSkill, pvp);
         int physical = ZoneCombat.PhysicalSkillDamage(
             StatMods(npc).Apply(CombatStat.PAtk, npc.PAtk), pDef, power, ss, crit,
-            StatMods(npc).Apply(CombatStat.CritDmg, 1d), proximity: ZoneCombat.ProximityBonus(front, behind),
-            pvpAttackerMultiplier: pvpMul);
+            StatMods(npc).Apply(CombatStat.CritDmg, 1d),
+            proximity: ZoneCombat.ProximityBonus(front, behind),
+            pvpAttackerMultiplier: pvpMul,
+            targetDefenceMods: TargetDefenceMods(target),
+            weaponVulnStat: NpcAttackerWeaponVulnStat(npc));
         physical = ApplyNpcRacePhysDamageMult(npc, target, physical);
         if (dischargeShots)
             DischargeAndRechargeNpcSkillShots(npc, physical: true);

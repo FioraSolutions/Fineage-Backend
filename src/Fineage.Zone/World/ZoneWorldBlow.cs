@@ -91,6 +91,7 @@ public sealed partial class ZoneWorld
             combat.FullLethal, combat.HalfLethal, magicLevel, target.Level, target.CurHp,
             Lethalable(target), pvpAtkMul)
         {
+            TargetDefenceMods = t.Mods,
             PvpDefenceMod = pvp ? t.Mods.Apply(CombatStat.PvpPhysSkillDef, 1d) : 1d,
             DefenceCritDamageMod = t.Mods.Apply(CombatStat.DefCritDamage, 1d),
             DefenceCritDamageAdd = t.Mods.Apply(CombatStat.DefCritDamageAdd, 0d),

@@ -51,6 +51,18 @@ _TRAIT_VULN_OVERLAP = {
     "paralyze": "paralyzeVuln",
 }
 
+# Mobius weapon defenceTraits keys superseded by aCis *WpnVuln on the same passive row.
+_WPN_VULN_TRAIT_OVERLAP = {
+    "bow": "bowWpnVuln",
+    "sword": "swordWpnVuln",
+    "blunt": "bluntWpnVuln",
+    "dagger": "daggerWpnVuln",
+    "pole": "poleWpnVuln",
+    "dual": "dualWpnVuln",
+    "dualfist": "dualFistWpnVuln",
+    "fist": "dualFistWpnVuln",
+}
+
 # skill-effects.json effect names that duplicate skill-stat-effects.json stat keys (runtime stat pipeline).
 _STAT_TO_EFFECT_NAME: dict[str, str] = {
     "maxHp": "MaxHp",
@@ -94,6 +106,9 @@ def _strip_trait_overlap(row: dict, effects: list[dict]) -> None:
     if not isinstance(traits, dict):
         return
     for trait_key, vuln_stat in _TRAIT_VULN_OVERLAP.items():
+        if vuln_stat in stats and trait_key in traits:
+            del traits[trait_key]
+    for trait_key, vuln_stat in _WPN_VULN_TRAIT_OVERLAP.items():
         if vuln_stat in stats and trait_key in traits:
             del traits[trait_key]
     if not traits:

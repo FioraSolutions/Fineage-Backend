@@ -1,3 +1,5 @@
+using Fineage.Game;
+
 namespace Fineage.Zone.Combat;
 
 public static partial class ZoneCombat
@@ -34,6 +36,7 @@ public static partial class ZoneCombat
             + i.CritDamageAdd * 6.1 * 77 / defence
             + i.DefenceCritDamageAdd;
         damage *= Math.Max(0d, i.WeaponTraitBonus);
+        damage = ApplyDaggerWeaponVulnerability(damage, i.TargetDefenceMods ?? CombatStatMods.None);
         damage *= Math.Max(0d, randomMultiplier);
         damage = ApplyPvpAttackerDamage(damage, i.PvpBonus);
         return Math.Max(damage, 1d);

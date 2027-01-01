@@ -86,7 +86,17 @@ public enum CombatStat
     TransDamToPlayer, // transDamToPlayer (TRANSFER_DAMAGE_TO_PLAYER)
     Cancel,        // cancel / ATTACK_CANCEL (Concentration: folded onto calcAtkBreak init)
     DamageZoneVuln, // damageZoneVuln (Dance of Protection)
-    RegCp          // regCp (Mobius REGENERATE_CP_RATE: Clan Morale, Apella sets, Grade Penalty)
+    RegCp,         // regCp (Mobius REGENERATE_CP_RATE: Clan Morale, Apella sets, Grade Penalty)
+    // aCis Stats.*_WPN_VULN (Formulas.calcPhysDam / calcBlowDamage: target.calcStat(stat, damage, …)).
+    BowWpnVuln,
+    BluntWpnVuln,
+    DaggerWpnVuln,
+    SwordWpnVuln,
+    DualWpnVuln,
+    DualFistWpnVuln,
+    PoleWpnVuln,
+    BigSwordWpnVuln,
+    BigBluntWpnVuln,
 }
 
 /// <summary>
