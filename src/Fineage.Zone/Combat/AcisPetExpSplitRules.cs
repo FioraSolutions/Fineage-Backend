@@ -2,7 +2,7 @@ namespace Fineage.Zone.Combat;
 
 /// <summary>
 /// aCis 382 <c>PlayerStat.addExpAndSp(long, int, Map)</c> pet share before the owner's portion is applied.
-/// Pinned: <c>ref/acis-382-stable/java/PlayerStat-addExpAndSp-excerpt.java</c>.
+/// Pinned: <c>ref/acis-382-stable/java/PlayerStat.java</c>.
 /// </summary>
 public static class AcisPetExpSplitRules
 {

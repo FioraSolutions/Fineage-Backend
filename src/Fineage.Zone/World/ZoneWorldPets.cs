@@ -275,31 +275,24 @@ public sealed partial class ZoneWorld
     const string PetKilledText =
         "Your pet has been killed! Make sure you resurrect your pet within 20 minutes or your pet and all of it's items will disappear forever!";
 
-    static double LevelMod(int level) => (level + 89) / 100d;
-
     /// <summary>
-    /// Pet stats at <paramref name="level"/>: the npc template is the pet at its template level; other levels scale it
-    /// by the Mobius <c>org_*</c> level row (× level modifier for P.Atk / P.Def / M.Def, × its square for M.Atk, the
-    /// same curve Mobius applies on top of the row).
+    /// Pet stats at <paramref name="level"/> from the aCis <c>petdata</c> row (<c>PetStat.getMaxHp</c> and siblings read
+    /// <c>PetDataEntry</c> directly, pinned <c>ref/acis-382-stable/java/PetStat.java</c>).
     /// </summary>
     void ApplyPetLevel(ZoneEntity s, PetState pet, NpcTemplate npc, int level, bool refillVitals = false)
     {
         int hp = s.CurHp, mp = s.CurMp;
         bool dead = s.Dead || hp <= 0;
         var at = pet.Template.At(level);
-        var baseRow = pet.Template.At(npc.Level);
-        double m = LevelMod(level), m0 = LevelMod(npc.Level);
-        static double Scale(double template, double now, double then, double mod) =>
-            then > 0 && now > 0 ? template * now / then * mod : template;
         s.Level = level;
-        s.MaxHp = Math.Max(1, (int)Math.Round(Scale(npc.Hp, at.Hp, baseRow.Hp, 1)));
-        s.MaxMp = Math.Max(1, (int)Math.Round(Scale(npc.Mp, at.Mp, baseRow.Mp, 1)));
-        s.PAtk = Scale(npc.PAtk, at.PAtk, baseRow.PAtk, m / m0);
-        s.PDef = Scale(npc.PDef, at.PDef, baseRow.PDef, m / m0);
-        s.MDef = Scale(npc.MDef, at.MDef, baseRow.MDef, m / m0);
-        s.MAtk = Scale(npc.MAtk, at.MAtk, baseRow.MAtk, m * m / (m0 * m0));
-        s.HpRegen = Scale(npc.HpRegen, at.HpRegen, baseRow.HpRegen, 1);
-        s.MpRegen = Scale(npc.MpRegen, at.MpRegen, baseRow.MpRegen, 1);
+        s.MaxHp = Math.Max(1, (int)Math.Round(at.Hp));
+        s.MaxMp = Math.Max(1, (int)Math.Round(at.Mp));
+        s.PAtk = at.PAtk;
+        s.PDef = at.PDef;
+        s.MDef = at.MDef;
+        s.MAtk = at.MAtk;
+        s.HpRegen = at.HpRegen;
+        s.MpRegen = at.MpRegen;
         s.Summon!.Skills = PetSkillsAt(pet.Template, level);
         ApplyEquippedPetGear(s, pet, npc);
         if (refillVitals)
@@ -547,7 +540,7 @@ public sealed partial class ZoneWorld
 
     /// <summary>
     /// aCis <c>PlayerStat.addExpAndSp</c> pet share (pinned <c>PlayerStat.java</c>): subtract the pet portion so owner +
-    /// pet total is exact. <c>OwnerExpTaken</c> on each level row is the pinned <c>expType</c> (owner %).
+    /// pet total is exact.
     /// </summary>
     (double Exp, double Sp) SharePetExp(ZoneEntity player, double exp, double sp, ZoneEntity? killedNpc)
     {
@@ -560,7 +553,7 @@ public sealed partial class ZoneWorld
         long ownerDamage = killedNpc?.DamageBy.GetValueOrDefault(player.ObjectId) ?? 0;
         long petDamage = killedNpc?.DamageBy.GetValueOrDefault(s.ObjectId) ?? 0;
         var (petExp, petSp) = AcisPetExpSplitRules.Split(
-            pet.Template.At(s.Level).OwnerExpTaken, exp, sp, ownerDamage, petDamage);
+            pet.Template.At(s.Level).ExpType, exp, sp, ownerDamage, petDamage);
         if (petExp != 0)
             AddPetExp(player, s, pet, petExp);
         return (exp - petExp, sp - petSp);

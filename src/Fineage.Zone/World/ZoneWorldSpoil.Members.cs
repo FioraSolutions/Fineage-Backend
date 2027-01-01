@@ -17,7 +17,7 @@ public sealed partial class ZoneWorld
         {
             if (!_byId.TryGetValue(id, out var m) || m.Kind != ZoneEntityKind.Player || m.Inventory == null || m.Dead)
                 continue;
-            if (!ZoneCombat.Within(corpse.X, corpse.Y, m.X, m.Y, PartyLootRules.PartyRange))
+            if (!InPartyLootRange(corpse, m))
                 continue;
             inRange.Add(m);
         }
@@ -75,7 +75,7 @@ public sealed partial class ZoneWorld
     {
         if (!_byId.TryGetValue(objectId, out var m) || m.Kind != ZoneEntityKind.Player || m.Inventory == null || m.Dead)
             return false;
-        if (!ZoneCombat.Within(corpse.X, corpse.Y, m.X, m.Y, PartyLootRules.PartyRange))
+        if (!InPartyLootRange(corpse, m))
             return false;
         bool newSlot = m.Inventory.FindByItemId(itemId) == null;
         if (newSlot && m.Inventory.Items.Count + 1 > WarehouseRules.InventorySlots(m.Race))

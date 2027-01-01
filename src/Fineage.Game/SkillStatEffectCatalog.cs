@@ -40,7 +40,7 @@ public sealed class SkillStatEffectCatalog
         ["regMp"] = CombatStat.RegMp,
         ["regCp"] = CombatStat.RegCp,
         ["weightLimit"] = CombatStat.WeightLimit,
-        // maxLoad is resolved per-op in Parse (aCis: mul → weight limit, add → weight-penalty bonus).
+        // maxLoad maps to MAX_LOAD (carry cap) on aCis — both mul and add fold on WeightLimit.
         ["weightPenalty"] = CombatStat.WeightPenalty,
         ["mCritRate"] = CombatStat.MCritRate,
         ["mCritPower"] = CombatStat.MagicCritDmg,
@@ -302,6 +302,145 @@ public sealed class SkillStatEffectCatalog
     static PlayerBaseStatMods EnsureBaseMutable(PlayerBaseStatMods? mods) =>
         mods is null || ReferenceEquals(mods, PlayerBaseStatMods.None) ? new PlayerBaseStatMods() : mods;
 
+    static NpcRaceStatFunc ParseNpcRaceFunc(int id, JsonElement e, string source, bool strictPassives)
+    {
+        string statKey = e.GetProperty("stat").GetString() ?? "";
+        if (!NpcRaceStatCatalog.TryParseStatKey(statKey, out var attack, out var category))
+            throw new InvalidDataException($"{source} skillId={id} not an NPC race stat '{statKey}'");
+        char op = (e.GetProperty("op").GetString() ?? "") switch
+        {
+            "mul" => 'm',
+            "add" => 'a',
+            "sub" => 's',
+            "set" => '=',
+            _ => '?'
+        };
+        if (op == '?')
+            throw new InvalidDataException($"{source} skillId={id} unknown NPC race op");
+        var values = e.GetProperty("values").EnumerateArray().Select(v => v.GetDouble()).ToArray();
+        string[]? usingKinds = e.TryGetProperty("using", out var u)
+            ? u.EnumerateArray().Select(k => (k.GetString() ?? "").ToUpperInvariant()).ToArray()
+            : null;
+        bool resting = e.TryGetProperty("resting", out var r) && r.GetBoolean();
+        int? hpBelow = e.TryGetProperty("hpBelow", out var hp) ? hp.GetInt32() : null;
+        bool moving = e.TryGetProperty("moving", out var mv) && mv.GetBoolean();
+        bool standing = e.TryGetProperty("standing", out var st) && st.GetBoolean();
+        string[]? notUsing = e.TryGetProperty("notUsing", out var nu)
+            ? nu.EnumerateArray().Select(k => (k.GetString() ?? "").ToUpperInvariant()).ToArray()
+            : null;
+        string[]? usingSlot = e.TryGetProperty("usingSlot", out var us)
+            ? us.EnumerateArray().Select(k => (k.GetString() ?? "").ToLowerInvariant()).ToArray()
+            : null;
+        bool runningGate = e.TryGetProperty("running", out var rg) && rg.GetBoolean();
+        bool? nightGate = e.TryGetProperty("night", out var ng) ? ng.GetBoolean() : null;
+        int order = e.TryGetProperty("order", out var ord)
+            ? ord.GetInt32()
+            : strictPassives
+                ? throw new InvalidDataException($"{source} skillId={id} NPC race stat={statKey} missing order")
+                : SkillStatOrderCatalog.DefaultOrderForOp(op);
+        return new NpcRaceStatFunc(attack, category, op, values, usingKinds, resting, hpBelow, moving, standing,
+            notUsing, usingSlot, runningGate, nightGate, order);
+    }
+
+    public NpcRaceStatMods? CollectNpcRace(
+        IEnumerable<SkillStatSource> sources,
+        Func<string[], bool>? wearing = null,
+        Func<string[], bool>? wearingSlot = null,
+        double hpPercent = 100d,
+        NpcRaceStatMods? mods = null)
+    {
+        foreach (var a in sources)
+        {
+            if (!_byId.TryGetValue(a.SkillId, out var effect) || effect.NpcRaceFuncs.Count == 0)
+                continue;
+            int level = a.SkillLevel > 0
+                ? a.SkillLevel
+                : (effect.Levels <= 1 ? 1 : Math.Clamp(a.AbnormalValue, 1, effect.Levels));
+            mods = EnsureNpcRaceMutable(mods);
+            foreach (var f in effect.NpcRaceFuncs)
+            {
+                if (NpcRaceGateFails(f, wearing, wearingSlot, hpPercent))
+                    continue;
+                mods.Add(f, level);
+            }
+        }
+
+        return mods;
+    }
+
+    public NpcRaceStatMods? CollectNpcRacePassives(
+        IReadOnlyDictionary<int, int> known,
+        Func<string[], bool> wearing,
+        NpcRaceStatMods? mods = null,
+        bool resting = false,
+        double hpPercent = 100d,
+        bool moving = false,
+        bool running = false,
+        bool isNight = false,
+        Func<string[], bool>? wearingSlot = null)
+    {
+        foreach (var (skillId, level) in known.OrderBy(static p => p.Key))
+        {
+            if (!_byId.TryGetValue(skillId, out var effect) || effect.NpcRaceFuncs.Count == 0)
+                continue;
+            mods = EnsureNpcRaceMutable(mods);
+            foreach (var f in effect.NpcRaceFuncs)
+            {
+                if (NpcRaceGateFails(f, wearing, wearingSlot, hpPercent, resting, moving, running, isNight))
+                    continue;
+                mods.Add(f, level);
+            }
+        }
+
+        return mods;
+    }
+
+    static NpcRaceStatMods EnsureNpcRaceMutable(NpcRaceStatMods? mods) =>
+        mods is null || ReferenceEquals(mods, NpcRaceStatMods.None) ? new NpcRaceStatMods() : mods;
+
+    static bool NpcRaceGateFails(
+        NpcRaceStatFunc f,
+        Func<string[], bool>? wearing,
+        Func<string[], bool>? wearingSlot,
+        double hpPercent,
+        bool resting = false,
+        bool moving = false,
+        bool running = false,
+        bool isNight = false)
+    {
+        if (NpcRaceUsingGateFails(f, wearing, wearingSlot))
+            return true;
+        if (f.Resting && !resting)
+            return true;
+        if (f.Moving && !moving)
+            return true;
+        if (f.Standing && moving)
+            return true;
+        if (f.HpBelowPercent is int maxHpPct && hpPercent > maxHpPct)
+            return true;
+        if (f.Running && !running)
+            return true;
+        if (f.Night is bool requiredNight && isNight != requiredNight)
+            return true;
+        return false;
+    }
+
+    static bool NpcRaceUsingGateFails(
+        NpcRaceStatFunc f,
+        Func<string[], bool>? wearing,
+        Func<string[], bool>? wearingSlot)
+    {
+        if (wearing == null && wearingSlot == null)
+            return false;
+        if (f.Using != null && (wearing == null || !wearing(f.Using)))
+            return true;
+        if (f.NotUsing != null && wearing != null && wearing(f.NotUsing))
+            return true;
+        if (f.UsingSlot != null && (wearingSlot == null || !wearingSlot(f.UsingSlot)))
+            return true;
+        return false;
+    }
+
     static bool UsingGateFails(BaseStatFunc f, Func<string[], bool>? wearing, Func<string[], bool>? wearingSlot)
     {
         if (wearing == null && wearingSlot == null)
@@ -425,6 +564,7 @@ public sealed class SkillStatEffectCatalog
             string name = row.TryGetProperty("name", out var n) ? n.GetString() ?? "" : "";
             var funcs = new List<SkillStatFunc>();
             var baseFuncs = new List<BaseStatFunc>();
+            var npcRaceFuncs = new List<NpcRaceStatFunc>();
             if (row.TryGetProperty("baseStatEffects", out var baseArr))
             {
                 foreach (var e in baseArr.EnumerateArray())
@@ -453,11 +593,16 @@ public sealed class SkillStatEffectCatalog
                     continue;
                 }
 
+                if (NpcRaceStatCatalog.IsNpcRaceStatKey(statKey))
+                {
+                    npcRaceFuncs.Add(ParseNpcRaceFunc(id, e, source, strictPassives));
+                    continue;
+                }
+
                 CombatStat stat;
                 if (statKey == "maxLoad")
                 {
-                    // aCis Stat.maxLoad: Weight Limit 150 uses mul on carry cap; armor sets add penalty threshold.
-                    stat = op == 'a' ? CombatStat.WeightPenalty : CombatStat.WeightLimit;
+                    stat = CombatStat.WeightLimit;
                 }
                 else if (!StatNames.TryGetValue(statKey, out stat))
                 {
@@ -503,6 +648,7 @@ public sealed class SkillStatEffectCatalog
             {
                 Using = skillUsing,
                 BaseStatFuncs = baseFuncs,
+                NpcRaceFuncs = npcRaceFuncs,
             };
         }
         return new SkillStatEffectCatalog(byId);

@@ -102,7 +102,7 @@ public sealed class NetPvpPkWireTests
     }
 
     [Fact]
-    public async Task The_flag_blinks_for_its_last_20_seconds_then_clears_for_watchers()
+    public async Task The_flag_blinks_for_its_last_5_seconds_then_clears_for_watchers()
     {
         var (rig, a, b, w) = await TrioAsync();
         await using var _ = rig;
@@ -152,13 +152,13 @@ public sealed class NetPvpPkWireTests
         Assert.True(b.Entity.Dead);
         Assert.Equal(1, a.Entity.PkKills);
         Assert.Equal(0, a.Entity.PvpKills);
-        Assert.Equal(720, a.Entity.Karma);
+        Assert.Equal(240, a.Entity.Karma);
         var stored = rig.Store.FindById(a.Entity.Session!.Account, a.ObjectId);
-        Assert.Equal(720, stored!.Karma);
+        Assert.Equal(240, stored!.Karma);
         Assert.Equal(1, stored.PkKills);
-        Assert.Equal(720, SpawnsOf(await w.DrainAsync(), a).Last().Karma);
+        Assert.Equal(240, SpawnsOf(await w.DrainAsync(), a).Last().Karma);
         var self = UserInfos(await a.DrainAsync()).Last();
-        Assert.Equal(720, self.Karma);
+        Assert.Equal(240, self.Karma);
         Assert.Equal(1, self.PkKills);
     }
 
@@ -232,7 +232,7 @@ public sealed class NetPvpPkWireTests
         var karmaLoss = KarmaLossCatalog.LoadDefault();
         rig.World.ApplyQuestExp(a.Entity, 1200, 0);
         int firstLoss = ZoneWorld.CalculateKarmaLost(100, 1200,
-            karmaLoss.ModifierForLevel(a.Entity.Level), 1f);
+            karmaLoss.ModifierForLevel(a.Entity.Level));
         Assert.Equal(100 - firstLoss, a.Entity.Karma);
         Assert.Empty(SpawnsOf(await w.DrainAsync(), a));
 

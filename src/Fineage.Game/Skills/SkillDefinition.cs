@@ -37,7 +37,10 @@ public sealed class SkillDefinition
     /// <summary>aCis <c>staticHitTime</c>: catalog hit/cool without cast-speed or shot-speed changes.</summary>
     public bool StaticHitTime { get; init; }
 
-    /// <summary>aCis <c>staticReuse</c>: spirit shot discharge skips auto-recharge behaviour tied to reuse.</summary>
+    /// <summary>
+    /// aCis <c>staticReuse</c>: catalog reuse at cast begin; spirit shot stays charged after effect
+    /// (<c>setChargedShot(..., isStaticReuse())</c>).
+    /// </summary>
     public bool StaticReuse { get; init; }
 
     /// <summary>Mobius effectRange (escape range at launch); 0 = use <see cref="CastRange"/>.</summary>

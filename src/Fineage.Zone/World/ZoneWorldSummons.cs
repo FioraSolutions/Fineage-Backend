@@ -62,9 +62,9 @@ public sealed partial class ZoneWorld
     ZoneEntity? SummonOf(ZoneEntity player) =>
         player.SummonObjectId != 0 && _byId.TryGetValue(player.SummonObjectId, out var s) && s.Summon != null ? s : null;
 
-    /// <summary>Mobius <c>Attackable.calculateRewards</c>: <c>hasServitor() ? getExpMultiplier() : 1</c>.</summary>
-    double ServitorExpMultiplier(ZoneEntity player) =>
-        SummonOf(player)?.Summon is { Kind: SummonKindNet.Servitor } st ? st.ExpMultiplier : 1d;
+    /// <summary>aCis <c>L2Attackable.calculateRewards</c>: <c>exp *= 1 - getExpPenalty()</c> while a servitor is out.</summary>
+    double ServitorOwnerExpFactor(ZoneEntity player) =>
+        SummonOf(player)?.Summon is { Kind: SummonKindNet.Servitor } st ? 1d - st.ExpPenalty : 1d;
 
     // ---------------------------------------------------------------- summon skill
 
@@ -173,7 +173,7 @@ public sealed partial class ZoneWorld
             UpkeepCount = row.UpkeepCount,
             UpkeepIntervalMs = interval,
             UpkeepRemainingMs = interval,
-            ExpMultiplier = row.ExpMultiplier,
+            ExpPenalty = (float)row.ExpPenalty,
             Skills = _summonSkills.SkillsOf(template.NpcId),
             NextLifeTickMs = now + SummonLifeTickMs
         };

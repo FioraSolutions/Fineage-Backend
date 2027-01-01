@@ -196,7 +196,7 @@ public sealed partial class ZoneWorld
                         spiritAtEffect > 0 &&
                         _game.Skills.Find(effect.Hit.SkillId) is { } effectTemplate &&
                         ConsumesSpiritshotOnEffect(effectTemplate))
-                        DischargeCastShots(holder, soulshot: false, spiritAtEffect);
+                        DischargeCastShots(holder, soulshot: false, spiritAtEffect, effectTemplate);
                     if (holder.Status != null)
                         holder.EffectSpiritshotCharge = 0;
                 }
