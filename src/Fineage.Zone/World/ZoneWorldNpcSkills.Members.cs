@@ -96,6 +96,12 @@ public sealed partial class ZoneWorld
             int mp = combat.MpAt(level) + combat.MpInitialAt(level);
             if (npc.CurMp < mp)
                 continue;
+            int escape = Fineage.Game.Combat.CastRules.EscapeRange(combat.CastRange, combat.EffectRange);
+            if (escape > 0
+                && !ZoneCombat.Within(npc.X, npc.Y, player.X, player.Y, SkillCastReach(escape, npc, player)))
+                continue;
+            if (!CanSeeTarget(npc, player))
+                continue;
             candidates.Add((new NpcAiSkill(ai.SkillId, level), combat));
         }
         if (candidates.Count == 0)
