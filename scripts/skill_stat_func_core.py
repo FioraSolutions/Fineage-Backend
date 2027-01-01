@@ -29,6 +29,22 @@ CANONICAL_STAT_NAMES: frozenset[str] = frozenset(
         "rootVuln", "sleepVuln", "derangementVuln", "holyPower", "firePower", "waterPower", "windPower",
         "earthPower", "darkPower", "darkRes", "holyRes", "fireRes", "waterRes", "windRes", "earthRes",
         "transDam", "manaShield", "transDamToPlayer", "cancel", "damageZoneVuln",
+        "bowWpnVuln", "bluntWpnVuln", "daggerWpnVuln", "swordWpnVuln", "dualWpnVuln",
+        "dualFistWpnVuln", "poleWpnVuln", "bigSwordWpnVuln", "bigBluntWpnVuln",
+    }
+)
+
+WEAPON_VULN_STAT_NAMES: frozenset[str] = frozenset(
+    {
+        "bowWpnVuln",
+        "bluntWpnVuln",
+        "daggerWpnVuln",
+        "swordWpnVuln",
+        "dualWpnVuln",
+        "dualFistWpnVuln",
+        "poleWpnVuln",
+        "bigSwordWpnVuln",
+        "bigBluntWpnVuln",
     }
 )
 

@@ -619,6 +619,24 @@
    ]
   },
   {
+   "skillId": 112,
+   "name": "Deflect Arrow",
+   "levels": 4,
+   "effects": [
+    {
+     "stat": "bowWpnVuln",
+     "op": "mul",
+     "values": [
+      0.84,
+      0.76,
+      0.68,
+      0.6
+     ],
+     "order": 48
+    }
+   ]
+  },
+  {
    "skillId": 115,
    "name": "Power Break",
    "levels": 17,
@@ -12621,7 +12639,16 @@
      "op": "mul",
      "values": [
       0.5
-     ]
+     ],
+     "order": 48
+    },
+    {
+     "stat": "bowWpnVuln",
+     "op": "mul",
+     "values": [
+      0.1
+     ],
+     "order": 48
     }
    ]
   },
@@ -12635,7 +12662,16 @@
      "op": "mul",
      "values": [
       0.7
-     ]
+     ],
+     "order": 48
+    },
+    {
+     "stat": "bowWpnVuln",
+     "op": "mul",
+     "values": [
+      1.1
+     ],
+     "order": 48
     }
    ]
   },

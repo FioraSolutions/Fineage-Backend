@@ -45,20 +45,23 @@ public sealed class ZoneWeaponTraitTests
     [Fact]
     public void Catalog_loads_bow_resist_on_dismal_pole()
     {
-        // 21004 Dismal Pole — Resist Bow Weapons lv5 (BOW 1.5) × CT 0 race passive 4416 (BOW "1" → 1.01)
+        // 21004 Dismal Pole — aCis Resist Archery skill 4071 lv5 → bowWpnVuln 0.5 (Mobius bow defenceTrait stripped).
         var npc = NpcCatalog.LoadDefault().Get(21004);
-        Assert.NotNull(npc.DefenceTraits);
-        Assert.Equal(1.515, npc.DefenceTraits!["bow"], 3);
-        Assert.Equal(0.485, ZoneCombat.WeaponTraitBonus(WeaponType.Bow, npc.DefenceTraits), 3);
+        Assert.NotNull(npc.WeaponVulnMul);
+        Assert.Equal(0.5, npc.WeaponVulnMul!["bowWpnVuln"], 4);
+        if (npc.DefenceTraits != null)
+            Assert.False(npc.DefenceTraits.ContainsKey("bow"));
     }
 
     [Fact]
     public void Catalog_bow_weak_point_on_magical_eye()
     {
-        // 21012 Magical Eye — Bow Weak Point lv1 (0.89) × CT 0 race passive (1.01) → 0.8989 → bonus 1.1011
+        // 21012 Magical Eye — aCis Bow Weak Point skill 4276 lv1 → bowWpnVuln 1.11 (Mobius bow defenceTrait stripped).
         var npc = NpcCatalog.LoadDefault().Get(21012);
-        Assert.Equal(0.8989, npc.DefenceTraits!["bow"], 4);
-        Assert.Equal(1.1011, ZoneCombat.WeaponTraitBonus(WeaponType.Bow, npc.DefenceTraits), 4);
+        Assert.NotNull(npc.WeaponVulnMul);
+        Assert.Equal(1.11, npc.WeaponVulnMul!["bowWpnVuln"], 4);
+        if (npc.DefenceTraits != null)
+            Assert.False(npc.DefenceTraits.ContainsKey("bow"));
     }
 
     [Fact]

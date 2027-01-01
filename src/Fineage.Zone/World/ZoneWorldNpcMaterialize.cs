@@ -84,6 +84,9 @@ public sealed partial class ZoneWorld
             NpcSpiritShotLeft = def.SpiritShot,
             NpcSpiritShotChance = def.SpiritShotChance,
             DefenceTraits = def.DefenceTraits,
+            WeaponVulnMul = NpcMaterializeCatalog.ById.TryGetValue(def.NpcId, out var npcTpl)
+                ? npcTpl.WeaponVulnMul
+                : null,
             AiSkills = FilterAttackSkills(def.AiSkills, _npcAiSupport.Get(def.NpcId)?.Suicide),
             MinSkillChance = def.MinSkillChance,
             MaxSkillChance = def.MaxSkillChance,

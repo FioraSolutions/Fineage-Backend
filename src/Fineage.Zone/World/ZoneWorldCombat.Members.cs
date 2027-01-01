@@ -52,7 +52,9 @@ public sealed partial class ZoneWorld
             weaponTraitBonus: 1d,
             critDamageAdd: 0,
             proximity: ZoneCombat.ProximityBonus(position),
-            pvpAttackerMultiplier: pvpMul);
+            pvpAttackerMultiplier: pvpMul,
+            TargetDefenceMods(player),
+            NpcAttackerWeaponVulnStat(npc));
         // Mobius Creature.doAttack: "If we didn't miss the hit, discharge the soulshots" — a miss keeps the charge.
         if (ss && ZoneCombat.HitLanded(roll.Flags))
         {

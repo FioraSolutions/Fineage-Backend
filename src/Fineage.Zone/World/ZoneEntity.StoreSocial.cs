@@ -383,6 +383,12 @@ sealed partial class ZoneEntity
         set => EnsureNpcTemplate().NpcSpiritshotCharged = value;
     }
 
+    /// <summary>
+    /// Folded aCis <c>*WpnVuln</c> multipliers from NPC skillList passives (<c>gen_acis_npc_weapon_vulns.py</c>).
+    /// Keys are catalog stat names (<c>bowWpnVuln</c>, …); values are the folded product per stat.
+    /// </summary>
+    public IReadOnlyDictionary<string, double>? WeaponVulnMul { get; set; }
+
     /// <summary>Mobius weapon <c>_defenceTraits</c> multipliers (sword/bow/…); null = all 1.0.</summary>
     public IReadOnlyDictionary<string, double>? DefenceTraits
     {

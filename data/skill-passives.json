@@ -7324,11 +7324,17 @@
    "skillId": 3509,
    "name": "Chain Mail Set",
    "levels": 1,
-   "effects": [],
+   "effects": [
+    {
+     "stat": "daggerWpnVuln",
+     "op": "mul",
+     "values": [
+      0.9476
+     ],
+     "order": 48
+    }
+   ],
    "defenceTraits": {
-    "dagger": [
-     6.0
-    ],
     "dualdagger": [
      6.0
     ]
@@ -11600,17 +11606,33 @@
    "skillId": 4003,
    "name": "Golem Body",
    "levels": 1,
-   "effects": [],
+   "effects": [
+    {
+     "stat": "bowWpnVuln",
+     "op": "mul",
+     "values": [
+      0.3
+     ],
+     "order": 48
+    },
+    {
+     "stat": "daggerWpnVuln",
+     "op": "mul",
+     "values": [
+      0.7
+     ],
+     "order": 48
+    },
+    {
+     "stat": "bluntWpnVuln",
+     "op": "mul",
+     "values": [
+      1.1
+     ],
+     "order": 48
+    }
+   ],
    "defenceTraits": {
-    "bow": [
-     70.0
-    ],
-    "dagger": [
-     30.0
-    ],
-    "blunt": [
-     -10.0
-    ],
     "dualdagger": [
      30.0
     ]
@@ -11620,23 +11642,39 @@
    "skillId": 4004,
    "name": "Fragile Skull",
    "levels": 1,
-   "effects": [],
-   "defenceTraits": {
-    "blunt": [
-     -10.0
-    ]
-   }
+   "effects": [
+    {
+     "stat": "bluntWpnVuln",
+     "op": "mul",
+     "values": [
+      1.1
+     ],
+     "order": 48
+    }
+   ]
   },
   {
    "skillId": 4005,
    "name": "Floating Target",
    "levels": 1,
-   "effects": [],
-   "defenceTraits": {
-    "bow": [
-     -10.0
-    ]
-   }
+   "effects": [
+    {
+     "stat": "windRes",
+     "op": "subDiv",
+     "values": [
+      15.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "bowWpnVuln",
+     "op": "mul",
+     "values": [
+      1.1
+     ],
+     "order": 48
+    }
+   ]
   },
   {
    "skillId": 4006,
@@ -11871,12 +11909,24 @@
    "skillId": 4021,
    "name": "Queen Ant",
    "levels": 1,
-   "effects": [],
-   "defenceTraits": {
-    "bow": [
-     80.0
-    ]
-   }
+   "effects": [
+    {
+     "stat": "fireRes",
+     "op": "subDiv",
+     "values": [
+      50.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "bowWpnVuln",
+     "op": "mul",
+     "values": [
+      0.2
+     ],
+     "order": 48
+    }
+   ]
   },
   {
    "skillId": 4022,
@@ -12036,27 +12086,43 @@
    "skillId": 4062,
    "name": "Orfen",
    "levels": 1,
-   "effects": [],
-   "defenceTraits": {
-    "bow": [
-     80.0
-    ]
-   }
+   "effects": [
+    {
+     "stat": "fireRes",
+     "op": "subDiv",
+     "values": [
+      50.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "bowWpnVuln",
+     "op": "mul",
+     "values": [
+      0.2
+     ],
+     "order": 48
+    }
+   ]
   },
   {
    "skillId": 4071,
    "name": "Resist Bow Weapons",
    "levels": 5,
-   "effects": [],
-   "defenceTraits": {
-    "bow": [
-     10.0,
-     20.0,
-     30.0,
-     40.0,
-     50.0
-    ]
-   }
+   "effects": [
+    {
+     "stat": "bowWpnVuln",
+     "op": "mul",
+     "values": [
+      0.9,
+      0.8,
+      0.7,
+      0.6,
+      0.5
+     ],
+     "order": 48
+    }
+   ]
   },
   {
    "skillId": 4084,
@@ -12284,22 +12350,30 @@
    "levels": 1,
    "effects": [
     {
+     "stat": "bowWpnVuln",
+     "op": "mul",
+     "values": [
+      0.5
+     ],
+     "order": 48
+    },
+    {
      "stat": "mDef",
      "op": "mul",
      "values": [
       2.0
      ],
      "order": 48
+    },
+    {
+     "stat": "bleedVuln",
+     "op": "addMul",
+     "values": [
+      50.0
+     ],
+     "order": 64
     }
-   ],
-   "defenceTraits": {
-    "bow": [
-     50.0
-    ],
-    "bleed": [
-     50.0
-    ]
-   }
+   ]
   },
   {
    "skillId": 4256,
@@ -12389,26 +12463,36 @@
    "skillId": 4272,
    "name": "Greater Resist Bow Attack",
    "levels": 1,
-   "effects": [],
-   "defenceTraits": {
-    "bow": [
-     70.0
-    ]
-   }
+   "effects": [
+    {
+     "stat": "bowWpnVuln",
+     "op": "mul",
+     "values": [
+      0.3
+     ],
+     "order": 48
+    }
+   ]
   },
   {
    "skillId": 4273,
    "name": "Resist Daggers",
    "levels": 5,
-   "effects": [],
+   "effects": [
+    {
+     "stat": "daggerWpnVuln",
+     "op": "mul",
+     "values": [
+      0.9,
+      0.8,
+      0.7,
+      0.6,
+      0.5
+     ],
+     "order": 48
+    }
+   ],
    "defenceTraits": {
-    "dagger": [
-     10.0,
-     20.0,
-     30.0,
-     40.0,
-     50.0
-    ],
     "dualdagger": [
      10.0,
      20.0,
@@ -12422,16 +12506,20 @@
    "skillId": 4274,
    "name": "Blunt Weapon Weak Point",
    "levels": 5,
-   "effects": [],
-   "defenceTraits": {
-    "blunt": [
-     -11.0,
-     -25.0,
-     -43.0,
-     -67.0,
-     -100.0
-    ]
-   }
+   "effects": [
+    {
+     "stat": "bluntWpnVuln",
+     "op": "mul",
+     "values": [
+      1.11,
+      1.25,
+      1.43,
+      1.67,
+      2.0
+     ],
+     "order": 48
+    }
+   ]
   },
   {
    "skillId": 4275,
@@ -12443,16 +12531,20 @@
    "skillId": 4276,
    "name": "Bow Weapon Weak Point",
    "levels": 5,
-   "effects": [],
-   "defenceTraits": {
-    "bow": [
-     -11.0,
-     -25.0,
-     -43.0,
-     -67.0,
-     -100.0
-    ]
-   }
+   "effects": [
+    {
+     "stat": "bowWpnVuln",
+     "op": "mul",
+     "values": [
+      1.11,
+      1.25,
+      1.43,
+      1.67,
+      2.0
+     ],
+     "order": 48
+    }
+   ]
   },
   {
    "skillId": 4277,
@@ -13006,16 +13098,21 @@
    "skillId": 4379,
    "name": "Resist Spear Weapons",
    "levels": 5,
-   "effects": [],
-   "defenceTraits": {
-    "pole": [
-     10.0,
-     20.0,
-     30.0,
-     40.0,
-     50.0
-    ]
-   }
+   "effects": [
+    {
+     "stat": "poleWpnVuln",
+     "op": "mul",
+     "values": [
+      0.85,
+      0.77,
+      0.7,
+      0.63,
+      0.56,
+      0.47
+     ],
+     "order": 48
+    }
+   ]
   },
   {
    "skillId": 4381,
@@ -13659,6 +13756,161 @@
       1.0
      ],
      "order": 48
+    },
+    {
+     "stat": "bowWpnVuln",
+     "op": "mul",
+     "values": [
+      1.0,
+      1.0,
+      1.0,
+      0.85,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "order": 48
+    },
+    {
+     "stat": "bluntWpnVuln",
+     "op": "mul",
+     "values": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      0.85,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "order": 48
+    },
+    {
+     "stat": "swordWpnVuln",
+     "op": "mul",
+     "values": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      0.85,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "order": 48
+    },
+    {
+     "stat": "dualWpnVuln",
+     "op": "mul",
+     "values": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      0.85,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "order": 48
+    },
+    {
+     "stat": "stunVuln",
+     "op": "addMul",
+     "values": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      15.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "order": 64
     }
    ]
   },
@@ -13666,248 +13918,324 @@
    "skillId": 4417,
    "name": "Animals",
    "levels": 38,
-   "effects": [],
+   "effects": [
+    {
+     "stat": "bowWpnVuln",
+     "op": "mul",
+     "values": [
+      1.0,
+      1.0,
+      0.85,
+      0.85,
+      0.85,
+      1.0,
+      1.0,
+      0.85,
+      1.0,
+      1.15,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.15,
+      1.0,
+      1.0
+     ],
+     "order": 48
+    },
+    {
+     "stat": "bluntWpnVuln",
+     "op": "mul",
+     "values": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      0.85,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.15,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      0.85,
+      1.0,
+      1.0
+     ],
+     "order": 48
+    },
+    {
+     "stat": "daggerWpnVuln",
+     "op": "mul",
+     "values": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.15,
+      1.0,
+      1.0
+     ],
+     "order": 48
+    },
+    {
+     "stat": "poisonVuln",
+     "op": "addMul",
+     "values": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      15.0,
+      15.0,
+      0.0,
+      15.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      15.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "bleedVuln",
+     "op": "addMul",
+     "values": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      15.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      15.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "sleepVuln",
+     "op": "addMul",
+     "values": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      15.0,
+      0.0,
+      0.0,
+      15.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      15.0
+     ],
+     "order": 64
+    },
+    {
+     "stat": "rootVuln",
+     "op": "addMul",
+     "values": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      15.0,
+      0.0
+     ],
+     "order": 64
+    }
+   ],
    "defenceTraits": {
-    "bow": [
-     0.0,
-     0.0,
-     -15.0,
-     -15.0,
-     -15.0,
-     0.0,
-     0.0,
-     -15.0,
-     0.0,
-     15.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     15.0,
-     0.0,
-     0.0
-    ],
-    "poison": [
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     15.0,
-     15.0,
-     0.0,
-     15.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     15.0,
-     0.0,
-     0.0,
-     0.0
-    ],
-    "blunt": [
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     -15.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     15.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     15.0,
-     0.0,
-     0.0
-    ],
-    "bleed": [
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     15.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     15.0,
-     0.0,
-     0.0,
-     0.0
-    ],
-    "sleep": [
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     15.0,
-     0.0,
-     0.0,
-     15.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     15.0
-    ],
-    "dagger": [
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     15.0,
-     0.0,
-     0.0
-    ],
     "dualdagger": [
      0.0,
      0.0,
@@ -14180,67 +14508,108 @@
    "skillId": 4424,
    "name": "Resist Hand-to-hand Weapons",
    "levels": 5,
-   "effects": [],
-   "defenceTraits": {
-    "dualfist": [
-     10.0,
-     20.0,
-     30.0,
-     40.0,
-     50.0
-    ]
-   }
+   "effects": [
+    {
+     "stat": "dualFistWpnVuln",
+     "op": "mul",
+     "values": [
+      0.9,
+      0.8,
+      0.7,
+      0.6,
+      0.5
+     ],
+     "order": 48
+    }
+   ]
   },
   {
    "skillId": 4425,
    "name": "Resist Blunt Weapons",
    "levels": 5,
-   "effects": [],
-   "defenceTraits": {
-    "blunt": [
-     10.0,
-     20.0,
-     30.0,
-     40.0,
-     50.0
-    ]
-   }
+   "effects": [
+    {
+     "stat": "bluntWpnVuln",
+     "op": "mul",
+     "values": [
+      0.9,
+      0.8,
+      0.7,
+      0.6,
+      0.5
+     ],
+     "order": 48
+    }
+   ]
   },
   {
    "skillId": 4426,
    "name": "Resist Dual-Sword Weapons",
    "levels": 5,
-   "effects": [],
-   "defenceTraits": {
-    "dual": [
-     10.0,
-     20.0,
-     30.0,
-     40.0,
-     50.0
-    ]
-   }
+   "effects": [
+    {
+     "stat": "dualWpnVuln",
+     "op": "mul",
+     "values": [
+      0.9,
+      0.8,
+      0.7,
+      0.6,
+      0.5
+     ],
+     "order": 48
+    }
+   ]
   },
   {
    "skillId": 4427,
    "name": "Resist Swords",
    "levels": 5,
-   "effects": [],
-   "defenceTraits": {
-    "sword": [
-     10.0,
-     20.0,
-     30.0,
-     40.0,
-     50.0
-    ]
-   }
+   "effects": [
+    {
+     "stat": "swordWpnVuln",
+     "op": "mul",
+     "values": [
+      0.9,
+      0.8,
+      0.7,
+      0.6,
+      0.5
+     ],
+     "order": 48
+    }
+   ]
   },
   {
    "skillId": 4428,
    "name": "Resist Two-handed Weapons",
    "levels": 5,
-   "effects": []
+   "effects": [
+    {
+     "stat": "bigSwordWpnVuln",
+     "op": "mul",
+     "values": [
+      0.9,
+      0.8,
+      0.7,
+      0.6,
+      0.5
+     ],
+     "order": 48
+    },
+    {
+     "stat": "bigBluntWpnVuln",
+     "op": "mul",
+     "values": [
+      0.9,
+      0.8,
+      0.7,
+      0.6,
+      0.5
+     ],
+     "order": 48
+    }
+   ]
   },
   {
    "skillId": 4429,
@@ -14511,105 +14880,135 @@
    "skillId": 4442,
    "name": "Greater Resist Hand-to-hand Weapons",
    "levels": 5,
-   "effects": [],
-   "defenceTraits": {
-    "dualfist": [
-     60.0,
-     70.0,
-     80.0,
-     90.0,
-     100.0
-    ]
-   }
+   "effects": [
+    {
+     "stat": "dualFistWpnVuln",
+     "op": "mul",
+     "values": [
+      0.4,
+      0.3,
+      0.2,
+      0.1,
+      0.0
+     ],
+     "order": 48
+    }
+   ]
   },
   {
    "skillId": 4443,
    "name": "Greater Resist Blunt Weapons",
    "levels": 5,
-   "effects": [],
-   "defenceTraits": {
-    "blunt": [
-     60.0,
-     70.0,
-     80.0,
-     90.0,
-     100.0
-    ]
-   }
+   "effects": [
+    {
+     "stat": "bluntWpnVuln",
+     "op": "mul",
+     "values": [
+      0.4,
+      0.3,
+      0.2,
+      0.1,
+      0.0
+     ],
+     "order": 48
+    }
+   ]
   },
   {
    "skillId": 4444,
    "name": "Greater Resist Bow Weapons",
    "levels": 5,
-   "effects": [],
-   "defenceTraits": {
-    "bow": [
-     60.0,
-     70.0,
-     80.0,
-     90.0,
-     100.0
-    ]
-   }
+   "effects": [
+    {
+     "stat": "bowWpnVuln",
+     "op": "mul",
+     "values": [
+      0.4,
+      0.3,
+      0.2,
+      0.1,
+      0.0
+     ],
+     "order": 48
+    }
+   ]
   },
   {
    "skillId": 4445,
    "name": "Greater Resist Spear Weapons",
    "levels": 5,
-   "effects": [],
-   "defenceTraits": {
-    "pole": [
-     60.0,
-     70.0,
-     80.0,
-     90.0,
-     100.0
-    ]
-   }
+   "effects": [
+    {
+     "stat": "poleWpnVuln",
+     "op": "mul",
+     "values": [
+      0.4,
+      0.3,
+      0.2,
+      0.1,
+      0.0
+     ],
+     "order": 48
+    }
+   ]
   },
   {
    "skillId": 4446,
    "name": "Greater Resist Dual-Sword Weapons",
    "levels": 5,
-   "effects": [],
-   "defenceTraits": {
-    "dual": [
-     60.0,
-     70.0,
-     80.0,
-     90.0,
-     100.0
-    ]
-   }
+   "effects": [
+    {
+     "stat": "dualWpnVuln",
+     "op": "mul",
+     "values": [
+      0.4,
+      0.3,
+      0.2,
+      0.1,
+      0.0
+     ],
+     "order": 48
+    }
+   ]
   },
   {
    "skillId": 4447,
    "name": "Greater Resist Swords",
    "levels": 5,
-   "effects": [],
-   "defenceTraits": {
-    "sword": [
-     60.0,
-     70.0,
-     80.0,
-     90.0,
-     100.0
-    ]
-   }
+   "effects": [
+    {
+     "stat": "swordWpnVuln",
+     "op": "mul",
+     "values": [
+      0.4,
+      0.3,
+      0.2,
+      0.1,
+      0.0
+     ],
+     "order": 48
+    }
+   ]
   },
   {
    "skillId": 4448,
    "name": "Greater Resist Daggers",
    "levels": 5,
-   "effects": [],
+   "effects": [
+    {
+     "stat": "daggerWpnVuln",
+     "op": "mul",
+     "values": [
+      0.4,
+      0.3,
+      0.2,
+      0.1,
+      0.0
+     ],
+     "order": 48
+    }
+   ],
    "defenceTraits": {
-    "dagger": [
-     60.0,
-     70.0,
-     80.0,
-     90.0,
-     100.0
-    ],
     "dualdagger": [
      60.0,
      70.0,
@@ -14623,7 +15022,32 @@
    "skillId": 4449,
    "name": "Greater Resist Two-handed Weapons",
    "levels": 5,
-   "effects": []
+   "effects": [
+    {
+     "stat": "bigSwordWpnVuln",
+     "op": "mul",
+     "values": [
+      0.4,
+      0.3,
+      0.2,
+      0.1,
+      0.0
+     ],
+     "order": 48
+    },
+    {
+     "stat": "bigBluntWpnVuln",
+     "op": "mul",
+     "values": [
+      0.4,
+      0.3,
+      0.2,
+      0.1,
+      0.0
+     ],
+     "order": 48
+    }
+   ]
   },
   {
    "skillId": 4450,
@@ -14780,75 +15204,97 @@
    "skillId": 4457,
    "name": "Hand-to-hand Weapon Weak Point",
    "levels": 5,
-   "effects": [],
-   "defenceTraits": {
-    "dualfist": [
-     -11.0,
-     -25.0,
-     -43.0,
-     -67.0,
-     -100.0
-    ]
-   }
+   "effects": [
+    {
+     "stat": "dualFistWpnVuln",
+     "op": "mul",
+     "values": [
+      1.11,
+      1.25,
+      1.43,
+      1.67,
+      2.0
+     ],
+     "order": 48
+    }
+   ]
   },
   {
    "skillId": 4458,
    "name": "Spear Weapon Weak Point",
    "levels": 5,
-   "effects": [],
-   "defenceTraits": {
-    "pole": [
-     -11.0,
-     -25.0,
-     -43.0,
-     -67.0,
-     -100.0
-    ]
-   }
+   "effects": [
+    {
+     "stat": "poleWpnVuln",
+     "op": "mul",
+     "values": [
+      1.11,
+      1.25,
+      1.43,
+      1.67,
+      2.0
+     ],
+     "order": 48
+    }
+   ]
   },
   {
    "skillId": 4459,
    "name": "Dual-Sword Weapon Weak Point",
    "levels": 5,
-   "effects": [],
-   "defenceTraits": {
-    "dual": [
-     -11.0,
-     -25.0,
-     -43.0,
-     -67.0,
-     -100.0
-    ]
-   }
+   "effects": [
+    {
+     "stat": "dualWpnVuln",
+     "op": "mul",
+     "values": [
+      1.11,
+      1.25,
+      1.43,
+      1.67,
+      2.0
+     ],
+     "order": 48
+    }
+   ]
   },
   {
    "skillId": 4460,
    "name": "Sword Weak Point",
    "levels": 5,
-   "effects": [],
-   "defenceTraits": {
-    "sword": [
-     -11.0,
-     -25.0,
-     -43.0,
-     -67.0,
-     -100.0
-    ]
-   }
+   "effects": [
+    {
+     "stat": "swordWpnVuln",
+     "op": "mul",
+     "values": [
+      1.11,
+      1.25,
+      1.43,
+      1.67,
+      2.0
+     ],
+     "order": 48
+    }
+   ]
   },
   {
    "skillId": 4461,
    "name": "Dagger Weak Point",
    "levels": 5,
-   "effects": [],
+   "effects": [
+    {
+     "stat": "daggerWpnVuln",
+     "op": "mul",
+     "values": [
+      1.11,
+      1.25,
+      1.43,
+      1.67,
+      2.0
+     ],
+     "order": 48
+    }
+   ],
    "defenceTraits": {
-    "dagger": [
-     -11.0,
-     -25.0,
-     -43.0,
-     -67.0,
-     -100.0
-    ],
     "dualdagger": [
      -11.0,
      -25.0,
@@ -14862,7 +15308,32 @@
    "skillId": 4462,
    "name": "Two-handed Weapon Weak Point",
    "levels": 5,
-   "effects": [],
+   "effects": [
+    {
+     "stat": "bigSwordWpnVuln",
+     "op": "mul",
+     "values": [
+      1.11,
+      1.25,
+      1.43,
+      1.67,
+      2.0
+     ],
+     "order": 48
+    },
+    {
+     "stat": "bigBluntWpnVuln",
+     "op": "mul",
+     "values": [
+      1.11,
+      1.25,
+      1.43,
+      1.67,
+      2.0
+     ],
+     "order": 48
+    }
+   ],
    "defenceTraits": {
     "dagger": [
      -11.0,
@@ -14986,26 +15457,57 @@
    "skillId": 4521,
    "name": "Quest - BOSS Resist non Bow Weapon",
    "levels": 1,
-   "effects": [],
+   "effects": [
+    {
+     "stat": "swordWpnVuln",
+     "op": "mul",
+     "values": [
+      0.0
+     ],
+     "order": 48
+    },
+    {
+     "stat": "bluntWpnVuln",
+     "op": "mul",
+     "values": [
+      0.0
+     ],
+     "order": 48
+    },
+    {
+     "stat": "daggerWpnVuln",
+     "op": "mul",
+     "values": [
+      0.0
+     ],
+     "order": 48
+    },
+    {
+     "stat": "poleWpnVuln",
+     "op": "mul",
+     "values": [
+      0.0
+     ],
+     "order": 48
+    },
+    {
+     "stat": "dualFistWpnVuln",
+     "op": "mul",
+     "values": [
+      0.0
+     ],
+     "order": 48
+    },
+    {
+     "stat": "dualWpnVuln",
+     "op": "mul",
+     "values": [
+      0.0
+     ],
+     "order": 48
+    }
+   ],
    "defenceTraits": {
-    "sword": [
-     100.0
-    ],
-    "blunt": [
-     100.0
-    ],
-    "dagger": [
-     100.0
-    ],
-    "pole": [
-     100.0
-    ],
-    "dualfist": [
-     100.0
-    ],
-    "dual": [
-     100.0
-    ],
     "dualdagger": [
      100.0
     ]

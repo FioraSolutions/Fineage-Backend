@@ -112,7 +112,18 @@ public sealed partial class ZoneWorld
         CombatStatMods? mods = entity.Abnormals.Count == 0
             ? null
             : SkillStatEffects.Collect(_statEffects, entity.Abnormals);
-        return FoldTestCombatFuncs(entity, mods) ?? CombatStatMods.None;
+        mods = FoldTestCombatFuncs(entity, mods);
+        if (entity.WeaponVulnMul is { Count: > 0 } vuln)
+        {
+            mods ??= new CombatStatMods();
+            foreach (var (statKey, mul) in vuln)
+            {
+                if (mul == 1d || !SkillStatEffectCatalog.TryCombatStatKey(statKey, out var stat))
+                    continue;
+                mods.Add(new SkillStatFunc(stat, 'm', [mul]), 1);
+            }
+        }
+        return mods ?? CombatStatMods.None;
     }
 
     double NpcAccuracy(ZoneEntity npc) =>

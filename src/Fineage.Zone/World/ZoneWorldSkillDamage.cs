@@ -249,7 +249,8 @@ public sealed partial class ZoneWorld
             PvpAttackerMods(player), ZoneCombat.PvpDamageChannel.PhysicalSkill, pvpPhys);
         int physical = ZoneCombat.PhysicalSkillDamage(ps.PAtkPrecise, pDef, power, ss, crit, critDamageMod,
             ZoneCombat.AttackTraitBonus(ps.Weapon, defenceTraits, attackTraits), ps.CritDmgAdd,
-            ZoneCombat.ProximityBonus(position), pvpPhysMul);
+            ZoneCombat.ProximityBonus(position), pvpPhysMul,
+            TargetDefenceMods(target), PlayerWeaponVulnStat(player));
         physical = ApplyNpcRacePhysDamageMult(player, target, physical);
         return new SkillHitRoll(physical, (byte)(ssFlag
             | (crit ? ZoneCombat.HitFlagCrit : 0)

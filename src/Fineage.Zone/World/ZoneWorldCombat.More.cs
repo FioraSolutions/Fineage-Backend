@@ -124,7 +124,9 @@ public sealed partial class ZoneWorld
             ZoneCombat.AttackTraitBonus(ps.Weapon, defenceTraits, attackTraits),
             ps.CritDmgAdd,
             ZoneCombat.ProximityBonus(position),
-            pvpMul);
+            pvpMul,
+            TargetDefenceMods(target),
+            PlayerWeaponVulnStat(player));
         if (damagePercent != 100d && (rolled.Flags & ZoneCombat.HitFlagMiss) == 0)
             rolled = ((int)(rolled.Damage * damagePercent / 100d), rolled.Flags);
         if ((rolled.Flags & ZoneCombat.HitFlagMiss) == 0 && rolled.Damage > 0)
