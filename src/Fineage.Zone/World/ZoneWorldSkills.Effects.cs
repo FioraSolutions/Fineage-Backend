@@ -243,6 +243,8 @@ public sealed partial class ZoneWorld
             if (IsTurnPassive(template.AbnormalType))
                 PacifyNpc(t, caster, now);
             RunInstantPayloadEffects(caster, victim, template.SkillId, level, now);
+            if (template.AcisSkillType is "WARRIOR_BANE" or "MAGE_BANE")
+                RunDispelBySlotProbabilityOnLand(victim, template.SkillId, level, caster);
         }
     }
 

@@ -163,6 +163,9 @@ public sealed class SkillDefinition
     /// <summary>aCis 382 datapack <c>skillType</c> (PDAM, MDAM, BUFF, …).</summary>
     public string AcisSkillType { get; init; } = "";
 
+    /// <summary>aCis <c>maxNegated</c> (-1 = unlimited). Default 5 when unset in datapack.</summary>
+    public int MaxNegatedEffects { get; init; } = 5;
+
     /// <summary>aCis <c>L2SkillType.DRAIN</c> — restore uses <see cref="SkillLevelData.AbsorbPart"/> / <see cref="SkillLevelData.AbsorbAbs"/>.</summary>
     public bool IsAcisDrain =>
         string.Equals(AcisSkillType, "DRAIN", StringComparison.OrdinalIgnoreCase);

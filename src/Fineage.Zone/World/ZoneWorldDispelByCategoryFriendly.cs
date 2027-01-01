@@ -71,7 +71,7 @@ public sealed partial class ZoneWorld
         int skillId = request.SkillId;
         ScheduleEffect(player, target, template, level, now, hitMs, (t, _) =>
         {
-            int removed = ApplyDispelByCategoryForSkill(player, t, skillId, cancelMl);
+            int removed = ApplyDispelByCategoryForSkill(player, t, skillId, cancelMl, level);
             if (removed <= 0)
                 return;
             RefreshRunSpeed(t);
