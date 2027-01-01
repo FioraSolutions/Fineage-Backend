@@ -1,4 +1,5 @@
 using Fineage.Zone;
+using Fineage.Zone.World;
 
 namespace Fineage.Zone.Geo.ZoneTypes;
 
@@ -228,6 +229,63 @@ public sealed class EffectSkill
     public int Level { get; init; }
 }
 
+/// <summary>aCis <c>EffectZone</c> <c>targetType</c> → <c>Class.forName("…actor." + _target)</c> (pinned Interlude C6).</summary>
+public enum EffectZoneTargetKind
+{
+    Playable,
+    Player,
+    Npc,
+    Creature,
+}
+
+internal static class EffectZoneTargets
+{
+    internal static bool TryParse(string? raw, out EffectZoneTargetKind kind)
+    {
+        kind = EffectZoneTargetKind.Playable;
+        if (string.IsNullOrWhiteSpace(raw))
+            return true;
+        if (raw.Equals("Playable", StringComparison.OrdinalIgnoreCase))
+        {
+            kind = EffectZoneTargetKind.Playable;
+            return true;
+        }
+
+        if (raw.Equals("Player", StringComparison.OrdinalIgnoreCase))
+        {
+            kind = EffectZoneTargetKind.Player;
+            return true;
+        }
+
+        if (raw.Equals("Npc", StringComparison.OrdinalIgnoreCase))
+        {
+            kind = EffectZoneTargetKind.Npc;
+            return true;
+        }
+
+        if (raw.Equals("Creature", StringComparison.OrdinalIgnoreCase))
+        {
+            kind = EffectZoneTargetKind.Creature;
+            return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>Mobius <c>targetClass=Creature</c> matches every living entity in zone space.</summary>
+    internal static bool IsAffected(EffectZoneTargetKind target, ZoneEntity entity)
+    {
+        return target switch
+        {
+            EffectZoneTargetKind.Playable => entity.Kind == ZoneEntityKind.Player || entity.Summon != null,
+            EffectZoneTargetKind.Player => entity.Kind == ZoneEntityKind.Player,
+            EffectZoneTargetKind.Npc => entity.Kind == ZoneEntityKind.Npc && entity.Summon == null,
+            EffectZoneTargetKind.Creature => entity.Kind is ZoneEntityKind.Player or ZoneEntityKind.Npc,
+            _ => false,
+        };
+    }
+}
+
 public sealed class EffectPulse
 {
     public string ZoneName { get; init; } = "";
@@ -240,6 +298,9 @@ public sealed class EffectPulse
     public bool ShowDanger { get; init; } = true;
     public int MinLevel { get; init; }
     public EffectSkill[] Skills { get; init; } = [];
+    public EffectZoneTargetKind Target { get; init; } = EffectZoneTargetKind.Playable;
+    /// <summary>Unknown <c>targetType</c> / <c>targetClass</c>: logged once at load; zone is not scheduled.</summary>
+    public bool Disabled { get; init; }
 }
 
 public sealed class EffectZoneProfile : ZoneTypeProfile
@@ -253,13 +314,21 @@ public sealed class EffectZoneProfile : ZoneTypeProfile
         RejectUnknownStats(TypeName, shape.Name, stats,
             "chance", "initialDelay", "reuse", "bypassSkillConditions", "maxDynamicSkillCount",
             "showDangerIcon", "skillIdLvl", "removeEffectsOnExit", "affectedLvlMin", "default_enabled",
-            "targetClass", "instanceId");
+            "targetClass", "targetType", "instanceId");
         if (IsDisabled(stats))
             return;
-        if (stats.TryGetValue("targetClass", out var target)
-            && !target.Equals("Playable", StringComparison.OrdinalIgnoreCase)
-            && !target.Equals("Creature", StringComparison.OrdinalIgnoreCase))
-            ZoneLog.Error($"[zone] EffectZone '{shape.Name}' targetClass '{target}' is not applied");
+        string? targetRaw = null;
+        if (stats.TryGetValue("targetType", out var targetType))
+            targetRaw = targetType;
+        else if (stats.TryGetValue("targetClass", out var targetClass))
+            targetRaw = targetClass;
+        bool disabled = false;
+        EffectZoneTargetKind targetKind = EffectZoneTargetKind.Playable;
+        if (targetRaw != null && !EffectZoneTargets.TryParse(targetRaw, out targetKind))
+        {
+            ZoneLog.Error($"[zone] EffectZone '{shape.Name}' targetType '{targetRaw}' is not applied");
+            disabled = true;
+        }
 
         var skills = new List<EffectSkill>();
         if (!stats.TryGetValue("skillIdLvl", out var raw) || string.IsNullOrWhiteSpace(raw))
@@ -301,7 +370,9 @@ public sealed class EffectZoneProfile : ZoneTypeProfile
             ShowDanger = !stats.TryGetValue("showDangerIcon", out var icon)
                 || !icon.Equals("false", StringComparison.OrdinalIgnoreCase),
             MinLevel = Math.Max(0, minLevel),
-            Skills = skills.ToArray()
+            Skills = skills.ToArray(),
+            Target = targetKind,
+            Disabled = disabled
         });
         Applied(shape);
     }
@@ -322,8 +393,22 @@ public sealed class EffectZoneProfile : ZoneTypeProfile
     {
         for (int i = 0; i < _zones.Count; i++)
         {
+            if (_zones[i].Disabled)
+                continue;
             if (_zones[i].Shape.Contains(x, y, z))
                 into.Add(_zones[i]);
+        }
+    }
+
+    internal void CollectForEntity(ZoneEntity entity, int x, int y, int z, List<EffectPulse> into)
+    {
+        for (int i = 0; i < _zones.Count; i++)
+        {
+            var pulse = _zones[i];
+            if (pulse.Disabled || !EffectZoneTargets.IsAffected(pulse.Target, entity))
+                continue;
+            if (pulse.Shape.Contains(x, y, z))
+                into.Add(pulse);
         }
     }
 }

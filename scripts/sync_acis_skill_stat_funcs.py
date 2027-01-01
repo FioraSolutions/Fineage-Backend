@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -20,6 +21,8 @@ ROOT = Path(__file__).resolve().parent.parent
 ACIS_SKILLS = ROOT / "ref/acis-382-stable/data/xml/skills"
 PASSIVES_JSON = ROOT / "data/skill-passives.json"
 STAT_EFFECTS_JSON = ROOT / "data/skill-stat-effects.json"
+SKILLS_JSON = ROOT / "data/skills.json"
+SKILL_EFFECTS_JSON = ROOT / "data/skill-effects.json"
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from skill_stat_func_core import (  # noqa: E402
@@ -44,6 +47,20 @@ _TRAIT_VULN_OVERLAP = {
     "paralyze": "paralyzeVuln",
 }
 
+# skill-effects.json effect names that duplicate skill-stat-effects.json stat keys (runtime stat pipeline).
+_STAT_TO_EFFECT_NAME: dict[str, str] = {
+    "maxHp": "MaxHp",
+    "maxMp": "MaxMp",
+    "maxCp": "MaxCp",
+}
+
+_STAT_EFFECTS_REFERENCE = (
+    "Combat stat functions inside <for> / nested <effect> of non-passive Interlude skills, transcribed from "
+    "pinned ref/acis-382-stable/data/xml/skills. values are per skill level (index 0 = level 1). "
+    "'order' is the aCis func order attribute (0x10 SET, 0x30 MUL, 0x40 ADD). "
+    "'position' = <player front|behind> (side = neither); 'using' = <using kind> on the func or skill weapon gate."
+)
+
 
 def _strip_trait_overlap(row: dict, effects: list[dict]) -> None:
     stats = {e.get("stat") for e in effects}
@@ -55,6 +72,89 @@ def _strip_trait_overlap(row: dict, effects: list[dict]) -> None:
             del traits[trait_key]
     if not traits:
         row.pop("defenceTraits", None)
+
+
+def _parse_skill_using_kinds(skill) -> list[str] | None:
+    cond = skill.find("cond")
+    if cond is not None:
+        for node in cond.iter():
+            if node is cond:
+                continue
+            if node.tag.split("}")[-1] == "using" and node.get("kind"):
+                kinds = [k.strip().upper() for k in re.split(r"[\s,]+", node.get("kind") or "") if k.strip()]
+                if kinds:
+                    return kinds
+    for node in skill:
+        if node.tag.split("}")[-1] != "set":
+            continue
+        if node.get("name") != "weaponsAllowed":
+            continue
+        raw = (node.get("val") or "").replace(" ", "")
+        kinds = [k.upper() for k in raw.split(",") if k]
+        return kinds or None
+    return None
+
+
+def _interlude_skill_ids() -> set[int]:
+    doc = json.loads(SKILLS_JSON.read_text())
+    return {int(s["skillId"]) for s in doc.get("skills", [])}
+
+
+def _build_active_stat_row(skill) -> dict:
+    sid = int(skill.get("id"))
+    levels = int(skill.get("levels") or 1)
+    effects = normalize_effects_for_write(collect_stat_funcs(skill))
+    row: dict = {"skillId": sid, "name": skill.get("name") or "", "levels": levels, "effects": effects}
+    skill_using = _parse_skill_using_kinds(skill)
+    if skill_using and not any(e.get("using") for e in effects):
+        row["using"] = skill_using
+    return row
+
+
+def _stats_in_row(row: dict) -> set[str]:
+    return {str(e.get("stat")) for e in row.get("effects") or [] if e.get("stat")}
+
+
+def _strip_double_skill_effects(
+    synced_skill_ids: set[int],
+    stat_by_id: dict[int, dict],
+    write: bool,
+) -> list[tuple[int, str]]:
+    """Remove skill-effects rows that would double-apply stats already in skill-stat-effects.json."""
+    doc = json.loads(SKILL_EFFECTS_JSON.read_text())
+    rows: list[dict] = doc.get("skills", [])
+    by_id = {int(r["skillId"]): r for r in rows}
+    violations: list[tuple[int, str]] = []
+    stripped = 0
+    for sid in sorted(synced_skill_ids):
+        stat_row = stat_by_id.get(sid)
+        if not stat_row:
+            continue
+        stats = _stats_in_row(stat_row)
+        overlap_names = {_STAT_TO_EFFECT_NAME[s] for s in stats if s in _STAT_TO_EFFECT_NAME}
+        if not overlap_names:
+            continue
+        eff_row = by_id.get(sid)
+        if not eff_row:
+            continue
+        before = eff_row.get("effects") or []
+        after = [e for e in before if (e.get("name") or "") not in overlap_names]
+        if len(after) == len(before):
+            continue
+        removed = {e.get("name") for e in before if (e.get("name") or "") in overlap_names}
+        violations.append((sid, f"skill-effects duplicates stat sync: removed {sorted(removed)}"))
+        if write:
+            if after:
+                eff_row["effects"] = after
+            else:
+                rows = [r for r in rows if int(r["skillId"]) != sid]
+                by_id.pop(sid, None)
+            stripped += 1
+    if write and stripped:
+        doc["skills"] = sorted(rows, key=lambda r: int(r["skillId"]))
+        SKILL_EFFECTS_JSON.write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n")
+        print(f"stripped duplicate skill-effects rows for {stripped} skills")
+    return violations
 
 
 def sync_passives(check: bool, write: bool) -> int:
@@ -125,6 +225,109 @@ def sync_passives(check: bool, write: bool) -> int:
         PASSIVES_JSON.write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n")
         print(f"wrote {PASSIVES_JSON}")
     return 0
+
+
+def sync_stat_effects(check: bool, write: bool) -> int:
+    acis = load_acis_skill_index(ACIS_SKILLS)
+    interlude = _interlude_skill_ids()
+    doc = json.loads(STAT_EFFECTS_JSON.read_text())
+    rows: list[dict] = doc.get("skills", [])
+    by_id = {int(r["skillId"]): r for r in rows}
+
+    changed: list[int] = []
+    inserts: list[int] = []
+    blocked: list[tuple[int, str]] = []
+    mobius_only: list[int] = []
+    diffs: list[tuple[int, list, list]] = []
+
+    for row in rows:
+        sid = int(row["skillId"])
+        skill = acis.get(sid)
+        if skill is None:
+            mobius_only.append(sid)
+            continue
+        if is_passive_skill(skill):
+            blocked.append((sid, f"aCis operateType={operate_type(skill)!r} is passive (belongs in skill-passives.json)"))
+            continue
+        try:
+            want = _build_active_stat_row(skill)
+        except SkillStatFuncError as e:
+            blocked.append((sid, e.message))
+            continue
+        have_effects = row.get("effects") or []
+        want_effects = want.get("effects") or []
+        meta_changed = (
+            int(row.get("levels", 0)) != want["levels"]
+            or (row.get("name") or "") != want["name"]
+            or row.get("using") != want.get("using")
+        )
+        if not effects_equal(have_effects, want_effects) and (want_effects or have_effects):
+            changed.append(sid)
+            diffs.append((sid, have_effects, want_effects))
+        elif meta_changed and want_effects:
+            changed.append(sid)
+        if write and sid in changed:
+            row.clear()
+            row.update(want)
+
+    for sid, sk in acis.items():
+        if sid not in interlude or sid in by_id:
+            continue
+        if is_passive_skill(sk):
+            continue
+        try:
+            want = _build_active_stat_row(sk)
+        except SkillStatFuncError as e:
+            print(f"insert blocked skill {sid}: {e.message}", file=sys.stderr)
+            continue
+        if not want.get("effects"):
+            continue
+        inserts.append(sid)
+        if write:
+            rows.append(want)
+            by_id[sid] = want
+
+    if mobius_only:
+        print(
+            "stat-effects MOBIUS_ONLY (unchanged — no row in pinned aCis XML):",
+            sorted(mobius_only),
+            file=sys.stderr,
+        )
+    if blocked:
+        print("stat-effects OUT_OF_SCOPE (unchanged):", file=sys.stderr)
+        for sid, reason in sorted(blocked)[:80]:
+            print(f"  skill {sid}: {reason}", file=sys.stderr)
+        if len(blocked) > 80:
+            print(f"  ... and {len(blocked) - 80} more", file=sys.stderr)
+
+    all_touched = set(changed) | set(inserts)
+    double_violations = _strip_double_skill_effects(all_touched, by_id, write=False)
+    if double_violations and check:
+        print("DOUBLE_EFFECT skill-effects vs skill-stat-effects:", file=sys.stderr)
+        for sid, msg in double_violations[:40]:
+            print(f"  skill {sid}: {msg}", file=sys.stderr)
+
+    if inserts:
+        print(f"stat-effects would insert ({len(inserts)} skills): {sorted(inserts)}")
+    if changed:
+        print(f"stat-effects would change ({len(changed)} skills): {sorted(changed)}")
+        for sid, have, want in diffs[:15]:
+            print(f"  skill {sid} effects: {len(have)} -> {len(want)} funcs")
+        if len(diffs) > 15:
+            print(f"  ... {len(diffs) - 15} more effect diffs")
+    if not inserts and not changed and not double_violations:
+        print("stat-effects: OK (in-scope rows match aCis)")
+
+    rc = 0
+    if check and (changed or inserts or double_violations):
+        rc = 1
+    if write and (changed or inserts):
+        doc["reference"] = _STAT_EFFECTS_REFERENCE
+        doc["skills"] = sorted(rows, key=lambda r: int(r["skillId"]))
+        STAT_EFFECTS_JSON.write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n")
+        print(f"wrote {STAT_EFFECTS_JSON}")
+        _strip_double_skill_effects(all_touched, by_id, write=True)
+    return rc
 
 
 def _merge_pvp_damage_effects(have: list[dict], want_pvp: list[dict]) -> list[dict]:
@@ -199,14 +402,11 @@ def main() -> int:
     if not ACIS_SKILLS.is_dir():
         print(f"missing aCis skills dir {ACIS_SKILLS}", file=sys.stderr)
         return 2
+    rc = sync_passives(check=args.check, write=args.write)
     if args.include_stat_effects:
-        print("PR B stat-effects sync is not implemented in this branch", file=sys.stderr)
-        return 2
-    rc = 0
+        rc |= sync_stat_effects(check=args.check, write=args.write)
     if args.include_pvp_damage:
-        rc = sync_pvp_damage_stats(check=args.check, write=args.write)
-    else:
-        rc = sync_passives(check=args.check, write=args.write)
+        rc |= sync_pvp_damage_stats(check=args.check, write=args.write)
     return rc
 
 

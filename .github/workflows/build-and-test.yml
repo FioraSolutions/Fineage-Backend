@@ -218,6 +218,11 @@ jobs:
       - name: Build Zone tests
         run: dotnet build tests/Fineage.Zone.Tests/Fineage.Zone.Tests.csproj --configuration Release
 
+      - name: Fetch geodata for geo unit tests
+        run: |
+          chmod +x scripts/fetch-geodata.sh
+          ./scripts/fetch-geodata.sh 21_19
+
       - name: Run fast unit shard
         env:
           FAST_TEST_FILTER: ${{ env.FAST_TEST_FILTER }}
@@ -354,6 +359,11 @@ jobs:
 
       - name: Build Zone tests
         run: dotnet build tests/Fineage.Zone.Tests/Fineage.Zone.Tests.csproj --configuration Release
+
+      - name: Fetch geodata for geo integration tests
+        run: |
+          chmod +x scripts/fetch-geodata.sh
+          ./scripts/fetch-geodata.sh 21_19
 
       - name: Run Integration shard
         env:
@@ -607,6 +617,43 @@ jobs:
         with:
           name: qa-soak-50
           path: local-logs/ci-qa-soak-50/
+          retention-days: 14
+
+  qa-autonomous-nightly:
+    name: qa-autonomous-nightly
+    if: >-
+      ${{ github.event_name == 'schedule' ||
+          github.event_name == 'workflow_dispatch' ||
+          (github.event_name == 'push' && github.ref == 'refs/heads/main') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: PostgreSQL with TLS (VerifyFull)
+        uses: ./.github/actions/postgres-tls-verifyfull
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+          cache: true
+          cache-dependency-path: |
+            **/*.csproj
+            Fineage.Backend.slnx
+
+      - name: Make QA autonomous nightly script executable
+        run: chmod +x scripts/ci-qa-autonomous-nightly.sh
+
+      - name: QA autonomous local-autonomous-ti-mini
+        run: ./scripts/ci-qa-autonomous-nightly.sh
+
+      - name: Upload QA autonomous artifacts
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: qa-autonomous-nightly
+          path: local-logs/ci-qa-autonomous-nightly/
           retention-days: 14
 
   ci-gate:
