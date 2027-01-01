@@ -125,6 +125,8 @@ public sealed partial class ZoneWorld
     readonly SkillDotCatalog _skillDots;
     /// <summary>aCis ManaDamOverTime (data/skill-mdots.json).</summary>
     readonly SkillMdotCatalog _skillMdots;
+    /// <summary>aCis HealOverTime / ManaHealOverTime (data/skill-hots.json).</summary>
+    readonly SkillHotCatalog _skillHots;
     /// <summary>Mobius skill &lt;effect&gt; rows (data/skill-effects.json) — Cancel, ManaBurn, …</summary>
     readonly SkillEffectCatalog _skillEffects;
     /// <summary>Mobius hennaList dyes (data/henna.json). Deltas fold before the STR/DEX bonus table.</summary>
@@ -272,6 +274,7 @@ public sealed partial class ZoneWorld
         SkillDefenceTraitCatalog? defenceTraits = null,
         SkillDotCatalog? skillDots = null,
         SkillMdotCatalog? skillMdots = null,
+        SkillHotCatalog? skillHots = null,
         SkillEffectCatalog? skillEffects = null,
         DeathRuleCatalog? deathRules = null,
         KarmaLossCatalog? karmaLoss = null,
@@ -333,6 +336,7 @@ public sealed partial class ZoneWorld
         _defenceTraits = defenceTraits ?? SkillDefenceTraitCatalog.LoadDefault();
         _skillDots = skillDots ?? SkillDotCatalog.LoadDefault();
         _skillMdots = skillMdots ?? SkillMdotCatalog.LoadDefault();
+        _skillHots = skillHots ?? SkillHotCatalog.LoadDefault();
         _skillEffects = skillEffects ?? SkillEffectCatalog.LoadDefault();
         _henna = henna ?? HennaCatalog.LoadDefault();
         _augmentation = augmentation ?? Augmentation.AugmentationCatalog.LoadDefault();
