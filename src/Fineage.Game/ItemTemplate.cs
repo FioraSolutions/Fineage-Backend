@@ -54,13 +54,18 @@ public sealed record ItemTemplate(
     /// <summary>Mobius "A temporary item for Kamex": a developer leftover with test stats, never obtainable.</summary>
     bool Temporary = false,
     /// <summary>aCis datapack <c>&lt;set name="is_dropable"</c>; augmented items still never drop on death.</summary>
-    bool Dropable = true)
+    bool Dropable = true,
+    /// <summary>aCis <c>is_tradable</c>; augmented items still never trade at instance level.</summary>
+    bool Tradeable = true,
+    /// <summary>aCis <c>is_destroyable</c>; quest items are not destroyable.</summary>
+    bool Destroyable = true,
+    /// <summary>aCis <c>is_depositable</c>; clan/freight also require tradable non-shadow instances.</summary>
+    bool Depositable = true,
+    /// <summary>aCis shadow rental weapon template (instance <see cref="ItemInstance.ShadowMana"/> when timed).</summary>
+    bool Shadow = false)
 {
-    /// <summary>
-    /// Mobius <c>is_questitem</c>: lives in the quest tab, cannot be dropped, traded, sold or stored
-    /// (Mobius quest items are not dropable/tradeable/sellable/depositable).
-    /// </summary>
-    public bool CanDropTradeStore => !QuestItem;
+    /// <summary>Mobius quest tab / non-tradable quest gear: use <see cref="Tradeable"/> at parse time.</summary>
+    public bool CanDropTradeStore => Tradeable;
 
     public bool Equippable => BodySlot != global::Fineage.Game.BodySlot.None;
 

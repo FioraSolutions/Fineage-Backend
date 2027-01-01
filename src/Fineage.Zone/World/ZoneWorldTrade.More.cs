@@ -3,7 +3,6 @@ using Fineage.Game;
 using Fineage.Game.Economy;
 using Fineage.Game.Services;
 using Fineage.Protocol;
-using Fineage.Zone.Augmentation;
 using Fineage.Zone.Trade;
 
 namespace Fineage.Zone.World;
@@ -34,11 +33,10 @@ public sealed partial class ZoneWorld
         string? offerError = TradeRules.OfferItemError(
             found: item != null,
             equipped: item?.IsEquipped == true,
-            canDropTradeStore: item?.Template.CanDropTradeStore == true,
+            tradable: item != null && ItemTransferRules.IsTradable(item),
             stackable: item?.Template.Stackable == true,
             requestedCount: count,
-            availableCount: item?.Count ?? 0,
-            augmented: item != null && AugmentationRules.IsAugmented(item));
+            availableCount: item?.Count ?? 0);
         if (offerError != null || item == null)
             return offerError ?? TradeProtocol.Item;
 

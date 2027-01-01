@@ -187,7 +187,7 @@ public sealed partial class ZoneWorld
         var items = new List<ItemListEntryMsg>();
         foreach (var item in player.Inventory.Items)
         {
-            if (!item.IsEquipped && item.Template.CanDropTradeStore)
+            if (ItemTransferRules.IsDepositable(item, privateWarehouse: false))
                 items.Add(InventoryMessages.Entry(item));
         }
 
@@ -240,7 +240,7 @@ public sealed partial class ZoneWorld
             if (WarehouseSessionRules.LineDuplicateError(!seen.Add(line.ObjectId)) is { } dupError)
                 return dupError;
             var item = player.Inventory.Find(line.ObjectId);
-            if (item == null || item.IsEquipped || !item.Template.CanDropTradeStore || item.Count < line.Count)
+            if (item == null || !ItemTransferRules.IsDepositable(item, privateWarehouse: false) || item.Count < line.Count)
             {
                 Notice(session, NpcServiceProtocol.CannotStore, NpcServiceProtocol.CannotStoreText);
                 return null;

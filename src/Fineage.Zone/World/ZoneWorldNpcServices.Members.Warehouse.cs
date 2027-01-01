@@ -12,12 +12,13 @@ public sealed partial class ZoneWorld
 {
     void SendDepositList(ZoneSession session, ZoneEntity player, ZoneEntity npc)
     {
+        bool privateWarehouse = !player.ClanWarehouseOpen;
         var items = new List<ItemListEntryMsg>();
         if (player.Inventory != null)
         {
             foreach (var item in player.Inventory.Items)
             {
-                if (!item.IsEquipped && item.Template.CanDropTradeStore)
+                if (ItemTransferRules.IsDepositable(item, privateWarehouse))
                     items.Add(InventoryMessages.Entry(item));
             }
         }

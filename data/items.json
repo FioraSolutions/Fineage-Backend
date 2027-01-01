@@ -98632,7 +98632,8 @@
       "randomDamage": 10,
       "soulshots": 2,
       "spiritshots": 2,
-      "sellable": false
+      "sellable": false,
+      "shadow": true
     },
     {
       "id": 8822,
@@ -98652,7 +98653,8 @@
       "randomDamage": 10,
       "soulshots": 2,
       "spiritshots": 2,
-      "sellable": false
+      "sellable": false,
+      "shadow": true
     },
     {
       "id": 8823,
@@ -98672,7 +98674,8 @@
       "randomDamage": 20,
       "soulshots": 2,
       "spiritshots": 2,
-      "sellable": false
+      "sellable": false,
+      "shadow": true
     },
     {
       "id": 8824,
@@ -98694,7 +98697,8 @@
       "soulshots": 2,
       "spiritshots": 2,
       "sellable": false,
-      "magicWeapon": true
+      "magicWeapon": true,
+      "shadow": true
     },
     {
       "id": 8825,
@@ -98714,7 +98718,8 @@
       "randomDamage": 5,
       "soulshots": 2,
       "spiritshots": 2,
-      "sellable": false
+      "sellable": false,
+      "shadow": true
     },
     {
       "id": 8826,
@@ -98736,7 +98741,8 @@
       "soulshots": 2,
       "spiritshots": 2,
       "sellable": false,
-      "magicWeapon": true
+      "magicWeapon": true,
+      "shadow": true
     },
     {
       "id": 8827,
@@ -98756,7 +98762,8 @@
       "randomDamage": 5,
       "soulshots": 2,
       "spiritshots": 2,
-      "sellable": false
+      "sellable": false,
+      "shadow": true
     },
     {
       "id": 8828,
@@ -98777,7 +98784,8 @@
       "soulshots": 8,
       "spiritshots": 2,
       "sellable": false,
-      "mpConsume": 4
+      "mpConsume": 4,
+      "shadow": true
     },
     {
       "id": 8829,
@@ -98797,7 +98805,8 @@
       "randomDamage": 10,
       "soulshots": 2,
       "spiritshots": 2,
-      "sellable": false
+      "sellable": false,
+      "shadow": true
     },
     {
       "id": 8830,
@@ -98817,7 +98826,8 @@
       "randomDamage": 10,
       "soulshots": 2,
       "spiritshots": 2,
-      "sellable": false
+      "sellable": false,
+      "shadow": true
     },
     {
       "id": 8831,
@@ -98837,7 +98847,8 @@
       "randomDamage": 10,
       "soulshots": 2,
       "spiritshots": 2,
-      "sellable": false
+      "sellable": false,
+      "shadow": true
     },
     {
       "id": 8832,
@@ -98859,7 +98870,8 @@
       "soulshots": 2,
       "spiritshots": 2,
       "sellable": false,
-      "magicWeapon": true
+      "magicWeapon": true,
+      "shadow": true
     },
     {
       "id": 8833,
@@ -98879,7 +98891,8 @@
       "randomDamage": 5,
       "soulshots": 2,
       "spiritshots": 2,
-      "sellable": false
+      "sellable": false,
+      "shadow": true
     },
     {
       "id": 8834,
@@ -98901,7 +98914,8 @@
       "soulshots": 2,
       "spiritshots": 2,
       "sellable": false,
-      "magicWeapon": true
+      "magicWeapon": true,
+      "shadow": true
     },
     {
       "id": 8835,
@@ -98922,7 +98936,8 @@
       "soulshots": 8,
       "spiritshots": 2,
       "sellable": false,
-      "mpConsume": 7
+      "mpConsume": 7,
+      "shadow": true
     },
     {
       "id": 8836,
@@ -98942,7 +98957,8 @@
       "randomDamage": 20,
       "soulshots": 2,
       "spiritshots": 2,
-      "sellable": false
+      "sellable": false,
+      "shadow": true
     },
     {
       "id": 8837,
@@ -98962,7 +98978,8 @@
       "randomDamage": 10,
       "soulshots": 2,
       "spiritshots": 2,
-      "sellable": false
+      "sellable": false,
+      "shadow": true
     },
     {
       "id": 8838,
@@ -98982,7 +98999,8 @@
       "randomDamage": 5,
       "soulshots": 2,
       "spiritshots": 2,
-      "sellable": false
+      "sellable": false,
+      "shadow": true
     },
     {
       "id": 8839,
@@ -99002,7 +99020,8 @@
       "randomDamage": 10,
       "soulshots": 3,
       "spiritshots": 3,
-      "sellable": false
+      "sellable": false,
+      "shadow": true
     },
     {
       "id": 8840,
@@ -99022,7 +99041,8 @@
       "randomDamage": 10,
       "soulshots": 3,
       "spiritshots": 3,
-      "sellable": false
+      "sellable": false,
+      "shadow": true
     },
     {
       "id": 8841,
@@ -99044,7 +99064,8 @@
       "soulshots": 3,
       "spiritshots": 3,
       "sellable": false,
-      "magicWeapon": true
+      "magicWeapon": true,
+      "shadow": true
     },
     {
       "id": 8842,
@@ -99066,7 +99087,8 @@
       "soulshots": 3,
       "spiritshots": 3,
       "sellable": false,
-      "magicWeapon": true
+      "magicWeapon": true,
+      "shadow": true
     },
     {
       "id": 8843,
@@ -99088,7 +99110,8 @@
       "soulshots": 3,
       "spiritshots": 3,
       "sellable": false,
-      "magicWeapon": true
+      "magicWeapon": true,
+      "shadow": true
     },
     {
       "id": 8844,
@@ -99108,7 +99131,8 @@
       "randomDamage": 5,
       "soulshots": 3,
       "spiritshots": 3,
-      "sellable": false
+      "sellable": false,
+      "shadow": true
     },
     {
       "id": 8845,
@@ -99129,7 +99153,8 @@
       "soulshots": 9,
       "spiritshots": 3,
       "sellable": false,
-      "mpConsume": 7
+      "mpConsume": 7,
+      "shadow": true
     },
     {
       "id": 8846,
@@ -99149,7 +99174,8 @@
       "randomDamage": 10,
       "soulshots": 3,
       "spiritshots": 3,
-      "sellable": false
+      "sellable": false,
+      "shadow": true
     },
     {
       "id": 8847,
@@ -99169,7 +99195,8 @@
       "randomDamage": 5,
       "soulshots": 3,
       "spiritshots": 3,
-      "sellable": false
+      "sellable": false,
+      "shadow": true
     },
     {
       "id": 8848,
@@ -99189,7 +99216,8 @@
       "randomDamage": 10,
       "soulshots": 3,
       "spiritshots": 3,
-      "sellable": false
+      "sellable": false,
+      "shadow": true
     },
     {
       "id": 8849,
@@ -99209,7 +99237,8 @@
       "randomDamage": 10,
       "soulshots": 1,
       "spiritshots": 1,
-      "sellable": false
+      "sellable": false,
+      "shadow": true
     },
     {
       "id": 8850,
@@ -99229,7 +99258,8 @@
       "randomDamage": 20,
       "soulshots": 1,
       "spiritshots": 1,
-      "sellable": false
+      "sellable": false,
+      "shadow": true
     },
     {
       "id": 8851,
@@ -99251,7 +99281,8 @@
       "soulshots": 1,
       "spiritshots": 1,
       "sellable": false,
-      "magicWeapon": true
+      "magicWeapon": true,
+      "shadow": true
     },
     {
       "id": 8852,
@@ -99271,7 +99302,8 @@
       "randomDamage": 10,
       "soulshots": 1,
       "spiritshots": 1,
-      "sellable": false
+      "sellable": false,
+      "shadow": true
     },
     {
       "id": 8853,
@@ -99293,7 +99325,8 @@
       "soulshots": 1,
       "spiritshots": 1,
       "sellable": false,
-      "magicWeapon": true
+      "magicWeapon": true,
+      "shadow": true
     },
     {
       "id": 8854,
@@ -99313,7 +99346,8 @@
       "randomDamage": 5,
       "soulshots": 1,
       "spiritshots": 1,
-      "sellable": false
+      "sellable": false,
+      "shadow": true
     },
     {
       "id": 8855,
@@ -99333,7 +99367,8 @@
       "randomDamage": 5,
       "soulshots": 1,
       "spiritshots": 1,
-      "sellable": false
+      "sellable": false,
+      "shadow": true
     },
     {
       "id": 8856,
@@ -99354,7 +99389,8 @@
       "soulshots": 3,
       "spiritshots": 1,
       "sellable": false,
-      "mpConsume": 8
+      "mpConsume": 8,
+      "shadow": true
     },
     {
       "id": 8857,
@@ -99374,7 +99410,8 @@
       "randomDamage": 10,
       "soulshots": 1,
       "spiritshots": 1,
-      "sellable": false
+      "sellable": false,
+      "shadow": true
     },
     {
       "id": 8858,
@@ -99394,7 +99431,8 @@
       "randomDamage": 10,
       "soulshots": 1,
       "spiritshots": 1,
-      "sellable": false
+      "sellable": false,
+      "shadow": true
     },
     {
       "id": 8859,
@@ -99414,7 +99452,8 @@
       "attackRange": 40,
       "randomDamage": 10,
       "soulshots": 1,
-      "spiritshots": 1
+      "spiritshots": 1,
+      "shadow": true
     },
     {
       "id": 8860,
@@ -99434,7 +99473,8 @@
       "attackRange": 80,
       "randomDamage": 10,
       "soulshots": 1,
-      "spiritshots": 1
+      "spiritshots": 1,
+      "shadow": true
     },
     {
       "id": 8861,
@@ -99455,7 +99495,8 @@
       "randomDamage": 20,
       "soulshots": 1,
       "spiritshots": 1,
-      "magicWeapon": true
+      "magicWeapon": true,
+      "shadow": true
     },
     {
       "id": 8862,
@@ -99475,7 +99516,8 @@
       "attackRange": 40,
       "randomDamage": 5,
       "soulshots": 1,
-      "spiritshots": 1
+      "spiritshots": 1,
+      "shadow": true
     },
     {
       "id": 8863,
@@ -99495,7 +99537,8 @@
       "attackRange": 40,
       "randomDamage": 5,
       "soulshots": 1,
-      "spiritshots": 1
+      "spiritshots": 1,
+      "shadow": true
     },
     {
       "id": 8864,
@@ -99516,7 +99559,8 @@
       "randomDamage": 5,
       "soulshots": 2,
       "spiritshots": 1,
-      "mpConsume": 9
+      "mpConsume": 9,
+      "shadow": true
     },
     {
       "id": 8865,
@@ -99536,7 +99580,8 @@
       "attackRange": 40,
       "randomDamage": 10,
       "soulshots": 1,
-      "spiritshots": 1
+      "spiritshots": 1,
+      "shadow": true
     },
     {
       "id": 8866,
@@ -99556,7 +99601,8 @@
       "attackRange": 40,
       "randomDamage": 20,
       "soulshots": 1,
-      "spiritshots": 1
+      "spiritshots": 1,
+      "shadow": true
     },
     {
       "id": 8867,
@@ -99576,7 +99622,8 @@
       "attackRange": 40,
       "randomDamage": 10,
       "soulshots": 1,
-      "spiritshots": 1
+      "spiritshots": 1,
+      "shadow": true
     },
     {
       "id": 8868,
@@ -100115,7 +100162,8 @@
       "randomDamage": 10,
       "soulshots": 3,
       "spiritshots": 3,
-      "sellable": false
+      "sellable": false,
+      "shadow": true
     },
     {
       "id": 8927,
@@ -100135,7 +100183,8 @@
       "randomDamage": 10,
       "soulshots": 3,
       "spiritshots": 3,
-      "sellable": false
+      "sellable": false,
+      "shadow": true
     },
     {
       "id": 8928,
@@ -100157,7 +100206,8 @@
       "soulshots": 3,
       "spiritshots": 3,
       "sellable": false,
-      "magicWeapon": true
+      "magicWeapon": true,
+      "shadow": true
     },
     {
       "id": 8929,
@@ -100179,7 +100229,8 @@
       "soulshots": 3,
       "spiritshots": 3,
       "sellable": false,
-      "magicWeapon": true
+      "magicWeapon": true,
+      "shadow": true
     },
     {
       "id": 8930,
@@ -100201,7 +100252,8 @@
       "soulshots": 3,
       "spiritshots": 3,
       "sellable": false,
-      "magicWeapon": true
+      "magicWeapon": true,
+      "shadow": true
     },
     {
       "id": 8931,
@@ -100221,7 +100273,8 @@
       "randomDamage": 5,
       "soulshots": 3,
       "spiritshots": 3,
-      "sellable": false
+      "sellable": false,
+      "shadow": true
     },
     {
       "id": 8932,
@@ -100242,7 +100295,8 @@
       "soulshots": 9,
       "spiritshots": 3,
       "sellable": false,
-      "mpConsume": 7
+      "mpConsume": 7,
+      "shadow": true
     },
     {
       "id": 8933,
@@ -100262,7 +100316,8 @@
       "randomDamage": 10,
       "soulshots": 3,
       "spiritshots": 3,
-      "sellable": false
+      "sellable": false,
+      "shadow": true
     },
     {
       "id": 8934,
@@ -100282,7 +100337,8 @@
       "randomDamage": 5,
       "soulshots": 3,
       "spiritshots": 3,
-      "sellable": false
+      "sellable": false,
+      "shadow": true
     },
     {
       "id": 8935,
@@ -100331,7 +100387,8 @@
       "randomDamage": 10,
       "soulshots": 3,
       "spiritshots": 3,
-      "sellable": false
+      "sellable": false,
+      "shadow": true
     },
     {
       "id": 8938,
@@ -100674,7 +100731,8 @@
       "attackRange": 80,
       "randomDamage": 10,
       "soulshots": 2,
-      "spiritshots": 2
+      "spiritshots": 2,
+      "shadow": true
     },
     {
       "id": 8973,
@@ -100693,7 +100751,8 @@
       "attackRange": 40,
       "randomDamage": 10,
       "soulshots": 2,
-      "spiritshots": 2
+      "spiritshots": 2,
+      "shadow": true
     },
     {
       "id": 8974,
@@ -100712,7 +100771,8 @@
       "attackRange": 40,
       "randomDamage": 20,
       "soulshots": 2,
-      "spiritshots": 2
+      "spiritshots": 2,
+      "shadow": true
     },
     {
       "id": 8975,
@@ -100732,7 +100792,8 @@
       "randomDamage": 10,
       "soulshots": 2,
       "spiritshots": 2,
-      "magicWeapon": true
+      "magicWeapon": true,
+      "shadow": true
     },
     {
       "id": 8976,
@@ -100751,7 +100812,8 @@
       "attackRange": 40,
       "randomDamage": 20,
       "soulshots": 2,
-      "spiritshots": 2
+      "spiritshots": 2,
+      "shadow": true
     },
     {
       "id": 8977,
@@ -100771,7 +100833,8 @@
       "randomDamage": 20,
       "soulshots": 2,
       "spiritshots": 2,
-      "magicWeapon": true
+      "magicWeapon": true,
+      "shadow": true
     },
     {
       "id": 8978,
@@ -100790,7 +100853,8 @@
       "attackRange": 40,
       "randomDamage": 5,
       "soulshots": 2,
-      "spiritshots": 2
+      "spiritshots": 2,
+      "shadow": true
     },
     {
       "id": 8979,
@@ -100809,7 +100873,8 @@
       "attackRange": 40,
       "randomDamage": 5,
       "soulshots": 2,
-      "spiritshots": 2
+      "spiritshots": 2,
+      "shadow": true
     },
     {
       "id": 8980,
@@ -100829,7 +100894,8 @@
       "randomDamage": 5,
       "soulshots": 7,
       "spiritshots": 2,
-      "mpConsume": 3
+      "mpConsume": 3,
+      "shadow": true
     },
     {
       "id": 8981,
@@ -100849,7 +100915,8 @@
       "randomDamage": 10,
       "soulshots": 2,
       "spiritshots": 2,
-      "magicWeapon": true
+      "magicWeapon": true,
+      "shadow": true
     },
     {
       "id": 8982,
@@ -100869,7 +100936,8 @@
       "attackRange": 40,
       "randomDamage": 10,
       "soulshots": 2,
-      "spiritshots": 2
+      "spiritshots": 2,
+      "shadow": true
     },
     {
       "id": 8983,
@@ -100889,7 +100957,8 @@
       "attackRange": 40,
       "randomDamage": 10,
       "soulshots": 2,
-      "spiritshots": 2
+      "spiritshots": 2,
+      "shadow": true
     },
     {
       "id": 8984,
@@ -100909,7 +100978,8 @@
       "attackRange": 40,
       "randomDamage": 20,
       "soulshots": 2,
-      "spiritshots": 2
+      "spiritshots": 2,
+      "shadow": true
     },
     {
       "id": 8985,
@@ -100930,7 +101000,8 @@
       "randomDamage": 20,
       "soulshots": 2,
       "spiritshots": 2,
-      "magicWeapon": true
+      "magicWeapon": true,
+      "shadow": true
     },
     {
       "id": 8986,
@@ -100950,7 +101021,8 @@
       "attackRange": 40,
       "randomDamage": 5,
       "soulshots": 2,
-      "spiritshots": 2
+      "spiritshots": 2,
+      "shadow": true
     },
     {
       "id": 8987,
@@ -100971,7 +101043,8 @@
       "randomDamage": 5,
       "soulshots": 2,
       "spiritshots": 2,
-      "magicWeapon": true
+      "magicWeapon": true,
+      "shadow": true
     },
     {
       "id": 8988,
@@ -100991,7 +101064,8 @@
       "attackRange": 40,
       "randomDamage": 5,
       "soulshots": 2,
-      "spiritshots": 2
+      "spiritshots": 2,
+      "shadow": true
     },
     {
       "id": 8989,
@@ -101012,7 +101086,8 @@
       "randomDamage": 5,
       "soulshots": 8,
       "spiritshots": 2,
-      "mpConsume": 4
+      "mpConsume": 4,
+      "shadow": true
     },
     {
       "id": 8990,
@@ -101032,7 +101107,8 @@
       "attackRange": 80,
       "randomDamage": 10,
       "soulshots": 2,
-      "spiritshots": 2
+      "spiritshots": 2,
+      "shadow": true
     },
     {
       "id": 8991,
@@ -101052,7 +101128,8 @@
       "attackRange": 40,
       "randomDamage": 10,
       "soulshots": 3,
-      "spiritshots": 3
+      "spiritshots": 3,
+      "shadow": true
     },
     {
       "id": 8992,
@@ -101072,7 +101149,8 @@
       "attackRange": 80,
       "randomDamage": 10,
       "soulshots": 3,
-      "spiritshots": 3
+      "spiritshots": 3,
+      "shadow": true
     },
     {
       "id": 8993,
@@ -101093,7 +101171,8 @@
       "randomDamage": 20,
       "soulshots": 3,
       "spiritshots": 3,
-      "magicWeapon": true
+      "magicWeapon": true,
+      "shadow": true
     },
     {
       "id": 8994,
@@ -101114,7 +101193,8 @@
       "randomDamage": 20,
       "soulshots": 3,
       "spiritshots": 3,
-      "magicWeapon": true
+      "magicWeapon": true,
+      "shadow": true
     },
     {
       "id": 8995,
@@ -101135,7 +101215,8 @@
       "randomDamage": 20,
       "soulshots": 3,
       "spiritshots": 3,
-      "magicWeapon": true
+      "magicWeapon": true,
+      "shadow": true
     },
     {
       "id": 8996,
@@ -101155,7 +101236,8 @@
       "attackRange": 40,
       "randomDamage": 5,
       "soulshots": 3,
-      "spiritshots": 3
+      "spiritshots": 3,
+      "shadow": true
     },
     {
       "id": 8997,
@@ -101176,7 +101258,8 @@
       "randomDamage": 5,
       "soulshots": 9,
       "spiritshots": 3,
-      "mpConsume": 7
+      "mpConsume": 7,
+      "shadow": true
     },
     {
       "id": 8998,
@@ -101196,7 +101279,8 @@
       "attackRange": 40,
       "randomDamage": 10,
       "soulshots": 3,
-      "spiritshots": 3
+      "spiritshots": 3,
+      "shadow": true
     },
     {
       "id": 8999,
@@ -101216,7 +101300,8 @@
       "attackRange": 40,
       "randomDamage": 5,
       "soulshots": 3,
-      "spiritshots": 3
+      "spiritshots": 3,
+      "shadow": true
     },
     {
       "id": 9000,
@@ -101236,7 +101321,8 @@
       "attackRange": 40,
       "randomDamage": 10,
       "soulshots": 3,
-      "spiritshots": 3
+      "spiritshots": 3,
+      "shadow": true
     },
     {
       "id": 9001,
@@ -101256,7 +101342,8 @@
       "attackRange": 40,
       "randomDamage": 10,
       "soulshots": 1,
-      "spiritshots": 1
+      "spiritshots": 1,
+      "shadow": true
     },
     {
       "id": 9002,
@@ -101276,7 +101363,8 @@
       "attackRange": 40,
       "randomDamage": 20,
       "soulshots": 1,
-      "spiritshots": 1
+      "spiritshots": 1,
+      "shadow": true
     },
     {
       "id": 9003,
@@ -101297,7 +101385,8 @@
       "randomDamage": 20,
       "soulshots": 1,
       "spiritshots": 1,
-      "magicWeapon": true
+      "magicWeapon": true,
+      "shadow": true
     },
     {
       "id": 9004,
@@ -101317,7 +101406,8 @@
       "attackRange": 40,
       "randomDamage": 10,
       "soulshots": 1,
-      "spiritshots": 1
+      "spiritshots": 1,
+      "shadow": true
     },
     {
       "id": 9005,
@@ -101338,7 +101428,8 @@
       "randomDamage": 10,
       "soulshots": 1,
       "spiritshots": 1,
-      "magicWeapon": true
+      "magicWeapon": true,
+      "shadow": true
     },
     {
       "id": 9006,
@@ -101358,7 +101449,8 @@
       "attackRange": 40,
       "randomDamage": 5,
       "soulshots": 1,
-      "spiritshots": 1
+      "spiritshots": 1,
+      "shadow": true
     },
     {
       "id": 9007,
@@ -101378,7 +101470,8 @@
       "attackRange": 40,
       "randomDamage": 5,
       "soulshots": 1,
-      "spiritshots": 1
+      "spiritshots": 1,
+      "shadow": true
     },
     {
       "id": 9008,
@@ -101399,7 +101492,8 @@
       "randomDamage": 5,
       "soulshots": 3,
       "spiritshots": 1,
-      "mpConsume": 8
+      "mpConsume": 8,
+      "shadow": true
     },
     {
       "id": 9009,
@@ -101419,7 +101513,8 @@
       "attackRange": 40,
       "randomDamage": 10,
       "soulshots": 1,
-      "spiritshots": 1
+      "spiritshots": 1,
+      "shadow": true
     },
     {
       "id": 9010,
@@ -101439,7 +101534,8 @@
       "attackRange": 80,
       "randomDamage": 10,
       "soulshots": 1,
-      "spiritshots": 1
+      "spiritshots": 1,
+      "shadow": true
     },
     {
       "id": 9011,
@@ -101459,7 +101555,8 @@
       "attackRange": 40,
       "randomDamage": 10,
       "soulshots": 1,
-      "spiritshots": 1
+      "spiritshots": 1,
+      "shadow": true
     },
     {
       "id": 9012,
@@ -101479,7 +101576,8 @@
       "attackRange": 80,
       "randomDamage": 10,
       "soulshots": 1,
-      "spiritshots": 1
+      "spiritshots": 1,
+      "shadow": true
     },
     {
       "id": 9013,
@@ -101500,7 +101598,8 @@
       "randomDamage": 20,
       "soulshots": 1,
       "spiritshots": 1,
-      "magicWeapon": true
+      "magicWeapon": true,
+      "shadow": true
     },
     {
       "id": 9014,
@@ -101520,7 +101619,8 @@
       "attackRange": 40,
       "randomDamage": 5,
       "soulshots": 1,
-      "spiritshots": 1
+      "spiritshots": 1,
+      "shadow": true
     },
     {
       "id": 9015,
@@ -101540,7 +101640,8 @@
       "attackRange": 40,
       "randomDamage": 5,
       "soulshots": 1,
-      "spiritshots": 1
+      "spiritshots": 1,
+      "shadow": true
     },
     {
       "id": 9016,
@@ -101561,7 +101662,8 @@
       "randomDamage": 5,
       "soulshots": 2,
       "spiritshots": 1,
-      "mpConsume": 9
+      "mpConsume": 9,
+      "shadow": true
     },
     {
       "id": 9017,
@@ -101581,7 +101683,8 @@
       "attackRange": 40,
       "randomDamage": 10,
       "soulshots": 1,
-      "spiritshots": 1
+      "spiritshots": 1,
+      "shadow": true
     },
     {
       "id": 9018,
@@ -101601,7 +101704,8 @@
       "attackRange": 40,
       "randomDamage": 20,
       "soulshots": 1,
-      "spiritshots": 1
+      "spiritshots": 1,
+      "shadow": true
     },
     {
       "id": 9019,
@@ -101621,7 +101725,8 @@
       "attackRange": 40,
       "randomDamage": 10,
       "soulshots": 1,
-      "spiritshots": 1
+      "spiritshots": 1,
+      "shadow": true
     },
     {
       "id": 9020,
@@ -101641,7 +101746,8 @@
       "attackRange": 40,
       "randomDamage": 10,
       "soulshots": 1,
-      "spiritshots": 1
+      "spiritshots": 1,
+      "shadow": true
     },
     {
       "id": 9021,
@@ -101661,7 +101767,8 @@
       "attackRange": 40,
       "randomDamage": 10,
       "soulshots": 1,
-      "spiritshots": 1
+      "spiritshots": 1,
+      "shadow": true
     },
     {
       "id": 9022,
@@ -101682,7 +101789,8 @@
       "randomDamage": 10,
       "soulshots": 1,
       "spiritshots": 1,
-      "magicWeapon": true
+      "magicWeapon": true,
+      "shadow": true
     },
     {
       "id": 9023,
@@ -101702,7 +101810,8 @@
       "attackRange": 40,
       "randomDamage": 20,
       "soulshots": 1,
-      "spiritshots": 1
+      "spiritshots": 1,
+      "shadow": true
     },
     {
       "id": 9024,
@@ -101723,7 +101832,8 @@
       "randomDamage": 20,
       "soulshots": 1,
       "spiritshots": 1,
-      "magicWeapon": true
+      "magicWeapon": true,
+      "shadow": true
     },
     {
       "id": 9025,
@@ -101743,7 +101853,8 @@
       "attackRange": 40,
       "randomDamage": 5,
       "soulshots": 1,
-      "spiritshots": 1
+      "spiritshots": 1,
+      "shadow": true
     },
     {
       "id": 9026,
@@ -101763,7 +101874,8 @@
       "attackRange": 40,
       "randomDamage": 5,
       "soulshots": 1,
-      "spiritshots": 1
+      "spiritshots": 1,
+      "shadow": true
     },
     {
       "id": 9027,
@@ -101784,7 +101896,8 @@
       "randomDamage": 5,
       "soulshots": 2,
       "spiritshots": 1,
-      "mpConsume": 10
+      "mpConsume": 10,
+      "shadow": true
     },
     {
       "id": 9028,
@@ -101804,7 +101917,8 @@
       "attackRange": 80,
       "randomDamage": 10,
       "soulshots": 1,
-      "spiritshots": 1
+      "spiritshots": 1,
+      "shadow": true
     },
     {
       "id": 9029,
@@ -101824,7 +101938,8 @@
       "attackRange": 40,
       "randomDamage": 10,
       "soulshots": 1,
-      "spiritshots": 1
+      "spiritshots": 1,
+      "shadow": true
     },
     {
       "id": 9030,
@@ -101836,7 +101951,8 @@
       "weight": 2973,
       "sellable": false,
       "armorType": "heavy",
-      "pDef": 68
+      "pDef": 68,
+      "shadow": true
     },
     {
       "id": 9031,
@@ -101848,7 +101964,8 @@
       "weight": 1320,
       "sellable": false,
       "armorType": "heavy",
-      "pDef": 43
+      "pDef": 43,
+      "shadow": true
     },
     {
       "id": 9032,
@@ -101860,7 +101977,8 @@
       "weight": 1573,
       "sellable": false,
       "armorType": "light",
-      "pDef": 53
+      "pDef": 53,
+      "shadow": true
     },
     {
       "id": 9033,
@@ -101872,7 +101990,8 @@
       "weight": 537,
       "sellable": false,
       "armorType": "light",
-      "pDef": 33
+      "pDef": 33,
+      "shadow": true
     },
     {
       "id": 9034,
@@ -101885,7 +102004,8 @@
       "sellable": false,
       "armorType": "magic",
       "pDef": 34,
-      "maxMp": 86
+      "maxMp": 86,
+      "shadow": true
     },
     {
       "id": 9035,
@@ -101898,7 +102018,8 @@
       "sellable": false,
       "armorType": "magic",
       "pDef": 21,
-      "maxMp": 54
+      "maxMp": 54,
+      "shadow": true
     },
     {
       "id": 9036,
@@ -101911,7 +102032,8 @@
       "sellable": false,
       "shieldDef": 90,
       "shieldRate": 20,
-      "shieldEvasionPenalty": 8
+      "shieldEvasionPenalty": 8,
+      "shadow": true
     },
     {
       "id": 9037,
@@ -101922,7 +102044,8 @@
       "price": 0,
       "weight": 213,
       "sellable": false,
-      "pDef": 26
+      "pDef": 26,
+      "shadow": true
     },
     {
       "id": 9038,
@@ -101933,7 +102056,8 @@
       "price": 0,
       "weight": 437,
       "sellable": false,
-      "pDef": 17
+      "pDef": 17,
+      "shadow": true
     },
     {
       "id": 9039,
@@ -101944,7 +102068,8 @@
       "price": 0,
       "weight": 217,
       "sellable": false,
-      "pDef": 17
+      "pDef": 17,
+      "shadow": true
     },
     {
       "id": 9040,
@@ -101957,7 +102082,8 @@
       "crystal": "d",
       "sellable": false,
       "armorType": "heavy",
-      "pDef": 95
+      "pDef": 95,
+      "shadow": true
     },
     {
       "id": 9041,
@@ -101970,7 +102096,8 @@
       "crystal": "d",
       "sellable": false,
       "armorType": "heavy",
-      "pDef": 61
+      "pDef": 61,
+      "shadow": true
     },
     {
       "id": 9042,
@@ -101982,7 +102109,8 @@
       "weight": 213,
       "crystal": "d",
       "sellable": false,
-      "pDef": 24
+      "pDef": 24,
+      "shadow": true
     },
     {
       "id": 9043,
@@ -101994,7 +102122,8 @@
       "weight": 427,
       "crystal": "d",
       "sellable": false,
-      "pDef": 24
+      "pDef": 24,
+      "shadow": true
     },
     {
       "id": 9044,
@@ -102008,7 +102137,8 @@
       "sellable": false,
       "shieldDef": 128,
       "shieldRate": 20,
-      "shieldEvasionPenalty": 8
+      "shieldEvasionPenalty": 8,
+      "shadow": true
     },
     {
       "id": 9045,
@@ -102021,7 +102151,8 @@
       "crystal": "d",
       "sellable": false,
       "armorType": "light",
-      "pDef": 73
+      "pDef": 73,
+      "shadow": true
     },
     {
       "id": 9046,
@@ -102034,7 +102165,8 @@
       "crystal": "d",
       "sellable": false,
       "armorType": "light",
-      "pDef": 46
+      "pDef": 46,
+      "shadow": true
     },
     {
       "id": 9047,
@@ -102046,7 +102178,8 @@
       "weight": 213,
       "crystal": "d",
       "sellable": false,
-      "pDef": 24
+      "pDef": 24,
+      "shadow": true
     },
     {
       "id": 9048,
@@ -102058,7 +102191,8 @@
       "weight": 427,
       "crystal": "d",
       "sellable": false,
-      "pDef": 24
+      "pDef": 24,
+      "shadow": true
     },
     {
       "id": 9049,
@@ -102072,7 +102206,8 @@
       "sellable": false,
       "armorType": "magic",
       "pDef": 49,
-      "maxMp": 147
+      "maxMp": 147,
+      "shadow": true
     },
     {
       "id": 9050,
@@ -102086,7 +102221,8 @@
       "sellable": false,
       "armorType": "magic",
       "pDef": 30,
-      "maxMp": 92
+      "maxMp": 92,
+      "shadow": true
     },
     {
       "id": 9051,
@@ -102098,7 +102234,8 @@
       "weight": 213,
       "crystal": "d",
       "sellable": false,
-      "pDef": 24
+      "pDef": 24,
+      "shadow": true
     },
     {
       "id": 9052,
@@ -102110,7 +102247,8 @@
       "weight": 423,
       "crystal": "d",
       "sellable": false,
-      "pDef": 24
+      "pDef": 24,
+      "shadow": true
     },
     {
       "id": 9053,
@@ -102122,7 +102260,8 @@
       "weight": 213,
       "crystal": "d",
       "sellable": false,
-      "pDef": 37
+      "pDef": 37,
+      "shadow": true
     },
     {
       "id": 9054,
@@ -102135,7 +102274,8 @@
       "crystal": "c",
       "sellable": false,
       "armorType": "heavy",
-      "pDef": 224
+      "pDef": 224,
+      "shadow": true
     },
     {
       "id": 9055,
@@ -102147,7 +102287,8 @@
       "weight": 407,
       "crystal": "c",
       "sellable": false,
-      "pDef": 36
+      "pDef": 36,
+      "shadow": true
     },
     {
       "id": 9056,
@@ -102161,7 +102302,8 @@
       "sellable": false,
       "shieldDef": 190,
       "shieldRate": 20,
-      "shieldEvasionPenalty": 8
+      "shieldEvasionPenalty": 8,
+      "shadow": true
     },
     {
       "id": 9057,
@@ -102173,7 +102315,8 @@
       "weight": 203,
       "crystal": "c",
       "sellable": false,
-      "pDef": 54
+      "pDef": 54,
+      "shadow": true
     },
     {
       "id": 9058,
@@ -102186,7 +102329,8 @@
       "crystal": "c",
       "sellable": false,
       "armorType": "light",
-      "pDef": 106
+      "pDef": 106,
+      "shadow": true
     },
     {
       "id": 9059,
@@ -102199,7 +102343,8 @@
       "crystal": "c",
       "sellable": false,
       "armorType": "light",
-      "pDef": 66
+      "pDef": 66,
+      "shadow": true
     },
     {
       "id": 9060,
@@ -102211,7 +102356,8 @@
       "weight": 403,
       "crystal": "c",
       "sellable": false,
-      "pDef": 37
+      "pDef": 37,
+      "shadow": true
     },
     {
       "id": 9061,
@@ -102223,7 +102369,8 @@
       "weight": 200,
       "crystal": "c",
       "sellable": false,
-      "pDef": 37
+      "pDef": 37,
+      "shadow": true
     },
     {
       "id": 9062,
@@ -102237,7 +102384,8 @@
       "sellable": false,
       "armorType": "magic",
       "pDef": 69,
-      "maxMp": 284
+      "maxMp": 284,
+      "shadow": true
     },
     {
       "id": 9063,
@@ -102251,7 +102399,8 @@
       "sellable": false,
       "armorType": "magic",
       "pDef": 43,
-      "maxMp": 177
+      "maxMp": 177,
+      "shadow": true
     },
     {
       "id": 9064,
@@ -102263,7 +102412,8 @@
       "weight": 407,
       "crystal": "c",
       "sellable": false,
-      "pDef": 36
+      "pDef": 36,
+      "shadow": true
     },
     {
       "id": 9065,
@@ -102275,7 +102425,8 @@
       "weight": 203,
       "crystal": "c",
       "sellable": false,
-      "pDef": 36
+      "pDef": 36,
+      "shadow": true
     },
     {
       "id": 9066,
@@ -102287,7 +102438,8 @@
       "weight": 200,
       "crystal": "c",
       "sellable": false,
-      "pDef": 54
+      "pDef": 54,
+      "shadow": true
     },
     {
       "id": 9067,
@@ -102300,7 +102452,8 @@
       "crystal": "b",
       "sellable": false,
       "armorType": "heavy",
-      "pDef": 157
+      "pDef": 157,
+      "shadow": true
     },
     {
       "id": 9068,
@@ -102313,7 +102466,8 @@
       "crystal": "b",
       "sellable": false,
       "armorType": "heavy",
-      "pDef": 98
+      "pDef": 98,
+      "shadow": true
     },
     {
       "id": 9069,
@@ -102325,7 +102479,8 @@
       "weight": 197,
       "crystal": "b",
       "sellable": false,
-      "pDef": 62
+      "pDef": 62,
+      "shadow": true
     },
     {
       "id": 9070,
@@ -102339,7 +102494,8 @@
       "sellable": false,
       "shieldDef": 216,
       "shieldRate": 20,
-      "shieldEvasionPenalty": 8
+      "shieldEvasionPenalty": 8,
+      "shadow": true
     },
     {
       "id": 9071,
@@ -102351,7 +102507,8 @@
       "weight": 197,
       "crystal": "b",
       "sellable": false,
-      "pDef": 41
+      "pDef": 41,
+      "shadow": true
     },
     {
       "id": 9072,
@@ -102363,7 +102520,8 @@
       "weight": 393,
       "crystal": "b",
       "sellable": false,
-      "pDef": 41
+      "pDef": 41,
+      "shadow": true
     },
     {
       "id": 9073,
@@ -102376,7 +102534,8 @@
       "crystal": "b",
       "sellable": false,
       "armorType": "light",
-      "pDef": 117
+      "pDef": 117,
+      "shadow": true
     },
     {
       "id": 9074,
@@ -102389,7 +102548,8 @@
       "crystal": "b",
       "sellable": false,
       "armorType": "light",
-      "pDef": 73
+      "pDef": 73,
+      "shadow": true
     },
     {
       "id": 9075,
@@ -102401,7 +102561,8 @@
       "weight": 197,
       "crystal": "b",
       "sellable": false,
-      "pDef": 41
+      "pDef": 41,
+      "shadow": true
     },
     {
       "id": 9076,
@@ -102413,7 +102574,8 @@
       "weight": 393,
       "crystal": "b",
       "sellable": false,
-      "pDef": 41
+      "pDef": 41,
+      "shadow": true
     },
     {
       "id": 9077,
@@ -102427,7 +102589,8 @@
       "sellable": false,
       "armorType": "magic",
       "pDef": 78,
-      "maxMp": 345
+      "maxMp": 345,
+      "shadow": true
     },
     {
       "id": 9078,
@@ -102441,7 +102604,8 @@
       "sellable": false,
       "armorType": "magic",
       "pDef": 49,
-      "maxMp": 216
+      "maxMp": 216,
+      "shadow": true
     },
     {
       "id": 9079,
@@ -102453,7 +102617,8 @@
       "weight": 197,
       "crystal": "b",
       "sellable": false,
-      "pDef": 41
+      "pDef": 41,
+      "shadow": true
     },
     {
       "id": 9080,
@@ -102465,7 +102630,8 @@
       "weight": 393,
       "crystal": "b",
       "sellable": false,
-      "pDef": 41
+      "pDef": 41,
+      "shadow": true
     },
     {
       "id": 9081,
@@ -102478,7 +102644,8 @@
       "crystal": "a",
       "sellable": false,
       "armorType": "heavy",
-      "pDef": 171
+      "pDef": 171,
+      "shadow": true
     },
     {
       "id": 9082,
@@ -102491,7 +102658,8 @@
       "crystal": "a",
       "sellable": false,
       "armorType": "heavy",
-      "pDef": 107
+      "pDef": 107,
+      "shadow": true
     },
     {
       "id": 9083,
@@ -102503,7 +102671,8 @@
       "weight": 190,
       "crystal": "a",
       "sellable": false,
-      "pDef": 69
+      "pDef": 69,
+      "shadow": true
     },
     {
       "id": 9084,
@@ -102517,7 +102686,8 @@
       "sellable": false,
       "shieldDef": 243,
       "shieldRate": 20,
-      "shieldEvasionPenalty": 8
+      "shieldEvasionPenalty": 8,
+      "shadow": true
     },
     {
       "id": 9085,
@@ -102529,7 +102699,8 @@
       "weight": 193,
       "crystal": "a",
       "sellable": false,
-      "pDef": 46
+      "pDef": 46,
+      "shadow": true
     },
     {
       "id": 9086,
@@ -102541,7 +102712,8 @@
       "weight": 370,
       "crystal": "a",
       "sellable": false,
-      "pDef": 46
+      "pDef": 46,
+      "shadow": true
     },
     {
       "id": 9087,
@@ -102554,7 +102726,8 @@
       "crystal": "a",
       "sellable": false,
       "armorType": "light",
-      "pDef": 128
+      "pDef": 128,
+      "shadow": true
     },
     {
       "id": 9088,
@@ -102567,7 +102740,8 @@
       "crystal": "a",
       "sellable": false,
       "armorType": "light",
-      "pDef": 80
+      "pDef": 80,
+      "shadow": true
     },
     {
       "id": 9089,
@@ -102579,7 +102753,8 @@
       "weight": 193,
       "crystal": "a",
       "sellable": false,
-      "pDef": 46
+      "pDef": 46,
+      "shadow": true
     },
     {
       "id": 9090,
@@ -102591,7 +102766,8 @@
       "weight": 370,
       "crystal": "a",
       "sellable": false,
-      "pDef": 46
+      "pDef": 46,
+      "shadow": true
     },
     {
       "id": 9091,
@@ -102605,7 +102781,8 @@
       "sellable": false,
       "armorType": "magic",
       "pDef": 139,
-      "maxMp": 665
+      "maxMp": 665,
+      "shadow": true
     },
     {
       "id": 9092,
@@ -102617,7 +102794,8 @@
       "weight": 193,
       "crystal": "a",
       "sellable": false,
-      "pDef": 46
+      "pDef": 46,
+      "shadow": true
     },
     {
       "id": 9093,
@@ -102629,7 +102807,8 @@
       "weight": 370,
       "crystal": "a",
       "sellable": false,
-      "pDef": 46
+      "pDef": 46,
+      "shadow": true
     },
     {
       "id": 9094,
@@ -102642,7 +102821,8 @@
       "crystal": "a",
       "sellable": false,
       "armorType": "heavy",
-      "pDef": 293
+      "pDef": 293,
+      "shadow": true
     },
     {
       "id": 9095,
@@ -102654,7 +102834,8 @@
       "weight": 183,
       "crystal": "a",
       "sellable": false,
-      "pDef": 73
+      "pDef": 73,
+      "shadow": true
     },
     {
       "id": 9096,
@@ -102666,7 +102847,8 @@
       "weight": 180,
       "crystal": "a",
       "sellable": false,
-      "pDef": 49
+      "pDef": 49,
+      "shadow": true
     },
     {
       "id": 9097,
@@ -102678,7 +102860,8 @@
       "weight": 370,
       "crystal": "a",
       "sellable": false,
-      "pDef": 49
+      "pDef": 49,
+      "shadow": true
     },
     {
       "id": 9098,
@@ -102691,7 +102874,8 @@
       "crystal": "a",
       "sellable": false,
       "armorType": "light",
-      "pDef": 220
+      "pDef": 220,
+      "shadow": true
     },
     {
       "id": 9099,
@@ -102703,7 +102887,8 @@
       "weight": 180,
       "crystal": "a",
       "sellable": false,
-      "pDef": 49
+      "pDef": 49,
+      "shadow": true
     },
     {
       "id": 9100,
@@ -102715,7 +102900,8 @@
       "weight": 370,
       "crystal": "a",
       "sellable": false,
-      "pDef": 49
+      "pDef": 49,
+      "shadow": true
     },
     {
       "id": 9101,
@@ -102729,7 +102915,8 @@
       "sellable": false,
       "armorType": "magic",
       "pDef": 147,
-      "maxMp": 718
+      "maxMp": 718,
+      "shadow": true
     },
     {
       "id": 9102,
@@ -102741,7 +102928,8 @@
       "weight": 180,
       "crystal": "a",
       "sellable": false,
-      "pDef": 49
+      "pDef": 49,
+      "shadow": true
     },
     {
       "id": 9103,
@@ -102753,7 +102941,8 @@
       "weight": 370,
       "crystal": "a",
       "sellable": false,
-      "pDef": 49
+      "pDef": 49,
+      "shadow": true
     },
     {
       "id": 9104,
@@ -102981,7 +103170,8 @@
       "weight": 200,
       "crystal": "c",
       "sellable": false,
-      "pDef": 36
+      "pDef": 36,
+      "shadow": true
     },
     {
       "id": 9129,
@@ -102995,7 +103185,8 @@
       "sellable": false,
       "shieldDef": 256,
       "shieldRate": 20,
-      "shieldEvasionPenalty": 8
+      "shieldEvasionPenalty": 8,
+      "shadow": true
     },
     {
       "id": 9130,

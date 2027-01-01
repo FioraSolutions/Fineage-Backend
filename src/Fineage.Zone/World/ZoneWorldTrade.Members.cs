@@ -2,7 +2,6 @@ using Fineage.Game;
 using Fineage.Game.Economy;
 using Fineage.Game.Services;
 using Fineage.Protocol;
-using Fineage.Zone.Augmentation;
 using Fineage.Zone.Trade;
 
 namespace Fineage.Zone.World;
@@ -17,11 +16,10 @@ public sealed partial class ZoneWorld
             if (!TradeRules.OfferStillValid(
                     found: item != null,
                     equipped: item?.IsEquipped == true,
-                    canDropTradeStore: item?.Template.CanDropTradeStore == true,
+                    tradable: item != null && ItemTransferRules.IsTradable(item),
                     stackable: item?.Template.Stackable == true,
                     offeredCount: row.Count,
-                    availableCount: item?.Count ?? 0,
-                    augmented: item != null && AugmentationRules.IsAugmented(item)))
+                    availableCount: item?.Count ?? 0))
                 return false;
         }
 

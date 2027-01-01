@@ -22,15 +22,16 @@ public static class CrystallizeRules
     public static bool IsHeroOnly(ItemTemplate item)
     {
         ArgumentNullException.ThrowIfNull(item);
-        return RequiresHero(item.Equip);
+        return RequiresHeroEquip(item.Equip);
     }
 
-    static bool RequiresHero(EquipRequirement? requirement) => requirement switch
+    /// <summary>True when the datapack equip condition is <c>hero: true</c> (hero weapon / circlet).</summary>
+    public static bool RequiresHeroEquip(EquipRequirement? requirement) => requirement switch
     {
         EquipRequirement.HeroIs { Expected: true } => true,
-        EquipRequirement.AllOf all => all.Parts.Any(RequiresHero),
-        EquipRequirement.AnyOf any => any.Parts.Any(RequiresHero),
-        EquipRequirement.Negate negated => RequiresHero(negated.Inner),
+        EquipRequirement.AllOf all => all.Parts.Any(RequiresHeroEquip),
+        EquipRequirement.AnyOf any => any.Parts.Any(RequiresHeroEquip),
+        EquipRequirement.Negate negated => RequiresHeroEquip(negated.Inner),
         _ => false
     };
 

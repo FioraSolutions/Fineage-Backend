@@ -54,6 +54,14 @@ public sealed partial class GameData
             if (row.Weight < 0)
                 throw new InvalidDataException($"{path} item {row.Id} has a negative weight.");
 
+            bool heroOnly = CrystallizeRules.RequiresHeroEquip(equip);
+            bool shadow = row.Shadow ?? false;
+            bool quest = row.Quest;
+            bool tradeable = row.Tradeable ?? !(quest || heroOnly);
+            bool dropable = row.Dropable ?? !(quest || heroOnly);
+            bool destroyable = row.Destroyable ?? !quest;
+            bool depositable = row.Depositable ?? !(quest || heroOnly);
+
             templates.Add(new ItemTemplate(
                 row.Id,
                 row.Name.Trim(),
@@ -94,10 +102,14 @@ public sealed partial class GameData
                 row.Spiritshot,
                 row.BlessedSpiritshot,
                 Math.Max(0, row.MpConsume),
-                row.Quest,
+                quest,
                 row.ForNpc,
                 row.Temporary,
-                row.Dropable ?? !row.Quest));
+                dropable,
+                tradeable,
+                destroyable,
+                depositable,
+                shadow));
         }
 
         try

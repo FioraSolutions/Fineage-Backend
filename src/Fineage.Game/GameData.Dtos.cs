@@ -36,6 +36,10 @@ public sealed partial class GameData
         public bool? Sellable { get; set; }
         /// <summary>Null when omitted; quest rows default to not droppable.</summary>
         public bool? Dropable { get; set; }
+        public bool? Tradeable { get; set; }
+        public bool? Destroyable { get; set; }
+        public bool? Depositable { get; set; }
+        public bool? Shadow { get; set; }
         public bool Quest { get; set; }
         /// <summary>Mobius weapon <c>set stat</c> values (replace the class fist base when equipped).</summary>
         public int PAtk { get; set; }

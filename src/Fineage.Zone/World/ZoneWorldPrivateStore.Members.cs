@@ -1,5 +1,6 @@
 using Fineage.Game.Economy;
 using Fineage.Game;
+using Fineage.Game.Services;
 using Fineage.Game.Shops;
 using Fineage.Protocol;
 using Fineage.Zone.Trade;
@@ -42,7 +43,7 @@ public sealed partial class ZoneWorld
                 return dup;
             }
             var stock = seller.Inventory.Find(offer.InventoryObjectId);
-            if (stock == null || stock.IsEquipped || !stock.Template.CanDropTradeStore || stock.Count < offer.Count)
+            if (stock == null || !ItemTransferRules.IsTradable(stock) || stock.Count < offer.Count)
                 return PrivateStoreProtocol.Item;
             if (stock.ItemId == ShopTrade.AdenaItemId)
                 return PrivateStoreProtocol.Item;

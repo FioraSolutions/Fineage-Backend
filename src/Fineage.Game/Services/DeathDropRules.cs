@@ -85,24 +85,9 @@ public sealed class DeathDropRules
         return null;
     }
 
-    /// <summary>
-    /// aCis <c>onDieDropItem</c> item loop filters before rolling (augment, adena, quest, lists, pet collar).
-    /// Shadow items are not modeled yet; template <see cref="ItemTemplate.Dropable"/> mirrors datapack <c>is_dropable</c>.
-    /// </summary>
-    public static bool CanDieDrop(ItemInstance item, IReadOnlySet<int> nonDroppable, int petControlItemId)
-    {
-        if (item.ItemId == WarehouseRules.AdenaItemId)
-            return false;
-        if (!item.Template.Dropable || !item.Template.CanDropTradeStore)
-            return false;
-        if (item.IsAugmented)
-            return false;
-        if (nonDroppable.Contains(item.ItemId))
-            return false;
-        if (petControlItemId != 0 && item.ItemId == petControlItemId)
-            return false;
-        return true;
-    }
+    /// <summary>aCis <c>onDieDropItem</c> item loop filters before rolling (see <see cref="ItemTransferRules.CanDropOnPkDeath"/>).</summary>
+    public static bool CanDieDrop(ItemInstance item, IReadOnlySet<int> nonDroppable, int petControlItemId) =>
+        ItemTransferRules.CanDropOnPkDeath(item, nonDroppable, petControlItemId);
 
     /// <summary>
     /// Walk inventory in order; roll the overall percent then per-item. Returns objectIds to drop (full stacks).
