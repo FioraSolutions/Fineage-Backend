@@ -54,8 +54,8 @@ public sealed class QaGeoAllSpawnsPathTests
                 continue;
             }
 
-                passed++;
-                _out.WriteLine($"PASS {spawn.Label}");
+            passed++;
+            _out.WriteLine($"PASS {spawn.Label}");
         }
 
         _out.WriteLine($"spawn path cases passed={passed} failed={failures.Count} total={cases.Count}");
