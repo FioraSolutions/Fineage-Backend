@@ -50,4 +50,35 @@ public sealed class QaPickupSendCapRegressionTests
         Assert.Equal(QaGroundLootIgnore.MaxFailedPickupSendsBeforeBlacklist, proto.PickupSendTimes.Count);
         Assert.True(ignore.IsPickupBlocked(1_161_990, time));
     }
+
+    [Fact]
+    public async Task SendPickupRequestAsync_allows_at_most_two_wire_pickup_packets_per_item()
+    {
+        var time = new FakeTimeProvider();
+        var ignore = new QaGroundLootIgnore();
+        int wirePickups = 0;
+        var load = new LoadScenario { Name = "pickup-cap", BotCount = 1 };
+        var bot = new FineageBotClient(load, 0, new BotStats(), new BotPeerDirectory())
+        {
+            TestZoneWriteSink = (opcode, _, _) =>
+            {
+                if (opcode == NetOpcode.PickupRequest)
+                    wirePickups++;
+                return Task.CompletedTask;
+            },
+        };
+        var channel = new QaActionChannel(bot, new QaTraceRingBuffer(), ignore, time: time);
+        const int itemId = 1_162_019;
+
+        for (int i = 0; i < 10; i++)
+        {
+            bool sent = await channel.SendPickupRequestAsync(itemId, CancellationToken.None);
+            time.Advance(QaPickupRequestPacer.MinSpacing);
+            if (!sent && wirePickups >= QaGroundLootIgnore.MaxFailedPickupSendsBeforeBlacklist)
+                break;
+        }
+
+        Assert.Equal(QaGroundLootIgnore.MaxFailedPickupSendsBeforeBlacklist, wirePickups);
+        Assert.True(ignore.IsPickupBlocked(itemId, time));
+    }
 }

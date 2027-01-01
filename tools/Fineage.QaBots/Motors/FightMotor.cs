@@ -110,7 +110,7 @@ public sealed class FightMotor
             return approach;
         }
 
-        return MoveResult.Arrived("no suitable target");
+        return MoveResult.Blocked("no suitable target - relocate or exit peace");
     }
 
     bool TryPickHuntTarget(QaHuntSliceContext hunt, out int targetObjectId)

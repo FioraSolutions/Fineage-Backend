@@ -8,6 +8,7 @@ public interface IMotorProtocol
 {
     int SelfObjectId { get; }
     TimeProvider Time { get; }
+    Sdk.QaFailedMoveCoordinateIgnore FailedMoveCoordinates { get; }
     QaWorldSnapshot Observe();
     bool IsDisconnected { get; }
     float MoveSpeed { get; }

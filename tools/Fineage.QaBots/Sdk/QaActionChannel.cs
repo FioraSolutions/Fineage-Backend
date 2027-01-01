@@ -17,6 +17,7 @@ public sealed partial class QaActionChannel : IQaActionChannel
         QaTraceRingBuffer trace,
         QaGroundLootIgnore? groundLootIgnore = null,
         QaUnreachableHuntTargetIgnore? unreachableHuntTargets = null,
+        QaFailedMoveCoordinateIgnore? failedMoveCoordinates = null,
         QaPickupRequestPacer? pickupPacer = null,
         TimeProvider? time = null)
     {
@@ -24,13 +25,23 @@ public sealed partial class QaActionChannel : IQaActionChannel
         Trace = trace;
         Time = time ?? TimeProvider.System;
         GroundLootIgnore = groundLootIgnore ?? new QaGroundLootIgnore();
+        FailedMoveCoordinates = failedMoveCoordinates ?? new QaFailedMoveCoordinateIgnore();
         UnreachableHuntTargets = unreachableHuntTargets ?? new QaUnreachableHuntTargetIgnore();
         PickupPacer = pickupPacer ?? new QaPickupRequestPacer(Time);
-        _motorProtocol = new BotMotorProtocol(_bot, trace, Time, GroundLootIgnore, UnreachableHuntTargets, PickupPacer);
+        _motorProtocol = new BotMotorProtocol(
+            _bot,
+            trace,
+            Time,
+            GroundLootIgnore,
+            UnreachableHuntTargets,
+            PickupPacer,
+            FailedMoveCoordinates);
         Motors = new MotorArbiter(_motorProtocol);
     }
 
     public QaGroundLootIgnore GroundLootIgnore { get; }
+
+    public QaFailedMoveCoordinateIgnore FailedMoveCoordinates { get; }
 
     public QaUnreachableHuntTargetIgnore UnreachableHuntTargets { get; }
 
@@ -172,7 +183,8 @@ public sealed partial class QaActionChannel : IQaActionChannel
         long adenaBefore = _bot.Bag.Adena;
         int itemsBefore = _bot.Bag.Items.Count;
         TrackPending("pickup", budget, $"ground={groundObjectId}");
-        await SendPickupRequestAsync(groundObjectId, ct).ConfigureAwait(false);
+        if (!await SendPickupRequestAsync(groundObjectId, ct).ConfigureAwait(false))
+            return new QaActionResult.Refused("pickup_capped", "pickup send blocked by session cap");
         return await WaitUntilAsync(
             budget,
             ct,

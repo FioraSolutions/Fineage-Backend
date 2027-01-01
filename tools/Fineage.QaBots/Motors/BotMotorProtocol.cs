@@ -15,6 +15,7 @@ public sealed class BotMotorProtocol : IMotorProtocol
 
     readonly QaGroundLootIgnore _groundLootIgnore;
     readonly QaUnreachableHuntTargetIgnore _unreachableHuntTargets;
+    readonly QaFailedMoveCoordinateIgnore _failedMoveCoordinates;
     readonly QaPickupRequestPacer _pickupPacer;
 
     public BotMotorProtocol(
@@ -23,16 +24,20 @@ public sealed class BotMotorProtocol : IMotorProtocol
         TimeProvider? time = null,
         QaGroundLootIgnore? groundLootIgnore = null,
         QaUnreachableHuntTargetIgnore? unreachableHuntTargets = null,
-        QaPickupRequestPacer? pickupPacer = null)
+        QaPickupRequestPacer? pickupPacer = null,
+        QaFailedMoveCoordinateIgnore? failedMoveCoordinates = null)
     {
         _bot = bot;
         _trace = trace;
         Time = time ?? TimeProvider.System;
         _groundLootIgnore = groundLootIgnore ?? new QaGroundLootIgnore();
         _unreachableHuntTargets = unreachableHuntTargets ?? new QaUnreachableHuntTargetIgnore();
+        _failedMoveCoordinates = failedMoveCoordinates ?? new QaFailedMoveCoordinateIgnore();
         _pickupPacer = pickupPacer ?? new QaPickupRequestPacer(Time);
         _monitor = new MotorWorldMonitor(bot.ObservationLog);
     }
+
+    public QaFailedMoveCoordinateIgnore FailedMoveCoordinates => _failedMoveCoordinates;
 
     public TimeProvider Time { get; }
     public int SelfObjectId => _bot.SelfObjectId;
@@ -139,7 +144,7 @@ public sealed class BotMotorProtocol : IMotorProtocol
             gz = pz;
         }
 
-        if (_groundLootIgnore.IsPickupBlocked(groundObjectId, Time))
+        if (!_groundLootIgnore.TryRegisterPickupSend(groundObjectId, Time, out _, gx, gy, gz))
             return false;
 
         await _pickupPacer.WaitForSlotAsync(ct).ConfigureAwait(false);
@@ -148,7 +153,6 @@ public sealed class BotMotorProtocol : IMotorProtocol
             NetOpcode.PickupRequest,
             NetCodec.EncodePickupRequest(new PickupRequestNetMsg { GroundObjectId = groundObjectId }),
             ct).ConfigureAwait(false);
-        _groundLootIgnore.RecordPickupSent(groundObjectId, Time, gx, gy, gz);
         return true;
     }
 

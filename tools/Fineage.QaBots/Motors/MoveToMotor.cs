@@ -4,6 +4,8 @@ namespace Fineage.QaBots.Motors;
 
 public sealed class MoveToMotor
 {
+    public static readonly TimeSpan FailureBackoff = TimeSpan.FromMilliseconds(750);
+
     readonly IMotorProtocol _protocol;
     readonly StuckPositionLog _stuckLog;
     readonly HashSet<(int X, int Y, int Z)> _skippedWaypoints = [];
@@ -35,6 +37,15 @@ public sealed class MoveToMotor
 
         if (MotorGeometry.IsArrived(snap.X, snap.Y, snap.Z, destX, destY, destZ))
             return MoveResult.Arrived("already within arrival tolerance");
+
+        if (_protocol.FailedMoveCoordinates.IsIgnored(destX, destY, _protocol.Time))
+        {
+            MoveResult? alternate = await TryRunAlternateDestinationAsync(snap, destX, destY, destZ, ct, onInterrupted);
+            if (alternate is not null)
+                return alternate;
+            await _protocol.DelayAsync(FailureBackoff, ct);
+            return MoveResult.Blocked($"destination {destX},{destY} session-exhausted");
+        }
 
         if (IsWaypointExhausted(destX, destY, destZ)
             && QaGeoMovePlanner.TryPlanPath(snap.X, snap.Y, snap.Z, destX, destY, destZ) is { Count: > 1 } geoBypass)
@@ -89,7 +100,14 @@ public sealed class MoveToMotor
         }
 
         if (IsWaypointExhausted(destX, destY, destZ))
+        {
+            MarkDestinationFailed(destX, destY, destZ);
+            MoveResult? alternate = await TryRunAlternateDestinationAsync(snap, destX, destY, destZ, ct, onInterrupted);
+            if (alternate is not null)
+                return alternate;
+            await _protocol.DelayAsync(FailureBackoff, ct);
             return MoveResult.Blocked($"destination {destX},{destY} exhausted after repeated failures");
+        }
 
         var final = await RunSingleLegAsync(destX, destY, destZ, ct, onInterrupted);
         if (final.Kind is not MoveResultKind.Arrived)
@@ -106,7 +124,62 @@ public sealed class MoveToMotor
             }
         }
 
+        if (final.Kind is not MoveResultKind.Arrived)
+            await _protocol.DelayAsync(FailureBackoff, ct);
         return final;
+    }
+
+    void MarkDestinationFailed(int x, int y, int z)
+    {
+        _protocol.FailedMoveCoordinates.Ignore(x, y, _protocol.Time);
+        RegisterWaypointFailure(x, y, z);
+    }
+
+    async Task<MoveResult?> TryRunAlternateDestinationAsync(
+        Sdk.QaWorldSnapshot snap,
+        int failedDestX,
+        int failedDestY,
+        int failedDestZ,
+        CancellationToken ct,
+        Func<CancellationToken, Task<MoveResult?>>? onInterrupted)
+    {
+        _protocol.FailedMoveCoordinates.Ignore(failedDestX, failedDestY, _protocol.Time);
+        var geoPath = QaGeoMovePlanner.TryPlanPath(snap.X, snap.Y, snap.Z, failedDestX, failedDestY, failedDestZ);
+        if (geoPath is { Count: > 1 })
+        {
+            foreach (var node in geoPath.Skip(1))
+            {
+                int nodeZ = QaGeoEngine.SnapGroundZ(node.X, node.Y, node.Z);
+                if (_protocol.FailedMoveCoordinates.IsIgnored(node.X, node.Y, _protocol.Time))
+                    continue;
+                if (node.X == failedDestX && node.Y == failedDestY)
+                    continue;
+                if (IsWaypointExhausted(node.X, node.Y, nodeZ))
+                    continue;
+                return await RunAsync(node.X, node.Y, nodeZ, ct, onInterrupted);
+            }
+        }
+
+        IReadOnlyList<StarterTempleExits.Waypoint> waypoints = ElvenVillageExits.IsInsideElvenVillagePeace(snap.X, snap.Y, snap.Z)
+            ? ElvenVillageExits.ResolveApproachWaypoints(snap.X, snap.Y, snap.Z, failedDestX, failedDestY, failedDestZ)
+            : StarterTempleExits.ResolveApproachWaypoints(
+                snap.X,
+                snap.Y,
+                snap.Z,
+                failedDestX,
+                failedDestY,
+                failedDestZ);
+        foreach (var wp in waypoints)
+        {
+            int wpZ = QaGeoEngine.SnapGroundZ(wp.X, wp.Y, wp.Z);
+            if (_protocol.FailedMoveCoordinates.IsIgnored(wp.X, wp.Y, _protocol.Time))
+                continue;
+            if (IsWaypointExhausted(wp.X, wp.Y, wpZ))
+                continue;
+            return await RunAsync(wp.X, wp.Y, wpZ, ct, onInterrupted);
+        }
+
+        return null;
     }
 
     async Task<MoveResult?> RunGeoPathAsync(
@@ -164,6 +237,7 @@ public sealed class MoveToMotor
         if (count >= MaxFailuresPerWaypoint)
         {
             _skippedWaypoints.Add(key);
+            _protocol.FailedMoveCoordinates.Ignore(x, y, _protocol.Time);
             return true;
         }
 

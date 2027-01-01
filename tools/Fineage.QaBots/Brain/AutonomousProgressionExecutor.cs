@@ -144,7 +144,11 @@ public sealed class AutonomousProgressionExecutor
         if (channel.PickNearestLootTarget(350) is int lootId)
         {
             if (channel.GroundLootIgnore.IsPickupBlocked(lootId, channel.Time))
+            {
+                channel.IgnoreGroundLoot(lootId, QaGroundLootIgnore.StubbornLootIgnoreTtl);
+                await Task.Delay(400, ct);
                 return false;
+            }
 
             ctx.AutonomousState.ActiveActionLabel = "loot";
             int picked = await motors.RunLootAsync(ct);
@@ -469,7 +473,14 @@ public sealed class AutonomousProgressionExecutor
         string? groundId = ctx.CurrentStep?.HuntingGroundId
             ?? config.PreferredHuntingGroundId
             ?? ctx.Scenario.HuntingGroundId;
-        var huntTarget = HuntingGroundSelector.ResolveHuntTarget(snap.X, snap.Y, snap.Z, snap.Level, groundId);
+        var huntTarget = HuntingGroundSelector.ResolveHuntTarget(
+            snap.X,
+            snap.Y,
+            snap.Z,
+            snap.Level,
+            groundId,
+            channel.FailedMoveCoordinates,
+            channel.Time);
         int mobId = huntTarget.MobTemplateId;
 
         var prior = ctx.CurrentStep;

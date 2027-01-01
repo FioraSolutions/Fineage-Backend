@@ -24,13 +24,13 @@ public sealed class MotorArbiter
 
     public async Task<MoveResult> MoveToAsync(int x, int y, int z, CancellationToken ct, MotorPriority priority = MotorPriority.Goal)
     {
-        return await RunExclusiveAsync(
+        MoveResult result = await RunExclusiveAsync(
             priority,
-            async preempt =>
-            {
-                return await _move.RunAsync(x, y, z, preempt, OnMoveInterruptedAsync);
-            },
+            async preempt => await _move.RunAsync(x, y, z, preempt, OnMoveInterruptedAsync),
             ct);
+        if (result.Kind is MoveResultKind.Blocked or MoveResultKind.Refused)
+            await Task.Delay(MoveToMotor.FailureBackoff, ct);
+        return result;
     }
 
     public async Task<MoveResult> HuntOnceAsync(

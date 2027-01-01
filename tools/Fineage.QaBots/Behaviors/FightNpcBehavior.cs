@@ -36,7 +36,9 @@ public sealed class FightNpcBehavior : IQaBehavior
                 observe.Y,
                 observe.Z,
                 observe.Level,
-                groundId);
+                groundId,
+                channel.FailedMoveCoordinates,
+                channel.Time);
             int mobId = fightTemplate ?? huntTarget.MobTemplateId;
             var approachAnchor = QaHuntApproach.ResolveApproachAnchor(ctx, observe, mobId);
             var huntContext = new QaHuntSliceContext(huntTarget.Ground, observe.Level, mobId, approachAnchor);
@@ -53,9 +55,12 @@ public sealed class FightNpcBehavior : IQaBehavior
             }
 
             if (result is QaActionResult.Ok)
+            {
+                await Task.Delay(400, ct);
                 continue;
+            }
 
-            await Task.Delay(400, ct);
+            await Task.Delay(500, ct);
         }
 
         return new QaActionResult.Timeout("fight step did not score a kill before scenario duration");

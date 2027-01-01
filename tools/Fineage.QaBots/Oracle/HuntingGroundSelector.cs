@@ -105,7 +105,9 @@ public static class HuntingGroundSelector
         int y,
         int z,
         int playerLevel,
-        string? preferredGroundId = null)
+        string? preferredGroundId = null,
+        Sdk.QaFailedMoveCoordinateIgnore? failedMoveCoordinates = null,
+        TimeProvider? time = null)
     {
         HuntingGround ground = SelectNearestForPosition(x, y, z, playerLevel, preferredGroundId);
 
@@ -118,7 +120,9 @@ public static class HuntingGroundSelector
                 z,
                 playerLevel,
                 ElvenVillageExits.ResolveApproachWaypoints,
-                ResolveElvenOutdoorPathDestination);
+                ResolveElvenOutdoorPathDestination,
+                failedMoveCoordinates,
+                time);
         }
 
         if (StarterTempleExits.IsInsideTalkingIslandMageStarter(x, y, z) || QaTiMageStarterPeace.Contains(x, y, z))
@@ -136,7 +140,9 @@ public static class HuntingGroundSelector
                 z,
                 playerLevel,
                 StarterTempleExits.ResolveMageStarterExitForward,
-                ResolveMageOutdoorPathDestination);
+                ResolveMageOutdoorPathDestination,
+                failedMoveCoordinates,
+                time);
         }
 
         if (QaHuntingSpawnAnchorResolver.TryGetNearestReachableMobSpawn(ground, x, y, z, playerLevel, out int mob, out int ax, out int ay, out int az))
@@ -219,18 +225,54 @@ public static class HuntingGroundSelector
         int z,
         int playerLevel,
         ResolveExitLegs resolveExitLegs,
-        PathDestinationResolver resolvePathDestination)
+        PathDestinationResolver resolvePathDestination,
+        Sdk.QaFailedMoveCoordinateIgnore? failedMoveCoordinates,
+        TimeProvider? time)
     {
         (int mobId, int destX, int destY, int destZ) = resolvePathDestination(ground, x, y, z, playerLevel);
-        if (QaGeoEngine.TryResolveForwardPathStep(x, y, z, destX, destY, destZ, out int gx, out int gy, out int gz))
+        if (QaGeoEngine.TryResolveForwardPathStep(
+                x,
+                y,
+                z,
+                destX,
+                destY,
+                destZ,
+                out int gx,
+                out int gy,
+                out int gz,
+                failedMoveCoordinates,
+                time))
+        {
             return new ResolvedHuntTarget(ground, mobId, gx, gy, gz);
+        }
 
         IReadOnlyList<StarterTempleExits.Waypoint> exitLegs = resolveExitLegs(x, y, z, destX, destY, destZ);
-        if (exitLegs.Count > 0)
+        TimeProvider clock = time ?? TimeProvider.System;
+        foreach (StarterTempleExits.Waypoint step in exitLegs)
         {
-            StarterTempleExits.Waypoint step = exitLegs[0];
+            if (failedMoveCoordinates?.IsIgnored(step.X, step.Y, clock) == true)
+                continue;
             int stepZ = QaGeoEngine.SnapGroundZ(step.X, step.Y, step.Z);
             return new ResolvedHuntTarget(ground, mobId, step.X, step.Y, stepZ);
+        }
+
+        if (failedMoveCoordinates?.IsIgnored(destX, destY, clock) != true)
+            return new ResolvedHuntTarget(ground, mobId, destX, destY, destZ);
+
+        if (QaGeoEngine.TryResolveForwardPathStep(
+                x,
+                y,
+                z,
+                destX,
+                destY,
+                destZ,
+                out int ux,
+                out int uy,
+                out int uz,
+                failedMoveCoordinates: null,
+                time))
+        {
+            return new ResolvedHuntTarget(ground, mobId, ux, uy, uz);
         }
 
         return new ResolvedHuntTarget(ground, mobId, destX, destY, destZ);

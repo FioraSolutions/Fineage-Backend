@@ -162,7 +162,12 @@ public sealed class LootMotor
             await _protocol.DelayAsync(TimeSpan.FromMilliseconds(100), ct);
         }
 
-        return _protocol.ObserveInventoryGrewSince(adenaBefore, itemsBefore)
-            || !_protocol.IsGroundItemVisible(groundObjectId);
+        if (_protocol.ObserveInventoryGrewSince(adenaBefore, itemsBefore))
+            return true;
+
+        if (!_protocol.IsGroundItemVisible(groundObjectId))
+            _protocol.RecordPickupFailed(groundObjectId);
+
+        return false;
     }
 }

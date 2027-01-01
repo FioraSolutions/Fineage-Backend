@@ -72,13 +72,16 @@ public static class QaGeoEngine
         int destZ,
         out int stepX,
         out int stepY,
-        out int stepZ)
+        out int stepZ,
+        Sdk.QaFailedMoveCoordinateIgnore? failedMoveCoordinates = null,
+        TimeProvider? time = null)
     {
         stepX = stepY = stepZ = 0;
         GeoEngine? geo = Instance;
         if (geo is null || !geo.HasGeo(fromX, fromY) || !geo.HasGeo(destX, destY))
             return false;
 
+        TimeProvider clock = time ?? TimeProvider.System;
         fromZ = SnapGroundZ(fromX, fromY, fromZ);
         destZ = SnapGroundZ(destX, destY, destZ);
         var path = geo.FindPath(fromX, fromY, fromZ, destX, destY, destZ);
@@ -90,6 +93,8 @@ public static class QaGeoEngine
         {
             stepZ = SnapGroundZ(node.X, node.Y, node.Z);
             if (MotorGeometry.IsArrived(fromX, fromY, fromZ, node.X, node.Y, stepZ))
+                continue;
+            if (failedMoveCoordinates?.IsIgnored(node.X, node.Y, clock) == true)
                 continue;
 
             int nodeDist = MotorGeometry.Distance2d(node.X, node.Y, destX, destY);

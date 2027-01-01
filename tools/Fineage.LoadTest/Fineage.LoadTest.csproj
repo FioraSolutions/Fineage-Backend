@@ -18,5 +18,6 @@
   <ItemGroup>
     <InternalsVisibleTo Include="Fineage.LoadTest.Tests" />
     <InternalsVisibleTo Include="Fineage.QaBots" />
+    <InternalsVisibleTo Include="Fineage.QaBots.Tests" />
   </ItemGroup>
 </Project>

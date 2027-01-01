@@ -32,12 +32,18 @@ public static class QaHuntApproach
     {
         string? groundId = ctx.CurrentStep?.HuntingGroundId
             ?? ctx.Scenario.HuntingGroundId;
+        QaFailedMoveCoordinateIgnore? failedMoves = ctx.Channel is QaActionChannel qaChannel
+            ? qaChannel.FailedMoveCoordinates
+            : null;
+        TimeProvider? time = ctx.Channel is QaActionChannel qaTime ? qaTime.Time : null;
         ResolvedHuntTarget hunt = HuntingGroundSelector.ResolveHuntTarget(
             snap.X,
             snap.Y,
             snap.Z,
             snap.Level,
-            groundId);
+            groundId,
+            failedMoves,
+            time);
 
         int anchorX = hunt.AnchorX;
         int anchorY = hunt.AnchorY;

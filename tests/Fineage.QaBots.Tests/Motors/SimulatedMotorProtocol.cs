@@ -25,16 +25,21 @@ internal sealed class SimulatedMotorProtocol : IMotorProtocol
     readonly List<DateTimeOffset> _pickupSendTimes = [];
     readonly QaGroundLootIgnore? _sessionLootIgnore;
     readonly QaUnreachableHuntTargetIgnore _unreachableHuntTargets = new();
+    readonly QaFailedMoveCoordinateIgnore _failedMoveCoordinates;
     int _lastRejectFrame;
     bool _respondToMoves = true;
     readonly Queue<MoveLeg> _pendingLegs = new();
     int _lastMoveStateFrame;
     int _hpRegenPerTick = 8;
 
-    public SimulatedMotorProtocol(FakeTimeProvider time, QaGroundLootIgnore? sessionLootIgnore = null)
+    public SimulatedMotorProtocol(
+        FakeTimeProvider time,
+        QaGroundLootIgnore? sessionLootIgnore = null,
+        QaFailedMoveCoordinateIgnore? failedMoveCoordinates = null)
     {
         _time = time;
         _sessionLootIgnore = sessionLootIgnore;
+        _failedMoveCoordinates = failedMoveCoordinates ?? new QaFailedMoveCoordinateIgnore();
         SelfObjectId = 1001;
         _entities[SelfObjectId] = new SimEntity(SelfObjectId, -71350, 258298, -3104, true, false);
         _entities[2002] = new SimEntity(2002, -71300, 258280, -3104, true, true);
@@ -42,6 +47,7 @@ internal sealed class SimulatedMotorProtocol : IMotorProtocol
 
     public int SelfObjectId { get; }
     public TimeProvider Time => _time;
+    public QaFailedMoveCoordinateIgnore FailedMoveCoordinates => _failedMoveCoordinates;
     public float MoveSpeed => MotorGeometry.DefaultMoveSpeed;
     public bool IsDisconnected { get; set; }
     public int FrameCount => _frameCount;
@@ -202,12 +208,16 @@ internal sealed class SimulatedMotorProtocol : IMotorProtocol
             gz = pos.Z;
         }
 
-        if (_sessionLootIgnore is not null && _sessionLootIgnore.IsPickupBlocked(groundObjectId, _time))
-            return Task.FromResult(false);
+        if (_sessionLootIgnore is not null)
+        {
+            if (_sessionLootIgnore.IsPickupBlocked(groundObjectId, _time))
+                return Task.FromResult(false);
+            if (!_sessionLootIgnore.TryRegisterPickupSend(groundObjectId, _time, out _, gx, gy, gz))
+                return Task.FromResult(false);
+        }
 
         _pickupSendTimes.Add(_time.GetUtcNow());
         _frameCount++;
-        _sessionLootIgnore?.RecordPickupSent(groundObjectId, _time, gx, gy, gz);
         if (RejectAllPickups)
         {
             _lastRejectFrame = _frameCount;

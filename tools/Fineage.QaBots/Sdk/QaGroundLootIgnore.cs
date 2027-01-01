@@ -92,25 +92,21 @@ public sealed class QaGroundLootIgnore
                 return false;
             }
 
-            _pickupSendsWithoutGain[groundObjectId] = _pickupSendsWithoutGain.GetValueOrDefault(groundObjectId) + 1;
+            int sends = _pickupSendsWithoutGain.GetValueOrDefault(groundObjectId) + 1;
+            _pickupSendsWithoutGain[groundObjectId] = sends;
+            if (sends >= MaxFailedPickupSendsBeforeBlacklist)
+                ApplyStubbornIgnoreLocked(groundObjectId, now, x, y, z);
             return true;
         }
     }
 
+    [Obsolete("Use TryRegisterPickupSend before writing PickupRequest to the wire.")]
     public void RecordPickupSent(int groundObjectId, TimeProvider time, int? x = null, int? y = null, int? z = null) =>
-        RecordPickupSent(groundObjectId, time.GetUtcNow(), x, y, z);
+        _ = TryRegisterPickupSend(groundObjectId, time, out _, x, y, z);
 
-    public void RecordPickupSent(int groundObjectId, DateTimeOffset now, int? x = null, int? y = null, int? z = null)
-    {
-        if (groundObjectId <= 0)
-            return;
-        lock (_gate)
-        {
-            if (IsPickupBlockedLocked(groundObjectId, now))
-                return;
-            _pickupSendsWithoutGain[groundObjectId] = _pickupSendsWithoutGain.GetValueOrDefault(groundObjectId) + 1;
-        }
-    }
+    [Obsolete("Use TryRegisterPickupSend before writing PickupRequest to the wire.")]
+    public void RecordPickupSent(int groundObjectId, DateTimeOffset now, int? x = null, int? y = null, int? z = null) =>
+        _ = TryRegisterPickupSend(groundObjectId, now, out _, x, y, z);
 
     public void RecordPickupFailed(int groundObjectId, TimeProvider time, int? x = null, int? y = null, int? z = null) =>
         CompletePickupWithoutGain(groundObjectId, time, x, y, z);
