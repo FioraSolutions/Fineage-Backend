@@ -3,6 +3,7 @@ using Fineage.LoadTest.Models;
 using Fineage.QaBots.Behaviors;
 using Fineage.QaBots.Motors;
 using Fineage.QaBots.Scenarios;
+using Fineage.QaBots.Oracle;
 using Fineage.QaBots.Sdk;
 using Xunit;
 
@@ -39,8 +40,10 @@ public sealed class QaHuntApproachTests
 
         (int x, int y, int z) = QaHuntApproach.ResolveApproachAnchor(ctx, snap, 18342);
 
-        Assert.Equal(-88576, x);
-        Assert.Equal(248162, y);
+        var hunt = HuntingGroundSelector.ResolveHuntTarget(snap.X, snap.Y, snap.Z, snap.Level, "ti_gremlins");
+        Assert.True(Fineage.QaBots.Tests.Geo.MageExitWalkAssert.ProgressTowardOutdoorMob(snap.X, snap.Y, snap.Z, hunt));
+        Assert.Equal(hunt.AnchorX, x);
+        Assert.Equal(hunt.AnchorY, y);
         Assert.NotEqual((snap.X, snap.Y, snap.Z), (x, y, z));
     }
 }

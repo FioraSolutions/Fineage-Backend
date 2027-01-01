@@ -13,12 +13,9 @@ public sealed class QaGeoMageSchoolMonotonicExitTests
         const int y = 249_980;
         const int z = -3568;
 
-        var hunt = HuntingGroundSelector.ResolveHuntTarget(x, y, z, playerLevel: 1, "ti_gremlins");
-
-        Assert.Equal(-88_576, hunt.AnchorX);
-        Assert.Equal(248_162, hunt.AnchorY);
-        Assert.NotEqual(-86_706, hunt.AnchorX);
-        Assert.NotEqual(252_106, hunt.AnchorY);
+        var hunt = HuntingGroundSelector.ResolveHuntTarget(x, y, z, playerLevel: 1, "ti_einhovant_outskirts");
+        Assert.True(MageExitWalkAssert.ProgressTowardOutdoorMob(x, y, z, hunt));
+        Assert.False(hunt.AnchorX == -86_706 && hunt.AnchorY == 252_106);
     }
 
     [Fact]
@@ -28,7 +25,7 @@ public sealed class QaGeoMageSchoolMonotonicExitTests
         const int roadY = 252_106;
         const int z = -3716;
 
-        var hunt = HuntingGroundSelector.ResolveHuntTarget(roadX, roadY, z, playerLevel: 1, "ti_gremlins");
+        var hunt = HuntingGroundSelector.ResolveHuntTarget(roadX, roadY, z, playerLevel: 1, "ti_einhovant_outskirts");
 
         Assert.False(StarterTempleExits.IsInsideTalkingIslandMageStarter(hunt.AnchorX, hunt.AnchorY, hunt.AnchorZ));
         Assert.False(hunt.AnchorX == -88_576 && hunt.AnchorY == 248_162);

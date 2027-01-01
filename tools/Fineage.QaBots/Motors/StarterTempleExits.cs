@@ -89,7 +89,7 @@ public static class StarterTempleExits
         if (!RequiresMageStarterExit(fromX, fromY, fromZ, destX, destY, destZ))
             return Array.Empty<Waypoint>();
         var slice = new List<Waypoint>();
-        AppendForwardSlice(slice, fromX, fromY, fromZ, TalkingIslandMageStarterExit);
+        AppendForwardSliceTowardDestination(slice, fromX, fromY, fromZ, TalkingIslandMageStarterExit, destX, destY);
         return slice;
     }
 
@@ -125,6 +125,32 @@ public static class StarterTempleExits
 
         for (int i = start; i < polyline.Length; i++)
             dest.Add(polyline[i]);
+    }
+
+    internal static void AppendForwardSliceTowardDestination(
+        List<Waypoint> dest,
+        int fromX,
+        int fromY,
+        int fromZ,
+        Waypoint[] polyline,
+        int destX,
+        int destY)
+    {
+        int fromDist = MotorGeometry.Distance2d(fromX, fromY, destX, destY);
+        foreach (Waypoint wp in polyline)
+        {
+            if (MotorGeometry.IsArrived(fromX, fromY, fromZ, wp.X, wp.Y, wp.Z))
+                continue;
+
+            int wpDist = MotorGeometry.Distance2d(wp.X, wp.Y, destX, destY);
+            if (wpDist + MotorGeometry.GeodataCellUnits >= fromDist)
+                continue;
+
+            dest.Add(wp);
+        }
+
+        if (dest.Count == 0)
+            AppendForwardSlice(dest, fromX, fromY, fromZ, polyline);
     }
 
     /// <summary>Next catalog exit waypoint ahead of the bot (for stuck recovery), or null if none.</summary>

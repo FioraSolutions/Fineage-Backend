@@ -7,6 +7,8 @@ public sealed class MoveToMotor
     readonly IMotorProtocol _protocol;
     readonly StuckPositionLog _stuckLog;
     readonly HashSet<(int X, int Y, int Z)> _skippedWaypoints = [];
+    readonly Dictionary<(int X, int Y, int Z), int> _waypointFailures = [];
+    public const int MaxFailuresPerWaypoint = 2;
 
     public MoveToMotor(IMotorProtocol protocol, StuckPositionLog? stuckLog = null)
     {
@@ -34,54 +36,141 @@ public sealed class MoveToMotor
         if (MotorGeometry.IsArrived(snap.X, snap.Y, snap.Z, destX, destY, destZ))
             return MoveResult.Arrived("already within arrival tolerance");
 
+        if (IsWaypointExhausted(destX, destY, destZ)
+            && QaGeoMovePlanner.TryPlanPath(snap.X, snap.Y, snap.Z, destX, destY, destZ) is { Count: > 1 } geoBypass)
+        {
+            MoveResult? bypass = await RunGeoPathAsync(geoBypass, snap, destX, destY, destZ, ct, onInterrupted);
+            if (bypass is not null)
+                return bypass;
+        }
+
         var geoPath = QaGeoMovePlanner.TryPlanPath(snap.X, snap.Y, snap.Z, destX, destY, destZ);
         if (geoPath is { Count: > 1 })
         {
-            MoveResult? lastLeg = null;
-            foreach (var node in geoPath.Skip(1))
-            {
-                int nodeZ = QaGeoEngine.SnapGroundZ(node.X, node.Y, node.Z);
-                if (MotorGeometry.IsArrived(snap.X, snap.Y, snap.Z, node.X, node.Y, nodeZ))
-                    continue;
-                int legStartX = snap.X;
-                int legStartY = snap.Y;
-                lastLeg = await RunSingleLegAsync(node.X, node.Y, nodeZ, ct, onInterrupted);
-                snap = _protocol.Observe();
-                if (lastLeg.Kind is MoveResultKind.Arrived)
-                    continue;
-                if (IsGeoNodeCloseEnough(snap.X, snap.Y, snap.Z, node.X, node.Y, nodeZ)
-                    || ProgressedToward(legStartX, legStartY, snap.X, snap.Y, node.X, node.Y))
-                    continue;
-                return lastLeg;
-            }
-
-            if (MotorGeometry.IsArrived(snap.X, snap.Y, snap.Z, destX, destY, destZ))
-                return MoveResult.Arrived("geo path");
-            return await RunSingleLegAsync(destX, destY, destZ, ct, onInterrupted);
+            MoveResult? geoResult = await RunGeoPathAsync(geoPath, snap, destX, destY, destZ, ct, onInterrupted);
+            if (geoResult is not null)
+                return geoResult;
         }
 
         var waypoints = StarterTempleExits.ResolveApproachWaypoints(snap.X, snap.Y, snap.Z, destX, destY, destZ);
         foreach (var wp in waypoints)
         {
-            if (_skippedWaypoints.Contains((wp.X, wp.Y, wp.Z)))
+            int wpZ = QaGeoEngine.SnapGroundZ(wp.X, wp.Y, wp.Z);
+            if (_skippedWaypoints.Contains((wp.X, wp.Y, wpZ)) || IsWaypointExhausted(wp.X, wp.Y, wpZ))
                 continue;
 
             var before = _protocol.Observe();
             int distBefore = MotorGeometry.Distance2d(before.X, before.Y, wp.X, wp.Y);
-            var leg = await RunSingleLegAsync(wp.X, wp.Y, wp.Z, ct, onInterrupted);
+            var leg = await RunSingleLegAsync(wp.X, wp.Y, wpZ, ct, onInterrupted);
             if (leg.Kind == MoveResultKind.Arrived)
+            {
+                ClearWaypointFailure(wp.X, wp.Y, wpZ);
                 continue;
+            }
 
             var after = _protocol.Observe();
             int distAfter = MotorGeometry.Distance2d(after.X, after.Y, wp.X, wp.Y);
             if (distAfter >= distBefore - MotorGeometry.GeodataCellUnits)
-                _skippedWaypoints.Add((wp.X, wp.Y, wp.Z));
-            else
-                return leg;
+            {
+                if (RegisterWaypointFailure(wp.X, wp.Y, wpZ))
+                    continue;
+            }
+
+            return leg;
         }
 
-        return await RunSingleLegAsync(destX, destY, destZ, ct, onInterrupted);
+        if (IsWaypointExhausted(destX, destY, destZ)
+            && QaGeoMovePlanner.TryPlanPath(snap.X, snap.Y, snap.Z, destX, destY, destZ) is { Count: > 1 } retryGeo)
+        {
+            snap = _protocol.Observe();
+            MoveResult? retry = await RunGeoPathAsync(retryGeo, snap, destX, destY, destZ, ct, onInterrupted);
+            if (retry is not null)
+                return retry;
+        }
+
+        if (IsWaypointExhausted(destX, destY, destZ))
+            return MoveResult.Blocked($"destination {destX},{destY} exhausted after repeated failures");
+
+        var final = await RunSingleLegAsync(destX, destY, destZ, ct, onInterrupted);
+        if (final.Kind is not MoveResultKind.Arrived)
+        {
+            if (RegisterWaypointFailure(destX, destY, destZ))
+            {
+                snap = _protocol.Observe();
+                if (QaGeoMovePlanner.TryPlanPath(snap.X, snap.Y, snap.Z, destX, destY, destZ) is { Count: > 1 } afterFailGeo)
+                {
+                    MoveResult? recovery = await RunGeoPathAsync(afterFailGeo, snap, destX, destY, destZ, ct, onInterrupted);
+                    if (recovery is not null)
+                        return recovery;
+                }
+            }
+        }
+
+        return final;
     }
+
+    async Task<MoveResult?> RunGeoPathAsync(
+        IReadOnlyList<(int X, int Y, int Z)> geoPath,
+        Sdk.QaWorldSnapshot startSnap,
+        int destX,
+        int destY,
+        int destZ,
+        CancellationToken ct,
+        Func<CancellationToken, Task<MoveResult?>>? onInterrupted)
+    {
+        MoveResult? lastLeg = null;
+        var snap = startSnap;
+        foreach (var node in geoPath.Skip(1))
+        {
+            int nodeZ = QaGeoEngine.SnapGroundZ(node.X, node.Y, node.Z);
+            if (MotorGeometry.IsArrived(snap.X, snap.Y, snap.Z, node.X, node.Y, nodeZ))
+                continue;
+            if (IsWaypointExhausted(node.X, node.Y, nodeZ))
+                continue;
+            int legStartX = snap.X;
+            int legStartY = snap.Y;
+            lastLeg = await RunSingleLegAsync(node.X, node.Y, nodeZ, ct, onInterrupted);
+            snap = _protocol.Observe();
+            if (lastLeg.Kind is MoveResultKind.Arrived)
+                continue;
+            if (IsGeoNodeCloseEnough(snap.X, snap.Y, snap.Z, node.X, node.Y, nodeZ)
+                || ProgressedToward(legStartX, legStartY, snap.X, snap.Y, node.X, node.Y))
+                continue;
+            if (RegisterWaypointFailure(node.X, node.Y, nodeZ))
+                continue;
+            return lastLeg;
+        }
+
+        snap = _protocol.Observe();
+        if (MotorGeometry.IsArrived(snap.X, snap.Y, snap.Z, destX, destY, destZ))
+            return MoveResult.Arrived("geo path");
+
+        if (IsWaypointExhausted(destX, destY, destZ))
+            return null;
+
+        lastLeg = await RunSingleLegAsync(destX, destY, destZ, ct, onInterrupted);
+        return lastLeg;
+    }
+
+    bool IsWaypointExhausted(int x, int y, int z) =>
+        _waypointFailures.GetValueOrDefault((x, y, z)) >= MaxFailuresPerWaypoint
+        || _skippedWaypoints.Contains((x, y, z));
+
+    bool RegisterWaypointFailure(int x, int y, int z)
+    {
+        var key = (x, y, z);
+        int count = _waypointFailures.GetValueOrDefault(key) + 1;
+        _waypointFailures[key] = count;
+        if (count >= MaxFailuresPerWaypoint)
+        {
+            _skippedWaypoints.Add(key);
+            return true;
+        }
+
+        return false;
+    }
+
+    void ClearWaypointFailure(int x, int y, int z) => _waypointFailures.Remove((x, y, z));
 
     static bool IsGeoNodeCloseEnough(int x, int y, int z, int nodeX, int nodeY, int nodeZ) =>
         MotorGeometry.IsArrived(x, y, z, nodeX, nodeY, nodeZ)

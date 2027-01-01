@@ -222,6 +222,9 @@ public static class HuntingGroundSelector
         PathDestinationResolver resolvePathDestination)
     {
         (int mobId, int destX, int destY, int destZ) = resolvePathDestination(ground, x, y, z, playerLevel);
+        if (QaGeoEngine.TryResolveForwardPathStep(x, y, z, destX, destY, destZ, out int gx, out int gy, out int gz))
+            return new ResolvedHuntTarget(ground, mobId, gx, gy, gz);
+
         IReadOnlyList<StarterTempleExits.Waypoint> exitLegs = resolveExitLegs(x, y, z, destX, destY, destZ);
         if (exitLegs.Count > 0)
         {

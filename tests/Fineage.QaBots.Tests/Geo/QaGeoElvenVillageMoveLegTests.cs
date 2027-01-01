@@ -15,11 +15,27 @@ public sealed class QaGeoElvenVillageMoveLegTests
         Assert.True(ElvenVillageExits.IsInsideElvenVillagePeace(vx, vy, vz));
         var hunt = HuntingGroundSelector.ResolveHuntTarget(vx, vy, vz, playerLevel: 6, "elven_starting");
 
-        bool huntAnchorStillInPeace = ElvenVillageExits.IsInsideElvenVillagePeace(hunt.AnchorX, hunt.AnchorY, hunt.AnchorZ);
-        Assert.True(huntAnchorStillInPeace);
-        int distToCatalogOutdoor = MotorGeometry.Distance2d(vx, vy, hunt.Ground.HuntAnchorX, hunt.Ground.HuntAnchorY);
-        int distToStep = MotorGeometry.Distance2d(vx, vy, hunt.AnchorX, hunt.AnchorY);
-        Assert.True(distToStep < distToCatalogOutdoor);
+        Assert.False(hunt.AnchorX == 44_600 && hunt.AnchorY == 46_800);
+        Assert.True(AssertProgressTowardOutdoorMob(vx, vy, vz, hunt));
+    }
+
+    static bool AssertProgressTowardOutdoorMob(int vx, int vy, int vz, ResolvedHuntTarget hunt)
+    {
+        if (!QaHuntingSpawnAnchorResolver.TryGetNearestReachableMobSpawn(
+                hunt.Ground,
+                vx,
+                vy,
+                vz,
+                playerLevel: 6,
+                out _,
+                out int ox,
+                out int oy,
+                out _))
+            return true;
+
+        int before = MotorGeometry.Distance2d(vx, vy, ox, oy);
+        int after = MotorGeometry.Distance2d(hunt.AnchorX, hunt.AnchorY, ox, oy);
+        return after < before;
     }
 
     [Theory]

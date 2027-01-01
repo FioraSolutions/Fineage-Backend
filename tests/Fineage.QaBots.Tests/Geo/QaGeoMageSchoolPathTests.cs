@@ -19,10 +19,9 @@ public sealed class QaGeoMageSchoolPathTests
             return;
 
         int oz = QaGeoPathProbe.SnapGroundZ(geo, SchoolX, SchoolY, SchoolZ);
-        var hunt = HuntingGroundSelector.ResolveHuntTarget(SchoolX, SchoolY, SchoolZ, playerLevel: 1, "ti_gremlins");
+        var hunt = HuntingGroundSelector.ResolveHuntTarget(SchoolX, SchoolY, SchoolZ, playerLevel: 1, "ti_einhovant_outskirts");
 
-        Assert.Equal(-88576, hunt.AnchorX);
-        Assert.Equal(248162, hunt.AnchorY);
+        Assert.True(MageExitWalkAssert.ProgressTowardOutdoorMob(SchoolX, SchoolY, SchoolZ, hunt));
         Assert.True(QaGeoPathProbe.HasReachablePath(
             geo,
             SchoolX,

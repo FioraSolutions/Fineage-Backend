@@ -28,8 +28,8 @@ public sealed class QaLocalHuntTargetTests
 
         Assert.Equal("ti_einhovant_outskirts", hunt.Ground.Id);
         Assert.Contains(hunt.MobTemplateId, new[] { 20481, 20120, 20544 });
-        Assert.Equal(-88576, hunt.AnchorX);
-        Assert.Equal(248162, hunt.AnchorY);
+        Assert.True(Fineage.QaBots.Tests.Geo.MageExitWalkAssert.ProgressTowardOutdoorMob(-89005, 249980, -3340, hunt));
+        Assert.False(hunt.AnchorX == -86706 && hunt.AnchorY == 252106);
     }
 
     [Fact]

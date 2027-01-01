@@ -4,9 +4,12 @@ namespace Fineage.QaBots.Motors;
 public static class ElvenVillageExits
 {
     /// <summary>elf_town_peace1 southern gate toward elf_start_peace1 (data/peace-zones.json).</summary>
+    /// <summary>Verified against 21_19 geodata from village plaza toward elf_start_peace1 / elven_starting spawns.</summary>
     public static readonly StarterTempleExits.Waypoint[] ElvenVillageToForestExit =
     [
-        new(44600, 46800, -3450),
+        new(45528, 46536, -2984),
+        new(45912, 42088, -3464),
+        new(45816, 42120, -3464),
         new(45366, 38626, -3450),
         new(44723, 39030, -3450),
     ];
@@ -35,7 +38,7 @@ public static class ElvenVillageExits
             return [];
 
         var slice = new List<StarterTempleExits.Waypoint>();
-        StarterTempleExits.AppendForwardSlice(slice, fromX, fromY, fromZ, ElvenVillageToForestExit);
+        StarterTempleExits.AppendForwardSliceTowardDestination(slice, fromX, fromY, fromZ, ElvenVillageToForestExit, destX, destY);
         return slice;
     }
 }
