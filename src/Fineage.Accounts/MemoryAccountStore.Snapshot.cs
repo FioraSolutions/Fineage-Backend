@@ -308,6 +308,7 @@ public sealed partial class MemoryAccountStore
                     item.ItemId, item.Count, -1, item.EnchantLevel, item.ObjectId,
                     item.CustomType1, item.CustomType2, item.Option1, item.Option2)).ToArray(),
             character.Newbie,
+            character.NewbieRewardMask,
             character.Shortcuts == null
                 ? null
                 : character.Shortcuts.Select(s => new StoredShortcut(s.Slot, s.Page, s.Type, s.Id, s.Level)).ToArray(),

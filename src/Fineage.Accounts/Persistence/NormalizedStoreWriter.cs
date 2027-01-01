@@ -465,6 +465,23 @@ static partial class NormalizedStoreWriter
         return cmd.ExecuteNonQuery() == 1;
     }
 
+    public static bool UpdateNewbieRewardMask(NpgsqlConnection conn, int characterId, AccountSessionFence fence, int mask)
+    {
+        using var cmd = conn.CreateCommand();
+        string fenceSql = OptionalCharacterFenceSql(fence);
+        cmd.CommandText =
+            $"""
+            UPDATE characters
+            SET newbie_reward_mask = @mask, updated_at = now()
+            WHERE id = @id{fenceSql}
+            """;
+        cmd.Parameters.AddWithValue("id", characterId);
+        cmd.Parameters.AddWithValue("mask", Math.Max(0, mask));
+        if (fence.IsValid)
+            AddFenceParameters(cmd, fence);
+        return cmd.ExecuteNonQuery() == 1;
+    }
+
     public static bool UpdateProgress(
         NpgsqlConnection conn,
         int characterId,

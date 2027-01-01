@@ -79,6 +79,7 @@
     { "id": "OrcChange2", "pipeline": "village_master", "status": "implemented", "mobiusRef": "village_master/OrcChange2" },
     { "id": "RaidbossInfo", "pipeline": "raid_boss_info", "status": "implemented", "mobiusRef": "custom/RaidbossInfo" },
     { "id": "ShadowWeapons", "pipeline": "shadow_weapons", "status": "implemented", "mobiusRef": "custom/ShadowWeapons" },
+    { "id": "MissQueen", "pipeline": "miss_queen", "status": "implemented", "mobiusRef": "custom/MissQueen", "npcIds": [31760, 31761, 31762, 31763, 31764, 31765, 31766] },
     { "id": "SymbolMaker", "pipeline": "symbol_maker", "status": "implemented", "mobiusRef": "ai/others/SymbolMaker" },
     { "id": "TeleportToRaceTrack", "pipeline": "monster_race_teleport", "status": "implemented", "mobiusRef": "ai/others/TeleportToRaceTrack" },
     { "id": "Wedding", "pipeline": "wedding", "status": "implemented", "mobiusRef": "ai/others/Wedding" },

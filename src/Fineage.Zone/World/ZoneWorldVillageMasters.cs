@@ -203,6 +203,8 @@ public sealed partial class ZoneWorld
         if (trackBase)
             player.BaseClassId = change.ClassId;
         session.ChangeClass(change.ClassId);
+        var pruned = PruneForeignProfessionSkills(player);
+        PersistPrunedProfessionSkills(session, player, pruned, "village_master");
         GraduateFromAcademy(session, player);
         player.BaseRunSpeed = template.RunSpeed;
         player.BaseWalkSpeed = template.WalkSpeed;

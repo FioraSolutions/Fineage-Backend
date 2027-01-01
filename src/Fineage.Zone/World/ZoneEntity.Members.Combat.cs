@@ -76,6 +76,12 @@ sealed partial class ZoneEntity
         get => Identity?.Newbie ?? true;
         set => EnsureIdentity().Newbie = value;
     }
+
+    public int NewbieRewardMask
+    {
+        get => Identity?.NewbieRewardMask ?? 0;
+        set => EnsureIdentity().NewbieRewardMask = value;
+    }
     /// <summary>Mobius <c>Creature.isCastingNow</c>: unix ms until the current cast ends. Movement is refused before this.</summary>
     public long CastingUntilMs
     {

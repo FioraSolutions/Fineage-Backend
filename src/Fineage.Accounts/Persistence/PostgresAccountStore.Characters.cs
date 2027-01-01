@@ -430,6 +430,11 @@ public sealed partial class PostgresAccountStore
             () => _inner.TrySaveKarmaPk(account, characterId, fence, karma, pkKills, pvpKills),
             conn => NormalizedStoreWriter.UpdateKarmaPk(conn, characterId, fence, karma, pkKills, pvpKills));
 
+    public bool TrySaveNewbieRewardMask(string account, int characterId, AccountSessionFence fence, int mask) =>
+        RunSilent(
+            () => _inner.TrySaveNewbieRewardMask(account, characterId, fence, mask),
+            conn => NormalizedStoreWriter.UpdateNewbieRewardMask(conn, characterId, fence, mask));
+
     public bool TryReplaceQuests(string account, int characterId, AccountSessionFence fence, IReadOnlyList<QuestSaveRow> quests) =>
         RunSilent(
             () => _inner.TryReplaceQuests(account, characterId, fence, quests),

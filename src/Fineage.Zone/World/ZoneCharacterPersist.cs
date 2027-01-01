@@ -130,6 +130,13 @@ sealed class ZoneCharacterPersist
             (store, fence) => store.TrySaveClass(session.Account, session.ObjectId, fence, classId));
     }
 
+    public void SaveNewbieRewardMask(ZoneSession session, int mask)
+    {
+        RequireSessionFence(session, nameof(SaveNewbieRewardMask));
+        Write(nameof(SaveNewbieRewardMask), Character, session.ObjectId, session.Account, economic: false, session.SessionFence,
+            (store, fence) => store.TrySaveNewbieRewardMask(session.Account, session.ObjectId, fence, mask));
+    }
+
     public void SaveClassState(ZoneSession session, CharacterClassState state)
     {
         RequireSessionFence(session, nameof(SaveClassState));
