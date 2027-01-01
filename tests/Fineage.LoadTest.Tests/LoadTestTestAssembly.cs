@@ -1,5 +1,7 @@
 using System.Runtime.CompilerServices;
+using System.Security.Cryptography;
 using Fineage.Accounts;
+using Fineage.Accounts.Security;
 using Fineage.LoadTest;
 using Fineage.Testing;
 using Fineage.Testing.Postgres;
@@ -13,6 +15,12 @@ internal static class LoadTestTestAssembly
     {
         TestHostEnvironment.EnsureFineageEnvForTests();
         Environment.SetEnvironmentVariable("FINEAGE_ENV", Environment.GetEnvironmentVariable("FINEAGE_ENV") ?? "development");
+        if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(SecurityEventConfiguration.IpKeyVariable)))
+        {
+            Environment.SetEnvironmentVariable(
+                SecurityEventConfiguration.IpKeyVariable,
+                Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)));
+        }
         Environment.SetEnvironmentVariable(
             DeviceTokenConfiguration.HashKeyVariable,
             Environment.GetEnvironmentVariable(DeviceTokenConfiguration.HashKeyVariable)
