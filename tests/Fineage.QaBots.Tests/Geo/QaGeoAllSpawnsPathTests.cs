@@ -49,7 +49,7 @@ public sealed class QaGeoAllSpawnsPathTests
             if (toGk.Status != PathPlanStatus.Found)
                 toGk = planner.Plan(spawn.X, spawn.Y, oz, gkGoal, allowHeavySearch: true);
             if (toGk.Status != PathPlanStatus.Found
-                || !SimulateFollower(toGk.Waypoints, geo, gkGoal)))
+                || !SimulateFollower(toGk.Waypoints, geo, gkGoal))
             {
                 failures.Add($"{spawn.Label} gatekeeper:{gk.NpcId} status={toGk.Status} wps={toGk.Waypoints.Count}");
                 continue;
