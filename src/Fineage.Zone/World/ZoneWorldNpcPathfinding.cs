@@ -1,5 +1,6 @@
 using Fineage.Protocol.Telemetry;
 using Fineage.Zone.Geo;
+using Fineage.Zone.Movement;
 using Fineage.Zone.Simulation;
 
 namespace Fineage.Zone.World;
@@ -147,8 +148,20 @@ public sealed partial class ZoneWorld
             return BlockedGeoMoveOutcome.Unblocked;
         }
 
+        if (MovementInWaterZone(entity))
+        {
+            MovementGeoPolicy.ClampLeg2D(entity.X, entity.Y, entity.Z, ref destX, ref destY, ref destZ);
+            return BlockedGeoMoveOutcome.Unblocked;
+        }
+
+        double originalDist2D = MovementGeoPolicy.PlanarDistance(entity.X, entity.Y, wantX, wantY);
+
         (destX, destY, destZ) = _geo.MoveCheck(entity.X, entity.Y, entity.Z, wantX, wantY, wantZ, out bool blocked, Doors);
         if (!blocked)
+            return BlockedGeoMoveOutcome.Unblocked;
+
+        double clippedDist2D = MovementGeoPolicy.PlanarDistance(entity.X, entity.Y, destX, destY);
+        if (!MovementGeoPolicy.ShouldQueueGeoPath(originalDist2D, clippedDist2D))
             return BlockedGeoMoveOutcome.Unblocked;
 
         if (TryNpcPathCacheOnly(entity.X, entity.Y, wantX, wantY, out var path) && path.Count > 0)

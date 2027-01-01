@@ -149,10 +149,7 @@ public sealed partial class ZoneWorld
             e.X = ix;
             e.Y = iy;
             if (ShouldSkipGroundSnap(e))
-            {
-                if (!_geo.HasGeo(e.X, e.Y))
-                    e.Z += (int)Math.Round((e.MoveDestZ - e.Z) * k);
-            }
+                e.Z += (int)Math.Round((e.MoveDestZ - e.Z) * k);
             else if (_geo.HasGeo(e.X, e.Y))
                 ApplyMoveGeoHeight(e);
             else
@@ -263,12 +260,17 @@ public sealed partial class ZoneWorld
     {
         if (entity.IsBoat)
             return true;
-        if (entity.InWater)
-            return true;
-        if (entity.Kind == ZoneEntityKind.Player && Water.Count > 0 &&
-            Water.IsInWater(entity.X, entity.Y, entity.Z))
+        if (MovementInWaterZone(entity))
             return true;
         return entity.Kind == ZoneEntityKind.Player && entity.Mount is { WyvernRent: true };
+    }
+
+    /// <summary>Inside a water zone (aCis <c>ZoneId.WATER</c>) for swim speed, clamp, and no geo pathfinding.</summary>
+    bool MovementInWaterZone(ZoneEntity entity)
+    {
+        if (entity.InWater)
+            return true;
+        return Water.Count > 0 && Water.IsInWater(entity.X, entity.Y, entity.Z);
     }
 
     /// <summary>Mid-move snap only on L2 geodata cell (16 u) change; same cell keeps the current ground Z.</summary>
