@@ -1,5 +1,6 @@
 using System.Reflection;
 using Fineage.Zone.Geo;
+using Fineage.Zone.Movement;
 using Fineage.Zone.World;
 using Xunit;
 
@@ -169,5 +170,48 @@ public sealed class PlayerPathfindPendingMovementTests
         Assert.NotEqual(clipX, p.Player.MoveDestX);
         Assert.Equal(midX, p.Player.MoveDestX);
         Assert.Equal(midY, p.Player.MoveDestY);
+    }
+
+    [Fact]
+    public async Task Blocked_clip_30u_or_less_walks_clip_without_pathfind()
+    {
+        const int nearX = 175;
+        const int nearY = Py;
+        const int destX = 200;
+        var geo = FlatWithWall();
+        var (clipX, _, _) = geo.MoveCheck(nearX, nearY, Pz, destX, nearY, Pz, out bool blocked);
+        Assert.True(blocked);
+        double loss = MovementGeoPolicy.PlanarDistance(nearX, nearY, destX, nearY)
+                      - MovementGeoPolicy.PlanarDistance(nearX, nearY, clipX, nearY);
+        Assert.InRange(loss, 0, MovementGeoPolicy.PathfindMinClipLoss);
+
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, geo: geo);
+        var p = await bench.EnterAsync(classId: 0, race: 0, x: nearX, y: nearY, z: Pz, clearRecorder: true);
+
+        Assert.Null(await bench.World.TryMoveAsync(p.Session, destX, nearY, Pz, CancellationToken.None));
+
+        Assert.False(p.Player.PathfindPending);
+        Assert.True(p.Player.MoveActive);
+        Assert.Equal(clipX, p.Player.MoveDestX);
+        Assert.Empty(bench.World.PathfindQueueSnapshot());
+    }
+
+    [Fact]
+    public async Task Blocked_clip_over_30u_waits_for_pathfind()
+    {
+        var geo = FlatWithWall();
+        int clipX = WallClipDestX(geo);
+        double loss = MovementGeoPolicy.PlanarDistance(Px, Py, 400, Py)
+                      - MovementGeoPolicy.PlanarDistance(Px, Py, clipX, Py);
+        Assert.True(loss > MovementGeoPolicy.PathfindMinClipLoss);
+
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, geo: geo);
+        var p = await bench.EnterAsync(classId: 0, race: 0, x: Px, y: Py, z: Pz, clearRecorder: true);
+
+        Assert.Null(await bench.World.TryMoveAsync(p.Session, 400, Py, Pz, CancellationToken.None));
+
+        Assert.True(p.Player.PathfindPending);
+        Assert.False(p.Player.MoveActive);
+        Assert.NotEmpty(bench.World.PathfindQueueSnapshot());
     }
 }
