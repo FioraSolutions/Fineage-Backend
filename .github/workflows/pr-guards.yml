@@ -1,0 +1,37 @@
+name: pr-guards
+
+# One runner per PR: monitoring rules, path-filtered data/docs guards, and the dev fast-gate
+# load-test skip notice (replaces a separate load-test-smoke-skipped workflow run).
+on:
+  pull_request:
+    branches: [main, dev]
+    types: [opened, synchronize, reopened, ready_for_review, labeled]
+
+concurrency:
+  group: pr-guards-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  PROMETHEUS_VERSION: 3.5.0
+  PROMETHEUS_SHA256: e811827af26d822afb09a4f28314f61b618b12cff5369835a67f674d8b46f39a
+
+jobs:
+  pr-guards:
+    name: pr-guards
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Run consolidated PR guards
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+        run: |
+          chmod +x scripts/ci-pr-guards.sh
+          ./scripts/ci-pr-guards.sh
