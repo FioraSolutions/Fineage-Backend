@@ -110,6 +110,21 @@ public static class HuntingGroundCatalog
             ["spawns/dion_cruma_marshlands.json"]),
     ];
 
+    public static bool TryGet(string groundId, out HuntingGround ground)
+    {
+        foreach (var candidate in All)
+        {
+            if (string.Equals(candidate.Id, groundId, StringComparison.OrdinalIgnoreCase))
+            {
+                ground = candidate;
+                return true;
+            }
+        }
+
+        ground = default;
+        return false;
+    }
+
     public static void ValidateInvariants(string repoRoot, AcisNpcXmlIndex? npcIndex = null)
     {
         npcIndex ??= new AcisNpcXmlIndex(repoRoot);
