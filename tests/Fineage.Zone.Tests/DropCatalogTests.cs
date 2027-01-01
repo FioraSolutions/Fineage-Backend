@@ -15,8 +15,8 @@ public sealed class DropCatalogTests
         var catalog = DropCatalog.LoadDefault();
         Assert.False(catalog.TryGet(TalkingIsland.GremlinNpcId, out _));
         Assert.True(catalog.TryGet(MobiusDropTestSeed.TrainingHallGremlinNpcId, out var gremlin));
-        Assert.Single(gremlin!.Death.Groups);
-        Assert.Equal(57, gremlin.Death.Groups[0].Items[0].ItemId);
+        Assert.Single(gremlin!.Death.Categories);
+        Assert.Equal(57, gremlin.Death.Categories[0].Drops[0].ItemId);
     }
 }
 
@@ -100,7 +100,7 @@ public sealed class DropItemCoverageTests
     {
         var items = Fineage.Game.GameData.LoadDefault().Items;
         var missing = DropCatalog.LoadDefault().ByNpcId.Values
-            .SelectMany(d => d.Death.Groups.SelectMany(g => g.Items).Concat(d.Corpse?.Items ?? []))
+            .SelectMany(d => d.Death.Categories.SelectMany(c => c.Drops).Concat(d.Spoil?.Drops ?? []))
             .Select(i => i.ItemId).Distinct().Where(id => !items.TryGet(id, out _)).ToList();
         Assert.Empty(missing);
     }
@@ -109,13 +109,13 @@ public sealed class DropItemCoverageTests
 public sealed class DropRollerTests
 {
     [Fact]
-    public void Gremlin_death_adena_stays_in_mobius_range()
+    public void Gremlin_death_adena_matches_acis_oracle_with_java_random_seed_42()
     {
         var catalog = DropCatalog.LoadDefault();
         catalog.TryGet(MobiusDropTestSeed.TrainingHallGremlinNpcId, out var gremlin);
-        var stack = DropRoller.RollDeath(gremlin!, new Random(MobiusDropTestSeed.DefaultSeed)).Single();
+        var stack = DropRoller.RollDeath(gremlin!, new JavaCompatRandom(MobiusDropTestSeed.DefaultSeed)).Single();
         Assert.Equal(57, stack.ItemId);
-        Assert.InRange(stack.Count, 7, 13);
+        Assert.Equal(10, stack.Count);
     }
 
     [Theory]
@@ -123,8 +123,8 @@ public sealed class DropRollerTests
     [InlineData(9, 100d * 91 / 300)]
     [InlineData(10, 100d * 82 / 300)]
     [InlineData(19, 100d / 300)]
-    [InlineData(20, 0)]
-    [InlineData(46, 0)]
+    [InlineData(20, 100d / 1_000_000)]
+    [InlineData(46, 100d / 1_000_000)]
     public void Deep_blue_allow_percent_matches_acis_interlude(int gap, double expectedPercent)
     {
         const int victim = 40;
@@ -145,112 +145,35 @@ public sealed class DropRollerTests
     }
 
     [Fact]
-    public void Deep_blue_zero_gap_never_rolls_death_adena_or_spoil()
+    public void Each_death_category_yields_at_most_one_stack()
     {
-        const int victim = 40;
-        int attacker = victim + 20;
-        var deathAdena = Adena(chance: 100);
-        var spoil = SpoilItem(chance: 100);
-        for (int seed = 0; seed < 50; seed++)
-        {
-            Assert.Empty(DropRoller.RollDeath(deathAdena, new Random(seed), victimLevel: victim, attackerLevel: attacker));
-            Assert.Empty(DropRoller.RollCorpse(spoil, new Random(seed), victimLevel: victim, attackerLevel: attacker));
-        }
-    }
-
-    [Fact]
-    public void Victim_level_zero_skips_deep_blue_penalty()
-    {
-        const int attacker = 80;
-        Assert.Equal(100, DropRoller.DeepBlueAllowPercent(victimLevel: 0, attacker, adena: false));
-        var deathAdena = Adena(chance: 100);
-        Assert.Single(DropRoller.RollDeath(deathAdena, new Random(7), victimLevel: 0, attackerLevel: attacker));
-    }
-
-    [Fact]
-    public void Ten_item_group_at_gap_nine_drops_at_group_allow_rate_not_per_item()
-    {
-        const int victim = 5;
-        const int attacker = victim + 9;
-        double allow = DropRoller.DeepBlueAllowFraction(victim, attacker, adena: false, DropRates.Retail);
-        Assert.InRange(allow, 0.302, 0.304);
-
-        var items = new List<DropItemDefinition>();
-        for (int i = 0; i < 10; i++)
-            items.Add(new DropItemDefinition { ItemId = 1000 + i, Min = 1, Max = 1, Chance = 10 });
-
-        var definition = new DropNpcDefinition
-        {
-            NpcId = 99,
-            Death = new DropDeathDefinition
-            {
-                Groups =
-                [
-                    new DropGroupDefinition { Chance = 100, Items = items }
-                ]
-            }
-        };
-
-        int hits = 0;
-        const int trials = 20_000;
-        for (int seed = 0; seed < trials; seed++)
-        {
-            if (DropRoller.RollDeath(definition, new Random(seed), victimLevel: victim, attackerLevel: attacker).Count > 0)
-                hits++;
-        }
-
-        double rate = (double)hits / trials;
-        Assert.InRange(rate, allow - 0.03, allow + 0.03);
-    }
-
-    [Fact]
-    public void A_normal_mob_keeps_at_most_two_non_guaranteed_stacks()
-    {
-        var groups = new List<DropGroupDefinition>();
-        for (int i = 0; i < 6; i++)
-        {
-            // Group chance 50 is under 100, so each success spends one of the two occurrence slots.
-            groups.Add(new DropGroupDefinition
-            {
-                Chance = 50,
-                Items = [new DropItemDefinition { ItemId = 1000 + i, Min = 1, Max = 1, Chance = 100 }]
-            });
-        }
-
         var definition = new DropNpcDefinition
         {
             NpcId = 2,
-            Death = new DropDeathDefinition { Groups = groups }
+            Death = new DropDeathDefinition
+            {
+                Categories =
+                [
+                    new DropCategoryDefinition
+                    {
+                        CategoryId = 0,
+                        Drops = [new DropItemDefinition { ItemId = 57, Min = 1, Max = 1, Chance = 1_000_000 }]
+                    },
+                    new DropCategoryDefinition
+                    {
+                        CategoryId = 1,
+                        Drops =
+                        [
+                            new DropItemDefinition { ItemId = 112, Min = 1, Max = 1, Chance = 500_000 },
+                            new DropItemDefinition { ItemId = 116, Min = 1, Max = 1, Chance = 500_000 }
+                        ]
+                    }
+                ]
+            }
         };
         var stacks = DropRoller.RollDeath(definition, new Random(3), victimLevel: 20, attackerLevel: 20);
-        Assert.InRange(stacks.Count, 1, DropRoller.DropMaxOccurrencesNormal);
+        Assert.InRange(stacks.Count, 1, 2);
     }
-
-    static DropNpcDefinition Adena(double chance) => new()
-    {
-        NpcId = 1,
-        Death = new DropDeathDefinition
-        {
-            Groups =
-            [
-                new DropGroupDefinition
-                {
-                    Chance = chance,
-                    Items = [new DropItemDefinition { ItemId = 57, Min = 1, Max = 1, Chance = 100 }]
-                }
-            ]
-        }
-    };
-
-    static DropNpcDefinition SpoilItem(double chance) => new()
-    {
-        NpcId = 1,
-        Death = new DropDeathDefinition { Groups = [] },
-        Corpse = new DropCorpseDefinition
-        {
-            Items = [new DropItemDefinition { ItemId = 1864, Min = 1, Max = 1, Chance = chance }]
-        }
-    };
 
     [Fact]
     public void Seeded_gremlin_death_is_stable()

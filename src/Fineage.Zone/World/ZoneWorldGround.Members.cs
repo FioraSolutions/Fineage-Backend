@@ -208,7 +208,7 @@ public sealed partial class ZoneWorld
         int eventLevel = killer?.Level ?? victimLevel;
         int attackerLevel = dropAttackerLevel > 0 ? dropAttackerLevel : eventLevel;
         long now = NowUnixMs();
-        var rolls = DropRoller.RollDeath(definition, dropRng, _dropRates, victimLevel, attackerLevel, raid).ToList();
+        var rolls = DropRoller.RollDeath(definition, dropRng, _dropRates, victimLevel, attackerLevel, raid, seeded).ToList();
         if (killer != null && !seeded)
         {
             rolls.AddRange(_eventDropCatalog.RollExtra(dropRng, _dropRates, now, victimLevel, eventLevel));
@@ -219,7 +219,6 @@ public sealed partial class ZoneWorld
                     window.Groups, dropRng, _dropRates, victimLevel, eventLevel, raid: false));
             }
         }
-        // Mobius NpcTemplate.calculateDrops: a seeded monster drops only adena and seal stones (the crop replaces the rest).
         if (seeded)
             rolls = rolls.Where(s => s.ItemId is 57 or 6360 or 6361 or 6362 || IsHerb(s.ItemId)).ToList();
         if (rolls.Count == 0)

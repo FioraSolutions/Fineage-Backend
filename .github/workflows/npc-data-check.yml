@@ -90,6 +90,14 @@ jobs:
           ./scripts/generate_acis_magic_goldens.sh
           git diff --exit-code data/acis-magic-goldens.json
 
+      - name: acis-drop-goldens.json matches generator
+        run: |
+          ./scripts/generate_acis_drop_goldens.sh
+          git diff --exit-code data/acis-drop-goldens.json
+
+      - name: data/drops matches pinned aCis NPC XML
+        run: python3 scripts/gen_drops_acis.py --check
+
       - name: npc-ai-support.json reproduces from pinned CT 0
         run: python3 scripts/gen_npc_ai_support.py "$RUNNER_TEMP/mobius/L2J_Mobius_CT_0_Interlude" --check
 

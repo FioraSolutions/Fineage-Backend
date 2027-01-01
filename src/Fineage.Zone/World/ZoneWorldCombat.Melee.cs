@@ -250,7 +250,7 @@ public sealed partial class ZoneWorld
             : killer?.Level ?? npc.Level;
         if (npc.SpoilerObjectId != 0 && _dropCatalog.TryGet(npcId, out var definition))
         {
-            foreach (var stack in DropRoller.RollCorpse(definition, Rng(_dropRandom, npc), _dropRates, npc.Level, dropAttackerLevel, raid))
+            foreach (var stack in DropRoller.RollSpoil(definition, Rng(_dropRandom, npc), _dropRates, npc.Level, dropAttackerLevel, raid))
                 npc.SweepItems.Add(stack);
         }
 

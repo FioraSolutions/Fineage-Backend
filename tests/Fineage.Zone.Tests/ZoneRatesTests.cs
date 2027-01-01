@@ -47,25 +47,25 @@ public sealed class ZoneRatesTests
             NpcId = 1,
             Death = new DropDeathDefinition
             {
-                Groups =
+                Categories =
                 [
-                    new DropGroupDefinition
+                    new DropCategoryDefinition
                     {
-                        Chance = 100,
-                        Items =
+                        CategoryId = 0,
+                        Drops =
                         [
                             new DropItemDefinition
                             {
                                 ItemId = ZoneRates.AdenaItemId,
                                 Min = 10,
                                 Max = 10,
-                                Chance = 100,
+                                Chance = 1_000_000,
                             }
                         ]
                     }
                 ]
             },
-            Corpse = null,
+            Spoil = null,
         };
 
         var rates = new DropRates

@@ -108,6 +108,9 @@ run_npc_data_check() {
   git diff --exit-code data/acis-debuff-land-goldens.json
   ./scripts/generate_acis_magic_goldens.sh
   git diff --exit-code data/acis-magic-goldens.json
+  ./scripts/generate_acis_drop_goldens.sh
+  git diff --exit-code data/acis-drop-goldens.json
+  python3 scripts/gen_drops_acis.py --check
   python3 scripts/gen_npc_ai_support.py "$mob" --check
   python3 tools/check_npc_guards.py "$mob" --self-test
   python3 scripts/gen_npc_beast_shot_counts.py --self-test
