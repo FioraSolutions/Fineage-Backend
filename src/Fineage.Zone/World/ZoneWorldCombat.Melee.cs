@@ -154,6 +154,8 @@ public sealed partial class ZoneWorld
         if (TryExplodeTreasureBox(attacker, target, now))
             return;
 
+        NotifyAcisMinionAssistOnNpcDamaged(target, attacker);
+
         TrySetOverhitValues(target, attacker, damage);
         ApplyTargetDamage(target, attacker, damage);
         ApplyReflectAndAbsorb(attacker, target, damage);

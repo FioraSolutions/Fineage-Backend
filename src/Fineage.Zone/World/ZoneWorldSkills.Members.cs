@@ -140,6 +140,8 @@ public sealed partial class ZoneWorld
                 ApplyAcisPercentRecoveryAfterBuff(player, t, template, levelData);
                 if (ReferenceEquals(t, player))
                     ApplyFocusEnergyAfterCombatHit(player, request.SkillId, level);
+                if (player.Kind == ZoneEntityKind.Player)
+                    ApplyAcisAttackableSkillSeeAggro(player, [t], template, level);
             }
         });
         return null;

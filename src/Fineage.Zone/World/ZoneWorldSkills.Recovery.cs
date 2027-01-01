@@ -117,6 +117,8 @@ public sealed partial class ZoneWorld
         }
         if (hp || mp || cp)
             FanoutVitals(target, target.Kind == ZoneEntityKind.Player ? PlayerVitalsStatus(target) : StatusFor(target));
+        if (any && caster.Kind == ZoneEntityKind.Player)
+            ApplyAcisAttackableSkillSeeAggro(caster, [target], template, level);
         return any;
     }
 
