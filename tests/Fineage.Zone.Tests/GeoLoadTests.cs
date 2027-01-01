@@ -117,6 +117,30 @@ public sealed class GeoLoadTests
     }
 
     [Fact]
+    public void RequiredRegionNames_rejects_duplicate_manifest_entries()
+    {
+        string dir = Path.Combine(Path.GetTempPath(), "fineage-geo-dup-manifest-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        string manifest = Path.Combine(dir, "data", GeoSettings.RegionsManifestFile);
+        Directory.CreateDirectory(Path.GetDirectoryName(manifest)!);
+        File.WriteAllText(manifest,
+            """{"version":2,"tier":"B","regions":["20_18","20_18"]}""");
+        string? priorCwd = Environment.CurrentDirectory;
+        try
+        {
+            Environment.CurrentDirectory = dir;
+            var ex = Assert.Throws<InvalidDataException>(() => GeoSettings.RequiredRegionNames(required: true));
+            Assert.Contains("duplicate region", ex.Message, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("20_18", ex.Message, StringComparison.Ordinal);
+        }
+        finally
+        {
+            Environment.CurrentDirectory = priorCwd;
+            try { Directory.Delete(dir, recursive: true); } catch { }
+        }
+    }
+
+    [Fact]
     public void LoadDirectory_lists_concrete_file_names()
     {
         WithFixtureDir(fixtureDir =>
