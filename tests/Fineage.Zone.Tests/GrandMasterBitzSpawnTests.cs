@@ -9,29 +9,24 @@ using Fineage.Net.Host;
 namespace Fineage.Zone.Tests;
 
 /// <summary>
-/// FioraSolutions/Fineage#3281 — Grand Master Bitz (30026) in Talking Island Fighters Guild.
-/// Mobius CT 0 Interlude retail <c>(-83326, 242964, -3720)</c> clips the client interior column
-/// <c>interior_B_111</c> (center ~<c>(-83317, 243030)</c>); datapack XY is nudged south on open floor.
+/// FioraSolutions/Fineage#3281 — Grand Master Bitz (30026) spawn parity vs Mobius CT 0 Interlude
+/// <c>TalkingIsland/TalkingIslandNPCs.xml</c> (aCis Interlude C6 retail coords). Fighter Guild
+/// neighbors share the same datapack Z; geodata marks Bitz's cell partial NSWE (pillar corner).
 /// </summary>
 public sealed class GrandMasterBitzSpawnTests
 {
     const int BitzNpcId = 30_026;
     const int BitzObjectId = 60_036;
 
-    const int BitzX = -83_326, BitzY = 242_900, BitzZ = -3_720, BitzHeading = 55_344;
+    // Mobius CT 0 Interlude TalkingIsland/TalkingIslandNPCs.xml (+ pinned Mobius cache in CI docs).
+    const int BitzX = -83_326, BitzY = 242_964, BitzZ = -3_720, BitzHeading = 55_344;
 
-    // Mobius retail (documented exception baseline for #3281).
-    const int MobiusRetailY = 242_964;
-
-    // Client audit: interior_B_S.interior_B_111 column footprint (Fineage PR #3316).
-    const int ColumnCenterX = -83_317, ColumnCenterY = 243_030;
-    const int MinColumnClearanceUu = 120;
-
+    // Same file: adjacent Fighter Guild masters (no systematic XY offset vs Bitz).
     const int GwinterNpcId = 30_027;
     static readonly (int X, int Y, int Z) Gwinter = (-83_020, 242_553, -3_720);
 
     [Fact]
-    public void Ti_village_row_matches_fighters_guild_datapack_except_documented_xy_nudge()
+    public void Ti_village_row_matches_mobius_ct0_interlude_spawn()
     {
         var map = SpawnCatalog.LoadDefault().GetMap("ti_village");
         Assert.True(map.Enabled);
@@ -42,8 +37,6 @@ public sealed class GrandMasterBitzSpawnTests
         Assert.Equal(BitzHeading, bitz.Heading);
         Assert.Equal(60, bitz.RespawnDelaySeconds);
 
-        Assert.Equal(BitzX, -83_326);
-        Assert.InRange(BitzY, MobiusRetailY - 80, MobiusRetailY - 40);
         Assert.Single(SpawnCatalog.LoadDefault().Maps.Values.SelectMany(m => m.Npcs), row => row.NpcId == BitzNpcId);
     }
 
@@ -58,17 +51,7 @@ public sealed class GrandMasterBitzSpawnTests
     }
 
     [Fact]
-    public void Horizontal_clearance_from_interior_column_meets_client_audit_minimum()
-    {
-        double dx = BitzX - ColumnCenterX;
-        double dy = BitzY - ColumnCenterY;
-        double horizontal = Math.Sqrt(dx * dx + dy * dy);
-        Assert.True(horizontal >= MinColumnClearanceUu,
-            $"Bitz spawn must stay >= {MinColumnClearanceUu} UU from column center ({ColumnCenterX}, {ColumnCenterY}); got {horizontal:F1}.");
-    }
-
-    [Fact]
-    public void When_17_25_geodata_present_bitz_spawn_is_walkable_and_resolves_z_like_guild_neighbors()
+    public void When_17_25_geodata_present_bitz_resolves_z_like_guild_neighbors()
     {
         string? dir = GeoEngineTests.FindGeoDir();
         if (dir == null || !File.Exists(Path.Combine(dir, "17_25.l2j")))
@@ -81,11 +64,12 @@ public sealed class GrandMasterBitzSpawnTests
         Assert.InRange(bitzResolved, BitzZ - 20, BitzZ + 20);
         Assert.Equal(gwinterResolved, bitzResolved);
 
-        foreach (var (dx, dy) in new (int dx, int dy)[] { (0, CellSize), (0, -CellSize), (CellSize, 0), (-CellSize, 0) })
-        {
-            geo.MoveCheck(BitzX, BitzY, bitzResolved, BitzX + dx, BitzY + dy, bitzResolved, out bool blocked);
-            Assert.False(blocked, $"17_25 geodata must allow cardinal step ({dx},{dy}) from Bitz spawn after #3281 nudge.");
-        }
+        // Bitz sits on the pillar-corner cell (NSWE missing South); neighbors are fully open.
+        geo.MoveCheck(BitzX, BitzY, bitzResolved, BitzX, BitzY + CellSize, bitzResolved, out bool bitzSouthBlocked);
+        geo.MoveCheck(Gwinter.X, Gwinter.Y, gwinterResolved, Gwinter.X, Gwinter.Y + CellSize, gwinterResolved,
+            out bool gwinterSouthBlocked);
+        Assert.True(bitzSouthBlocked, "17_25 geodata blocks south from the retail Bitz tile (pillar corner).");
+        Assert.False(gwinterSouthBlocked, "adjacent Gwinter tile should stay walkable south.");
     }
 
     const int CellSize = GeoEngine.CellSize;
