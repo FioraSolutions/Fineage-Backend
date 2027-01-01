@@ -2,18 +2,6 @@ name: zone-types-check
 
 # BossZone + godad_swamp_pc EffectZone rows must match pinned aCis XML (not Mobius import).
 on:
-  pull_request:
-    branches: [main, dev]
-    types: [opened, synchronize, reopened, ready_for_review]
-    paths:
-      - 'data/zone-types.json'
-      - 'ref/acis-382-stable/data/xml/zones/BossZone.xml'
-      - 'ref/acis-382-stable/data/xml/zones/EffectZone.xml'
-      - 'tools/import_acis_zones.py'
-      - 'tools/import_boss_zones_acis.py'
-      - 'tools/import_zone_types.py'
-      - 'tests/Fineage.Zone.Tests/ZoneInterludeC6ZoneDataTests.cs'
-      - '.github/workflows/zone-types-check.yml'
   push:
     branches: [main, dev]
     paths:

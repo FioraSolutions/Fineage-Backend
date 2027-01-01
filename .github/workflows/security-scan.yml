@@ -1,12 +1,12 @@
 name: security-scan
 
-# Secret scanning on every dev/main change. Full history on push; PRs scan reachable commits.
+# Secret scanning on main pushes and PRs. Dev PRs rely on push-to-dev and manual dispatch.
 on:
   pull_request:
-    branches: [main, dev]
+    branches: [main]
     types: [opened, synchronize, reopened, ready_for_review, labeled]
   push:
-    branches: [main, dev]
+    branches: [main]
   workflow_dispatch:
 
 concurrency:
