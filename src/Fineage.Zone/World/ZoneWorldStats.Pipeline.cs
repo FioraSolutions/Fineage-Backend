@@ -8,12 +8,13 @@ namespace Fineage.Zone.World;
 public sealed partial class ZoneWorld
 {
     /// <summary>
-    /// Mobius reuse: base · (dReuse / mReuse / pReuse) · 333 / atkSpd, then Skill Mastery may snap it to 100 ms.
+    /// aCis reuse: base · (dReuse / mReuse / pReuse) · 333 / atkSpd, then <c>calcSkillMastery</c> may snap reuse to 100 ms
+    /// when reuse &gt; 10 ms (pinned L2Character cast path).
     /// </summary>
     internal int SkillReuseMsFor(ZoneEntity player, SkillDefinition template, int baseMs) =>
-        SkillReuseMsFor(player, template.MagicType == 1, baseMs, SkillPersistRules.IsDance(template.SkillId));
+        SkillReuseMsFor(player, template, template.MagicType == 1, baseMs, SkillPersistRules.IsDance(template.SkillId));
 
-    internal int SkillReuseMsFor(ZoneEntity player, bool magic, int baseMs, bool dance = false)
+    internal int SkillReuseMsFor(ZoneEntity player, SkillDefinition template, bool magic, int baseMs, bool dance = false)
     {
         var ps = PlayerStats(player);
         double mul = dance ? ps.DReuse : magic ? ps.MReuse : ps.PReuse;
@@ -22,7 +23,12 @@ public sealed partial class ZoneWorld
             return reuse;
         var attrs = EffectiveAttributes(player);
         return ZoneCombat.RollSkillMastery(
-            Rng(_combatRandom, player), ps.SkillCritical, ps.SkillCriticalProbability, attrs.StrBonus, attrs.IntBonus)
+            Rng(_combatRandom, player),
+            ps.SkillMastery,
+            ZoneCombat.IsMageClass(player.ClassId),
+            attrs.StrBonus,
+            attrs.IntBonus,
+            template)
             ? 100
             : reuse;
     }

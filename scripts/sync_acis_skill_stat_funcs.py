@@ -498,6 +498,85 @@ def operate_type(skill) -> str:
     return ot(skill)
 
 
+ACIS_STAT_EFFECTS_SCOPE_STAT = "skillMastery"
+# Mobius-only mastery stats superseded by aCis skillMastery (#1624 PR B).
+_MOBius_MASTERY_LEGACY_STATS = frozenset({"skillCritical", "skillCriticalProbability"})
+
+
+def _acis_active_skill_mastery_rows(acis: dict[int, object]) -> dict[int, list[dict]]:
+    out: dict[int, list[dict]] = {}
+    for sid, skill in acis.items():
+        if is_passive_skill(skill):
+            continue
+        try:
+            effects = [e for e in collect_stat_funcs(skill) if e.get("stat") == ACIS_STAT_EFFECTS_SCOPE_STAT]
+        except SkillStatFuncError:
+            continue
+        if effects:
+            out[sid] = normalize_effects_for_write(effects)
+    return out
+
+
+def sync_stat_effects_skill_mastery(check: bool, write: bool) -> int:
+    acis = load_acis_skill_index(ACIS_SKILLS)
+    want_by_id = _acis_active_skill_mastery_rows(acis)
+    doc = json.loads(STAT_EFFECTS_JSON.read_text())
+    rows: list[dict] = doc["skills"]
+    by_id = {int(r["skillId"]): r for r in rows}
+
+    changed: list[int] = []
+    blocked: list[tuple[int, str]] = []
+
+    for sid, want_effects in sorted(want_by_id.items()):
+        skill = acis.get(sid)
+        if skill is None:
+            blocked.append((sid, "skill missing in index"))
+            continue
+        try:
+            all_effects = normalize_effects_for_write(collect_stat_funcs(skill))
+            want_combat, _ = split_combat_and_base_stat_effects(all_effects)
+            want_skillmastery = [e for e in want_combat if e.get("stat") == ACIS_STAT_EFFECTS_SCOPE_STAT]
+        except SkillStatFuncError as e:
+            blocked.append((sid, e.message))
+            continue
+        if want_skillmastery != want_effects:
+            blocked.append((sid, "internal skillMastery extract mismatch"))
+            continue
+        row = by_id.get(sid)
+        if row is None:
+            blocked.append((sid, "no skill-stat-effects.json row (out of PR B scope to add)"))
+            continue
+        have = row.get("effects") or []
+        other = [
+            e
+            for e in have
+            if e.get("stat") != ACIS_STAT_EFFECTS_SCOPE_STAT and e.get("stat") not in _MOBIus_MASTERY_LEGACY_STATS
+        ]
+        merged = other + want_effects
+        if effects_equal(have, merged):
+            continue
+        changed.append(sid)
+        if write:
+            row["effects"] = merged
+
+    if blocked:
+        print("STAT_EFFECTS_BLOCKED:", file=sys.stderr)
+        for sid, reason in blocked:
+            print(f"  skill {sid}: {reason}", file=sys.stderr)
+
+    if changed:
+        print(f"stat-effects skillMastery would change ({len(changed)} skills): {sorted(changed)}")
+    else:
+        print("stat-effects skillMastery: OK")
+
+    if check and (changed or blocked):
+        return 1
+    if write and changed:
+        STAT_EFFECTS_JSON.write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n")
+        print(f"wrote {STAT_EFFECTS_JSON}")
+    return 0
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--check", action="store_true")
@@ -513,6 +592,7 @@ def main() -> int:
     rc = sync_passives(check=args.check, write=args.write)
     if args.include_stat_effects:
         rc |= sync_stat_effects(check=args.check, write=args.write)
+        rc |= sync_stat_effects_skill_mastery(check=args.check, write=args.write)
     else:
         rc |= sync_stat_effects_a2(check=args.check, write=args.write)
     if args.include_pvp_damage:

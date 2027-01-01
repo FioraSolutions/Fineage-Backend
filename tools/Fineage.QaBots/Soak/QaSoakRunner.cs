@@ -9,6 +9,7 @@ using Fineage.QaBots.Reporting;
 using Fineage.QaBots.Scenarios;
 using Fineage.QaBots.Sdk;
 using Fineage.QaBots.Supervisor;
+using Fineage.QaBots.Supervisor.LifeReview;
 
 namespace Fineage.QaBots.Soak;
 
@@ -47,9 +48,24 @@ public sealed class QaSoakRunner
         QaRunnerHealthSummary? runnerHealth = null;
         int disconnectCount = 0;
         TimeProvider time = options.TimeProvider ?? TimeProvider.System;
+        QaLifeReviewInterval lifeReviewInterval =
+            options.LifeReviewInterval ?? QaLifeReviewInterval.ParseFromEnvironment();
         QaSupervisorHost? supervisorHost = options.SupervisorHost;
-        if (supervisorHost is null && options.ReportDir is not null)
-            supervisorHost = QaSupervisorRunBootstrap.CreateHost(options.ReportDir);
+        QaLifeReviewHost? lifeReviewHost = options.LifeReviewHost;
+        if (options.ReportDir is not null && supervisorHost is null && lifeReviewHost is null)
+        {
+            var hosts = QaSupervisorRunBootstrap.CreateHosts(options.ReportDir, lifeReviewInterval);
+            supervisorHost = hosts.Supervisor;
+            lifeReviewHost = hosts.LifeReview;
+        }
+        else if (lifeReviewHost is null && options.ReportDir is not null)
+        {
+            string reviewDir = Path.Combine(options.ReportDir, "supervisor-reviews");
+            string reviewReproDir = Path.Combine(options.ReportDir, "supervisor-review-repro");
+            lifeReviewHost = new QaLifeReviewHost(
+                new QaLifeReviewWriter(reviewDir),
+                new QaReproReportWriter(reviewReproDir));
+        }
 
         using var hostPauses = HostPauseDetector.Start();
         await using var overload = new QaRunnerOverloadMonitor(scenario.RunnerOverloadLagMs);
@@ -96,7 +112,10 @@ public sealed class QaSoakRunner
                 var trace = new QaTraceRingBuffer();
                 var channel = new QaActionChannel(client, trace);
                 var rng = new Random(scenario.Seed * 7919 + client.BotId * 31 + 17);
-                var ctx = new QaBehaviorContext(scenario, client, channel, rng, new QaInventoryLedger());
+                var ctx = new QaBehaviorContext(scenario, client, channel, rng, new QaInventoryLedger(), lifeReviewInterval)
+                {
+                    RunTime = time
+                };
                 contexts.Add(ctx);
                 var snap = await channel.ObserveAsync(ct);
                 var state = QaServerValidator.ValidateCharacterState(scenario, snap);
@@ -155,6 +174,9 @@ public sealed class QaSoakRunner
                                 supervisorHost, ctx, snap, behavior, runId, commitSha, time);
                             QaSupervisorBridge.ObserveDeathBurst(supervisorHost, ctx, snap, runId, commitSha, time);
                         }
+
+                        QaLifeReviewBridge.ObserveAfterStep(
+                            lifeReviewHost, ctx, snap, behavior, runId, commitSha, time);
 
                         foreach (var finding in invariantRunner.CheckAll(ctx, snap))
                         {
@@ -303,8 +325,13 @@ public sealed class QaSoakRunner
                 Passed = failure is null || !failure.Contains("post_logout", StringComparison.OrdinalIgnoreCase)
             };
 
+        await QaLifeReviewBridge.FlushAtRunEndAsync(
+            lifeReviewHost, contexts, runId, commitSha, time, ct);
+
         if (supervisorHost is not null)
             await supervisorHost.DrainAsync(QaSupervisorHost.DefaultDrainBudget, ct);
+        if (lifeReviewHost is not null)
+            await lifeReviewHost.DrainAsync(QaLifeReviewHost.DefaultDrainBudget, ct);
 
         return new QaRunResult(
             QaRunCoordinator.BuildReport(
@@ -318,7 +345,8 @@ public sealed class QaSoakRunner
                 perf,
                 baseline,
                 runnerHealth,
-                supervisorHost),
+                supervisorHost,
+                lifeReviewHost),
             failure);
     }
 

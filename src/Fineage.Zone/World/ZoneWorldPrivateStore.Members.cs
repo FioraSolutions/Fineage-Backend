@@ -42,9 +42,8 @@ public sealed partial class ZoneWorld
             var listing = store.PrivateBuyList.FirstOrDefault(row => row.ItemId == stock.ItemId && row.Price == offer.Price);
             if (listing == null || listing.Count < offer.Count)
                 return PrivateStoreProtocol.Item;
-            payout = checked(payout + listing.Price * offer.Count);
-            if (payout > ShopTrade.MaxAdena)
-                return PrivateStoreProtocol.Adena;
+            if (PrivateStoreRules.TryAddLine(ref payout, listing.Price, offer.Count) is { } adenaOverflow)
+                return adenaOverflow;
             transfers.Add((listing, stock, offer.Count));
         }
 

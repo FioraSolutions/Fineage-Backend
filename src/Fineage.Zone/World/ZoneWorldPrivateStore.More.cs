@@ -74,9 +74,8 @@ public sealed partial class ZoneWorld
             var stock = store.Inventory.Find(listing.InventoryObjectId);
             if (stock == null || stock.IsEquipped || stock.Count < want.Count || stock.ItemId != listing.ItemId)
                 return PrivateStoreProtocol.Item;
-            cost = checked(cost + listing.Price * want.Count);
-            if (cost > ShopTrade.MaxAdena)
-                return PrivateStoreProtocol.Adena;
+            if (PrivateStoreRules.TryAddLine(ref cost, listing.Price, want.Count) is { } adenaOverflow)
+                return adenaOverflow;
             transfers.Add((listing, want.Count));
             covered.Add(listing.InventoryObjectId);
         }

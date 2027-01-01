@@ -37,12 +37,28 @@ public static class PrivateStoreRules
     /// <summary>Line price and running total vs <see cref="ShopTrade.MaxAdena"/>.</summary>
     public static string? AdenaLineError(long price, long count, long runningTotal)
     {
-        long line = checked(price * count);
-        if (line > ShopTrade.MaxAdena)
+        try
+        {
+            long line = checked(price * count);
+            if (line > ShopTrade.MaxAdena)
+                return PrivateStoreProtocol.Adena;
+            long next = checked(runningTotal + line);
+            if (next > ShopTrade.MaxAdena)
+                return PrivateStoreProtocol.Adena;
+            return null;
+        }
+        catch (OverflowException)
+        {
             return PrivateStoreProtocol.Adena;
-        long next = checked(runningTotal + line);
-        if (next > ShopTrade.MaxAdena)
-            return PrivateStoreProtocol.Adena;
+        }
+    }
+
+    /// <summary>Add one priced line to a purchase total; returns <see cref="PrivateStoreProtocol.Adena"/> on overflow or cap.</summary>
+    public static string? TryAddLine(ref long runningTotal, long price, long count)
+    {
+        if (AdenaLineError(price, count, runningTotal) is { } error)
+            return error;
+        runningTotal = checked(runningTotal + price * count);
         return null;
     }
 }
