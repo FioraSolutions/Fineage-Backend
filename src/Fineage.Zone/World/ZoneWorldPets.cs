@@ -265,7 +265,7 @@ public sealed partial class ZoneWorld
         SetCollarLevel(owner, pet, entity.Level);
         if (stored == null && owner.Session is { } spawnSession)
             QueuePetUpsert(spawnSession, owner, BuildStoredPetRow(owner, entity, pet));
-        SendSummonInfo(entity);
+        RefreshPetHungryGait(owner, entity, pet);
         SendPetInventory(owner, entity);
         SendPlayerActionState(owner);
         ZoneLog.Info($"pet spawn owner={owner.ObjectId} collar={collar.ObjectId} npc={npc.NpcId} lv{entity.Level} object={objectId} new={stored == null}");
@@ -353,8 +353,6 @@ public sealed partial class ZoneWorld
         info.MaxFeed = pet.Template.At(s.Level).MaxMeal;
         info.Load = (int)Math.Min(int.MaxValue, pet.Inventory.TotalWeight);
         info.MaxLoad = pet.Template.Load;
-        if (pet.Fed <= 0)
-            info.RunSpeed /= 2;
     }
 
     void SendPetInventory(ZoneEntity owner, ZoneEntity summon)
@@ -400,7 +398,7 @@ public sealed partial class ZoneWorld
 
             if (PetHungry(s, pet))
                 SelfLine(session, SysMsgPetVeryHungry, "Your pet is very hungry.");
-            SendSummonInfo(s);
+            RefreshPetHungryGait(owner, s, pet);
             return true;
         }
 
@@ -443,8 +441,22 @@ public sealed partial class ZoneWorld
             }
         }
 
-        SendSummonInfo(s);
+        RefreshPetHungryGait(owner, s, pet);
         return true;
+    }
+
+    /// <summary>aCis <c>L2PetInstance.FeedTask</c>: hungry pets walk instead of run; well-fed pets run again.</summary>
+    void RefreshPetHungryGait(ZoneEntity owner, ZoneEntity s, PetState pet)
+    {
+        bool shouldRun = !PetHungry(s, pet);
+        if (s.Running != shouldRun)
+        {
+            s.Running = shouldRun;
+            if (NetWatchersOf(s) is { Count: > 0 })
+                FanoutNetMoveType(s);
+        }
+
+        SendSummonInfo(s);
     }
 
     string ItemName(string? locale, int itemId)
@@ -578,6 +590,7 @@ public sealed partial class ZoneWorld
             FanoutVitals(s, StatusFor(s));
             SetCollarLevel(owner, pet, level);
             SavePetVitals(owner, s);
+            BroadcastPetPeerRefresh(s, owner.ObjectId);
         }
         SendSummonInfo(s);
     }
@@ -1075,7 +1088,11 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>Mobius <c>Summon.broadcastNpcInfo</c>: peers get a fresh EntitySpawn with the new name.</summary>
-    void BroadcastPetName(ZoneEntity summon, int ownerObjectId)
+    void BroadcastPetName(ZoneEntity summon, int ownerObjectId) =>
+        BroadcastPetPeerRefresh(summon, ownerObjectId);
+
+    /// <summary>aCis <c>broadcastNpcInfo</c>: level and other pawn fields seen by knownlist watchers.</summary>
+    void BroadcastPetPeerRefresh(ZoneEntity summon, int ownerObjectId)
     {
         if (NetBridge == null)
             return;

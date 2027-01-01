@@ -316,6 +316,16 @@ public sealed partial class ZoneWorld
         if (string.Equals(template.TargetType, "SELF", StringComparison.OrdinalIgnoreCase))
             return player.ObjectId;
 
+        if (SkillDefinition.IsPartyMemberTarget(template.TargetType))
+        {
+            int partyMemberId = request.TargetObjectId > 0 ? request.TargetObjectId : session.SelectedTargetId;
+            if (partyMemberId <= 0)
+                return player.ObjectId;
+            if (!_byId.TryGetValue(partyMemberId, out var partyMember))
+                return 0;
+            return IsPartyMemberSkillTarget(player, partyMember) ? partyMemberId : 0;
+        }
+
         int requested = request.TargetObjectId > 0 ? request.TargetObjectId : session.SelectedTargetId;
         if (requested <= 0)
             return player.ObjectId;
