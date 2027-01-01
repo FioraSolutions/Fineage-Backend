@@ -100,6 +100,9 @@ public sealed partial class ZoneWorld
             GlobalAggro = -10,
             RandomAnimationEnabled = ResolveRandomAnimationEnabled(def),
         };
+        if (def.NpcId > 0 && NpcMaterializeCatalog.ById.TryGetValue(def.NpcId, out var catalogTpl))
+            entity.CanMove = catalogTpl.CanMove;
+        entity.IsNoRndWalk = def.NpcType is "RaidBoss" or "GrandBoss";
         entity.BaseRunSpeed = def.RunSpeed;
         entity.BaseWalkSpeed = def.WalkSpeed;
         RefreshRunSpeed(entity);

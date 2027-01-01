@@ -211,6 +211,7 @@ public sealed partial class ZoneWorld
         RecordDamage(target, player, damage);
         ApplyQuestAttack(player, target);
         AddHate(target, player, DamageHate(damage, target.Level));
+        NotifyFactionAssist(target, player, now);
         RefreshSharedOwnerCombatStance(player, now);
 
         if (target.CurHp <= 0 && RemoveDeadNpc(target, killer: player))
@@ -271,11 +272,23 @@ public sealed partial class ZoneWorld
             StopTimedMove(npc);
             return;
         }
-        // Mobius thinkAttack: attack timeout (2 min without a fresh onEvtAttacked) drops the fight
-        // and teleports a monster back to its spawn. The teleport relocates: it runs at the stage barrier.
+        // aCis thinkAttack: attack timeout → stopHating(current), targetReconsider, else ACTIVE + walk (no teleport).
         if (npc.AttackTimeoutAtMs > 0 && now >= npc.AttackTimeoutAtMs)
         {
-            AtBarrier(() => TeleportHome(npc));
+            int timedOut = npc.AggroTargetId;
+            if (timedOut > 0)
+                StopHating(npc, timedOut);
+            int next = MostHated(npc);
+            npc.AttackTimeoutAtMs = 0;
+            if (next > 0)
+            {
+                SetAggroTarget(npc, next);
+                npc.AttackTimeoutAtMs = now + AttackTimeoutMs;
+                npc.NextMobAttackMs = now + ZoneCombat.HitTimeMs(NpcPAtkSpd(npc));
+                return;
+            }
+
+            GoActiveAfterFight(npc, now);
             return;
         }
         if (!_byId.TryGetValue(npc.AggroTargetId, out var player) ||
@@ -302,7 +315,7 @@ public sealed partial class ZoneWorld
             SetAggroTarget(npc, topHate);
         bool summonTarget = player.Summon != null;
         if (!summonTarget)
-            CallClanHelp(npc, player, now);
+            NotifyFactionAssist(npc, player, now, thinkAttackThrottle: true);
         npc.LastAiTickMs = now;
         // Mobius onEvtAfraid: the first step is away from the caster; later steps follow heading.
         if (IsFeared(npc))

@@ -165,6 +165,7 @@ public sealed partial class ZoneWorld
         TryApplyRaidCurse(target, attacker, magicSkill: false, now);
         ApplyQuestAttack(credit, target, byPet: attacker.Summon?.Pet != null);
         AddHate(target, attacker, DamageHate(damage, target.Level));
+        NotifyFactionAssist(target, attacker, now);
         if (IsGuard(target))
             CallGuardHelp(target, attacker);
         RefreshCombatStanceActor(attacker, now);

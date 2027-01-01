@@ -108,7 +108,9 @@ public sealed record NpcTemplate(
     /// Mobius <c>NpcTemplate</c> <c>randomAnimation</c> stat (default true). Folded with
     /// <see cref="NpcRandomAnimationCatalog.TypeAllowsRandomAnimation"/> at materialize.
     /// </summary>
-    bool RandomAnimation = true);
+    bool RandomAnimation = true,
+    /// <summary>aCis <c>NpcAIData.canMove</c> (default true when omitted in XML).</summary>
+    bool CanMove = true);
 
 /// <summary>One active Mobius NPC AI attack skill (id + level from skillList).</summary>
 public readonly record struct NpcAiSkill(int SkillId, int Level);
@@ -347,7 +349,8 @@ public sealed class NpcCatalog
                 row.Int is > 0 ? row.Int.Value : DefaultInt,
                 row.Con is > 0 ? row.Con.Value : DefaultCon,
                 row.Men is > 0 ? row.Men.Value : DefaultMen,
-                row.RandomAnimation ?? true));
+                row.RandomAnimation ?? true,
+                row.CanMove ?? true));
         }
 
         static IReadOnlyList<NpcAiSkill>? ParseAiSkills(List<AiSkillDto>? rows)
@@ -462,6 +465,8 @@ public sealed class NpcCatalog
         public bool? Lethalable { get; set; }
         /// <summary>Mobius <c>randomAnimation</c> on the template stat set; omitted rows default true at load.</summary>
         public bool? RandomAnimation { get; set; }
+        /// <summary>aCis <c>ai canMove</c>; omitted Mobius rows default true at load.</summary>
+        public bool? CanMove { get; set; }
     }
 
     sealed class AiSkillDto

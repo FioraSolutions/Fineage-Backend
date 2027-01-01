@@ -200,6 +200,8 @@ public sealed partial class ZoneWorld
     /// </summary>
     bool TryFollowLeader(ZoneEntity npc, long now)
     {
+        if (!NpcCanMove(npc))
+            return false;
         if (npc.LeaderObjectId <= 0 || !_byId.TryGetValue(npc.LeaderObjectId, out var leader) || leader.CurHp <= 0)
             return false;
         bool running = leader.Running;
