@@ -44,7 +44,24 @@ public sealed class GatekeeperRoutes
         IAcisTeleportLookup acis)
     {
         var mismatches = new List<GatekeeperRouteMismatch>();
-        if (!acis.TryMatchByCoords(dest.X, dest.Y, dest.Z, CoordTolerance, out var row))
+        if (fineageAdenaFee < 0)
+        {
+            if (!acis.TryMatchByCoords(dest.X, dest.Y, dest.Z, CoordTolerance, out _))
+            {
+                mismatches.Add(new(
+                    dest.NpcId,
+                    dest.List,
+                    dest.Id,
+                    dest.Name,
+                    "acis_match",
+                    $"{dest.X},{dest.Y},{dest.Z}",
+                    "no aCis teleport row within tolerance"));
+            }
+
+            return mismatches;
+        }
+
+        if (!acis.TryMatchByCoordsAndAdenaPrice(dest.X, dest.Y, dest.Z, fineageAdenaFee, CoordTolerance, out _))
         {
             mismatches.Add(new(
                 dest.NpcId,
@@ -52,21 +69,8 @@ public sealed class GatekeeperRoutes
                 dest.Id,
                 dest.Name,
                 "acis_match",
-                $"{dest.X},{dest.Y},{dest.Z}",
-                "no aCis teleport row within tolerance"));
-            return mismatches;
-        }
-
-        if (fineageAdenaFee >= 0 && fineageAdenaFee != row.Price)
-        {
-            mismatches.Add(new(
-                dest.NpcId,
-                dest.List,
-                dest.Id,
-                dest.Name,
-                "adena_fee",
-                fineageAdenaFee.ToString(),
-                row.Price.ToString()));
+                $"{dest.X},{dest.Y},{dest.Z} fee {fineageAdenaFee}",
+                "no aCis teleport row with matching coords and adena price"));
         }
 
         return mismatches;

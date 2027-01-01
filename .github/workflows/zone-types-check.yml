@@ -8,6 +8,7 @@ on:
       - 'data/zone-types.json'
       - 'ref/acis-382-stable/data/xml/zones/BossZone.xml'
       - 'ref/acis-382-stable/data/xml/zones/EffectZone.xml'
+      - 'ref/acis-382-stable/data/xml/zones/TownZone.xml'
       - 'tools/import_acis_zones.py'
       - 'tools/import_boss_zones_acis.py'
   workflow_dispatch:

@@ -8,6 +8,9 @@ public readonly record struct AcisTeleportRow(int Id, int X, int Y, int Z, int P
 public interface IAcisTeleportLookup
 {
     bool TryMatchByCoords(int x, int y, int z, int coordTolerance, out AcisTeleportRow match);
+
+    /// <summary>aCis reuses the same XYZ for multiple teleport ids with different gatekeeper prices.</summary>
+    bool TryMatchByCoordsAndAdenaPrice(int x, int y, int z, int adenaPrice, int coordTolerance, out AcisTeleportRow match);
 }
 
 /// <summary>aCis <c>data/xml/teleportLocations.xml</c> (382 datapack).</summary>
@@ -40,9 +43,7 @@ public sealed class AcisTeleportXmlIndex : IAcisTeleportLookup
     {
         foreach (var row in _rows)
         {
-            if (Math.Abs(row.X - x) <= coordTolerance &&
-                Math.Abs(row.Y - y) <= coordTolerance &&
-                Math.Abs(row.Z - z) <= coordTolerance)
+            if (WithinTolerance(row, x, y, z, coordTolerance))
             {
                 match = row;
                 return true;
@@ -52,6 +53,27 @@ public sealed class AcisTeleportXmlIndex : IAcisTeleportLookup
         match = default;
         return false;
     }
+
+    public bool TryMatchByCoordsAndAdenaPrice(
+        int x, int y, int z, int adenaPrice, int coordTolerance, out AcisTeleportRow match)
+    {
+        foreach (var row in _rows)
+        {
+            if (row.Price == adenaPrice && WithinTolerance(row, x, y, z, coordTolerance))
+            {
+                match = row;
+                return true;
+            }
+        }
+
+        match = default;
+        return false;
+    }
+
+    static bool WithinTolerance(AcisTeleportRow row, int x, int y, int z, int tolerance) =>
+        Math.Abs(row.X - x) <= tolerance &&
+        Math.Abs(row.Y - y) <= tolerance &&
+        Math.Abs(row.Z - z) <= tolerance;
 
     static int ReadCoord(XElement node, string primary, string alternate)
     {

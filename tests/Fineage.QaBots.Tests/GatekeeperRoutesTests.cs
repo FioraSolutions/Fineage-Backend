@@ -17,27 +17,37 @@ public sealed class GatekeeperRoutesTests
     }
 
     [Fact]
-    public void Fineage_roxxy_gludin_coords_differ_from_acis_until_datapack_aligned()
+    public void Fineage_roxxy_gludin_matches_acis_after_datapack_import()
     {
         var acis = new AcisTeleportXmlIndex(Root);
-        Assert.False(acis.TryMatchByCoords(-80749, 149834, -3043, GatekeeperRoutes.CoordTolerance, out _));
+        Assert.True(acis.TryMatchByCoordsAndAdenaPrice(
+            -80826, 149775, -3043, 18000, GatekeeperRoutes.CoordTolerance, out var row));
+        Assert.Equal(15, row.Id);
 
         string dataDir = GatekeeperDirectory.ResolveDataDir(null);
         var dir = GatekeeperDirectory.Load(dataDir);
         var mismatches = new GatekeeperRoutes(acis).CompareToAcis(dir)
             .Where(m => m.GatekeeperNpcId == 30006 && m.LocationId == 0)
             .ToList();
-        Assert.Contains(mismatches, m => m.Field == "acis_match");
+        Assert.Empty(mismatches);
     }
 
     [Fact]
-    public void Compare_flags_fee_mismatch_when_acis_price_differs()
+    public void All_normal_adena_gatekeeper_destinations_match_acis_pin()
+    {
+        string dataDir = GatekeeperDirectory.ResolveDataDir(null);
+        var dir = GatekeeperDirectory.Load(dataDir);
+        new GatekeeperRoutes(Root).AssertFineageMatchesAcis(dir);
+    }
+
+    [Fact]
+    public void Compare_flags_no_row_when_adena_fee_does_not_match_acis_price_at_coords()
     {
         var dest = new TeleportDestination(30006, "NORMAL", 0, "Gludin", -80826, 149775, -3043);
         var lookup = new StubTeleportLookup(new AcisTeleportRow(15, dest.X, dest.Y, dest.Z, 18001, false));
         var mismatches = GatekeeperRoutes.CompareDestination(dest, fineageAdenaFee: 18000, lookup);
         Assert.Single(mismatches);
-        Assert.Equal("adena_fee", mismatches[0].Field);
+        Assert.Equal("acis_match", mismatches[0].Field);
     }
 
     sealed class StubTeleportLookup(AcisTeleportRow row) : IAcisTeleportLookup
@@ -55,5 +65,9 @@ public sealed class GatekeeperRoutesTests
             match = default;
             return false;
         }
+
+        public bool TryMatchByCoordsAndAdenaPrice(
+            int x, int y, int z, int adenaPrice, int coordTolerance, out AcisTeleportRow match) =>
+            TryMatchByCoords(x, y, z, coordTolerance, out match) && match.Price == adenaPrice;
     }
 }

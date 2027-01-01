@@ -4,6 +4,7 @@
 Sources (not Mobius import_zone_types.py):
   - BossZone.xml — all boss polygons + stats
   - EffectZone.xml — godad_swamp_pc1…26 (Goddard swamp player poison)
+  - TownZone.xml — Primeval Isle (Town Zone) NPoly (townId 19)
 
 Usage:
   python3 tools/import_acis_zones.py
@@ -21,7 +22,10 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[1]
 BOSS_XML = REPO / "ref" / "acis-382-stable" / "data" / "xml" / "zones" / "BossZone.xml"
 EFFECT_XML = REPO / "ref" / "acis-382-stable" / "data" / "xml" / "zones" / "EffectZone.xml"
+TOWN_XML = REPO / "ref" / "acis-382-stable" / "data" / "xml" / "zones" / "TownZone.xml"
 ZONE_TYPES = REPO / "data" / "zone-types.json"
+
+PRIMEVAL_TOWN_NAME = "Primeval Isle (Town Zone)"
 
 GODAD_SWAMP_PC_PREFIX = "godad_swamp_pc"
 
@@ -147,17 +151,66 @@ def parse_acis_godad_swamp_pc_zones() -> list[dict]:
     return [by_name[f"{GODAD_SWAMP_PC_PREFIX}{i}"] for i in range(1, 27)]
 
 
-def merge_into_zone_types(boss_rows: list[dict], godad_rows: list[dict]) -> dict:
+def parse_acis_primeval_town_zone() -> dict:
+    if not TOWN_XML.is_file():
+        raise SystemExit(f"missing aCis TownZone.xml: {TOWN_XML}")
+    raw = TOWN_XML.read_text(encoding="utf-8")
+    marker = f"<!-- {PRIMEVAL_TOWN_NAME} -->"
+    if marker not in raw:
+        raise SystemExit(f"missing {marker!r} in {TOWN_XML}")
+    start = raw.rfind("<zone", 0, raw.index(marker))
+    end = raw.index("</zone>", raw.index(marker)) + len("</zone>")
+    zone = ET.fromstring(raw[start:end])
+    shape = zone.attrib["shape"]
+    if shape != "NPoly":
+        raise SystemExit(f"Primeval town zone expected NPoly, got {shape!r}")
+    stats = {s.attrib["name"]: s.attrib["val"] for s in zone.findall("stat")}
+    if stats.get("townId") != "19":
+        raise SystemExit(f"Primeval town zone townId must be 19, got {stats!r}")
+    nodes = [[int(n.attrib["x"]), int(n.attrib["y"])] for n in zone.findall("node")]
+    if len(nodes) < 3:
+        raise SystemExit(f"Primeval NPoly needs >= 3 nodes, got {len(nodes)}")
+    spawns = [
+        {"x": int(s.attrib["x"]), "y": int(s.attrib["y"]), "z": int(s.attrib["z"])}
+        for s in zone.findall("spawn")
+    ]
+    return {
+        "type": "TownZone",
+        "name": PRIMEVAL_TOWN_NAME,
+        "shape": shape,
+        "minZ": int(zone.attrib["minZ"]),
+        "maxZ": int(zone.attrib["maxZ"]),
+        "nodes": nodes,
+        "stats": stats,
+        "spawns": spawns,
+    }
+
+
+def merge_into_zone_types(boss_rows: list[dict], godad_rows: list[dict], primeval: dict) -> dict:
     payload = json.loads(ZONE_TYPES.read_text(encoding="utf-8"))
+    primeval_id = next(
+        (z.get("id") for z in payload["zones"] if z.get("name") == PRIMEVAL_TOWN_NAME),
+        None,
+    )
+    if primeval_id is not None:
+        primeval = {**primeval, "id": primeval_id}
 
     def keep(z: dict) -> bool:
         if z.get("type") == "BossZone":
             return False
         if z.get("type") == "EffectZone" and str(z.get("name", "")).startswith(GODAD_SWAMP_PC_PREFIX):
             return False
+        if z.get("name") == PRIMEVAL_TOWN_NAME:
+            return False
         return True
 
     payload["zones"] = [z for z in payload["zones"] if keep(z)] + godad_rows + boss_rows
+    # Keep Primeval near other town zones (insert before first TownZone after merge if missing).
+    insert_at = next(
+        (i for i, z in enumerate(payload["zones"]) if z.get("type") == "TownZone"),
+        len(payload["zones"]),
+    )
+    payload["zones"].insert(insert_at, primeval)
     return payload
 
 
@@ -165,7 +218,8 @@ def main() -> None:
     check_only = "--check" in sys.argv
     boss_rows = parse_acis_boss_zones()
     godad_rows = parse_acis_godad_swamp_pc_zones()
-    merged = merge_into_zone_types(boss_rows, godad_rows)
+    primeval = parse_acis_primeval_town_zone()
+    merged = merge_into_zone_types(boss_rows, godad_rows, primeval)
     expected_text = json.dumps(merged, separators=(",", ":"), ensure_ascii=False) + "\n"
     if check_only:
         actual = ZONE_TYPES.read_text(encoding="utf-8")
@@ -173,11 +227,12 @@ def main() -> None:
             print("data/zone-types.json drifts from pinned aCis zone XML", file=sys.stderr)
             print("run: python3 tools/import_acis_zones.py", file=sys.stderr)
             raise SystemExit(1)
-        print("aCis BossZone + godad_swamp_pc EffectZone data matches pin")
+        print("aCis BossZone + godad_swamp_pc EffectZone + Primeval TownZone match pin")
         return
     ZONE_TYPES.write_text(expected_text, encoding="utf-8")
     print(
-        f"wrote {len(boss_rows)} BossZone + {len(godad_rows)} godad_swamp_pc EffectZone rows into {ZONE_TYPES}"
+        f"wrote {len(boss_rows)} BossZone + {len(godad_rows)} godad_swamp_pc EffectZone + "
+        f"Primeval TownZone into {ZONE_TYPES}"
     )
 
 
