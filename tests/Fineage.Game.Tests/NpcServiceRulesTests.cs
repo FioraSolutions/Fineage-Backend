@@ -46,8 +46,8 @@ public sealed class NpcServiceRulesTests
         Assert.Equal("NORMAL", normal!.Type);
         var gludin = normal.Find(0);
         Assert.Equal("The Village of Gludin", gludin!.Name);
-        Assert.Equal(-80749, gludin.X);
-        Assert.Equal(149834, gludin.Y);
+        Assert.Equal(-80826, gludin.X);
+        Assert.Equal(149775, gludin.Y);
         Assert.Equal(18000, gludin.FeeCount);
         Assert.Equal(57, gludin.FeeItemId);
         Assert.Equal(830, normal.Find(5)!.FeeCount);

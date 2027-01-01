@@ -18,6 +18,6 @@ public sealed class SkillStatPositionalPassiveTests
             .Apply(CombatStat.CritRatePos, 100);
 
         Assert.Equal(100, front);
-        Assert.True(behind > 100);
+        Assert.Equal(171, behind, 3);
     }
 }

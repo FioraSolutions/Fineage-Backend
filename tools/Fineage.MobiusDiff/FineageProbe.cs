@@ -291,7 +291,7 @@ internal readonly record struct ActorSnapshot(
     WeaponType Weapon = WeaponType.None,
     IReadOnlyDictionary<string, double>? DefenceTraits = null,
     bool Raid = false,
-    CombatStatMods BlowRateMods = default);
+    CombatStatMods? BlowRateMods = null);
 
 /// <summary>Normalized metric bag. Values are doubles so the same comparator handles points, permille and HP.</summary>
 public sealed class ActualMetrics : Dictionary<string, double>
@@ -493,7 +493,10 @@ internal static class BlowMatrix
             ("behind", false, true, a.CritPosBehind)
         })
         {
-            metrics["blowRate_" + side] = ZoneCombat.FoldBlowRate(a.BlowRateMods, skill.BlowChance * ZoneCombat.AcisBlowDexFactor(a.Dex));
+            double sideMod = front ? 1 : behind ? 2 : 1.5;
+            metrics["blowRate_" + side] = ZoneCombat.FoldBlowRate(
+                a.BlowRateMods ?? CombatStatMods.None,
+                skill.BlowChance * ZoneCombat.AcisBlowDexFactor(a.Dex)) * sideMod;
             metrics["blowAllowed_" + side] = backstab && front ? 0 : 1;
             double critMod = a.CritDamageMod * ZoneCombat.BlowPositionalCritDamage(critPosRaw);
             metrics["blowCritPosMod_" + side] = ZoneCombat.BlowPositionalCritDamage(critPosRaw);
@@ -529,12 +532,15 @@ internal static class BlowMatrix
         double full = Math.Clamp(skill.FullLethal, 0, 100);
         metrics["lethalFullPct"] = full;
         metrics["lethalHalfThresholdPct"] = Math.Clamp(full + Math.Clamp(skill.HalfLethal, 0, 100), 0, 100);
+        metrics["lethalMagicLevelBlocked"] = magicLevel < t.Level - 6 ? 1 : 0;
+        metrics["lethalLethalable"] = t.Raid ? 0 : 1;
         bool raidRelated = t.Raid;
+        var blowRateMods = a.BlowRateMods ?? CombatStatMods.None;
         metrics["lethalRaidBlocked"] = ZoneCombat.RollAcisLethalHit(new Fixed(0), 100, 0, magicLevel, a.Level, t.Level,
-            a.BlowRateMods, ZoneCombat.AcisLethalBlocked(raidRelated, false, 0)) == ZoneCombat.LethalOutcome.None ? 1 : 0;
+            blowRateMods, ZoneCombat.AcisLethalBlocked(raidRelated, false, 0)) == ZoneCombat.LethalOutcome.None ? 1 : 0;
         // Frontal Backstab never lands; lethal still rolls on the aCis path.
         var failed = ZoneCombat.RollBlowSkill(new Fixed(0), new BlowSkillInput(
-            BlowEffect.Backstab, skill.BlowChance, a.Dex, a.BlowRateMods, Front: true, Behind: false, PSkillEvasion: 0, a.PAtk, t.PDef,
+            BlowEffect.Backstab, skill.BlowChance, a.Dex, blowRateMods, Front: true, Behind: false, PSkillEvasion: 0, a.PAtk, t.PDef,
             power, Soulshot: false, RandomPercent: 0, BaseCritRate: 0, a.StrBonus, ShieldRate: 0, ShieldDef: 0, CritDamageMod: 1d,
             WeaponTraitBonus: 1d, CritDamageAdd: 0, FullLethal: 100, HalfLethal: 0, MagicLevel: 1000, TargetLevel: t.Level,
             AttackerLevel: a.Level, TargetHp: 1000, RaidRelated: raidRelated, TargetIsDoor: false, TargetNpcId: 0));

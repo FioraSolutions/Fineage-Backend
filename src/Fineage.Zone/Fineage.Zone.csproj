@@ -42,7 +42,8 @@
     <Content Include="..\..\data\quests\**\*.*" Link="data\quests\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\data\skills.json" Link="data/skills.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\data\acis-skill-java-cast-gates.json" Link="data/acis-skill-java-cast-gates.json" CopyToOutputDirectory="PreserveNewest" />
-    <Content Include="..\..\data\acis-skill-effect-stack.json" Link="data\acis-skill-effect-stack.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\data\acis-skill-effect-stack.json" Link="data/acis-skill-effect-stack.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\data\acis-skill-tree-overrides.json" Link="data\acis-skill-tree-overrides.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\data\debuff-land-rate-acis-audit.json" Link="data/debuff-land-rate-acis-audit.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\data\interlude-skill-ids.tsv" Link="data/interlude-skill-ids.tsv" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\data\skill-trees.json" Link="data/skill-trees.json" CopyToOutputDirectory="PreserveNewest" />

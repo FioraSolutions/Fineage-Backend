@@ -14,6 +14,7 @@ namespace Fineage.Zone.Tests;
 /// </summary>
 [Collection(nameof(ZoneProcessIntegrationCollection))]
 [Trait("Category", "Integration")]
+[Trait("Category", "Postgres")]
 public sealed class SigtermShutdownTests
 {
     [Fact]
