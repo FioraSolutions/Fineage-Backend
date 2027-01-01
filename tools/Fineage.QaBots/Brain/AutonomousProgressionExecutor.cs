@@ -1,0 +1,351 @@
+using Fineage.QaBots.Behaviors;
+using Fineage.QaBots.Motors;
+using Fineage.QaBots.Scenarios;
+using Fineage.QaBots.Oracle;
+using Fineage.QaBots.Perception;
+using Fineage.QaBots.Sdk;
+
+namespace Fineage.QaBots.Brain;
+
+/// <summary>
+/// One autonomous slice: motor priorities (dead → defense → loot → rest → supply → goal) via <see cref="MotorArbiter"/>.
+/// </summary>
+public sealed class AutonomousProgressionExecutor
+{
+    public const string SliceDetail = "autonomous_progression_slice";
+
+    public async Task<QaActionResult> RunSliceAsync(
+        QaBehaviorContext ctx,
+        QaAutonomousBrainPolicyState state,
+        DateTimeOffset sliceEndsAt,
+        CancellationToken ct)
+    {
+        var channel = ctx.Channel as QaActionChannel
+            ?? throw new InvalidOperationException("autonomous_progression requires QaActionChannel");
+        var config = BuildConfig(ctx);
+        long requiredBuyAdena = ComputeRequiredBuyAdena(config);
+        Random timingRng = QaHumanTiming.CreateTimingRng(ctx.Scenario.Seed, ctx.Bot.BotId);
+        DateTimeOffset runDeadline = DateTimeOffset.UtcNow + TimeSpan.FromSeconds(ctx.Scenario.DurationSeconds);
+        DateTimeOffset deadline = sliceEndsAt < runDeadline ? sliceEndsAt : runDeadline;
+
+        var fight = new FightNpcBehavior();
+        var buy = new BuyMerchantSupplyBehavior();
+        var newbieShots = new NewbieSoulshotQuestBehavior();
+        var relocate = new QaLoadtestRelocateBehavior();
+        QaWorldSnapshot snap;
+
+        while (DateTimeOffset.UtcNow < deadline)
+        {
+            ct.ThrowIfCancellationRequested();
+            snap = await channel.ObserveAsync(ct);
+
+            _ = BotPerceptionProjector.Project(ctx, snap, "motor_slice", plan: state.LastMode?.ToString());
+
+            if (await TryPriorityMotorsAsync(channel, snap, ct))
+                continue;
+
+            state.LastExp = snap.Exp;
+            state.LastShotStack = QaShotSupply.CountShotStack(snap, config);
+
+            var decision = QaAutonomousBrainPolicy.Decide(snap, config, state, requiredBuyAdena, out QaActionResult? terminal);
+            QaAutonomousBrainPolicy.RecordDecision(state, decision);
+
+            if (terminal is not null)
+                return AppendBrainLog(terminal, state);
+
+            if (decision.Mode == QaAutonomousBrainMode.StopRun)
+                return AppendBrainLog(new QaActionResult.Ok("autonomous loop stop"), state);
+
+            QaActionResult stepResult = await ExecuteBrainModeAsync(
+                ctx,
+                config,
+                state,
+                decision,
+                channel,
+                fight,
+                buy,
+                newbieShots,
+                relocate,
+                ct);
+
+            if (stepResult is QaActionResult.ConfigurationError or QaActionResult.Stopped or QaActionResult.Refused
+                or QaActionResult.Timeout)
+                return AppendBrainLog(stepResult, state);
+
+            await QaHumanTiming.DelayAsync(
+                timingRng,
+                decision.Mode == QaAutonomousBrainMode.Hunt ? QaHumanTiming.AfterCombat : QaHumanTiming.BetweenDecisions,
+                ct);
+        }
+
+        snap = await channel.ObserveAsync(ct);
+        if (snap.Level >= config.TargetLevel)
+            return AppendBrainLog(new QaActionResult.Ok($"level {snap.Level} >= {config.TargetLevel}"), state);
+
+        if (deadline < runDeadline)
+            return new QaActionResult.Ok(SliceDetail);
+
+        return AppendBrainLog(
+            new QaActionResult.Timeout(
+                $"autonomous progression ended before target level {config.TargetLevel} (L{snap.Level})"),
+            state);
+    }
+
+    static async Task<bool> TryPriorityMotorsAsync(QaActionChannel channel, QaWorldSnapshot snap, CancellationToken ct)
+    {
+        var motors = channel.Motors;
+        if (QaAutonomousBrainPolicy.IsPlayerDead(snap))
+            return false;
+
+        channel.RefreshMotorMonitor();
+        if (channel.PollIncomingAttack(out int attacker))
+        {
+            await motors.RunReactiveDefenseAsync(attacker > 0 ? attacker : null, ct);
+            return true;
+        }
+
+        if (channel.PickNearestGroundLoot(350) is > 0)
+        {
+            await motors.RunLootAsync(ct);
+            return true;
+        }
+
+        double hp = QaAutonomousBrainPolicy.HpFraction(snap);
+        if (hp < RestMotor.MotorDefaults.SitHpFraction)
+        {
+            await motors.RunRestAsync(RestMotor.MotorDefaults, ct);
+            return true;
+        }
+
+        if (channel.IsSitting && hp < RestMotor.MotorDefaults.StandHpFraction)
+        {
+            await motors.RunRestAsync(RestMotor.MotorDefaults, ct);
+            return true;
+        }
+
+        return false;
+    }
+
+    static async Task<QaActionResult> ExecuteBrainModeAsync(
+        QaBehaviorContext ctx,
+        QaAutonomousBrainConfig config,
+        QaAutonomousBrainPolicyState state,
+        QaAutonomousBrainDecision decision,
+        QaActionChannel channel,
+        FightNpcBehavior fight,
+        BuyMerchantSupplyBehavior buy,
+        NewbieSoulshotQuestBehavior newbieShots,
+        QaLoadtestRelocateBehavior relocate,
+        CancellationToken ct) =>
+        decision.Mode switch
+        {
+            QaAutonomousBrainMode.Respawn => await RunRespawnAsync(ctx, state, channel, ct),
+            QaAutonomousBrainMode.Recover => await RunRecoverAsync(ctx, config, state, channel, ct),
+            QaAutonomousBrainMode.ReturnToHunt => await RunReturnAsync(ctx, config, relocate, ct),
+            QaAutonomousBrainMode.Rest => await RunRestSliceAsync(ctx, channel, ct),
+            QaAutonomousBrainMode.BuySoulshots => await RunBuyAsync(ctx, config, buy, ct),
+            QaAutonomousBrainMode.NewbieSoulshotQuest => await newbieShots.ExecuteAsync(ctx, ct),
+            QaAutonomousBrainMode.EnsureSoulshots => await RunEnsureShotsAsync(ctx, config, state, channel, ct),
+            QaAutonomousBrainMode.ChangeHuntingGround => await RunReturnAsync(ctx, config, relocate, ct),
+            QaAutonomousBrainMode.Hunt => await RunHuntOnceAsync(ctx, config, fight, channel, ct),
+            _ => new QaActionResult.Ok($"skip {decision.Mode}"),
+        };
+
+    static QaAutonomousBrainConfig BuildConfig(QaBehaviorContext ctx)
+    {
+        var step = ctx.CurrentStep;
+        return new QaAutonomousBrainConfig
+        {
+            PreferredHuntingGroundId = step?.HuntingGroundId ?? ctx.Scenario.HuntingGroundId,
+            TargetLevel = step?.TargetLevel ?? ctx.Scenario.TargetLevel ?? 6,
+            ShotItemId = step?.ShotItemId ?? 1835,
+            MinShotStack = 50,
+            BuyCount = step?.BuyCount ?? 200,
+            MerchantNpcTemplateId = step?.MerchantNpcTemplateId,
+            BuyListId = step?.BuyListId,
+            BuyItemId = step?.BuyItemId ?? step?.ShotItemId ?? 1835,
+        };
+    }
+
+    static long ComputeRequiredBuyAdena(QaAutonomousBrainConfig config)
+    {
+        if (config.MerchantNpcTemplateId is null || config.BuyListId is null || config.BuyItemId is null)
+            return 0;
+        var oracle = new AcisShopPriceOracle(AcisClassSkillOracle.FindRepoRoot());
+        int unit = oracle.RequirePrice(config.BuyListId.Value, config.BuyItemId.Value);
+        return (long)unit * config.BuyCount;
+    }
+
+    static async Task<QaActionResult> RunRespawnAsync(
+        QaBehaviorContext ctx,
+        QaAutonomousBrainPolicyState state,
+        QaActionChannel channel,
+        CancellationToken ct)
+    {
+        var result = await channel.ReviveToVillageAsync(ctx.CommandBudget, ct);
+        if (result is QaActionResult.Ok)
+            state.DeathRecoveryPhase = QaDeathRecoveryPhase.Recovering;
+        return result;
+    }
+
+    static async Task<QaActionResult> RunRecoverAsync(
+        QaBehaviorContext ctx,
+        QaAutonomousBrainConfig config,
+        QaAutonomousBrainPolicyState state,
+        QaActionChannel channel,
+        CancellationToken ct)
+    {
+        QaWorldSnapshot snap = await channel.ObserveAsync(ct);
+        if (QaAutonomousBrainPolicy.HpFraction(snap) >= config.RestStopHpFraction)
+        {
+            state.DeathRecoveryPhase = QaDeathRecoveryPhase.Returning;
+            return new QaActionResult.Ok("recovered hp");
+        }
+
+        var outcome = await channel.Motors.RunRestAsync(RestMotor.MotorDefaults, ct);
+        snap = await channel.ObserveAsync(ct);
+        if (QaAutonomousBrainPolicy.HpFraction(snap) >= config.RestStopHpFraction)
+            state.DeathRecoveryPhase = QaDeathRecoveryPhase.Returning;
+        return outcome == RestMotorOutcome.Dead
+            ? new QaActionResult.Ok("recovering while dead")
+            : new QaActionResult.Ok($"rest {outcome}");
+    }
+
+    static async Task<QaActionResult> RunReturnAsync(
+        QaBehaviorContext ctx,
+        QaAutonomousBrainConfig config,
+        QaLoadtestRelocateBehavior relocate,
+        CancellationToken ct)
+    {
+        QaWorldSnapshot snap = await ctx.Channel.ObserveAsync(ct);
+        var (hx, hy, hz) = QaHuntingGroundTravel.ResolveHuntAnchor(ctx.Scenario, config, snap.Level);
+        var prior = ctx.CurrentStep;
+        ctx.CurrentStep = new QaScenarioStep
+        {
+            Waypoints = [new QaWaypoint { X = hx, Y = hy, Z = hz }],
+            HuntingGroundId = config.PreferredHuntingGroundId ?? ctx.Scenario.HuntingGroundId,
+        };
+        try
+        {
+            QaActionResult result = QaAutonomousReturnPath.PreferLoadtestTeleport(ctx.Scenario)
+                ? await relocate.ExecuteAsync(ctx, ct)
+                : await new MoveToBehavior().ExecuteAsync(ctx, ct);
+            if (result is QaActionResult.Ok)
+                ctx.ProgressCounter++;
+            return result;
+        }
+        finally
+        {
+            ctx.CurrentStep = prior;
+        }
+    }
+
+    static async Task<QaActionResult> RunRestSliceAsync(
+        QaBehaviorContext ctx,
+        QaActionChannel channel,
+        CancellationToken ct)
+    {
+        ctx.AutonomousState.IsResting = true;
+        var outcome = await channel.Motors.RunRestAsync(RestMotor.MotorDefaults, ct);
+        var snap = await channel.ObserveAsync(ct);
+        if (QaAutonomousBrainPolicy.HpFraction(snap) >= RestMotor.MotorDefaults.StandHpFraction)
+            ctx.AutonomousState.IsResting = false;
+        return new QaActionResult.Ok($"rest {outcome}");
+    }
+
+    static async Task<QaActionResult> RunBuyAsync(
+        QaBehaviorContext ctx,
+        QaAutonomousBrainConfig config,
+        BuyMerchantSupplyBehavior buy,
+        CancellationToken ct)
+    {
+        var prior = ctx.CurrentStep;
+        ctx.CurrentStep = new QaScenarioStep
+        {
+            MerchantNpcTemplateId = config.MerchantNpcTemplateId,
+            BuyListId = config.BuyListId,
+            BuyItemId = config.BuyItemId,
+            BuyCount = config.BuyCount,
+        };
+        try
+        {
+            return await buy.ExecuteAsync(ctx, ct);
+        }
+        finally
+        {
+            ctx.CurrentStep = prior;
+        }
+    }
+
+    static async Task<QaActionResult> RunEnsureShotsAsync(
+        QaBehaviorContext ctx,
+        QaAutonomousBrainConfig config,
+        QaAutonomousBrainPolicyState state,
+        QaActionChannel channel,
+        CancellationToken ct)
+    {
+        QaWorldSnapshot snap = await channel.ObserveAsync(ct);
+        int shotItemId = QaShotSupply.ResolveAutoShotItemId(snap, config);
+        var enable = await channel.EnableAutoSoulshotAsync(shotItemId, enable: true, ctx.CommandBudget, ct);
+        if (enable is not QaActionResult.Ok)
+            return enable;
+
+        state.AutoSoulshotEnabled = true;
+        ctx.ProgressCounter++;
+        return new QaActionResult.Ok("auto soulshot enabled");
+    }
+
+    static async Task<QaActionResult> RunHuntOnceAsync(
+        QaBehaviorContext ctx,
+        QaAutonomousBrainConfig config,
+        FightNpcBehavior fight,
+        QaActionChannel channel,
+        CancellationToken ct)
+    {
+        QaWorldSnapshot snap = await channel.ObserveAsync(ct);
+        string groundId = ctx.CurrentStep?.HuntingGroundId ?? config.PreferredHuntingGroundId ?? ctx.Scenario.HuntingGroundId
+            ?? HuntingGroundSelector.SelectForLevel(snap.Level, null).Id;
+        var ground = HuntingGroundSelector.SelectForLevel(snap.Level, groundId);
+        int mobId = HuntingGroundSelector.PrimaryMobId(ground);
+
+        var prior = ctx.CurrentStep;
+        ctx.CurrentStep = new QaScenarioStep { FightNpcTemplateId = mobId };
+        try
+        {
+            int killsBefore = ctx.Bot.ObservationLog.Tracker.KillsBySelf;
+            var hunt = await channel.Motors.HuntOnceAsync(mobId, ct);
+            var result = hunt.ToActionResult();
+            if (ctx.Bot.ObservationLog.Tracker.KillsBySelf > killsBefore)
+            {
+                ctx.ProgressCounter++;
+                ctx.Ledger.Note(QaInventoryChangeCause.Loot, "kill completed");
+                await channel.Motors.RunLootAsync(ct);
+                return new QaActionResult.Ok("npc kill confirmed");
+            }
+
+            return result;
+        }
+        finally
+        {
+            ctx.CurrentStep = prior;
+        }
+    }
+
+    static QaActionResult AppendBrainLog(QaActionResult result, QaAutonomousBrainPolicyState state)
+    {
+        string tail = state.ImportantEvents.Count == 0
+            ? ""
+            : " | brain_events=" + string.Join(
+                ";",
+                state.ImportantEvents.Select(e => $"{e.Mode}:{e.Reason}"));
+        return result switch
+        {
+            QaActionResult.Ok ok => ok with { Detail = ok.Detail + tail },
+            QaActionResult.Stopped s => s with { Detail = s.Detail + tail },
+            QaActionResult.ConfigurationError c => c with { Detail = c.Detail + tail },
+            QaActionResult.Timeout t => t with { Detail = t.Detail + tail },
+            QaActionResult.Refused r => r with { Detail = r.Detail + tail },
+            _ => result,
+        };
+    }
+}

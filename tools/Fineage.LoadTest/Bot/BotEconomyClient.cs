@@ -11,8 +11,11 @@ public sealed partial class FineageBotClient
             NetCodec.EncodeTeleportToLocation(new TeleportToLocationNetMsg { X = x, Y = y, Z = z }), ct);
 
     /// <summary>Retail post-teleport ack so <c>ClientTeleportPending</c> clears and movement/actions are allowed.</summary>
+    public int ClientAppearingSendCount { get; private set; }
+
     public async Task CompleteClientTeleportAppearingAsync(CancellationToken ct, string phase)
     {
+        ClientAppearingSendCount++;
         int appearMark = _observation.FrameCount;
         await ZoneWriteAsync(NetOpcode.Appearing, NetCodec.EncodeAppearing(), ct).ConfigureAwait(false);
         var appearDeadline = DateTimeOffset.UtcNow.AddSeconds(4);

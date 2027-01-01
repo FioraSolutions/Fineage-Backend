@@ -70,7 +70,7 @@ public sealed class QaLifeReviewTracker
         DateTimeOffset now = time.GetUtcNow();
         EnsureWindowOpen(ctx, snapshot, now);
 
-        int trackerDeaths = ctx.Bot.ObservationLog.Tracker.DeathsSeen;
+        int trackerDeaths = ctx.Bot.ObservationLog.Tracker.SelfDeaths;
         if (trackerDeaths < _deathsBaseline)
             ResyncObservationBaselines(ctx, snapshot);
         else if (trackerDeaths > _lastTrackerDeaths)
@@ -164,7 +164,7 @@ public sealed class QaLifeReviewTracker
 
     void ResyncObservationBaselines(QaBehaviorContext ctx, QaWorldSnapshot snapshot)
     {
-        int deaths = ctx.Bot.ObservationLog.Tracker.DeathsSeen;
+        int deaths = ctx.Bot.ObservationLog.Tracker.SelfDeaths;
         _deathsBaseline = deaths;
         _lastTrackerDeaths = deaths;
         _lastObservedExp = snapshot.Exp;

@@ -368,6 +368,7 @@ public sealed class BotObservationLog
 
         int _killsBySelf;
         int _deathsSeen;
+        int _selfDeaths;
         readonly Dictionary<int, int> _knownSkills = new();
         int _selfCurMp;
         int _selfMaxMp;
@@ -384,6 +385,8 @@ public sealed class BotObservationLog
         public int KillsBySelf => _killsBySelf;
         /// <summary>EntityDie frames for any watched entity.</summary>
         public int DeathsSeen => _deathsSeen;
+        /// <summary>EntityDie frames where the dead entity is this bot.</summary>
+        public int SelfDeaths => _selfDeaths;
         public int SkillSampleCount => _skillSampleCount;
         public int AttackTimeoutCount => _attackTimeoutCount;
         public int SkillTimeoutCount => _skillTimeoutCount;
@@ -489,6 +492,7 @@ public sealed class BotObservationLog
             t._lastCommandTargetDistance = _lastCommandTargetDistance;
             t._killsBySelf = _killsBySelf;
             t._deathsSeen = _deathsSeen;
+            t._selfDeaths = _selfDeaths;
             foreach (var (skill, ready) in _skillReadyAt)
                 t._skillReadyAt[skill] = ready;
             t._spawnObservations.AddRange(_spawnObservations);
@@ -662,6 +666,8 @@ public sealed class BotObservationLog
                     {
                         var die = NetCodec.DecodeEntityDie(payload);
                         _deathsSeen++;
+                        if (_selfEntityValue != 0 && die.EntityValue == _selfEntityValue)
+                            _selfDeaths++;
                         if (_selfEntityValue != 0 && (ulong)(uint)die.KillerObjectId == _selfEntityValue)
                             _killsBySelf++;
                         if (_byValue.TryGetValue(die.EntityValue, out var dead))

@@ -2,6 +2,7 @@ using Fineage.LoadTest.Bot;
 using Fineage.LoadTest.Metrics;
 using Fineage.LoadTest.Models;
 using Fineage.QaBots.Behaviors;
+using Fineage.QaBots.Brain;
 using Fineage.QaBots.Invariants;
 using Fineage.QaBots.Reporting;
 using Fineage.QaBots.Scenarios;
@@ -131,24 +132,41 @@ public sealed class QaRunCoordinator
                         QaInventoryChangeCause.UseItem,
                         $"step {step.Id} ({step.Behavior})");
 
-                    using var stepBudget = CancellationTokenSource.CreateLinkedTokenSource(runCt);
-                    stepBudget.CancelAfter(QaScenarioTiming.StepBudget(scenario));
-                    try
+                    bool autonomous = string.Equals(
+                        step.Behavior,
+                        AutonomousProgressionBehavior.NameConst,
+                        StringComparison.Ordinal);
+                    QaActionResult result = new QaActionResult.Ok("noop");
+                    do
                     {
-                        return (ctx, await behavior.ExecuteAsync(ctx, stepBudget.Token));
+                        using var stepBudget = CancellationTokenSource.CreateLinkedTokenSource(runCt);
+                        stepBudget.CancelAfter(QaScenarioTiming.StepBudget(scenario));
+                        try
+                        {
+                            result = await behavior.ExecuteAsync(ctx, stepBudget.Token);
+                        }
+                        catch (OperationCanceledException) when (!runCt.IsCancellationRequested && !autonomous)
+                        {
+                            string diag = QaStepDiagnostics.DescribeFleet(stepTargets);
+                            return (ctx, new QaActionResult.Timeout(
+                                $"step exceeded {scenario.CommandTimeoutSeconds}s command budget; {diag}"));
+                        }
+                        catch (OperationCanceledException) when (!runCt.IsCancellationRequested && autonomous)
+                        {
+                            result = new QaActionResult.Ok(AutonomousProgressionExecutor.SliceDetail);
+                        }
+                        catch (OperationCanceledException) when (runCt.IsCancellationRequested)
+                        {
+                            string diag = QaStepDiagnostics.DescribeFleet(stepTargets);
+                            return (ctx, new QaActionResult.Timeout(
+                                $"scenario wall clock {QaScenarioTiming.WallClockSeconds(scenario)}s exceeded at step {step.Id}; {diag}"));
+                        }
                     }
-                    catch (OperationCanceledException) when (!runCt.IsCancellationRequested)
-                    {
-                        string diag = QaStepDiagnostics.DescribeFleet(stepTargets);
-                        return (ctx, new QaActionResult.Timeout(
-                            $"step exceeded {scenario.CommandTimeoutSeconds}s command budget; {diag}"));
-                    }
-                    catch (OperationCanceledException) when (runCt.IsCancellationRequested)
-                    {
-                        string diag = QaStepDiagnostics.DescribeFleet(stepTargets);
-                        return (ctx, new QaActionResult.Timeout(
-                            $"scenario wall clock {QaScenarioTiming.WallClockSeconds(scenario)}s exceeded at step {step.Id}; {diag}"));
-                    }
+                    while (autonomous
+                        && AutonomousProgressionBehavior.IsSliceContinuation(result)
+                        && !runCt.IsCancellationRequested);
+
+                    return (ctx, result);
                 });
                 foreach (var finished in await Task.WhenAll(tasks))
                 {

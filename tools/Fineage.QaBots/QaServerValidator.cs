@@ -74,14 +74,25 @@ public static class QaServerValidator
         return new QaServerValidationResult(true, null, null);
     }
 
-    public static QaServerValidationResult ValidateCharacterState(QaScenario scenario, QaWorldSnapshot snapshot)
+    public static QaServerValidationResult ValidateCharacterState(
+        QaScenario scenario,
+        QaWorldSnapshot snapshot,
+        bool allowPanelResumeAboveExpectedLevel = false)
     {
-        if (snapshot.Level != scenario.ExpectedStartingLevel)
+        if (!allowPanelResumeAboveExpectedLevel && snapshot.Level != scenario.ExpectedStartingLevel)
         {
             return new QaServerValidationResult(
                 false,
                 "starting_level_mismatch",
                 $"expected level {scenario.ExpectedStartingLevel}, observed {snapshot.Level}");
+        }
+
+        if (allowPanelResumeAboveExpectedLevel && snapshot.Level < scenario.ExpectedStartingLevel)
+        {
+            return new QaServerValidationResult(
+                false,
+                "starting_level_mismatch",
+                $"expected at least level {scenario.ExpectedStartingLevel}, observed {snapshot.Level}");
         }
 
         if (scenario.ForbidLoadtestCombat)

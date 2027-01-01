@@ -34,8 +34,7 @@ var app = builder.Build();
 
 app.Use(async (context, next) =>
 {
-    if (string.Equals(context.Request.Path.Value, "/", StringComparison.OrdinalIgnoreCase)
-        || context.Request.Path.StartsWithSegments("/api"))
+    if (context.Request.Path.StartsWithSegments("/api"))
     {
         if (string.IsNullOrEmpty(panelToken))
         {
@@ -52,9 +51,10 @@ app.Use(async (context, next) =>
             auth = $"Bearer {queryToken[0]}";
         }
 
-        if (!QaPanelAuth.TryValidateBearer(auth, panelToken, out _))
+        if (!QaPanelAuth.TryValidateBearer(auth, panelToken, out string failure))
         {
             context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            await context.Response.WriteAsync(failure).ConfigureAwait(false);
             return;
         }
     }
@@ -218,6 +218,7 @@ static object ToBotDto(QaBotLiveSnapshot snap, bool includeDetail = false)
         snap.CurrentQuestId,
         snap.Kills,
         snap.Deaths,
+        snap.Adena,
         snap.AnomalyCount,
         snap.RestartCount,
         snap.LastError,

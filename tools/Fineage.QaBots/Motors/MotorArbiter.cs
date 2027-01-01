@@ -49,6 +49,29 @@ public sealed class MotorArbiter
             async token => await new LootMotor(_protocol, _move).LootOwnDropsAsync(token),
             ct);
 
+    public Task<bool> RunReactiveDefenseAsync(int? attackerObjectId, CancellationToken ct) =>
+        RunExclusivePassiveBoolAsync(
+            MotorPriority.ReactiveDefense,
+            async token => await new ReactiveDefenseMotor(_protocol).DefendAsync(attackerObjectId, token),
+            ct);
+
+    async Task<bool> RunExclusivePassiveBoolAsync(
+        MotorPriority priority,
+        Func<CancellationToken, Task<bool>> motor,
+        CancellationToken outerCt)
+    {
+        bool result = false;
+        await RunExclusiveAsync(
+            priority,
+            async token =>
+            {
+                result = await motor(token);
+                return MoveResult.Arrived($"defense={result}");
+            },
+            outerCt);
+        return result;
+    }
+
     async Task<RestMotorOutcome> RunExclusivePassiveAsync(
         MotorPriority priority,
         Func<CancellationToken, Task<RestMotorOutcome>> motor,

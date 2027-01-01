@@ -20,4 +20,11 @@ public static class QaScenarioTiming
 
     public static TimeSpan StepBudget(QaScenario scenario) =>
         TimeSpan.FromSeconds(Math.Max(1, scenario.CommandTimeoutSeconds));
+
+    public static TimeSpan AutonomousSliceBudget(QaScenario scenario)
+    {
+        int seconds = Math.Max(1, scenario.CommandTimeoutSeconds);
+        int margin = Math.Min(12, seconds / 5);
+        return TimeSpan.FromSeconds(Math.Max(15, seconds - margin));
+    }
 }

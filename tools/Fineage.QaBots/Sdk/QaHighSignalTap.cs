@@ -6,7 +6,7 @@ namespace Fineage.QaBots.Sdk;
 public sealed class QaHighSignalTap
 {
     int _rejectIndex;
-    int _deathsSeen;
+    int _selfDeaths;
     long _lastExp;
     int _lastLevel;
 
@@ -20,12 +20,12 @@ public sealed class QaHighSignalTap
             ring.Record("reject", code, "inbound Reject", at == default ? time.GetUtcNow() : at);
         }
 
-        int deaths = tracker.DeathsSeen;
-        if (deaths > _deathsSeen)
+        int deaths = tracker.SelfDeaths;
+        if (deaths > _selfDeaths)
         {
-            int delta = deaths - _deathsSeen;
-            _deathsSeen = deaths;
-            ring.Record("death", "player_death", $"deaths +{delta} (total {deaths})", time.GetUtcNow());
+            int delta = deaths - _selfDeaths;
+            _selfDeaths = deaths;
+            ring.Record("death", "player_death", $"self deaths +{delta} (total {deaths})", time.GetUtcNow());
         }
 
         long exp = tracker.SelfExp;

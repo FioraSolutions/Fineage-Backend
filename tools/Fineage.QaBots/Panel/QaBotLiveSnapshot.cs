@@ -29,6 +29,7 @@ public sealed class QaBotLiveSnapshot
     public string? CurrentQuestId { get; set; }
     public int Kills { get; set; }
     public int Deaths { get; set; }
+    public long Adena { get; set; }
     public int AnomalyCount { get; set; }
     public int RestartCount { get; set; }
     public string? LastError { get; set; }

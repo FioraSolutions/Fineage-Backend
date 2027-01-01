@@ -9,16 +9,28 @@ namespace Fineage.QaBots.Sdk;
 public sealed partial class QaActionChannel : IQaActionChannel
 {
     readonly FineageBotClient _bot;
+    readonly BotMotorProtocol _motorProtocol;
     readonly List<QaPendingCommand> _pending = [];
 
     public QaActionChannel(FineageBotClient bot, QaTraceRingBuffer trace)
     {
         _bot = bot;
         Trace = trace;
-        Motors = new MotorArbiter(new BotMotorProtocol(_bot, trace));
+        _motorProtocol = new BotMotorProtocol(_bot, trace);
+        Motors = new MotorArbiter(_motorProtocol);
     }
 
     public MotorArbiter Motors { get; }
+
+    public bool IsSitting => _motorProtocol.IsSitting;
+
+    public void RefreshMotorMonitor() => _motorProtocol.NoteObservationFrames();
+
+    public bool PollIncomingAttack(out int attackerObjectId) =>
+        _motorProtocol.PollIncomingAttack(out attackerObjectId);
+
+    public int? PickNearestGroundLoot(int maxRange) =>
+        _bot.ObservationLog.TryPickNearestGroundItem(_bot.SelfObjectId, maxRange);
 
     public int BotId => _bot.BotId;
     public QaTraceRingBuffer Trace { get; }
@@ -223,7 +235,7 @@ public sealed partial class QaActionChannel : IQaActionChannel
             NetCodec.EncodeReviveRequest(new ReviveRequestNetMsg { Action = DeathProtocol.ReviveToVillage }),
             ct);
 
-        return await WaitUntilAsync(
+        QaActionResult reviveResult = await WaitUntilAsync(
             budget,
             ct,
             () =>
@@ -233,11 +245,20 @@ public sealed partial class QaActionChannel : IQaActionChannel
                     return new QaActionResult.Ok("revived to village");
                 if (_bot.ObservationLog.ContainsOpcodeAfter(mark, NetOpcode.Revive))
                     return new QaActionResult.Ok("revive opcode observed");
+                if (_bot.ObservationLog.ContainsOpcodeAfter(mark, NetOpcode.TeleportToLocation))
+                    return new QaActionResult.Ok("revive teleport observed");
                 if (_bot.ObservationLog.ContainsRejectAfter(mark, out string? code))
                     return new QaActionResult.Refused(code ?? "reject", "revive rejected");
                 return null;
             },
             "revive to village timed out");
+
+        if (reviveResult is QaActionResult.Ok)
+        {
+            await _bot.CompleteClientTeleportAppearingAsync(ct, "revive_to_village").ConfigureAwait(false);
+        }
+
+        return reviveResult;
     }
 
     public async Task<QaActionResult> RelogAsync(TimeSpan budget, CancellationToken ct)
