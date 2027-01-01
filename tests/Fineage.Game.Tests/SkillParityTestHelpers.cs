@@ -9,6 +9,9 @@ static class SkillParityTestHelpers
 {
     /// <summary>Godad swamp pc EffectZone skills imported from aCis XML (<c>scripts/sync_acis_effect_zone_skills.py</c>).</summary>
     public static HashSet<int> AcisEffectZoneSkillIds() => [4146, 4148];
+
+    /// <summary>aCis-only skills merged into skills.json without a Mobius CT0 snapshot row (CP potions, etc.).</summary>
+    public static HashSet<int> AcisMergedSkillIdsWithoutMobiusSnapshot() => [2166];
     public static HashSet<int> NpcAiSupportSkillIds()
     {
         var path = Path.GetFullPath(
