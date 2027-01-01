@@ -12,6 +12,12 @@ public sealed class ZoneAbnormalEntry
     /// antidote needs the same string Mobius compares. Empty when the skill carries no type.
     /// </summary>
     public string Slot { get; set; } = "";
+    /// <summary>aCis <c>L2Effect._stackType</c> (e.g. <c>pa_up</c>). <c>none</c> when unset.</summary>
+    public string StackType { get; set; } = "none";
+    /// <summary>aCis <c>L2Effect._stackOrder</c> — higher order wins the stack group.</summary>
+    public float StackOrder { get; set; }
+    /// <summary>aCis <c>L2Effect.getInUse()</c> — only in-use rows fold combat stats.</summary>
+    public bool StackInUse { get; set; } = true;
     public long ExpiresAtUnixMs { get; set; }
     /// <summary>Next DamOverTime tick (unix ms). 0 = fire on the first abnormal tick.</summary>
     public long NextDotAtUnixMs { get; set; }

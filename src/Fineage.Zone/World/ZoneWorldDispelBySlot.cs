@@ -16,6 +16,30 @@ namespace Fineage.Zone.World;
 /// </summary>
 public sealed partial class ZoneWorld
 {
+    /// <summary>
+    /// Mobius <c>DispelBySlotProbability</c> on abnormal land (Block Shield, Mass Mage Bane, servitor debuffs).
+    /// Runs before the skill's own abnormal is applied.
+    /// </summary>
+    void RunDispelBySlotProbabilityOnLand(ZoneEntity target, int skillId, int skillLevel, ZoneEntity? caster)
+    {
+        if (!_skillEffects.TryGet(skillId, out var rows))
+            return;
+        int removed = 0;
+        foreach (var row in rows)
+        {
+            if (!row.Name.Equals("DispelBySlotProbability", StringComparison.OrdinalIgnoreCase))
+                continue;
+            int rate = row.Rate > 0 ? row.Rate : 100;
+            if (caster != null && Rng(_combatRandom, caster).Next(100) >= rate)
+                continue;
+            foreach (var (slot, count) in CleansedSlots([row], skillLevel))
+                removed += ZoneAbnormals.DispelBySlot(target.Abnormals, slot, count);
+        }
+
+        if (removed > 0)
+            FanoutAbnormal(target);
+    }
+
     string? TrySkillUseDispelBySlot(
         ZoneSession session,
         ZoneEntity player,

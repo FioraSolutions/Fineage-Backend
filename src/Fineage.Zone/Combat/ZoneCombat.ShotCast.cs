@@ -34,6 +34,12 @@ public static partial class ZoneCombat
             signetSkillIds != null && signetSkillIds.Contains(template.SkillId);
 
         public static bool SpiritshotCastSpeedAtStart(int spiritshotCharge) => spiritshotCharge > 0;
+
+        /// <summary>
+        /// aCis effect handlers call <c>setChargedShot(SPIRITSHOT, skill.isStaticReuse())</c> (pinned Mdam / L2SkillDrain):
+        /// static-reuse skills keep the charge instead of discharging and running <c>rechargeShots</c>.
+        /// </summary>
+        public static bool RetainsSpiritshotChargeAfterEffect(SkillDefinition template) => template.StaticReuse;
     }
 
     /// <summary>
