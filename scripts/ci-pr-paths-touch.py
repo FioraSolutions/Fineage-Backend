@@ -101,6 +101,17 @@ GUARD_GLOBS: dict[str, tuple[str, ...]] = {
         ".github/workflows/pr-guards.yml",
         "scripts/ci-pr-guards.sh",
     ),
+    "acis-regen-check": (
+        "src/Fineage.Zone/Combat/ZoneRegen.cs",
+        "src/Fineage.Zone/World/ZoneWorldRegen*.cs",
+        "tools/Fineage.QaBots/Oracle/PinnedAcisRegenFormulas.cs",
+        "scripts/check_acis_regen_formulas.py",
+        "tests/Fineage.Zone.Tests/ZoneRegenTests.cs",
+        "tests/Fineage.Zone.Tests/ZoneRecoveryAndCpRegenTests.cs",
+        ".github/workflows/pr-guards.yml",
+        "scripts/ci-pr-guards.sh",
+        "scripts/ci-pr-paths-touch.py",
+    ),
     "zone-types-check": (
         "data/zone-types.json",
         "ref/acis-382-stable/data/xml/zones/BossZone.xml",

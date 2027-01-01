@@ -8,29 +8,23 @@ using Xunit;
 namespace Fineage.Zone.Tests;
 
 /// <summary>
-/// Mobius <c>Formulas.calcCpRegen</c> (template row × level mod × CON, then <c>REGENERATE_CP_RATE</c>, then posture)
-/// and the generic recovery handlers (Braveheart 440 CpHeal, ManaHealByLevel factor).
+/// aCis <c>calcCpRegen</c> through the zone pipeline (init × <c>REGENERATE_CP_RATE</c> × posture)
+/// and recovery handlers (Braveheart, ManaHealByLevel).
 /// </summary>
 public sealed class ZoneCpRegenFormulaTests
 {
     const double ConBonus = 1.58;
 
     [Fact]
-    public void Base_cp_rows_follow_the_datapack_plateaus()
+    public void Cp_init_uses_base_hp_reg_and_level_add()
     {
-        Assert.Equal(2.0, ZoneRegen.BaseCpRate(1));
-        Assert.Equal(2.0, ZoneRegen.BaseCpRate(10));
-        Assert.Equal(2.5, ZoneRegen.BaseCpRate(11));
-        Assert.Equal(3.5, ZoneRegen.BaseCpRate(21));
-        Assert.Equal(8.5, ZoneRegen.BaseCpRate(80));
+        Assert.Equal(ZoneRegen.HpInit(11, ZoneRegen.DefaultBaseHpReg, ConBonus), ZoneRegen.CpInit(11, ZoneRegen.DefaultBaseHpReg, ConBonus), 9);
     }
 
     [Fact]
-    public void Cp_init_is_the_row_times_level_mod_times_CON_floored_at_one()
+    public void Cp_init_floors_at_one_before_stat_fold()
     {
-        // Level 1: 2.0 × 0.9 × 1.58 = 2.844, already above the max(1, …) floor.
-        Assert.Equal(2.0 * 0.9 * ConBonus, ZoneRegen.CpInit(1, ConBonus), 6);
-        Assert.Equal(1.0, ZoneRegen.CpInit(1, conBonus: 0.1), 6);
+        Assert.Equal(1.0, ZoneRegen.CpInit(1, ZoneRegen.DefaultBaseHpReg, conBonus: 0.1), 6);
     }
 
     [Fact]
@@ -60,6 +54,8 @@ public sealed class ZoneCpRegenTickTests
         player.RegenCarryCp = 0;
         player.RegenCarryHp = 0;
         player.RegenCarryMp = 0;
+        player.X = 120_000;
+        player.Y = 120_000;
         rec.Calls.Clear();
         return (kit, player, rec);
     }
@@ -98,7 +94,7 @@ public sealed class ZoneCpRegenTickTests
     }
 
     [Fact]
-    public async Task Sitting_raises_cp_regen_by_the_Mobius_posture_after_the_stat_fold()
+    public async Task Sitting_raises_cp_regen_after_the_stat_fold()
     {
         var (kit, player, _) = await SetupAsync();
         player.Sitting = false;
@@ -129,7 +125,6 @@ public sealed class ZoneRecoveryHandlerTests
 
         Assert.Null(await kit.World.TrySkillUseAsync(session, Braveheart, 0, CancellationToken.None));
 
-        // Reuse at cast start; launch MP and CP restore at hitTime (Mobius onMagicHitTimer).
         Assert.True(player.SkillReuseUntilMs.TryGetValue(Braveheart, out long until));
         Assert.True(until > kit.Now.ToUnixTimeMilliseconds());
         Assert.Equal(100, player.CurCp);
