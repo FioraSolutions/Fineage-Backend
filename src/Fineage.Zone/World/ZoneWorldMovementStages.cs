@@ -16,6 +16,8 @@ public sealed partial class ZoneWorld
 
     void TickOnePlayerMovement(ZoneEntity e, long now)
     {
+        if (e.PathfindPending)
+            return;
         bool wasMoving = e.MoveActive;
         if (e.MoveActive)
             AdvanceMove(e, now);

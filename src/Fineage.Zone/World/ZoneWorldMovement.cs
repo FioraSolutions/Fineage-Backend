@@ -28,37 +28,22 @@ public sealed partial class ZoneWorld
     string? StartTimedMove(ZoneEntity entity, ZoneSession session, MoveToMsg move)
     {
         long now = MoveStampTime(NowUnixMs(), entity);
+        if (entity.PathfindPending)
+            CancelPendingPathfind(entity);
+        bool hadActiveLeg = entity.MoveActive;
         AdvanceMove(entity, now);
 
-        int destX = move.DestX, destY = move.DestY, destZ;
+        int destX = move.DestX, destY = move.DestY, destZ = move.DestZ;
         entity.MovePath.Clear();
         entity.MoveSegmentDirty = false;
         if (_geo.HasGeo(entity.X, entity.Y))
-        {
-            // L2 geo: server Z = ground under the current XY; dest truncated before walls / steep climbs.
             TrySnapGroundZAtCurrentXY(entity, entity.Z);
-            (destX, destY, destZ) = _geo.MoveCheck(entity.X, entity.Y, entity.Z, move.DestX, move.DestY, move.DestZ, out bool blocked, Doors);
-            if (blocked && TryNpcPathCacheOnly(entity.X, entity.Y, move.DestX, move.DestY, out var path) && path.Count > 0)
-            {
-                // A path computed for this cell pair already. Walk it now; a miss waits for the
-                // shared per-tick A* budget instead of searching inside this step.
-                ZoneHotPathLogs.GeoPath(
-                    entity.ObjectId, entity.X, entity.Y, entity.Z, move.DestX, move.DestY, path.Count);
-                (destX, destY, destZ) = path[0];
-                for (int i = 1; i < path.Count; i++)
-                    entity.MovePath.Enqueue(path[i]);
-            }
-            else if (blocked)
-            {
-                RequestNpcGeoPath(entity, move.DestX, move.DestY, move.DestZ);
-                ZoneHotPathLogs.GeoMoveBlocked(
-                    entity.ObjectId, entity.X, entity.Y, entity.Z,
-                    move.DestX, move.DestY, move.DestZ, destX, destY, destZ);
-            }
-        }
-        else
+
+        if (CommitBlockedMoveOrRequestPath(entity, move.DestX, move.DestY, move.DestZ, ref destX, ref destY, ref destZ)
+            == BlockedGeoMoveOutcome.WaitingForPath)
         {
-            destZ = SanitizeDestZ(entity.X, entity.Y, entity.Z, move.DestX, move.DestY, move.DestZ);
+            HaltPlayerForPathWait(entity, session, hadActiveLeg || entity.MoveActive);
+            return null;
         }
 
         if (ClipDoors(entity, ref destX, ref destY, ref destZ))
@@ -127,6 +112,7 @@ public sealed partial class ZoneWorld
     /// <summary>Stop in place using the simulation tick clock (NPC suspend, movement stages).</summary>
     internal void StopTimedMove(ZoneEntity entity, long now)
     {
+        CancelPendingPathfind(entity);
         bool wasMoving = entity.MoveActive;
         AdvanceMove(entity, now);
         if (wasMoving)
@@ -266,6 +252,20 @@ public sealed partial class ZoneWorld
             e.AoiRefreshCell = AoiCellKeyAt(e.X, e.Y);
     }
 
+    /// <summary>While a route is pending the pawn must stay put; starting the MoveCheck clip causes rubber-banding.</summary>
+    void HaltPlayerForPathWait(ZoneEntity entity, ZoneSession session, bool notifyWatchers)
+    {
+        bool wasMoving = entity.MoveActive;
+        SetMoveActive(entity, false);
+        entity.MoveSegmentDirty = false;
+        entity.MoveDestX = entity.X;
+        entity.MoveDestY = entity.Y;
+        entity.MoveDestZ = entity.Z;
+        SyncSession(entity, session);
+        if (notifyWatchers && wasMoving)
+            FanoutStopInPlace(entity);
+    }
+
     void TickPlayerMovement(long now)
     {
         if (_byId.CountOf(ActiveSets.Moving) == 0)
@@ -273,6 +273,8 @@ public sealed partial class ZoneWorld
         foreach (int id in Active(ActiveSets.Moving))
         {
             if (!_byId.TryGetValue(id, out var e) || e.Kind != ZoneEntityKind.Player)
+                continue;
+            if (e.PathfindPending)
                 continue;
             bool wasMoving = e.MoveActive;
             if (e.MoveActive)

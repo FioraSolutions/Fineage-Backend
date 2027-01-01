@@ -20,34 +20,18 @@ public sealed partial class ZoneWorld
         npc.MovePath.Clear();
         npc.MoveSegmentDirty = false;
         if (npc.PathfindPending)
-        {
-            npc.PathfindPending = false;
-            DequeueNpcPathfind(npc.ObjectId);
-        }
+            CancelPendingPathfind(npc);
 
-        int destX = wantX, destY = wantY, destZ = wantZ;
         if (_geo.HasGeo(npc.X, npc.Y))
         {
             npc.Z = _geo.GetHeight(npc.X, npc.Y, npc.Z);
             StampMoveGeoHeightAfterSnap(npc);
-            (destX, destY, destZ) = _geo.MoveCheck(npc.X, npc.Y, npc.Z, wantX, wantY, wantZ, out bool blocked, Doors);
-            if (blocked)
-            {
-                if (TryNpcPathCacheOnly(npc.X, npc.Y, wantX, wantY, out var cached) && cached.Count > 0)
-                {
-                    (destX, destY, destZ) = cached[0];
-                    for (int i = 1; i < cached.Count; i++)
-                        npc.MovePath.Enqueue(cached[i]);
-                }
-                else
-                {
-                    RequestNpcGeoPath(npc, wantX, wantY, wantZ);
-                    return;
-                }
-            }
         }
-        else
-            destZ = SanitizeDestZ(npc.X, npc.Y, npc.Z, wantX, wantY, wantZ);
+
+        int destX = wantX, destY = wantY, destZ = wantZ;
+        if (CommitBlockedMoveOrRequestPath(npc, wantX, wantY, wantZ, ref destX, ref destY, ref destZ)
+            == BlockedGeoMoveOutcome.WaitingForPath)
+            return;
 
         CommitNpcMoveStart(npc, destX, destY, destZ, now);
     }
@@ -59,10 +43,7 @@ public sealed partial class ZoneWorld
     internal void SuspendIdleNpcMove(ZoneEntity npc, long now)
     {
         if (npc.PathfindPending)
-        {
-            npc.PathfindPending = false;
-            DequeueNpcPathfind(npc.ObjectId);
-        }
+            CancelPendingPathfind(npc);
 
         if (!npc.MoveActive)
         {
