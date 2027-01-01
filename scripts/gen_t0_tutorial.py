@@ -92,6 +92,7 @@ def qm(n): return {"op": "tutorial_ui", "kind": "question_mark", "id": n}
 def client_event(n): return {"op": "tutorial_ui", "kind": "client_event", "id": n}
 def close_html(): return {"op": "tutorial_ui", "kind": "close_html"}
 def radar(x, y, z): return {"op": "add_radar", "x": x, "y": y, "z": z}
+def unradar(x, y, z): return {"op": "remove_radar", "x": x, "y": y, "z": z}
 def set_var(k, v, quest=None):
     op = {"op": "set", "key": k, "value": str(v)}
     if quest is not None:
@@ -336,6 +337,22 @@ ONLY_WARRIORS = "<html><body>I`m sorry. I only help warriors. Please go to anoth
 ONLY_MYSTICS = "<html><body>I`m sorry. I only help mystics. Please go to another Newbie Helper who may assist you.</body></html>"
 CREATE = {"op": "create"}
 
+# Mobius talkCarl / talkDoff / … (Q00255_Tutorial.java ~2069+): first Newbie Helper talk at Ex < 0 clears the CE8 radar
+# for the player's base class via qs.removeRadar(CEEa[class].x, y, z).
+CE8_CLASS = {0: (0, 10), 1: (18, 25), 2: (31, 38), 3: (44, 49), 4: (53, 53)}
+
+
+def ce8_radar(race: int, is_mage: bool) -> tuple[int, int, int]:
+    fighter, mage = CE8_CLASS[race]
+    _, x, y, z = CEEa[mage if is_mage else fighter]
+    return x, y, z
+
+
+def helper_start(race: int, is_mage: bool) -> list[dict]:
+    x, y, z = ce8_radar(race, is_mage)
+    return [unradar(x, y, z), set_var("Ex", 0, Q255), timer("TimerEx_NewbieHelper", 30000), set_var("step", 1),
+            {"op": "start"}]
+
 for npc, (race, files, npc_type, item) in TALKS.items():
     first = lambda html, ops=None, **g: row999(npc, "first_talk", html, [CREATE] + (ops or []), when="any", **g)
     if npc_type == 1:
@@ -344,10 +361,9 @@ for npc, (race, files, npc_type, item) in TALKS.items():
         first(h999("30575-05.htm"), varAtLeast={"onlyone": 1}, **TUT)
     young = {"maxLevel": 9, "races": [race], "varBelow": {"onlyone": 1}}
     if npc_type == 1:
-        start = [set_var("Ex", 0, Q255), timer("TimerEx_NewbieHelper", 30000), set_var("step", 1), {"op": "start"}]
         step0 = {"varBelow": {"onlyone": 1, "step": 1}}
-        first(h999(files[0]), start, isMage=True, **{**young, **step0}, **ex(below=0))
-        first(h999("30530-01.htm"), start, isMage=False, **{**young, **step0}, **ex(below=0))
+        first(h999(files[0]), helper_start(race, True), isMage=True, **{**young, **step0}, **ex(below=0))
+        first(h999("30530-01.htm"), helper_start(race, False), isMage=False, **{**young, **step0}, **ex(below=0))
         step1 = {"varAtLeast": {"step": 1}, "varBelow": {"onlyone": 1, "step": 2}, "lacksItems": [item]}
         gem = [{"op": "take_all", "items": [BLUE_GEM]}, give(item), set_var("step", 2), set_var("Ex", 3, Q255),
                timer("TimerEx_NewbieHelper", 30000), set_var("ucMemo", 3, Q255)]
@@ -413,14 +429,25 @@ row999(
 
 # ---- NewbieHelper (Newbie Guides) ------------------------------------------------------------------------------
 GUIDES = (30598, 30599, 30600, 30601, 30602)
+# Grand Master step points the radar at the Newbie Guide (EVENTS radar tuple); reaching the guide clears that pin.
+GUIDE_RADAR_BY_RACE = {
+    0: EVENTS["30008_02"][1],
+    1: EVENTS["30370_02"][1],
+    2: EVENTS["30129_02"][1],
+    3: EVENTS["30573_02"][1],
+    4: EVENTS["30528_02"][1],
+}
 q256_rows: list[dict] = []
 guide_gate = {"maxLevel": 17, **TUT, "requiresVarAtLeast": {"Ex": 4}, "requiresVarBelow": {"Ex": 5}}
 tail256 = [give(TOKEN, 12), give(SCROLL, 2), {"op": "start"}, {"op": "complete"}]
 for npc in GUIDES:
-    q256_rows.append({"npcId": npc, "hook": "first_talk", "when": "absent", "classes": NON_ORC_MAGE_BASE, **guide_gate,
-                      "html": "", "ops": [CREATE, voice("tutorial_voice_027"), give(SPS, 100)] + tail256})
-    q256_rows.append({"npcId": npc, "hook": "first_talk", "when": "absent", **guide_gate,
-                      "html": "", "ops": [CREATE, voice("tutorial_voice_026"), give(SS, 200)] + tail256})
+    for race, (rx, ry, rz) in GUIDE_RADAR_BY_RACE.items():
+        clear_guide = unradar(rx, ry, rz)
+        q256_rows.append({"npcId": npc, "hook": "first_talk", "when": "absent", "races": [race],
+                          "classes": NON_ORC_MAGE_BASE, **guide_gate,
+                          "html": "", "ops": [CREATE, clear_guide, voice("tutorial_voice_027"), give(SPS, 100)] + tail256})
+        q256_rows.append({"npcId": npc, "hook": "first_talk", "when": "absent", "races": [race], **guide_gate,
+                          "html": "", "ops": [CREATE, clear_guide, voice("tutorial_voice_026"), give(SS, 200)] + tail256})
 
 # ---- write -----------------------------------------------------------------------------------------------------
 # The tutorial pages ship as the tracked Mobius snapshot, with links folded to the event the window sends
