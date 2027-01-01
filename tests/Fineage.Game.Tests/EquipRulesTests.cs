@@ -25,7 +25,7 @@ public class EquipRulesTests
     }
 
     [Fact]
-    public void Grade_penalty_uses_the_highest_crystal_above_expertise_and_caps_at_four()
+    public void Grade_penalty_counts_armor_pieces_and_weapon_boolean_per_acis()
     {
         var inventory = new PlayerInventory(new ItemCatalog(
         [
@@ -37,22 +37,22 @@ public class EquipRulesTests
         inventory.Equip(inventory.Add(1));
         inventory.Equip(inventory.Add(2));
 
-        var both = GradePenalty.Compute(inventory.Items, expertiseLevel: 0, bonus: 0, enabled: true);
+        var both = GradePenalty.Compute(inventory.Items, expertiseIndex: 0, expertiseBonus: 0, enabled: true);
         Assert.Equal(1, both.Weapon);
-        Assert.Equal(2, both.Armor);
-        Assert.Equal(2, both.SkillLevel);
+        Assert.Equal(1, both.Armor);
+        Assert.Equal(1, both.SkillLevel);
 
         inventory.Equip(inventory.Add(3));
-        var capped = GradePenalty.Compute(inventory.Items, expertiseLevel: 0, bonus: 0, enabled: true);
-        Assert.Equal(GradePenalty.MaxLevel, capped.Weapon);
-        Assert.Equal(4, capped.SkillLevel);
+        var weaponStillBoolean = GradePenalty.Compute(inventory.Items, expertiseIndex: 0, expertiseBonus: 0, enabled: true);
+        Assert.Equal(1, weaponStillBoolean.Weapon);
+        Assert.Equal(1, weaponStillBoolean.Armor);
 
-        var within = GradePenalty.Compute(inventory.Items, expertiseLevel: 5, bonus: 0, enabled: true);
+        var within = GradePenalty.Compute(inventory.Items, expertiseIndex: 5, expertiseBonus: 0, enabled: true);
         Assert.Equal(0, within.Weapon);
         Assert.Equal(0, within.Armor);
 
-        var bonus = GradePenalty.Compute(inventory.Items, expertiseLevel: 0, bonus: 3, enabled: true);
-        Assert.Equal(2, bonus.Weapon);
+        var bonus = GradePenalty.Compute(inventory.Items, expertiseIndex: 0, expertiseBonus: 2, enabled: true);
+        Assert.Equal(1, bonus.Weapon); // S-grade weapon still above allowed rank 2
         Assert.Equal(0, bonus.Armor);
 
         Assert.Equal(default, GradePenalty.Compute(inventory.Items, 0, 0, enabled: false));

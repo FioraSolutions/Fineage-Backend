@@ -215,7 +215,7 @@ public sealed partial class ZoneWorld
         mods = FoldAbnormals(player, mods);
         mods = FoldTestCombatFuncs(player, mods);
         mods = FoldWeightPenalty(player, mods);
-        mods = FoldGradePenalty(player, mods);
+        mods = FoldExpertisePenalty(player, mods);
         mods = FoldDeathPenalty(player, mods);
 
         cacheSlot.StatModsCachedGeneration = cacheSlot.StatModsCacheGeneration;
@@ -369,13 +369,18 @@ public sealed partial class ZoneWorld
     /// refreshes the book (augment, subclass, olympiad hero skills).
     /// </para>
     /// </summary>
+    static readonly PaperdollSlot[] WeaponGradePenaltySaSkip = [PaperdollSlot.RHand];
+
+    ReadOnlySpan<PaperdollSlot> GradePenaltyWeaponSaSkipSlots(ZoneEntity player) =>
+        player.WeaponGradePenalty > 0 ? WeaponGradePenaltySaSkip : default;
+
     internal void RefreshGearSkills(ZoneEntity player)
     {
         AssertBodyOwns(player);
         InvalidatePlayerStatModsCache(player);
         var gear = player.GearSkills;
         gear.Clear();
-        _equipSkills.CollectEquipped(player.Inventory, gear);
+        _equipSkills.CollectEquipped(player.Inventory, gear, GradePenaltyWeaponSaSkipSlots(player));
         WarnMissingEquipSkillStats(player);
         CollectArmorSetSkills(player, gear);
         Augmentation.AugmentationStatMods.CollectGearSkills(player.Inventory, _augmentation, gear);

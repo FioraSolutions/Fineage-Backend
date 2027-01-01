@@ -23,4 +23,15 @@ public sealed class ItemEquipSkillCatalogTests
         ItemEquipSkillCatalog.LoadDefault().CollectEquipped(bag, map);
         Assert.Equal(1, map[3566]);
     }
+
+    [Fact]
+    public void Collect_equipped_can_skip_right_hand_for_weapon_grade_penalty()
+    {
+        var game = GameData.LoadDefault();
+        var bag = new PlayerInventory(game.Items);
+        bag.Equip(bag.Add(6583));
+        var map = new Dictionary<int, int>();
+        ItemEquipSkillCatalog.LoadDefault().CollectEquipped(bag, map, [PaperdollSlot.RHand]);
+        Assert.Empty(map);
+    }
 }

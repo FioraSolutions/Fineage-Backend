@@ -25,4 +25,15 @@ public static class Expertise
             return (int)CrystalGrade.D;
         return (int)CrystalGrade.None;
     }
+
+    /// <summary>
+    /// aCis <c>getExpertiseIndex()</c>: Expertise 239 level when present, otherwise the auto-get rank for
+    /// <paramref name="level"/> (same thresholds as <see cref="ForLevel"/>).
+    /// </summary>
+    public static int IndexFor(int level, IReadOnlyDictionary<int, int>? knownSkills)
+    {
+        if (knownSkills != null && knownSkills.TryGetValue(SkillId, out int rank) && rank > 0)
+            return rank;
+        return ForLevel(level);
+    }
 }
