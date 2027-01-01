@@ -30,22 +30,45 @@ public static class HuntingGroundSelector
         if (!string.IsNullOrWhiteSpace(preferredGroundId))
             return Require(preferredGroundId);
 
-        HuntingGround? best = null;
-        foreach (var ground in HuntingGroundCatalog.All)
+        return SelectForPosition(0, 0, 0, playerLevel, null);
+    }
+
+    public static HuntingGround SelectForPosition(
+        int x,
+        int y,
+        int z,
+        int playerLevel,
+        string? preferredGroundId = null)
+    {
+        string? village = QaStarterVillageOracle.ResolveStarterVillage(x, y, z);
+        int levelSlack = village is not null ? QaStarterVillageOracle.LevelBandTolerance : 0;
+
+        if (!string.IsNullOrWhiteSpace(preferredGroundId))
         {
-            if (playerLevel < ground.MinPlayerLevel || playerLevel > ground.MaxPlayerLevel)
-                continue;
-            if (best is null || ground.MaxPlayerLevel < best.Value.MaxPlayerLevel)
-                best = ground;
+            var preferred = Require(preferredGroundId);
+            if (village is null
+                || string.Equals(preferred.StarterVillage, village, StringComparison.OrdinalIgnoreCase))
+            {
+                if (QaStarterVillageOracle.LevelMatchesBand(preferred, playerLevel, levelSlack))
+                    return preferred;
+            }
         }
 
-        if (best is null)
+        var pool = CandidateGrounds(x, y, z, playerLevel, village, levelSlack).ToList();
+        if (pool.Count == 0)
         {
             throw new InvalidOperationException(
-                $"no HuntingGroundCatalog band covers player level {playerLevel}");
+                $"no HuntingGroundCatalog band covers player level {playerLevel} near ({x},{y},{z}) region={village ?? "unknown"}");
         }
 
-        return best.Value;
+        HuntingGround? narrowest = null;
+        foreach (var ground in pool)
+        {
+            if (narrowest is null || ground.MaxPlayerLevel < narrowest.Value.MaxPlayerLevel)
+                narrowest = ground;
+        }
+
+        return narrowest!.Value;
     }
 
     public static HuntingGround SelectNearestForPosition(
@@ -56,21 +79,24 @@ public static class HuntingGroundSelector
         string? preferredGroundId = null)
     {
         if (StarterTempleExits.IsInsideTalkingIslandMageStarter(x, y, z)
-            && playerLevel >= 1
-            && playerLevel <= 5)
-            return Require("ti_einhovant_outskirts");
+            || QaTiMageStarterPeace.Contains(x, y, z))
+        {
+            if (playerLevel >= 1 && playerLevel <= 9)
+                return Require("ti_einhovant_outskirts");
+        }
 
         if (ElvenVillageExits.IsInsideElvenVillagePeace(x, y, z)
             && playerLevel >= 4
             && playerLevel <= 12)
             return Require("elven_starting");
 
+        string? village = QaStarterVillageOracle.ResolveStarterVillage(x, y, z);
+        int levelSlack = village is not null ? QaStarterVillageOracle.LevelBandTolerance : 0;
+
         HuntingGround? nearest = null;
         int nearestDist = int.MaxValue;
-        foreach (var ground in HuntingGroundCatalog.All)
+        foreach (var ground in CandidateGrounds(x, y, z, playerLevel, village, levelSlack))
         {
-            if (playerLevel < ground.MinPlayerLevel || playerLevel > ground.MaxPlayerLevel)
-                continue;
             int dist = MotorGeometry.Distance2d(x, y, ground.HuntAnchorX, ground.HuntAnchorY);
             if (dist < nearestDist)
             {
@@ -82,7 +108,9 @@ public static class HuntingGroundSelector
         if (!string.IsNullOrWhiteSpace(preferredGroundId))
         {
             var preferred = Require(preferredGroundId);
-            if (playerLevel >= preferred.MinPlayerLevel && playerLevel <= preferred.MaxPlayerLevel)
+            if ((village is null
+                 || string.Equals(preferred.StarterVillage, village, StringComparison.OrdinalIgnoreCase))
+                && QaStarterVillageOracle.LevelMatchesBand(preferred, playerLevel, levelSlack))
             {
                 int prefDist = MotorGeometry.Distance2d(x, y, preferred.HuntAnchorX, preferred.HuntAnchorY);
                 if (prefDist <= nearestDist + PreferredGroundMaxDetour2d)
@@ -90,7 +118,29 @@ public static class HuntingGroundSelector
             }
         }
 
-        return nearest ?? SelectForLevel(playerLevel, preferredGroundId);
+        return nearest ?? SelectForPosition(x, y, z, playerLevel, preferredGroundId);
+    }
+
+    static IEnumerable<HuntingGround> CandidateGrounds(
+        int x,
+        int y,
+        int z,
+        int playerLevel,
+        string? village,
+        int levelSlack)
+    {
+        if (village is not null)
+        {
+            foreach (var ground in QaStarterVillageOracle.GroundsInRegion(village, playerLevel, levelSlack))
+                yield return ground;
+            yield break;
+        }
+
+        foreach (var ground in HuntingGroundCatalog.All)
+        {
+            if (QaStarterVillageOracle.LevelMatchesBand(ground, playerLevel, levelSlack))
+                yield return ground;
+        }
     }
 
     public static int PrimaryMobId(HuntingGround ground)
@@ -113,8 +163,10 @@ public static class HuntingGroundSelector
         HuntingGround ground = SelectNearestForPosition(x, y, z, playerLevel, preferredGroundId);
         peaceExit?.SyncFromPosition(x, y, z);
 
-        if (ElvenVillageExits.IsInsideElvenVillagePeace(x, y, z)
-            || peaceExit?.RequiresElvenPolylineFirst(x, y, z) == true)
+        bool insideElvenTownPeace = ElvenVillageExits.IsInsideElvenVillagePeace(x, y, z);
+        bool elvenPolylineFirst = peaceExit?.RequiresElvenPolylineFirst(x, y, z) == true
+            || (peaceExit is null && insideElvenTownPeace);
+        if (insideElvenTownPeace || elvenPolylineFirst)
         {
             return ResolvePeaceZoneExitStep(
                 ground,
@@ -130,7 +182,9 @@ public static class HuntingGroundSelector
                 elvenPolylineFirst: true);
         }
 
-        if (StarterTempleExits.IsInsideTalkingIslandMageStarter(x, y, z) || QaTiMageStarterPeace.Contains(x, y, z))
+        bool insideMageSchool = StarterTempleExits.IsInsideTalkingIslandMageStarter(x, y, z)
+            || QaTiMageStarterPeace.Contains(x, y, z);
+        if (insideMageSchool)
         {
             if (peaceExit?.MageSchool == QaMageSchoolExitPhase.DoorCleared
                 && StarterTempleExits.IsNearTalkingIslandMageSchoolExit(x, y, z)
@@ -153,10 +207,14 @@ public static class HuntingGroundSelector
                 elvenPolylineFirst: false);
         }
 
-        if (QaHuntingSpawnAnchorResolver.TryGetNearestReachableMobSpawn(ground, x, y, z, playerLevel, out int mob, out int ax, out int ay, out int az))
+        if (!ElvenVillageExits.IsInsideElvenVillagePeace(x, y, z)
+            && QaHuntingSpawnAnchorResolver.TryGetNearestOutdoorMobSpawn(ground, x, y, z, playerLevel, out int mob, out int ax, out int ay, out int az))
             return new ResolvedHuntTarget(ground, mob, ax, ay, az);
 
-        if (QaHuntingSpawnAnchorResolver.TryGetNearestMobSpawn(ground, x, y, out mob, out ax, out ay, out az))
+        if (QaHuntingSpawnAnchorResolver.TryGetNearestReachableMobSpawn(ground, x, y, z, playerLevel, out mob, out ax, out ay, out az))
+            return new ResolvedHuntTarget(ground, mob, ax, ay, az);
+
+        if (QaHuntingSpawnAnchorResolver.TryGetNearestMobSpawn(ground, x, y, fromZ: z, playerLevel, out mob, out ax, out ay, out az))
             return new ResolvedHuntTarget(ground, mob, ax, ay, az);
 
         return new ResolvedHuntTarget(
@@ -240,7 +298,12 @@ public static class HuntingGroundSelector
         bool elvenPolylineFirst)
     {
         (int mobId, int destX, int destY, int destZ) = resolvePathDestination(ground, x, y, z, playerLevel);
-        bool mageDoorFirst = peaceExit?.RequiresMageDoorFirst(x, y, z) == true;
+        bool insideMagePeace = StarterTempleExits.IsInsideTalkingIslandMageStarter(x, y, z)
+            || QaTiMageStarterPeace.Contains(x, y, z);
+        bool mageDoorFirst = peaceExit?.RequiresMageDoorFirst(x, y, z) == true
+            || (peaceExit is null
+                && insideMagePeace
+                && !StarterTempleExits.IsNearTalkingIslandMageSchoolExit(x, y, z));
         bool forcePolyline = mageDoorFirst || elvenPolylineFirst;
 
         TimeProvider clock = time ?? TimeProvider.System;

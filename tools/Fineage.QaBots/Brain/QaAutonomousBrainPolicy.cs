@@ -154,7 +154,7 @@ public static class QaAutonomousBrainPolicy
 
             if (state.DeathsAtCurrentGround > config.MaxDeathsPerGround)
             {
-                string? alternate = FindAlternateGroundId(snapshot.Level, state.CurrentGroundId);
+                string? alternate = FindAlternateGroundId(snapshot, state.CurrentGroundId);
                 if (alternate is null)
                 {
                     terminal = new QaActionResult.Stopped(
@@ -334,11 +334,12 @@ public static class QaAutonomousBrainPolicy
                 ref terminal);
         }
 
-        ground = HuntingGroundSelector.Require(state.CurrentGroundId);
-        if (snapshot.Level > ground.MaxPlayerLevel || NeedsGroundPromotion(snapshot.Level, state.CurrentGroundId))
+        ground = ResolveGround(snapshot, config, state);
+        if (snapshot.Level > ground.MaxPlayerLevel + QaStarterVillageOracle.LevelBandTolerance
+            || NeedsGroundPromotion(snapshot.Level, state.CurrentGroundId, snapshot))
         {
-            string? next = FindAlternateGroundId(snapshot.Level, state.CurrentGroundId)
-                           ?? HuntingGroundSelector.SelectForLevel(snapshot.Level, null).Id;
+            string? next = FindAlternateGroundId(snapshot, state.CurrentGroundId)
+                           ?? HuntingGroundSelector.SelectForPosition(snapshot.X, snapshot.Y, snapshot.Z, snapshot.Level, null).Id;
             if (!string.Equals(next, state.CurrentGroundId, StringComparison.OrdinalIgnoreCase))
             {
                 state.CurrentGroundId = next;
@@ -426,23 +427,38 @@ public static class QaAutonomousBrainPolicy
         QaWorldSnapshot snapshot,
         QaAutonomousBrainConfig config,
         QaAutonomousBrainPolicyState state) =>
-        HuntingGroundSelector.SelectForLevel(snapshot.Level, state.CurrentGroundId ?? config.PreferredHuntingGroundId);
+        HuntingGroundSelector.SelectForPosition(
+            snapshot.X,
+            snapshot.Y,
+            snapshot.Z,
+            snapshot.Level,
+            state.CurrentGroundId ?? config.PreferredHuntingGroundId);
 
-    static bool NeedsGroundPromotion(int level, string? currentGroundId)
+    static bool NeedsGroundPromotion(int level, string? currentGroundId, QaWorldSnapshot snapshot)
     {
         if (string.IsNullOrWhiteSpace(currentGroundId))
             return false;
         var ground = HuntingGroundSelector.Require(currentGroundId);
+        if (level <= ground.MaxPlayerLevel + QaStarterVillageOracle.LevelBandTolerance)
+            return false;
+        string? village = QaStarterVillageOracle.ResolveStarterVillage(snapshot.X, snapshot.Y, snapshot.Z);
+        if (village is not null
+            && string.Equals(ground.StarterVillage, village, StringComparison.OrdinalIgnoreCase))
+            return false;
         return level > ground.MaxPlayerLevel;
     }
 
-    static string? FindAlternateGroundId(int playerLevel, string? currentGroundId)
+    static string? FindAlternateGroundId(QaWorldSnapshot snapshot, string? currentGroundId)
     {
+        string? village = QaStarterVillageOracle.ResolveStarterVillage(snapshot.X, snapshot.Y, snapshot.Z);
+        int levelSlack = village is not null ? QaStarterVillageOracle.LevelBandTolerance : 0;
         HuntingGround? pick = null;
-        foreach (var ground in HuntingGroundCatalog.All)
+        IEnumerable<HuntingGround> pool = village is not null
+            ? QaStarterVillageOracle.GroundsInRegion(village, snapshot.Level, levelSlack)
+            : HuntingGroundCatalog.All.Where(g => QaStarterVillageOracle.LevelMatchesBand(g, snapshot.Level, levelSlack));
+
+        foreach (var ground in pool)
         {
-            if (playerLevel < ground.MinPlayerLevel || playerLevel > ground.MaxPlayerLevel)
-                continue;
             if (string.Equals(ground.Id, currentGroundId, StringComparison.OrdinalIgnoreCase))
                 continue;
             if (pick is null || ground.MaxPlayerLevel < pick.Value.MaxPlayerLevel)

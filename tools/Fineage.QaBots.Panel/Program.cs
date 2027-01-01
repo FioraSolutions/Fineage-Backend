@@ -94,10 +94,15 @@ app.MapGet("/api/bots/{id:int}", (int id) =>
 
 app.MapPost("/api/bots/{id:int}/start", async (int id) =>
 {
-    QaBotWorker? worker = orchestrator.Workers.FirstOrDefault(w => w.BotId == id);
-    if (worker is null)
-        return Results.NotFound();
-    worker.Start();
+    if (!orchestrator.TryStartBot(id, out string? error))
+    {
+        if (string.Equals(error, "not_found", StringComparison.Ordinal))
+            return Results.NotFound();
+        if (string.Equals(error, "emergency_stop_engaged", StringComparison.Ordinal))
+            return Results.Conflict(new { error });
+        return Results.BadRequest(new { error });
+    }
+
     await Task.CompletedTask;
     return Results.Ok();
 });

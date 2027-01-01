@@ -12,6 +12,8 @@ public sealed class QaPanelDirectorRuntime : IDisposable
     IQaLlmDirector? _activeDirector;
     QaDirectorTelemetry _lastTelemetry = new(default, "", null, null, false, null);
     string? _lastError;
+    string? _lastDecision;
+    int _rejectedGoalsCount;
 
     public QaPanelDirectorRuntime(QaPanelSecretsStore secrets)
     {
@@ -28,9 +30,12 @@ public sealed class QaPanelDirectorRuntime : IDisposable
             {
                 QaPanelDirectorSettings copy = Clone(_settings);
                 copy.LastError = _lastError;
+                copy.LastDecision = _lastDecision;
                 copy.LastGoalKind = _lastTelemetry.Goal?.Kind.ToString();
                 copy.LastGoalLatencyMs = _lastTelemetry.Latency?.TotalMilliseconds;
                 copy.LastCallUtc = _lastTelemetry.At == default ? null : _lastTelemetry.At;
+                copy.RejectedGoalsCount = _rejectedGoalsCount;
+                copy.HttpCallsInWindow = _budget.Hourly.CallsInWindow;
                 return copy;
             }
         }
@@ -77,6 +82,13 @@ public sealed class QaPanelDirectorRuntime : IDisposable
             {
                 _lastTelemetry = t;
                 _lastError = t.Ok ? null : t.Error;
+                _lastDecision = t.Goal is not null
+                    ? $"{t.Goal.Kind}:{t.Goal.HuntingGroundId ?? t.Goal.NpcTemplateId?.ToString()}"
+                    : t.Ok
+                        ? "accepted"
+                        : t.Error;
+                if (!t.Ok && !string.IsNullOrWhiteSpace(t.Error))
+                    _rejectedGoalsCount++;
             });
     }
 

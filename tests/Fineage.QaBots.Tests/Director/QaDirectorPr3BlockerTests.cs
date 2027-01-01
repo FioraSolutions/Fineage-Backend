@@ -61,7 +61,7 @@ public sealed class QaDirectorPr3BlockerTests
             CancellationToken.None);
 
         Assert.Equal(1, budget.Began);
-        Assert.Equal(1, budget.Completed);
+        Assert.Equal(1, budget.HttpAcknowledged);
     }
 
     [Fact]
@@ -84,6 +84,24 @@ public sealed class QaDirectorPr3BlockerTests
 
         var t1b = t0.AddSeconds(20);
         Assert.False(QaDirectorTriggerPolicy.TryBuildTrigger(snap, config, state, empty, t1b, out _, out _));
+    }
+
+    [Fact]
+    public async Task Rejected_goal_after_http_still_counts_as_call()
+    {
+        var budget = new CountingBudget();
+        var director = new StubDirector("""{"kind":"HuntGround","huntingGroundId":"ti_gremlins"}""");
+        var service = new QaDirectorService(() => director, budget, () => EnabledSettings(), Time);
+        var state = new QaAutonomousBrainPolicyState { DirectorBaselineRecorded = true };
+        Prime(state);
+        var snap = Snap(6);
+        var perception = Perception(level: 6, region: "Elven Village", grounds: ["elven_starting"]);
+        state.DirectorOutOfShotsLatch = true;
+        state.DirectorObservedShotsAboveMin = true;
+        Time.Advance(TimeSpan.FromSeconds(30));
+        Assert.True(service.ShouldScheduleCall(snap, Config(), state, perception, out var trigger, out _));
+        await service.ExecuteCallAsync(Ctx(), snap, perception, Config(), state, trigger, "", CancellationToken.None);
+        Assert.Equal(1, budget.HttpAcknowledged);
     }
 
     [Fact]
@@ -122,7 +140,7 @@ public sealed class QaDirectorPr3BlockerTests
         await service.ExecuteCallAsync(Ctx(), snap, perception, Config(), state, trigger, "", CancellationToken.None);
 
         Assert.Equal(1, budget.Began);
-        Assert.Equal(0, budget.Completed);
+        Assert.Equal(1, budget.HttpAcknowledged);
         Assert.True(state.DirectorLastCallUtc != default);
 
         Time.Advance(TimeSpan.FromSeconds(5));
@@ -222,6 +240,32 @@ public sealed class QaDirectorPr3BlockerTests
         Time.Advance(QaDirectorService.ActiveGoalTtl + TimeSpan.FromSeconds(1));
         QaDirectorGoalApplicator.ExpireActiveGoalIfNeeded(state, Snap(1), Config(), EnabledSettings(), Time.Now);
         Assert.Null(state.DirectorPreferredHuntingGroundId);
+    }
+
+    [Fact]
+    public async Task Single_bot_start_blocked_during_emergency_stop()
+    {
+        string secretsPath = Path.GetTempFileName();
+        File.WriteAllText(secretsPath, "{}");
+        var secrets = new QaPanelSecretsStore(secretsPath);
+        QaOrchestratorConfig config;
+        try
+        {
+            config = QaOrchestratorConfig.Load(secrets);
+        }
+        catch (InvalidOperationException)
+        {
+            return;
+        }
+
+        var feed = new QaPanelEventFeed();
+        using var sup = new QaPanelSupervisorRuntime(secrets, new QaPanelHourlyBudget());
+        using var dir = new QaPanelDirectorRuntime(secrets);
+        await using var orch = new QaBotOrchestrator(config, sup, dir, feed);
+        await orch.EngageEmergencyStopAsync();
+        Assert.False(orch.TryStartBot(0, out _));
+        orch.ResetEmergencyStop();
+        Assert.True(orch.TryStartBot(0, out _));
     }
 
     [Fact]
@@ -385,11 +429,15 @@ public sealed class QaDirectorPr3BlockerTests
             return true;
         }
 
+        public int HttpAcknowledged { get; private set; }
+
         public void CompleteSuccessfulCall(int promptTokens, int completionTokens) => Completed++;
 
         public void AddTokenUsage(int promptTokens, int completionTokens) { }
 
         public void AbortCall() { }
+
+        public void AcknowledgeHttpCall() => HttpAcknowledged++;
     }
 
     sealed class StubDirector(string payload, bool throws = false) : IQaLlmDirector

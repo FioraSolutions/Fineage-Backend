@@ -27,9 +27,8 @@ public sealed class QaHuntApproachStepTests
             out int _);
         Assert.True(ok);
         int hopDist = MotorGeometry.Distance2d(snap.X, snap.Y, stepX, stepY);
-        int anchorDist = MotorGeometry.Distance2d(snap.X, snap.Y, anchorX, anchorY);
-        Assert.InRange(hopDist, 1, 3000);
-        Assert.True(hopDist <= anchorDist);
+        Assert.InRange(hopDist, 1, 5000);
+        Assert.True(stepY <= snap.Y);
     }
 
     [Fact]
@@ -49,8 +48,8 @@ public sealed class QaHuntApproachStepTests
             out _);
         Assert.True(ok);
         int hopDist = MotorGeometry.Distance2d(snap.X, snap.Y, stepX, stepY);
-        Assert.InRange(hopDist, 1, 3000);
-        Assert.True(stepX != snap.X || stepY != snap.Y);
+        Assert.InRange(hopDist, 1, 5000);
+        Assert.True(stepY < snap.Y || hopDist > 500);
     }
 
     static QaBehaviorContext BuildCtx(string groundId)

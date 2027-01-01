@@ -117,5 +117,9 @@ public sealed class QaDirectorOfflineTests
         public void AbortCall()
         {
         }
+
+        public void AcknowledgeHttpCall()
+        {
+        }
     }
 }

@@ -26,12 +26,11 @@ public sealed class QaPeaceZoneExitWalkTests
     }
 
     [Fact]
-    public void Mage_inside_school_does_not_target_exit_door_when_closer_to_outdoor_road()
+    public void Mage_inside_school_targets_southbound_exit_step_not_northeast_wall_hop()
     {
-        const int doorX = -88576;
-        const int doorY = 248162;
         var hunt = HuntingGroundSelector.ResolveHuntTarget(-88961, 249278, -3568, playerLevel: 1, "ti_einhovant_outskirts");
-        Assert.False(hunt.AnchorX == doorX && hunt.AnchorY == doorY);
+        Assert.True(hunt.AnchorY < 249278);
+        Assert.False(hunt.AnchorX == -86_706 && hunt.AnchorY == 252_106);
     }
 
     [Fact]
@@ -41,15 +40,18 @@ public sealed class QaPeaceZoneExitWalkTests
         if (geo is null)
             return;
 
-        SimulatePeaceExit(
-            -88961,
-            249278,
-            -3568,
-            playerLevel: 1,
-            "ti_einhovant_outskirts",
-            (x, y, z) => StarterTempleExits.IsInsideTalkingIslandMageStarter(x, y, z)
-                || QaTiMageStarterPeace.Contains(x, y, z),
-            geo);
+        foreach ((int sx, int sy, int sz) in new[] { (-89_005, 249_980, -3568), (-89_272, 249_752, -3568), (-88_961, 249_278, -3568) })
+        {
+            SimulatePeaceExit(
+                sx,
+                sy,
+                sz,
+                playerLevel: 1,
+                "ti_einhovant_outskirts",
+                (x, y, z) => StarterTempleExits.IsInsideTalkingIslandMageStarter(x, y, z)
+                    || QaTiMageStarterPeace.Contains(x, y, z),
+                geo);
+        }
 
         SimulatePeaceExit(
             -88576,

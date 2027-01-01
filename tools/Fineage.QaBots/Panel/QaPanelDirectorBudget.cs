@@ -70,4 +70,13 @@ public sealed class QaPanelDirectorBudget : IQaDirectorBudget
             _daily.RollbackPendingCall();
         }
     }
+
+    public void AcknowledgeHttpCall()
+    {
+        lock (_gate)
+        {
+            _hourly.FinalizeSuccessfulCall(0, 0);
+            _daily.FinalizeSuccessfulCall(0, 0);
+        }
+    }
 }

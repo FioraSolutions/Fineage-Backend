@@ -42,6 +42,26 @@ public sealed class QaBotOrchestrator : IAsyncDisposable
             worker.Start();
     }
 
+    public bool TryStartBot(int botId, out string? error)
+    {
+        if (_emergencyStopEngaged)
+        {
+            error = "emergency_stop_engaged";
+            return false;
+        }
+
+        QaBotWorker? worker = _workers.FirstOrDefault(w => w.BotId == botId);
+        if (worker is null)
+        {
+            error = "not_found";
+            return false;
+        }
+
+        worker.Start();
+        error = null;
+        return true;
+    }
+
     public async Task EngageEmergencyStopAsync()
     {
         _emergencyStopEngaged = true;

@@ -509,7 +509,11 @@ public sealed class AutonomousProgressionExecutor
         int shotItemId = QaShotSupply.ResolveAutoShotItemId(snap, config);
         var enable = await channel.EnableAutoSoulshotAsync(shotItemId, enable: true, ctx.CommandBudget, ct);
         if (enable is not QaActionResult.Ok)
-            return enable;
+        {
+            state.ResupplyBlockedUntil =
+                ctx.RunTime.GetUtcNow() + TimeSpan.FromMinutes(2);
+            return new QaActionResult.Ok($"ensure_shots deferred: {enable}");
+        }
 
         state.AutoSoulshotEnabled = true;
         ctx.ProgressCounter++;

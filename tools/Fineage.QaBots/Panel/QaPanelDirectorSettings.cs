@@ -23,17 +23,19 @@ public sealed class QaPanelDirectorSettings
     public int MaxCallsPerDay { get; set; } = 200;
     public long MaxTokensPerDay { get; set; } = 2_000_000;
 
-    [JsonIgnore]
     public string? LastError { get; set; }
 
-    [JsonIgnore]
+    public string? LastDecision { get; set; }
+
     public string? LastGoalKind { get; set; }
 
-    [JsonIgnore]
     public double? LastGoalLatencyMs { get; set; }
 
-    [JsonIgnore]
     public DateTimeOffset? LastCallUtc { get; set; }
+
+    public int RejectedGoalsCount { get; set; }
+
+    public int HttpCallsInWindow { get; set; }
 
     public QaDirectorRuntimeSettings ToRuntimeSettings(bool apiKeyConfigured) =>
         new(

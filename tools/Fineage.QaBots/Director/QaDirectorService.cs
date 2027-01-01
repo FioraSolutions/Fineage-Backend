@@ -20,6 +20,8 @@ public interface IQaDirectorBudget
     void AddTokenUsage(int promptTokens, int completionTokens);
 
     void AbortCall();
+
+    void AcknowledgeHttpCall();
 }
 
 public sealed class QaDirectorService
@@ -147,21 +149,20 @@ public sealed class QaDirectorService
 
         if (string.IsNullOrWhiteSpace(raw))
         {
-            _budget.AbortCall();
+            _budget.AcknowledgeHttpCall();
             PublishTelemetry(new QaDirectorTelemetry(callStarted, trigger.ToString(), null, _time.GetUtcNow() - callStarted, false, "empty response"));
             return QaDirectorCallResult.Failed("empty response");
         }
 
         var validationContext = QaDirectorGoalValidator.BuildContext(perception, config);
+        _budget.AcknowledgeHttpCall();
         if (!QaDirectorGoalValidator.TryParseAndValidate(raw, validationContext, perception, out QaDirectorGoal? goal, out string? error))
         {
-            _budget.AbortCall();
             Console.Error.WriteLine($"[qa-director] bot {ctx.Bot.BotId} rejected goal: {error}");
             PublishTelemetry(new QaDirectorTelemetry(callStarted, trigger.ToString(), null, _time.GetUtcNow() - callStarted, false, error));
             return QaDirectorCallResult.Failed(error ?? "rejected");
         }
 
-        _budget.CompleteSuccessfulCall(0, 0);
         TimeSpan latency = _time.GetUtcNow() - callStarted;
         PublishTelemetry(new QaDirectorTelemetry(callStarted, trigger.ToString(), goal, latency, true, null));
         return QaDirectorCallResult.Success(goal!, latency);

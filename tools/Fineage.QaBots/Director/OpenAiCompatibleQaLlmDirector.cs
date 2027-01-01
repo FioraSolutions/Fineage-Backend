@@ -65,7 +65,9 @@ public sealed class OpenAiCompatibleQaLlmDirector : IQaLlmDirector, IDisposable
                     role = "system",
                     content =
                         "You are a Lineage 2 Interlude QA bot director. Reply with JSON only using kind HuntGround or Merchant. " +
-                        "Use huntingGroundId from perception.grounds only, or npcTemplateId from perception.npcs with matching buyListId/buyItemId."
+                        "For HuntGround you MUST set huntingGroundId to exactly one id from perception.grounds (same starter region and level band as the bot). " +
+                        "Never invent ground ids or pick grounds from other continents. " +
+                        "For Merchant use npcTemplateId from perception.npcs with matching buyListId/buyItemId."
                 },
                 new { role = "user", content = compactUserJson }
             }

@@ -112,13 +112,22 @@ public static class QaHuntingSpawnAnchorResolver
             allowed = new HashSet<int>(ground.MobNpcIds);
 
         var ranked = new List<(int Dist, SpawnRow Row)>();
-        bool insideElvenVillage = ElvenVillageExits.IsInsideElvenVillagePeace(fromX, fromY, fromZ);
+        bool insideElvenTownPeace = ElvenVillageExits.IsInsideElvenVillagePeace(fromX, fromY, fromZ);
+        bool insideMagePeace = QaTiMageStarterPeace.Contains(fromX, fromY, fromZ)
+            || StarterTempleExits.IsInsideTalkingIslandMageStarter(fromX, fromY, fromZ);
         foreach (SpawnRow row in EnumerateSpawnRows(ground))
         {
             if (!allowed.Contains(row.NpcId))
                 continue;
-            if (insideElvenVillage
+            if (insideElvenTownPeace
                 && ElvenVillageExits.IsInsideElvenVillagePeace(row.X, row.Y, row.Z))
+                continue;
+            if (!insideElvenTownPeace
+                && ElvenVillageExits.IsInsideElvenVillagePeace(row.X, row.Y, row.Z))
+                continue;
+            if (!insideMagePeace
+                && (QaTiMageStarterPeace.Contains(row.X, row.Y, row.Z)
+                    || StarterTempleExits.IsInsideTalkingIslandMageStarter(row.X, row.Y, row.Z)))
                 continue;
             ranked.Add((MotorGeometry.Distance2d(fromX, fromY, row.X, row.Y), row));
         }

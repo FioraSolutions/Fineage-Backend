@@ -76,7 +76,7 @@ public static class BotPerceptionProjector
         string? id = ctx.AutonomousState.CurrentGroundId
             ?? ctx.CurrentStep?.HuntingGroundId
             ?? ctx.Scenario.HuntingGroundId;
-        return HuntingGroundSelector.SelectForLevel(snap.Level, id);
+        return HuntingGroundSelector.SelectForPosition(snap.X, snap.Y, snap.Z, snap.Level, id);
     }
 
     static List<PerceptionNpc> ProjectNpcs(BotObservationLog.EntityTracker tracker, QaWorldSnapshot snap, int cap)
