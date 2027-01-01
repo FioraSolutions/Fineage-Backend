@@ -1,7 +1,7 @@
 {
   "mapId": "others_22_18",
   "enabled": true,
-  "comment": "Mobius CT 0 Interlude spawns/Others/22_18.xml. Fixed rows keep Mobius x/y/z/heading. Territory rows are one spawn per count, placed inside the polygon at minZ (no geodata). Day and night rows are both present. Raid bosses are left to data/raidbosses.json. Name, title, type, attackable, hp, and speeds come from data/npcs.json.",
+  "comment": "Mobius CT 0 Interlude spawns/Others/22_18.xml. Fixed rows keep Mobius x/y/z/heading. Territory rows store the Mobius/aCis polygon; runtime spawn and leash use SpawnTerritoryPlacement. Day and night rows are both present. Raid bosses are left to data/raidbosses.json. Name, title, type, attackable, hp, and speeds come from data/npcs.json.",
   "npcs": [
     {
       "objectId": 91808,
@@ -21,7 +21,29 @@
       "z": -3692,
       "heading": 0,
       "respawnDelaySeconds": 180,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3692,
+        "maxZ": -3492,
+        "nodes": [
+          {
+            "x": 69732,
+            "y": 13420
+          },
+          {
+            "x": 69580,
+            "y": 10224
+          },
+          {
+            "x": 70808,
+            "y": 10964
+          },
+          {
+            "x": 70736,
+            "y": 13716
+          }
+        ]
+      }
     },
     {
       "objectId": 91810,
@@ -31,7 +53,29 @@
       "z": -3692,
       "heading": 0,
       "respawnDelaySeconds": 180,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3692,
+        "maxZ": -3492,
+        "nodes": [
+          {
+            "x": 69732,
+            "y": 13420
+          },
+          {
+            "x": 69580,
+            "y": 10224
+          },
+          {
+            "x": 70808,
+            "y": 10964
+          },
+          {
+            "x": 70736,
+            "y": 13716
+          }
+        ]
+      }
     },
     {
       "objectId": 91811,

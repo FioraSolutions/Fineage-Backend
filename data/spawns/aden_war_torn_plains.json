@@ -1,7 +1,7 @@
 {
   "mapId": "aden_war_torn_plains",
   "enabled": true,
-  "comment": "Mobius CT 0 Interlude spawns/Aden/WarTornPlains.xml. Fixed rows keep Mobius x/y/z/heading. Territory rows are one spawn per count, placed inside the polygon at minZ (no geodata). Day and night rows are both present. Raid bosses are left to data/raidbosses.json. Name, title, type, attackable, hp, and speeds come from data/npcs.json.",
+  "comment": "Mobius CT 0 Interlude spawns/Aden/WarTornPlains.xml. Fixed rows keep Mobius x/y/z/heading. Territory rows store the Mobius/aCis polygon; runtime spawn and leash use SpawnTerritoryPlacement. Day and night rows are both present. Raid bosses are left to data/raidbosses.json. Name, title, type, attackable, hp, and speeds come from data/npcs.json.",
   "npcs": [
     {
       "objectId": 65579,
@@ -11,7 +11,29 @@
       "z": -4500,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -4500,
+        "maxZ": -3900,
+        "nodes": [
+          {
+            "x": 152528,
+            "y": 152
+          },
+          {
+            "x": 157676,
+            "y": 116
+          },
+          {
+            "x": 157540,
+            "y": 2684
+          },
+          {
+            "x": 154476,
+            "y": 3476
+          }
+        ]
+      }
     },
     {
       "objectId": 65580,
@@ -21,7 +43,29 @@
       "z": -4500,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -4500,
+        "maxZ": -3900,
+        "nodes": [
+          {
+            "x": 152528,
+            "y": 152
+          },
+          {
+            "x": 157676,
+            "y": 116
+          },
+          {
+            "x": 157540,
+            "y": 2684
+          },
+          {
+            "x": 154476,
+            "y": 3476
+          }
+        ]
+      }
     },
     {
       "objectId": 65581,
@@ -31,7 +75,29 @@
       "z": -4500,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -4500,
+        "maxZ": -3900,
+        "nodes": [
+          {
+            "x": 152528,
+            "y": 152
+          },
+          {
+            "x": 157676,
+            "y": 116
+          },
+          {
+            "x": 157540,
+            "y": 2684
+          },
+          {
+            "x": 154476,
+            "y": 3476
+          }
+        ]
+      }
     },
     {
       "objectId": 65582,
@@ -41,7 +107,29 @@
       "z": -4500,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -4500,
+        "maxZ": -3900,
+        "nodes": [
+          {
+            "x": 152528,
+            "y": 152
+          },
+          {
+            "x": 157676,
+            "y": 116
+          },
+          {
+            "x": 157540,
+            "y": 2684
+          },
+          {
+            "x": 154476,
+            "y": 3476
+          }
+        ]
+      }
     },
     {
       "objectId": 65583,
@@ -51,7 +139,29 @@
       "z": -4500,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -4500,
+        "maxZ": -3900,
+        "nodes": [
+          {
+            "x": 152528,
+            "y": 152
+          },
+          {
+            "x": 157676,
+            "y": 116
+          },
+          {
+            "x": 157540,
+            "y": 2684
+          },
+          {
+            "x": 154476,
+            "y": 3476
+          }
+        ]
+      }
     },
     {
       "objectId": 65584,
@@ -61,7 +171,29 @@
       "z": -4500,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -4500,
+        "maxZ": -3900,
+        "nodes": [
+          {
+            "x": 152528,
+            "y": 152
+          },
+          {
+            "x": 157676,
+            "y": 116
+          },
+          {
+            "x": 157540,
+            "y": 2684
+          },
+          {
+            "x": 154476,
+            "y": 3476
+          }
+        ]
+      }
     },
     {
       "objectId": 65585,
@@ -71,7 +203,29 @@
       "z": -4500,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -4500,
+        "maxZ": -3900,
+        "nodes": [
+          {
+            "x": 152528,
+            "y": 152
+          },
+          {
+            "x": 157676,
+            "y": 116
+          },
+          {
+            "x": 157540,
+            "y": 2684
+          },
+          {
+            "x": 154476,
+            "y": 3476
+          }
+        ]
+      }
     },
     {
       "objectId": 65586,
@@ -81,7 +235,29 @@
       "z": -4500,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -4500,
+        "maxZ": -3900,
+        "nodes": [
+          {
+            "x": 152528,
+            "y": 152
+          },
+          {
+            "x": 157676,
+            "y": 116
+          },
+          {
+            "x": 157540,
+            "y": 2684
+          },
+          {
+            "x": 154476,
+            "y": 3476
+          }
+        ]
+      }
     },
     {
       "objectId": 65587,
@@ -91,7 +267,29 @@
       "z": -4500,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -4500,
+        "maxZ": -3900,
+        "nodes": [
+          {
+            "x": 152528,
+            "y": 152
+          },
+          {
+            "x": 157676,
+            "y": 116
+          },
+          {
+            "x": 157540,
+            "y": 2684
+          },
+          {
+            "x": 154476,
+            "y": 3476
+          }
+        ]
+      }
     },
     {
       "objectId": 65588,
@@ -101,7 +299,29 @@
       "z": -4500,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -4500,
+        "maxZ": -3900,
+        "nodes": [
+          {
+            "x": 152528,
+            "y": 152
+          },
+          {
+            "x": 157676,
+            "y": 116
+          },
+          {
+            "x": 157540,
+            "y": 2684
+          },
+          {
+            "x": 154476,
+            "y": 3476
+          }
+        ]
+      }
     },
     {
       "objectId": 65589,
@@ -111,7 +331,29 @@
       "z": -4500,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -4500,
+        "maxZ": -3900,
+        "nodes": [
+          {
+            "x": 152528,
+            "y": 152
+          },
+          {
+            "x": 157676,
+            "y": 116
+          },
+          {
+            "x": 157540,
+            "y": 2684
+          },
+          {
+            "x": 154476,
+            "y": 3476
+          }
+        ]
+      }
     },
     {
       "objectId": 65590,
@@ -121,7 +363,29 @@
       "z": -4500,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -4500,
+        "maxZ": -3900,
+        "nodes": [
+          {
+            "x": 152528,
+            "y": 152
+          },
+          {
+            "x": 157676,
+            "y": 116
+          },
+          {
+            "x": 157540,
+            "y": 2684
+          },
+          {
+            "x": 154476,
+            "y": 3476
+          }
+        ]
+      }
     },
     {
       "objectId": 65591,
@@ -131,7 +395,29 @@
       "z": -4500,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -4500,
+        "maxZ": -3900,
+        "nodes": [
+          {
+            "x": 152528,
+            "y": 152
+          },
+          {
+            "x": 157676,
+            "y": 116
+          },
+          {
+            "x": 157540,
+            "y": 2684
+          },
+          {
+            "x": 154476,
+            "y": 3476
+          }
+        ]
+      }
     },
     {
       "objectId": 65592,
@@ -141,7 +427,29 @@
       "z": -4500,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -4500,
+        "maxZ": -3900,
+        "nodes": [
+          {
+            "x": 152528,
+            "y": 152
+          },
+          {
+            "x": 157676,
+            "y": 116
+          },
+          {
+            "x": 157540,
+            "y": 2684
+          },
+          {
+            "x": 154476,
+            "y": 3476
+          }
+        ]
+      }
     },
     {
       "objectId": 65593,
@@ -151,7 +459,33 @@
       "z": -4440,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -4440,
+        "maxZ": -3940,
+        "nodes": [
+          {
+            "x": 158360,
+            "y": 52
+          },
+          {
+            "x": 159364,
+            "y": 72
+          },
+          {
+            "x": 159944,
+            "y": 1352
+          },
+          {
+            "x": 159172,
+            "y": 2960
+          },
+          {
+            "x": 158108,
+            "y": 2056
+          }
+        ]
+      }
     },
     {
       "objectId": 65594,
@@ -161,7 +495,33 @@
       "z": -4440,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -4440,
+        "maxZ": -3940,
+        "nodes": [
+          {
+            "x": 158360,
+            "y": 52
+          },
+          {
+            "x": 159364,
+            "y": 72
+          },
+          {
+            "x": 159944,
+            "y": 1352
+          },
+          {
+            "x": 159172,
+            "y": 2960
+          },
+          {
+            "x": 158108,
+            "y": 2056
+          }
+        ]
+      }
     },
     {
       "objectId": 65595,
@@ -171,7 +531,33 @@
       "z": -4440,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -4440,
+        "maxZ": -3940,
+        "nodes": [
+          {
+            "x": 158360,
+            "y": 52
+          },
+          {
+            "x": 159364,
+            "y": 72
+          },
+          {
+            "x": 159944,
+            "y": 1352
+          },
+          {
+            "x": 159172,
+            "y": 2960
+          },
+          {
+            "x": 158108,
+            "y": 2056
+          }
+        ]
+      }
     },
     {
       "objectId": 65596,
@@ -181,7 +567,33 @@
       "z": -4440,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -4440,
+        "maxZ": -3940,
+        "nodes": [
+          {
+            "x": 158360,
+            "y": 52
+          },
+          {
+            "x": 159364,
+            "y": 72
+          },
+          {
+            "x": 159944,
+            "y": 1352
+          },
+          {
+            "x": 159172,
+            "y": 2960
+          },
+          {
+            "x": 158108,
+            "y": 2056
+          }
+        ]
+      }
     },
     {
       "objectId": 65597,
@@ -191,7 +603,29 @@
       "z": -4472,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -4472,
+        "maxZ": -3672,
+        "nodes": [
+          {
+            "x": 159760,
+            "y": 1844
+          },
+          {
+            "x": 161768,
+            "y": 3236
+          },
+          {
+            "x": 160912,
+            "y": 3700
+          },
+          {
+            "x": 159264,
+            "y": 2916
+          }
+        ]
+      }
     },
     {
       "objectId": 65598,
@@ -201,7 +635,29 @@
       "z": -4472,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -4472,
+        "maxZ": -3672,
+        "nodes": [
+          {
+            "x": 159760,
+            "y": 1844
+          },
+          {
+            "x": 161768,
+            "y": 3236
+          },
+          {
+            "x": 160912,
+            "y": 3700
+          },
+          {
+            "x": 159264,
+            "y": 2916
+          }
+        ]
+      }
     },
     {
       "objectId": 65599,
@@ -211,7 +667,29 @@
       "z": -4472,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -4472,
+        "maxZ": -3672,
+        "nodes": [
+          {
+            "x": 159760,
+            "y": 1844
+          },
+          {
+            "x": 161768,
+            "y": 3236
+          },
+          {
+            "x": 160912,
+            "y": 3700
+          },
+          {
+            "x": 159264,
+            "y": 2916
+          }
+        ]
+      }
     },
     {
       "objectId": 65600,
@@ -221,7 +699,33 @@
       "z": -3604,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3604,
+        "maxZ": -3204,
+        "nodes": [
+          {
+            "x": 160432,
+            "y": 116
+          },
+          {
+            "x": 161752,
+            "y": 124
+          },
+          {
+            "x": 163180,
+            "y": 1424
+          },
+          {
+            "x": 161960,
+            "y": 2204
+          },
+          {
+            "x": 160820,
+            "y": 1380
+          }
+        ]
+      }
     },
     {
       "objectId": 65601,
@@ -231,7 +735,33 @@
       "z": -3604,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3604,
+        "maxZ": -3204,
+        "nodes": [
+          {
+            "x": 160432,
+            "y": 116
+          },
+          {
+            "x": 161752,
+            "y": 124
+          },
+          {
+            "x": 163180,
+            "y": 1424
+          },
+          {
+            "x": 161960,
+            "y": 2204
+          },
+          {
+            "x": 160820,
+            "y": 1380
+          }
+        ]
+      }
     },
     {
       "objectId": 65602,
@@ -241,7 +771,33 @@
       "z": -3604,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3604,
+        "maxZ": -3204,
+        "nodes": [
+          {
+            "x": 160432,
+            "y": 116
+          },
+          {
+            "x": 161752,
+            "y": 124
+          },
+          {
+            "x": 163180,
+            "y": 1424
+          },
+          {
+            "x": 161960,
+            "y": 2204
+          },
+          {
+            "x": 160820,
+            "y": 1380
+          }
+        ]
+      }
     },
     {
       "objectId": 65603,
@@ -251,7 +807,29 @@
       "z": -3936,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3936,
+        "maxZ": -3236,
+        "nodes": [
+          {
+            "x": 162044,
+            "y": 2384
+          },
+          {
+            "x": 163632,
+            "y": 1476
+          },
+          {
+            "x": 163600,
+            "y": 4052
+          },
+          {
+            "x": 161680,
+            "y": 4108
+          }
+        ]
+      }
     },
     {
       "objectId": 65604,
@@ -261,7 +839,29 @@
       "z": -3936,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3936,
+        "maxZ": -3236,
+        "nodes": [
+          {
+            "x": 162044,
+            "y": 2384
+          },
+          {
+            "x": 163632,
+            "y": 1476
+          },
+          {
+            "x": 163600,
+            "y": 4052
+          },
+          {
+            "x": 161680,
+            "y": 4108
+          }
+        ]
+      }
     },
     {
       "objectId": 65605,
@@ -271,7 +871,29 @@
       "z": -3936,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3936,
+        "maxZ": -3236,
+        "nodes": [
+          {
+            "x": 162044,
+            "y": 2384
+          },
+          {
+            "x": 163632,
+            "y": 1476
+          },
+          {
+            "x": 163600,
+            "y": 4052
+          },
+          {
+            "x": 161680,
+            "y": 4108
+          }
+        ]
+      }
     },
     {
       "objectId": 65606,
@@ -281,7 +903,29 @@
       "z": -3936,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3936,
+        "maxZ": -3236,
+        "nodes": [
+          {
+            "x": 162044,
+            "y": 2384
+          },
+          {
+            "x": 163632,
+            "y": 1476
+          },
+          {
+            "x": 163600,
+            "y": 4052
+          },
+          {
+            "x": 161680,
+            "y": 4108
+          }
+        ]
+      }
     },
     {
       "objectId": 65607,
@@ -291,7 +935,33 @@
       "z": -4164,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -4164,
+        "maxZ": -3464,
+        "nodes": [
+          {
+            "x": 162604,
+            "y": 4276
+          },
+          {
+            "x": 163496,
+            "y": 4244
+          },
+          {
+            "x": 163464,
+            "y": 9096
+          },
+          {
+            "x": 162592,
+            "y": 10200
+          },
+          {
+            "x": 159144,
+            "y": 9868
+          }
+        ]
+      }
     },
     {
       "objectId": 65608,
@@ -301,7 +971,33 @@
       "z": -4164,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -4164,
+        "maxZ": -3464,
+        "nodes": [
+          {
+            "x": 162604,
+            "y": 4276
+          },
+          {
+            "x": 163496,
+            "y": 4244
+          },
+          {
+            "x": 163464,
+            "y": 9096
+          },
+          {
+            "x": 162592,
+            "y": 10200
+          },
+          {
+            "x": 159144,
+            "y": 9868
+          }
+        ]
+      }
     },
     {
       "objectId": 65609,
@@ -311,7 +1007,33 @@
       "z": -4164,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -4164,
+        "maxZ": -3464,
+        "nodes": [
+          {
+            "x": 162604,
+            "y": 4276
+          },
+          {
+            "x": 163496,
+            "y": 4244
+          },
+          {
+            "x": 163464,
+            "y": 9096
+          },
+          {
+            "x": 162592,
+            "y": 10200
+          },
+          {
+            "x": 159144,
+            "y": 9868
+          }
+        ]
+      }
     },
     {
       "objectId": 65610,
@@ -321,7 +1043,33 @@
       "z": -4164,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -4164,
+        "maxZ": -3464,
+        "nodes": [
+          {
+            "x": 162604,
+            "y": 4276
+          },
+          {
+            "x": 163496,
+            "y": 4244
+          },
+          {
+            "x": 163464,
+            "y": 9096
+          },
+          {
+            "x": 162592,
+            "y": 10200
+          },
+          {
+            "x": 159144,
+            "y": 9868
+          }
+        ]
+      }
     },
     {
       "objectId": 65611,
@@ -331,7 +1079,33 @@
       "z": -4164,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -4164,
+        "maxZ": -3464,
+        "nodes": [
+          {
+            "x": 162604,
+            "y": 4276
+          },
+          {
+            "x": 163496,
+            "y": 4244
+          },
+          {
+            "x": 163464,
+            "y": 9096
+          },
+          {
+            "x": 162592,
+            "y": 10200
+          },
+          {
+            "x": 159144,
+            "y": 9868
+          }
+        ]
+      }
     },
     {
       "objectId": 65612,
@@ -341,7 +1115,33 @@
       "z": -4164,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -4164,
+        "maxZ": -3464,
+        "nodes": [
+          {
+            "x": 162604,
+            "y": 4276
+          },
+          {
+            "x": 163496,
+            "y": 4244
+          },
+          {
+            "x": 163464,
+            "y": 9096
+          },
+          {
+            "x": 162592,
+            "y": 10200
+          },
+          {
+            "x": 159144,
+            "y": 9868
+          }
+        ]
+      }
     },
     {
       "objectId": 65613,
@@ -351,7 +1151,33 @@
       "z": -4164,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -4164,
+        "maxZ": -3464,
+        "nodes": [
+          {
+            "x": 162604,
+            "y": 4276
+          },
+          {
+            "x": 163496,
+            "y": 4244
+          },
+          {
+            "x": 163464,
+            "y": 9096
+          },
+          {
+            "x": 162592,
+            "y": 10200
+          },
+          {
+            "x": 159144,
+            "y": 9868
+          }
+        ]
+      }
     },
     {
       "objectId": 65614,
@@ -361,7 +1187,33 @@
       "z": -4164,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -4164,
+        "maxZ": -3464,
+        "nodes": [
+          {
+            "x": 162604,
+            "y": 4276
+          },
+          {
+            "x": 163496,
+            "y": 4244
+          },
+          {
+            "x": 163464,
+            "y": 9096
+          },
+          {
+            "x": 162592,
+            "y": 10200
+          },
+          {
+            "x": 159144,
+            "y": 9868
+          }
+        ]
+      }
     },
     {
       "objectId": 65615,
@@ -371,7 +1223,33 @@
       "z": -4164,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -4164,
+        "maxZ": -3464,
+        "nodes": [
+          {
+            "x": 162604,
+            "y": 4276
+          },
+          {
+            "x": 163496,
+            "y": 4244
+          },
+          {
+            "x": 163464,
+            "y": 9096
+          },
+          {
+            "x": 162592,
+            "y": 10200
+          },
+          {
+            "x": 159144,
+            "y": 9868
+          }
+        ]
+      }
     },
     {
       "objectId": 65616,
@@ -381,7 +1259,33 @@
       "z": -4164,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -4164,
+        "maxZ": -3464,
+        "nodes": [
+          {
+            "x": 162604,
+            "y": 4276
+          },
+          {
+            "x": 163496,
+            "y": 4244
+          },
+          {
+            "x": 163464,
+            "y": 9096
+          },
+          {
+            "x": 162592,
+            "y": 10200
+          },
+          {
+            "x": 159144,
+            "y": 9868
+          }
+        ]
+      }
     },
     {
       "objectId": 65617,
@@ -391,7 +1295,33 @@
       "z": -4164,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -4164,
+        "maxZ": -3464,
+        "nodes": [
+          {
+            "x": 162604,
+            "y": 4276
+          },
+          {
+            "x": 163496,
+            "y": 4244
+          },
+          {
+            "x": 163464,
+            "y": 9096
+          },
+          {
+            "x": 162592,
+            "y": 10200
+          },
+          {
+            "x": 159144,
+            "y": 9868
+          }
+        ]
+      }
     },
     {
       "objectId": 65618,
@@ -401,7 +1331,33 @@
       "z": -4164,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -4164,
+        "maxZ": -3464,
+        "nodes": [
+          {
+            "x": 162604,
+            "y": 4276
+          },
+          {
+            "x": 163496,
+            "y": 4244
+          },
+          {
+            "x": 163464,
+            "y": 9096
+          },
+          {
+            "x": 162592,
+            "y": 10200
+          },
+          {
+            "x": 159144,
+            "y": 9868
+          }
+        ]
+      }
     },
     {
       "objectId": 65619,
@@ -411,7 +1367,33 @@
       "z": -4164,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -4164,
+        "maxZ": -3464,
+        "nodes": [
+          {
+            "x": 162604,
+            "y": 4276
+          },
+          {
+            "x": 163496,
+            "y": 4244
+          },
+          {
+            "x": 163464,
+            "y": 9096
+          },
+          {
+            "x": 162592,
+            "y": 10200
+          },
+          {
+            "x": 159144,
+            "y": 9868
+          }
+        ]
+      }
     },
     {
       "objectId": 65620,
@@ -421,7 +1403,33 @@
       "z": -4164,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -4164,
+        "maxZ": -3464,
+        "nodes": [
+          {
+            "x": 162604,
+            "y": 4276
+          },
+          {
+            "x": 163496,
+            "y": 4244
+          },
+          {
+            "x": 163464,
+            "y": 9096
+          },
+          {
+            "x": 162592,
+            "y": 10200
+          },
+          {
+            "x": 159144,
+            "y": 9868
+          }
+        ]
+      }
     },
     {
       "objectId": 65621,
@@ -431,7 +1439,33 @@
       "z": -4560,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -4560,
+        "maxZ": -3760,
+        "nodes": [
+          {
+            "x": 156936,
+            "y": 3712
+          },
+          {
+            "x": 158128,
+            "y": 2412
+          },
+          {
+            "x": 161092,
+            "y": 4316
+          },
+          {
+            "x": 158348,
+            "y": 8416
+          },
+          {
+            "x": 157116,
+            "y": 8916
+          }
+        ]
+      }
     },
     {
       "objectId": 65622,
@@ -441,7 +1475,33 @@
       "z": -4560,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -4560,
+        "maxZ": -3760,
+        "nodes": [
+          {
+            "x": 156936,
+            "y": 3712
+          },
+          {
+            "x": 158128,
+            "y": 2412
+          },
+          {
+            "x": 161092,
+            "y": 4316
+          },
+          {
+            "x": 158348,
+            "y": 8416
+          },
+          {
+            "x": 157116,
+            "y": 8916
+          }
+        ]
+      }
     },
     {
       "objectId": 65623,
@@ -451,7 +1511,33 @@
       "z": -4560,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -4560,
+        "maxZ": -3760,
+        "nodes": [
+          {
+            "x": 156936,
+            "y": 3712
+          },
+          {
+            "x": 158128,
+            "y": 2412
+          },
+          {
+            "x": 161092,
+            "y": 4316
+          },
+          {
+            "x": 158348,
+            "y": 8416
+          },
+          {
+            "x": 157116,
+            "y": 8916
+          }
+        ]
+      }
     },
     {
       "objectId": 65624,
@@ -461,7 +1547,33 @@
       "z": -4560,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -4560,
+        "maxZ": -3760,
+        "nodes": [
+          {
+            "x": 156936,
+            "y": 3712
+          },
+          {
+            "x": 158128,
+            "y": 2412
+          },
+          {
+            "x": 161092,
+            "y": 4316
+          },
+          {
+            "x": 158348,
+            "y": 8416
+          },
+          {
+            "x": 157116,
+            "y": 8916
+          }
+        ]
+      }
     },
     {
       "objectId": 65625,
@@ -471,7 +1583,33 @@
       "z": -4560,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -4560,
+        "maxZ": -3760,
+        "nodes": [
+          {
+            "x": 156936,
+            "y": 3712
+          },
+          {
+            "x": 158128,
+            "y": 2412
+          },
+          {
+            "x": 161092,
+            "y": 4316
+          },
+          {
+            "x": 158348,
+            "y": 8416
+          },
+          {
+            "x": 157116,
+            "y": 8916
+          }
+        ]
+      }
     },
     {
       "objectId": 65626,
@@ -481,7 +1619,33 @@
       "z": -4560,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -4560,
+        "maxZ": -3760,
+        "nodes": [
+          {
+            "x": 156936,
+            "y": 3712
+          },
+          {
+            "x": 158128,
+            "y": 2412
+          },
+          {
+            "x": 161092,
+            "y": 4316
+          },
+          {
+            "x": 158348,
+            "y": 8416
+          },
+          {
+            "x": 157116,
+            "y": 8916
+          }
+        ]
+      }
     },
     {
       "objectId": 65627,
@@ -491,7 +1655,33 @@
       "z": -4560,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -4560,
+        "maxZ": -3760,
+        "nodes": [
+          {
+            "x": 156936,
+            "y": 3712
+          },
+          {
+            "x": 158128,
+            "y": 2412
+          },
+          {
+            "x": 161092,
+            "y": 4316
+          },
+          {
+            "x": 158348,
+            "y": 8416
+          },
+          {
+            "x": 157116,
+            "y": 8916
+          }
+        ]
+      }
     },
     {
       "objectId": 65628,
@@ -501,7 +1691,33 @@
       "z": -4560,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -4560,
+        "maxZ": -3760,
+        "nodes": [
+          {
+            "x": 156936,
+            "y": 3712
+          },
+          {
+            "x": 158128,
+            "y": 2412
+          },
+          {
+            "x": 161092,
+            "y": 4316
+          },
+          {
+            "x": 158348,
+            "y": 8416
+          },
+          {
+            "x": 157116,
+            "y": 8916
+          }
+        ]
+      }
     },
     {
       "objectId": 65629,
@@ -511,7 +1727,33 @@
       "z": -4560,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -4560,
+        "maxZ": -3760,
+        "nodes": [
+          {
+            "x": 156936,
+            "y": 3712
+          },
+          {
+            "x": 158128,
+            "y": 2412
+          },
+          {
+            "x": 161092,
+            "y": 4316
+          },
+          {
+            "x": 158348,
+            "y": 8416
+          },
+          {
+            "x": 157116,
+            "y": 8916
+          }
+        ]
+      }
     },
     {
       "objectId": 65630,
@@ -521,7 +1763,33 @@
       "z": -4560,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -4560,
+        "maxZ": -3760,
+        "nodes": [
+          {
+            "x": 156936,
+            "y": 3712
+          },
+          {
+            "x": 158128,
+            "y": 2412
+          },
+          {
+            "x": 161092,
+            "y": 4316
+          },
+          {
+            "x": 158348,
+            "y": 8416
+          },
+          {
+            "x": 157116,
+            "y": 8916
+          }
+        ]
+      }
     },
     {
       "objectId": 65631,
@@ -531,7 +1799,33 @@
       "z": -4560,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -4560,
+        "maxZ": -3760,
+        "nodes": [
+          {
+            "x": 156936,
+            "y": 3712
+          },
+          {
+            "x": 158128,
+            "y": 2412
+          },
+          {
+            "x": 161092,
+            "y": 4316
+          },
+          {
+            "x": 158348,
+            "y": 8416
+          },
+          {
+            "x": 157116,
+            "y": 8916
+          }
+        ]
+      }
     },
     {
       "objectId": 65632,
@@ -541,7 +1835,33 @@
       "z": -4560,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -4560,
+        "maxZ": -3760,
+        "nodes": [
+          {
+            "x": 156936,
+            "y": 3712
+          },
+          {
+            "x": 158128,
+            "y": 2412
+          },
+          {
+            "x": 161092,
+            "y": 4316
+          },
+          {
+            "x": 158348,
+            "y": 8416
+          },
+          {
+            "x": 157116,
+            "y": 8916
+          }
+        ]
+      }
     },
     {
       "objectId": 65633,
@@ -551,7 +1871,33 @@
       "z": -4560,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -4560,
+        "maxZ": -3760,
+        "nodes": [
+          {
+            "x": 156936,
+            "y": 3712
+          },
+          {
+            "x": 158128,
+            "y": 2412
+          },
+          {
+            "x": 161092,
+            "y": 4316
+          },
+          {
+            "x": 158348,
+            "y": 8416
+          },
+          {
+            "x": 157116,
+            "y": 8916
+          }
+        ]
+      }
     },
     {
       "objectId": 65634,
@@ -561,7 +1907,33 @@
       "z": -4560,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -4560,
+        "maxZ": -3760,
+        "nodes": [
+          {
+            "x": 156936,
+            "y": 3712
+          },
+          {
+            "x": 158128,
+            "y": 2412
+          },
+          {
+            "x": 161092,
+            "y": 4316
+          },
+          {
+            "x": 158348,
+            "y": 8416
+          },
+          {
+            "x": 157116,
+            "y": 8916
+          }
+        ]
+      }
     },
     {
       "objectId": 65635,
@@ -571,7 +1943,29 @@
       "z": -4528,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -4528,
+        "maxZ": -3928,
+        "nodes": [
+          {
+            "x": 154440,
+            "y": 3520
+          },
+          {
+            "x": 156372,
+            "y": 2980
+          },
+          {
+            "x": 156532,
+            "y": 9176
+          },
+          {
+            "x": 154236,
+            "y": 9216
+          }
+        ]
+      }
     },
     {
       "objectId": 65636,
@@ -581,7 +1975,29 @@
       "z": -4528,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -4528,
+        "maxZ": -3928,
+        "nodes": [
+          {
+            "x": 154440,
+            "y": 3520
+          },
+          {
+            "x": 156372,
+            "y": 2980
+          },
+          {
+            "x": 156532,
+            "y": 9176
+          },
+          {
+            "x": 154236,
+            "y": 9216
+          }
+        ]
+      }
     },
     {
       "objectId": 65637,
@@ -591,7 +2007,29 @@
       "z": -4528,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -4528,
+        "maxZ": -3928,
+        "nodes": [
+          {
+            "x": 154440,
+            "y": 3520
+          },
+          {
+            "x": 156372,
+            "y": 2980
+          },
+          {
+            "x": 156532,
+            "y": 9176
+          },
+          {
+            "x": 154236,
+            "y": 9216
+          }
+        ]
+      }
     },
     {
       "objectId": 65638,
@@ -601,7 +2039,29 @@
       "z": -4528,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -4528,
+        "maxZ": -3928,
+        "nodes": [
+          {
+            "x": 154440,
+            "y": 3520
+          },
+          {
+            "x": 156372,
+            "y": 2980
+          },
+          {
+            "x": 156532,
+            "y": 9176
+          },
+          {
+            "x": 154236,
+            "y": 9216
+          }
+        ]
+      }
     },
     {
       "objectId": 65639,
@@ -611,7 +2071,29 @@
       "z": -4528,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -4528,
+        "maxZ": -3928,
+        "nodes": [
+          {
+            "x": 154440,
+            "y": 3520
+          },
+          {
+            "x": 156372,
+            "y": 2980
+          },
+          {
+            "x": 156532,
+            "y": 9176
+          },
+          {
+            "x": 154236,
+            "y": 9216
+          }
+        ]
+      }
     },
     {
       "objectId": 65640,
@@ -621,7 +2103,29 @@
       "z": -4528,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -4528,
+        "maxZ": -3928,
+        "nodes": [
+          {
+            "x": 154440,
+            "y": 3520
+          },
+          {
+            "x": 156372,
+            "y": 2980
+          },
+          {
+            "x": 156532,
+            "y": 9176
+          },
+          {
+            "x": 154236,
+            "y": 9216
+          }
+        ]
+      }
     },
     {
       "objectId": 65641,
@@ -631,7 +2135,29 @@
       "z": -4528,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -4528,
+        "maxZ": -3928,
+        "nodes": [
+          {
+            "x": 154440,
+            "y": 3520
+          },
+          {
+            "x": 156372,
+            "y": 2980
+          },
+          {
+            "x": 156532,
+            "y": 9176
+          },
+          {
+            "x": 154236,
+            "y": 9216
+          }
+        ]
+      }
     },
     {
       "objectId": 65642,
@@ -641,7 +2167,29 @@
       "z": -4360,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -4360,
+        "maxZ": -3760,
+        "nodes": [
+          {
+            "x": 154140,
+            "y": 9388
+          },
+          {
+            "x": 156408,
+            "y": 9324
+          },
+          {
+            "x": 155884,
+            "y": 11332
+          },
+          {
+            "x": 153860,
+            "y": 13928
+          }
+        ]
+      }
     },
     {
       "objectId": 65643,
@@ -651,7 +2199,29 @@
       "z": -4360,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -4360,
+        "maxZ": -3760,
+        "nodes": [
+          {
+            "x": 154140,
+            "y": 9388
+          },
+          {
+            "x": 156408,
+            "y": 9324
+          },
+          {
+            "x": 155884,
+            "y": 11332
+          },
+          {
+            "x": 153860,
+            "y": 13928
+          }
+        ]
+      }
     },
     {
       "objectId": 65644,
@@ -661,7 +2231,29 @@
       "z": -4360,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -4360,
+        "maxZ": -3760,
+        "nodes": [
+          {
+            "x": 154140,
+            "y": 9388
+          },
+          {
+            "x": 156408,
+            "y": 9324
+          },
+          {
+            "x": 155884,
+            "y": 11332
+          },
+          {
+            "x": 153860,
+            "y": 13928
+          }
+        ]
+      }
     },
     {
       "objectId": 65645,
@@ -671,7 +2263,29 @@
       "z": -4360,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -4360,
+        "maxZ": -3760,
+        "nodes": [
+          {
+            "x": 154140,
+            "y": 9388
+          },
+          {
+            "x": 156408,
+            "y": 9324
+          },
+          {
+            "x": 155884,
+            "y": 11332
+          },
+          {
+            "x": 153860,
+            "y": 13928
+          }
+        ]
+      }
     },
     {
       "objectId": 65646,
@@ -681,7 +2295,29 @@
       "z": -4360,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -4360,
+        "maxZ": -3760,
+        "nodes": [
+          {
+            "x": 154140,
+            "y": 9388
+          },
+          {
+            "x": 156408,
+            "y": 9324
+          },
+          {
+            "x": 155884,
+            "y": 11332
+          },
+          {
+            "x": 153860,
+            "y": 13928
+          }
+        ]
+      }
     },
     {
       "objectId": 65647,
@@ -691,7 +2327,29 @@
       "z": -4360,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -4360,
+        "maxZ": -3760,
+        "nodes": [
+          {
+            "x": 154140,
+            "y": 9388
+          },
+          {
+            "x": 156408,
+            "y": 9324
+          },
+          {
+            "x": 155884,
+            "y": 11332
+          },
+          {
+            "x": 153860,
+            "y": 13928
+          }
+        ]
+      }
     },
     {
       "objectId": 65648,
@@ -701,7 +2359,33 @@
       "z": -4148,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -4148,
+        "maxZ": -3548,
+        "nodes": [
+          {
+            "x": 159076,
+            "y": 10056
+          },
+          {
+            "x": 163404,
+            "y": 10580
+          },
+          {
+            "x": 163388,
+            "y": 14108
+          },
+          {
+            "x": 159860,
+            "y": 14888
+          },
+          {
+            "x": 156964,
+            "y": 13820
+          }
+        ]
+      }
     },
     {
       "objectId": 65649,
@@ -711,7 +2395,33 @@
       "z": -4148,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -4148,
+        "maxZ": -3548,
+        "nodes": [
+          {
+            "x": 159076,
+            "y": 10056
+          },
+          {
+            "x": 163404,
+            "y": 10580
+          },
+          {
+            "x": 163388,
+            "y": 14108
+          },
+          {
+            "x": 159860,
+            "y": 14888
+          },
+          {
+            "x": 156964,
+            "y": 13820
+          }
+        ]
+      }
     },
     {
       "objectId": 65650,
@@ -721,7 +2431,33 @@
       "z": -4148,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -4148,
+        "maxZ": -3548,
+        "nodes": [
+          {
+            "x": 159076,
+            "y": 10056
+          },
+          {
+            "x": 163404,
+            "y": 10580
+          },
+          {
+            "x": 163388,
+            "y": 14108
+          },
+          {
+            "x": 159860,
+            "y": 14888
+          },
+          {
+            "x": 156964,
+            "y": 13820
+          }
+        ]
+      }
     },
     {
       "objectId": 65651,
@@ -731,7 +2467,33 @@
       "z": -4148,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -4148,
+        "maxZ": -3548,
+        "nodes": [
+          {
+            "x": 159076,
+            "y": 10056
+          },
+          {
+            "x": 163404,
+            "y": 10580
+          },
+          {
+            "x": 163388,
+            "y": 14108
+          },
+          {
+            "x": 159860,
+            "y": 14888
+          },
+          {
+            "x": 156964,
+            "y": 13820
+          }
+        ]
+      }
     },
     {
       "objectId": 65652,
@@ -741,7 +2503,33 @@
       "z": -4148,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -4148,
+        "maxZ": -3548,
+        "nodes": [
+          {
+            "x": 159076,
+            "y": 10056
+          },
+          {
+            "x": 163404,
+            "y": 10580
+          },
+          {
+            "x": 163388,
+            "y": 14108
+          },
+          {
+            "x": 159860,
+            "y": 14888
+          },
+          {
+            "x": 156964,
+            "y": 13820
+          }
+        ]
+      }
     },
     {
       "objectId": 65653,
@@ -751,7 +2539,33 @@
       "z": -4148,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -4148,
+        "maxZ": -3548,
+        "nodes": [
+          {
+            "x": 159076,
+            "y": 10056
+          },
+          {
+            "x": 163404,
+            "y": 10580
+          },
+          {
+            "x": 163388,
+            "y": 14108
+          },
+          {
+            "x": 159860,
+            "y": 14888
+          },
+          {
+            "x": 156964,
+            "y": 13820
+          }
+        ]
+      }
     },
     {
       "objectId": 65654,
@@ -761,7 +2575,33 @@
       "z": -4148,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -4148,
+        "maxZ": -3548,
+        "nodes": [
+          {
+            "x": 159076,
+            "y": 10056
+          },
+          {
+            "x": 163404,
+            "y": 10580
+          },
+          {
+            "x": 163388,
+            "y": 14108
+          },
+          {
+            "x": 159860,
+            "y": 14888
+          },
+          {
+            "x": 156964,
+            "y": 13820
+          }
+        ]
+      }
     },
     {
       "objectId": 65655,
@@ -771,7 +2611,33 @@
       "z": -4148,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -4148,
+        "maxZ": -3548,
+        "nodes": [
+          {
+            "x": 159076,
+            "y": 10056
+          },
+          {
+            "x": 163404,
+            "y": 10580
+          },
+          {
+            "x": 163388,
+            "y": 14108
+          },
+          {
+            "x": 159860,
+            "y": 14888
+          },
+          {
+            "x": 156964,
+            "y": 13820
+          }
+        ]
+      }
     },
     {
       "objectId": 65656,
@@ -781,7 +2647,33 @@
       "z": -4148,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -4148,
+        "maxZ": -3548,
+        "nodes": [
+          {
+            "x": 159076,
+            "y": 10056
+          },
+          {
+            "x": 163404,
+            "y": 10580
+          },
+          {
+            "x": 163388,
+            "y": 14108
+          },
+          {
+            "x": 159860,
+            "y": 14888
+          },
+          {
+            "x": 156964,
+            "y": 13820
+          }
+        ]
+      }
     },
     {
       "objectId": 65657,
@@ -791,7 +2683,33 @@
       "z": -4148,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -4148,
+        "maxZ": -3548,
+        "nodes": [
+          {
+            "x": 159076,
+            "y": 10056
+          },
+          {
+            "x": 163404,
+            "y": 10580
+          },
+          {
+            "x": 163388,
+            "y": 14108
+          },
+          {
+            "x": 159860,
+            "y": 14888
+          },
+          {
+            "x": 156964,
+            "y": 13820
+          }
+        ]
+      }
     },
     {
       "objectId": 65658,
@@ -801,7 +2719,33 @@
       "z": -4148,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -4148,
+        "maxZ": -3548,
+        "nodes": [
+          {
+            "x": 159076,
+            "y": 10056
+          },
+          {
+            "x": 163404,
+            "y": 10580
+          },
+          {
+            "x": 163388,
+            "y": 14108
+          },
+          {
+            "x": 159860,
+            "y": 14888
+          },
+          {
+            "x": 156964,
+            "y": 13820
+          }
+        ]
+      }
     },
     {
       "objectId": 65659,
@@ -811,7 +2755,33 @@
       "z": -4148,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -4148,
+        "maxZ": -3548,
+        "nodes": [
+          {
+            "x": 159076,
+            "y": 10056
+          },
+          {
+            "x": 163404,
+            "y": 10580
+          },
+          {
+            "x": 163388,
+            "y": 14108
+          },
+          {
+            "x": 159860,
+            "y": 14888
+          },
+          {
+            "x": 156964,
+            "y": 13820
+          }
+        ]
+      }
     },
     {
       "objectId": 65660,
@@ -821,7 +2791,33 @@
       "z": -4148,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -4148,
+        "maxZ": -3548,
+        "nodes": [
+          {
+            "x": 159076,
+            "y": 10056
+          },
+          {
+            "x": 163404,
+            "y": 10580
+          },
+          {
+            "x": 163388,
+            "y": 14108
+          },
+          {
+            "x": 159860,
+            "y": 14888
+          },
+          {
+            "x": 156964,
+            "y": 13820
+          }
+        ]
+      }
     },
     {
       "objectId": 65661,
@@ -831,7 +2827,33 @@
       "z": -4148,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -4148,
+        "maxZ": -3548,
+        "nodes": [
+          {
+            "x": 159076,
+            "y": 10056
+          },
+          {
+            "x": 163404,
+            "y": 10580
+          },
+          {
+            "x": 163388,
+            "y": 14108
+          },
+          {
+            "x": 159860,
+            "y": 14888
+          },
+          {
+            "x": 156964,
+            "y": 13820
+          }
+        ]
+      }
     },
     {
       "objectId": 65662,
@@ -841,7 +2863,33 @@
       "z": -4148,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -4148,
+        "maxZ": -3548,
+        "nodes": [
+          {
+            "x": 159076,
+            "y": 10056
+          },
+          {
+            "x": 163404,
+            "y": 10580
+          },
+          {
+            "x": 163388,
+            "y": 14108
+          },
+          {
+            "x": 159860,
+            "y": 14888
+          },
+          {
+            "x": 156964,
+            "y": 13820
+          }
+        ]
+      }
     },
     {
       "objectId": 65663,
@@ -851,7 +2899,33 @@
       "z": -4148,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -4148,
+        "maxZ": -3548,
+        "nodes": [
+          {
+            "x": 159076,
+            "y": 10056
+          },
+          {
+            "x": 163404,
+            "y": 10580
+          },
+          {
+            "x": 163388,
+            "y": 14108
+          },
+          {
+            "x": 159860,
+            "y": 14888
+          },
+          {
+            "x": 156964,
+            "y": 13820
+          }
+        ]
+      }
     },
     {
       "objectId": 65664,
@@ -861,7 +2935,33 @@
       "z": -4148,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -4148,
+        "maxZ": -3548,
+        "nodes": [
+          {
+            "x": 159076,
+            "y": 10056
+          },
+          {
+            "x": 163404,
+            "y": 10580
+          },
+          {
+            "x": 163388,
+            "y": 14108
+          },
+          {
+            "x": 159860,
+            "y": 14888
+          },
+          {
+            "x": 156964,
+            "y": 13820
+          }
+        ]
+      }
     },
     {
       "objectId": 65665,
@@ -871,7 +2971,29 @@
       "z": -3956,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3956,
+        "maxZ": -3356,
+        "nodes": [
+          {
+            "x": 159132,
+            "y": 15456
+          },
+          {
+            "x": 163460,
+            "y": 14364
+          },
+          {
+            "x": 163512,
+            "y": 18912
+          },
+          {
+            "x": 160060,
+            "y": 19836
+          }
+        ]
+      }
     },
     {
       "objectId": 65666,
@@ -881,7 +3003,29 @@
       "z": -3956,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3956,
+        "maxZ": -3356,
+        "nodes": [
+          {
+            "x": 159132,
+            "y": 15456
+          },
+          {
+            "x": 163460,
+            "y": 14364
+          },
+          {
+            "x": 163512,
+            "y": 18912
+          },
+          {
+            "x": 160060,
+            "y": 19836
+          }
+        ]
+      }
     },
     {
       "objectId": 65667,
@@ -891,7 +3035,29 @@
       "z": -3956,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3956,
+        "maxZ": -3356,
+        "nodes": [
+          {
+            "x": 159132,
+            "y": 15456
+          },
+          {
+            "x": 163460,
+            "y": 14364
+          },
+          {
+            "x": 163512,
+            "y": 18912
+          },
+          {
+            "x": 160060,
+            "y": 19836
+          }
+        ]
+      }
     },
     {
       "objectId": 65668,
@@ -901,7 +3067,29 @@
       "z": -3956,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3956,
+        "maxZ": -3356,
+        "nodes": [
+          {
+            "x": 159132,
+            "y": 15456
+          },
+          {
+            "x": 163460,
+            "y": 14364
+          },
+          {
+            "x": 163512,
+            "y": 18912
+          },
+          {
+            "x": 160060,
+            "y": 19836
+          }
+        ]
+      }
     },
     {
       "objectId": 65669,
@@ -911,7 +3099,29 @@
       "z": -3956,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3956,
+        "maxZ": -3356,
+        "nodes": [
+          {
+            "x": 159132,
+            "y": 15456
+          },
+          {
+            "x": 163460,
+            "y": 14364
+          },
+          {
+            "x": 163512,
+            "y": 18912
+          },
+          {
+            "x": 160060,
+            "y": 19836
+          }
+        ]
+      }
     },
     {
       "objectId": 65670,
@@ -921,7 +3131,29 @@
       "z": -3956,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3956,
+        "maxZ": -3356,
+        "nodes": [
+          {
+            "x": 159132,
+            "y": 15456
+          },
+          {
+            "x": 163460,
+            "y": 14364
+          },
+          {
+            "x": 163512,
+            "y": 18912
+          },
+          {
+            "x": 160060,
+            "y": 19836
+          }
+        ]
+      }
     },
     {
       "objectId": 65671,
@@ -931,7 +3163,29 @@
       "z": -3956,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3956,
+        "maxZ": -3356,
+        "nodes": [
+          {
+            "x": 159132,
+            "y": 15456
+          },
+          {
+            "x": 163460,
+            "y": 14364
+          },
+          {
+            "x": 163512,
+            "y": 18912
+          },
+          {
+            "x": 160060,
+            "y": 19836
+          }
+        ]
+      }
     },
     {
       "objectId": 65672,
@@ -941,7 +3195,29 @@
       "z": -3956,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3956,
+        "maxZ": -3356,
+        "nodes": [
+          {
+            "x": 159132,
+            "y": 15456
+          },
+          {
+            "x": 163460,
+            "y": 14364
+          },
+          {
+            "x": 163512,
+            "y": 18912
+          },
+          {
+            "x": 160060,
+            "y": 19836
+          }
+        ]
+      }
     },
     {
       "objectId": 65673,
@@ -951,7 +3227,29 @@
       "z": -3956,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3956,
+        "maxZ": -3356,
+        "nodes": [
+          {
+            "x": 159132,
+            "y": 15456
+          },
+          {
+            "x": 163460,
+            "y": 14364
+          },
+          {
+            "x": 163512,
+            "y": 18912
+          },
+          {
+            "x": 160060,
+            "y": 19836
+          }
+        ]
+      }
     },
     {
       "objectId": 65674,
@@ -961,7 +3259,29 @@
       "z": -3956,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3956,
+        "maxZ": -3356,
+        "nodes": [
+          {
+            "x": 159132,
+            "y": 15456
+          },
+          {
+            "x": 163460,
+            "y": 14364
+          },
+          {
+            "x": 163512,
+            "y": 18912
+          },
+          {
+            "x": 160060,
+            "y": 19836
+          }
+        ]
+      }
     },
     {
       "objectId": 65675,
@@ -971,7 +3291,29 @@
       "z": -3956,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3956,
+        "maxZ": -3356,
+        "nodes": [
+          {
+            "x": 159132,
+            "y": 15456
+          },
+          {
+            "x": 163460,
+            "y": 14364
+          },
+          {
+            "x": 163512,
+            "y": 18912
+          },
+          {
+            "x": 160060,
+            "y": 19836
+          }
+        ]
+      }
     },
     {
       "objectId": 65676,
@@ -981,7 +3323,29 @@
       "z": -3956,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3956,
+        "maxZ": -3356,
+        "nodes": [
+          {
+            "x": 159132,
+            "y": 15456
+          },
+          {
+            "x": 163460,
+            "y": 14364
+          },
+          {
+            "x": 163512,
+            "y": 18912
+          },
+          {
+            "x": 160060,
+            "y": 19836
+          }
+        ]
+      }
     },
     {
       "objectId": 65677,
@@ -991,7 +3355,33 @@
       "z": -4120,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -4120,
+        "maxZ": -3520,
+        "nodes": [
+          {
+            "x": 153364,
+            "y": 16112
+          },
+          {
+            "x": 155368,
+            "y": 13392
+          },
+          {
+            "x": 156792,
+            "y": 13864
+          },
+          {
+            "x": 156172,
+            "y": 18528
+          },
+          {
+            "x": 154608,
+            "y": 18480
+          }
+        ]
+      }
     },
     {
       "objectId": 65678,
@@ -1001,7 +3391,33 @@
       "z": -4120,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -4120,
+        "maxZ": -3520,
+        "nodes": [
+          {
+            "x": 153364,
+            "y": 16112
+          },
+          {
+            "x": 155368,
+            "y": 13392
+          },
+          {
+            "x": 156792,
+            "y": 13864
+          },
+          {
+            "x": 156172,
+            "y": 18528
+          },
+          {
+            "x": 154608,
+            "y": 18480
+          }
+        ]
+      }
     },
     {
       "objectId": 65679,
@@ -1011,7 +3427,33 @@
       "z": -4120,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -4120,
+        "maxZ": -3520,
+        "nodes": [
+          {
+            "x": 153364,
+            "y": 16112
+          },
+          {
+            "x": 155368,
+            "y": 13392
+          },
+          {
+            "x": 156792,
+            "y": 13864
+          },
+          {
+            "x": 156172,
+            "y": 18528
+          },
+          {
+            "x": 154608,
+            "y": 18480
+          }
+        ]
+      }
     },
     {
       "objectId": 65680,
@@ -1021,7 +3463,33 @@
       "z": -4120,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -4120,
+        "maxZ": -3520,
+        "nodes": [
+          {
+            "x": 153364,
+            "y": 16112
+          },
+          {
+            "x": 155368,
+            "y": 13392
+          },
+          {
+            "x": 156792,
+            "y": 13864
+          },
+          {
+            "x": 156172,
+            "y": 18528
+          },
+          {
+            "x": 154608,
+            "y": 18480
+          }
+        ]
+      }
     },
     {
       "objectId": 65681,
@@ -1031,7 +3499,33 @@
       "z": -4120,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -4120,
+        "maxZ": -3520,
+        "nodes": [
+          {
+            "x": 153364,
+            "y": 16112
+          },
+          {
+            "x": 155368,
+            "y": 13392
+          },
+          {
+            "x": 156792,
+            "y": 13864
+          },
+          {
+            "x": 156172,
+            "y": 18528
+          },
+          {
+            "x": 154608,
+            "y": 18480
+          }
+        ]
+      }
     },
     {
       "objectId": 65682,
@@ -1041,7 +3535,33 @@
       "z": -4120,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -4120,
+        "maxZ": -3520,
+        "nodes": [
+          {
+            "x": 153364,
+            "y": 16112
+          },
+          {
+            "x": 155368,
+            "y": 13392
+          },
+          {
+            "x": 156792,
+            "y": 13864
+          },
+          {
+            "x": 156172,
+            "y": 18528
+          },
+          {
+            "x": 154608,
+            "y": 18480
+          }
+        ]
+      }
     },
     {
       "objectId": 65683,
@@ -1051,7 +3571,33 @@
       "z": -4120,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -4120,
+        "maxZ": -3520,
+        "nodes": [
+          {
+            "x": 153364,
+            "y": 16112
+          },
+          {
+            "x": 155368,
+            "y": 13392
+          },
+          {
+            "x": 156792,
+            "y": 13864
+          },
+          {
+            "x": 156172,
+            "y": 18528
+          },
+          {
+            "x": 154608,
+            "y": 18480
+          }
+        ]
+      }
     },
     {
       "objectId": 65684,
@@ -1061,7 +3607,33 @@
       "z": -4120,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -4120,
+        "maxZ": -3520,
+        "nodes": [
+          {
+            "x": 153364,
+            "y": 16112
+          },
+          {
+            "x": 155368,
+            "y": 13392
+          },
+          {
+            "x": 156792,
+            "y": 13864
+          },
+          {
+            "x": 156172,
+            "y": 18528
+          },
+          {
+            "x": 154608,
+            "y": 18480
+          }
+        ]
+      }
     },
     {
       "objectId": 65685,
@@ -1071,7 +3643,33 @@
       "z": -4120,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -4120,
+        "maxZ": -3520,
+        "nodes": [
+          {
+            "x": 153364,
+            "y": 16112
+          },
+          {
+            "x": 155368,
+            "y": 13392
+          },
+          {
+            "x": 156792,
+            "y": 13864
+          },
+          {
+            "x": 156172,
+            "y": 18528
+          },
+          {
+            "x": 154608,
+            "y": 18480
+          }
+        ]
+      }
     },
     {
       "objectId": 65686,
@@ -1081,7 +3679,29 @@
       "z": -3824,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3824,
+        "maxZ": -3224,
+        "nodes": [
+          {
+            "x": 160540,
+            "y": 20868
+          },
+          {
+            "x": 163512,
+            "y": 20408
+          },
+          {
+            "x": 163540,
+            "y": 26864
+          },
+          {
+            "x": 161236,
+            "y": 25712
+          }
+        ]
+      }
     },
     {
       "objectId": 65687,
@@ -1091,7 +3711,29 @@
       "z": -3824,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3824,
+        "maxZ": -3224,
+        "nodes": [
+          {
+            "x": 160540,
+            "y": 20868
+          },
+          {
+            "x": 163512,
+            "y": 20408
+          },
+          {
+            "x": 163540,
+            "y": 26864
+          },
+          {
+            "x": 161236,
+            "y": 25712
+          }
+        ]
+      }
     },
     {
       "objectId": 65688,
@@ -1101,7 +3743,29 @@
       "z": -3824,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3824,
+        "maxZ": -3224,
+        "nodes": [
+          {
+            "x": 160540,
+            "y": 20868
+          },
+          {
+            "x": 163512,
+            "y": 20408
+          },
+          {
+            "x": 163540,
+            "y": 26864
+          },
+          {
+            "x": 161236,
+            "y": 25712
+          }
+        ]
+      }
     },
     {
       "objectId": 65689,
@@ -1111,7 +3775,29 @@
       "z": -3824,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3824,
+        "maxZ": -3224,
+        "nodes": [
+          {
+            "x": 160540,
+            "y": 20868
+          },
+          {
+            "x": 163512,
+            "y": 20408
+          },
+          {
+            "x": 163540,
+            "y": 26864
+          },
+          {
+            "x": 161236,
+            "y": 25712
+          }
+        ]
+      }
     },
     {
       "objectId": 65690,
@@ -1121,7 +3807,29 @@
       "z": -3824,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3824,
+        "maxZ": -3224,
+        "nodes": [
+          {
+            "x": 160540,
+            "y": 20868
+          },
+          {
+            "x": 163512,
+            "y": 20408
+          },
+          {
+            "x": 163540,
+            "y": 26864
+          },
+          {
+            "x": 161236,
+            "y": 25712
+          }
+        ]
+      }
     },
     {
       "objectId": 65691,
@@ -1131,7 +3839,29 @@
       "z": -3824,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3824,
+        "maxZ": -3224,
+        "nodes": [
+          {
+            "x": 160540,
+            "y": 20868
+          },
+          {
+            "x": 163512,
+            "y": 20408
+          },
+          {
+            "x": 163540,
+            "y": 26864
+          },
+          {
+            "x": 161236,
+            "y": 25712
+          }
+        ]
+      }
     },
     {
       "objectId": 65692,
@@ -1141,7 +3871,29 @@
       "z": -3824,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3824,
+        "maxZ": -3224,
+        "nodes": [
+          {
+            "x": 160540,
+            "y": 20868
+          },
+          {
+            "x": 163512,
+            "y": 20408
+          },
+          {
+            "x": 163540,
+            "y": 26864
+          },
+          {
+            "x": 161236,
+            "y": 25712
+          }
+        ]
+      }
     },
     {
       "objectId": 65693,
@@ -1151,7 +3903,29 @@
       "z": -3824,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3824,
+        "maxZ": -3224,
+        "nodes": [
+          {
+            "x": 160540,
+            "y": 20868
+          },
+          {
+            "x": 163512,
+            "y": 20408
+          },
+          {
+            "x": 163540,
+            "y": 26864
+          },
+          {
+            "x": 161236,
+            "y": 25712
+          }
+        ]
+      }
     },
     {
       "objectId": 65694,
@@ -1161,7 +3935,29 @@
       "z": -3824,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3824,
+        "maxZ": -3224,
+        "nodes": [
+          {
+            "x": 160540,
+            "y": 20868
+          },
+          {
+            "x": 163512,
+            "y": 20408
+          },
+          {
+            "x": 163540,
+            "y": 26864
+          },
+          {
+            "x": 161236,
+            "y": 25712
+          }
+        ]
+      }
     },
     {
       "objectId": 65695,
@@ -1171,7 +3967,29 @@
       "z": -3824,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3824,
+        "maxZ": -3224,
+        "nodes": [
+          {
+            "x": 160540,
+            "y": 20868
+          },
+          {
+            "x": 163512,
+            "y": 20408
+          },
+          {
+            "x": 163540,
+            "y": 26864
+          },
+          {
+            "x": 161236,
+            "y": 25712
+          }
+        ]
+      }
     },
     {
       "objectId": 65696,
@@ -1181,7 +3999,29 @@
       "z": -3824,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3824,
+        "maxZ": -3224,
+        "nodes": [
+          {
+            "x": 160540,
+            "y": 20868
+          },
+          {
+            "x": 163512,
+            "y": 20408
+          },
+          {
+            "x": 163540,
+            "y": 26864
+          },
+          {
+            "x": 161236,
+            "y": 25712
+          }
+        ]
+      }
     },
     {
       "objectId": 65697,
@@ -1191,7 +4031,33 @@
       "z": -3748,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3748,
+        "maxZ": -3148,
+        "nodes": [
+          {
+            "x": 158352,
+            "y": 26112
+          },
+          {
+            "x": 160104,
+            "y": 25644
+          },
+          {
+            "x": 162660,
+            "y": 28652
+          },
+          {
+            "x": 161276,
+            "y": 32088
+          },
+          {
+            "x": 158088,
+            "y": 32216
+          }
+        ]
+      }
     },
     {
       "objectId": 65698,
@@ -1201,7 +4067,33 @@
       "z": -3748,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3748,
+        "maxZ": -3148,
+        "nodes": [
+          {
+            "x": 158352,
+            "y": 26112
+          },
+          {
+            "x": 160104,
+            "y": 25644
+          },
+          {
+            "x": 162660,
+            "y": 28652
+          },
+          {
+            "x": 161276,
+            "y": 32088
+          },
+          {
+            "x": 158088,
+            "y": 32216
+          }
+        ]
+      }
     },
     {
       "objectId": 65699,
@@ -1211,7 +4103,33 @@
       "z": -3748,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3748,
+        "maxZ": -3148,
+        "nodes": [
+          {
+            "x": 158352,
+            "y": 26112
+          },
+          {
+            "x": 160104,
+            "y": 25644
+          },
+          {
+            "x": 162660,
+            "y": 28652
+          },
+          {
+            "x": 161276,
+            "y": 32088
+          },
+          {
+            "x": 158088,
+            "y": 32216
+          }
+        ]
+      }
     },
     {
       "objectId": 65700,
@@ -1221,7 +4139,33 @@
       "z": -3748,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3748,
+        "maxZ": -3148,
+        "nodes": [
+          {
+            "x": 158352,
+            "y": 26112
+          },
+          {
+            "x": 160104,
+            "y": 25644
+          },
+          {
+            "x": 162660,
+            "y": 28652
+          },
+          {
+            "x": 161276,
+            "y": 32088
+          },
+          {
+            "x": 158088,
+            "y": 32216
+          }
+        ]
+      }
     },
     {
       "objectId": 65701,
@@ -1231,7 +4175,33 @@
       "z": -3748,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3748,
+        "maxZ": -3148,
+        "nodes": [
+          {
+            "x": 158352,
+            "y": 26112
+          },
+          {
+            "x": 160104,
+            "y": 25644
+          },
+          {
+            "x": 162660,
+            "y": 28652
+          },
+          {
+            "x": 161276,
+            "y": 32088
+          },
+          {
+            "x": 158088,
+            "y": 32216
+          }
+        ]
+      }
     },
     {
       "objectId": 65702,
@@ -1241,7 +4211,33 @@
       "z": -3748,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3748,
+        "maxZ": -3148,
+        "nodes": [
+          {
+            "x": 158352,
+            "y": 26112
+          },
+          {
+            "x": 160104,
+            "y": 25644
+          },
+          {
+            "x": 162660,
+            "y": 28652
+          },
+          {
+            "x": 161276,
+            "y": 32088
+          },
+          {
+            "x": 158088,
+            "y": 32216
+          }
+        ]
+      }
     },
     {
       "objectId": 65703,
@@ -1251,7 +4247,33 @@
       "z": -3748,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3748,
+        "maxZ": -3148,
+        "nodes": [
+          {
+            "x": 158352,
+            "y": 26112
+          },
+          {
+            "x": 160104,
+            "y": 25644
+          },
+          {
+            "x": 162660,
+            "y": 28652
+          },
+          {
+            "x": 161276,
+            "y": 32088
+          },
+          {
+            "x": 158088,
+            "y": 32216
+          }
+        ]
+      }
     },
     {
       "objectId": 65704,
@@ -1261,7 +4283,33 @@
       "z": -3748,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3748,
+        "maxZ": -3148,
+        "nodes": [
+          {
+            "x": 158352,
+            "y": 26112
+          },
+          {
+            "x": 160104,
+            "y": 25644
+          },
+          {
+            "x": 162660,
+            "y": 28652
+          },
+          {
+            "x": 161276,
+            "y": 32088
+          },
+          {
+            "x": 158088,
+            "y": 32216
+          }
+        ]
+      }
     },
     {
       "objectId": 65705,
@@ -1271,7 +4319,33 @@
       "z": -3748,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3748,
+        "maxZ": -3148,
+        "nodes": [
+          {
+            "x": 158352,
+            "y": 26112
+          },
+          {
+            "x": 160104,
+            "y": 25644
+          },
+          {
+            "x": 162660,
+            "y": 28652
+          },
+          {
+            "x": 161276,
+            "y": 32088
+          },
+          {
+            "x": 158088,
+            "y": 32216
+          }
+        ]
+      }
     },
     {
       "objectId": 65706,
@@ -1281,7 +4355,33 @@
       "z": -3748,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3748,
+        "maxZ": -3148,
+        "nodes": [
+          {
+            "x": 158352,
+            "y": 26112
+          },
+          {
+            "x": 160104,
+            "y": 25644
+          },
+          {
+            "x": 162660,
+            "y": 28652
+          },
+          {
+            "x": 161276,
+            "y": 32088
+          },
+          {
+            "x": 158088,
+            "y": 32216
+          }
+        ]
+      }
     },
     {
       "objectId": 65707,
@@ -1291,7 +4391,33 @@
       "z": -3748,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3748,
+        "maxZ": -3148,
+        "nodes": [
+          {
+            "x": 158352,
+            "y": 26112
+          },
+          {
+            "x": 160104,
+            "y": 25644
+          },
+          {
+            "x": 162660,
+            "y": 28652
+          },
+          {
+            "x": 161276,
+            "y": 32088
+          },
+          {
+            "x": 158088,
+            "y": 32216
+          }
+        ]
+      }
     },
     {
       "objectId": 65708,
@@ -1301,7 +4427,33 @@
       "z": -3748,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3748,
+        "maxZ": -3148,
+        "nodes": [
+          {
+            "x": 158352,
+            "y": 26112
+          },
+          {
+            "x": 160104,
+            "y": 25644
+          },
+          {
+            "x": 162660,
+            "y": 28652
+          },
+          {
+            "x": 161276,
+            "y": 32088
+          },
+          {
+            "x": 158088,
+            "y": 32216
+          }
+        ]
+      }
     },
     {
       "objectId": 65709,
@@ -1311,7 +4463,33 @@
       "z": -3748,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3748,
+        "maxZ": -3148,
+        "nodes": [
+          {
+            "x": 158352,
+            "y": 26112
+          },
+          {
+            "x": 160104,
+            "y": 25644
+          },
+          {
+            "x": 162660,
+            "y": 28652
+          },
+          {
+            "x": 161276,
+            "y": 32088
+          },
+          {
+            "x": 158088,
+            "y": 32216
+          }
+        ]
+      }
     },
     {
       "objectId": 65710,
@@ -1321,7 +4499,33 @@
       "z": -3748,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3748,
+        "maxZ": -3148,
+        "nodes": [
+          {
+            "x": 158352,
+            "y": 26112
+          },
+          {
+            "x": 160104,
+            "y": 25644
+          },
+          {
+            "x": 162660,
+            "y": 28652
+          },
+          {
+            "x": 161276,
+            "y": 32088
+          },
+          {
+            "x": 158088,
+            "y": 32216
+          }
+        ]
+      }
     },
     {
       "objectId": 65711,
@@ -1331,7 +4535,33 @@
       "z": -3748,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3748,
+        "maxZ": -3148,
+        "nodes": [
+          {
+            "x": 158352,
+            "y": 26112
+          },
+          {
+            "x": 160104,
+            "y": 25644
+          },
+          {
+            "x": 162660,
+            "y": 28652
+          },
+          {
+            "x": 161276,
+            "y": 32088
+          },
+          {
+            "x": 158088,
+            "y": 32216
+          }
+        ]
+      }
     },
     {
       "objectId": 65712,
@@ -1341,7 +4571,33 @@
       "z": -3748,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3748,
+        "maxZ": -3148,
+        "nodes": [
+          {
+            "x": 158352,
+            "y": 26112
+          },
+          {
+            "x": 160104,
+            "y": 25644
+          },
+          {
+            "x": 162660,
+            "y": 28652
+          },
+          {
+            "x": 161276,
+            "y": 32088
+          },
+          {
+            "x": 158088,
+            "y": 32216
+          }
+        ]
+      }
     },
     {
       "objectId": 65713,
@@ -1351,7 +4607,33 @@
       "z": -3748,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3748,
+        "maxZ": -3148,
+        "nodes": [
+          {
+            "x": 158352,
+            "y": 26112
+          },
+          {
+            "x": 160104,
+            "y": 25644
+          },
+          {
+            "x": 162660,
+            "y": 28652
+          },
+          {
+            "x": 161276,
+            "y": 32088
+          },
+          {
+            "x": 158088,
+            "y": 32216
+          }
+        ]
+      }
     },
     {
       "objectId": 65714,
@@ -1361,7 +4643,33 @@
       "z": -3580,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3580,
+        "maxZ": -2780,
+        "nodes": [
+          {
+            "x": 156436,
+            "y": 25296
+          },
+          {
+            "x": 158160,
+            "y": 26136
+          },
+          {
+            "x": 157956,
+            "y": 32264
+          },
+          {
+            "x": 153980,
+            "y": 32240
+          },
+          {
+            "x": 154596,
+            "y": 26948
+          }
+        ]
+      }
     },
     {
       "objectId": 65715,
@@ -1371,7 +4679,33 @@
       "z": -3580,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3580,
+        "maxZ": -2780,
+        "nodes": [
+          {
+            "x": 156436,
+            "y": 25296
+          },
+          {
+            "x": 158160,
+            "y": 26136
+          },
+          {
+            "x": 157956,
+            "y": 32264
+          },
+          {
+            "x": 153980,
+            "y": 32240
+          },
+          {
+            "x": 154596,
+            "y": 26948
+          }
+        ]
+      }
     },
     {
       "objectId": 65716,
@@ -1381,7 +4715,33 @@
       "z": -3580,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3580,
+        "maxZ": -2780,
+        "nodes": [
+          {
+            "x": 156436,
+            "y": 25296
+          },
+          {
+            "x": 158160,
+            "y": 26136
+          },
+          {
+            "x": 157956,
+            "y": 32264
+          },
+          {
+            "x": 153980,
+            "y": 32240
+          },
+          {
+            "x": 154596,
+            "y": 26948
+          }
+        ]
+      }
     },
     {
       "objectId": 65717,
@@ -1391,7 +4751,33 @@
       "z": -3580,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3580,
+        "maxZ": -2780,
+        "nodes": [
+          {
+            "x": 156436,
+            "y": 25296
+          },
+          {
+            "x": 158160,
+            "y": 26136
+          },
+          {
+            "x": 157956,
+            "y": 32264
+          },
+          {
+            "x": 153980,
+            "y": 32240
+          },
+          {
+            "x": 154596,
+            "y": 26948
+          }
+        ]
+      }
     },
     {
       "objectId": 65718,
@@ -1401,7 +4787,33 @@
       "z": -3580,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3580,
+        "maxZ": -2780,
+        "nodes": [
+          {
+            "x": 156436,
+            "y": 25296
+          },
+          {
+            "x": 158160,
+            "y": 26136
+          },
+          {
+            "x": 157956,
+            "y": 32264
+          },
+          {
+            "x": 153980,
+            "y": 32240
+          },
+          {
+            "x": 154596,
+            "y": 26948
+          }
+        ]
+      }
     },
     {
       "objectId": 65719,
@@ -1411,7 +4823,33 @@
       "z": -3580,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3580,
+        "maxZ": -2780,
+        "nodes": [
+          {
+            "x": 156436,
+            "y": 25296
+          },
+          {
+            "x": 158160,
+            "y": 26136
+          },
+          {
+            "x": 157956,
+            "y": 32264
+          },
+          {
+            "x": 153980,
+            "y": 32240
+          },
+          {
+            "x": 154596,
+            "y": 26948
+          }
+        ]
+      }
     },
     {
       "objectId": 65720,
@@ -1421,7 +4859,33 @@
       "z": -3580,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3580,
+        "maxZ": -2780,
+        "nodes": [
+          {
+            "x": 156436,
+            "y": 25296
+          },
+          {
+            "x": 158160,
+            "y": 26136
+          },
+          {
+            "x": 157956,
+            "y": 32264
+          },
+          {
+            "x": 153980,
+            "y": 32240
+          },
+          {
+            "x": 154596,
+            "y": 26948
+          }
+        ]
+      }
     },
     {
       "objectId": 65721,
@@ -1431,7 +4895,33 @@
       "z": -3580,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3580,
+        "maxZ": -2780,
+        "nodes": [
+          {
+            "x": 156436,
+            "y": 25296
+          },
+          {
+            "x": 158160,
+            "y": 26136
+          },
+          {
+            "x": 157956,
+            "y": 32264
+          },
+          {
+            "x": 153980,
+            "y": 32240
+          },
+          {
+            "x": 154596,
+            "y": 26948
+          }
+        ]
+      }
     },
     {
       "objectId": 65722,
@@ -1441,7 +4931,33 @@
       "z": -3580,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3580,
+        "maxZ": -2780,
+        "nodes": [
+          {
+            "x": 156436,
+            "y": 25296
+          },
+          {
+            "x": 158160,
+            "y": 26136
+          },
+          {
+            "x": 157956,
+            "y": 32264
+          },
+          {
+            "x": 153980,
+            "y": 32240
+          },
+          {
+            "x": 154596,
+            "y": 26948
+          }
+        ]
+      }
     },
     {
       "objectId": 65723,
@@ -1451,7 +4967,33 @@
       "z": -3580,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3580,
+        "maxZ": -2780,
+        "nodes": [
+          {
+            "x": 156436,
+            "y": 25296
+          },
+          {
+            "x": 158160,
+            "y": 26136
+          },
+          {
+            "x": 157956,
+            "y": 32264
+          },
+          {
+            "x": 153980,
+            "y": 32240
+          },
+          {
+            "x": 154596,
+            "y": 26948
+          }
+        ]
+      }
     },
     {
       "objectId": 65724,
@@ -1461,7 +5003,33 @@
       "z": -3580,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3580,
+        "maxZ": -2780,
+        "nodes": [
+          {
+            "x": 156436,
+            "y": 25296
+          },
+          {
+            "x": 158160,
+            "y": 26136
+          },
+          {
+            "x": 157956,
+            "y": 32264
+          },
+          {
+            "x": 153980,
+            "y": 32240
+          },
+          {
+            "x": 154596,
+            "y": 26948
+          }
+        ]
+      }
     },
     {
       "objectId": 65725,
@@ -1471,7 +5039,33 @@
       "z": -3580,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3580,
+        "maxZ": -2780,
+        "nodes": [
+          {
+            "x": 156436,
+            "y": 25296
+          },
+          {
+            "x": 158160,
+            "y": 26136
+          },
+          {
+            "x": 157956,
+            "y": 32264
+          },
+          {
+            "x": 153980,
+            "y": 32240
+          },
+          {
+            "x": 154596,
+            "y": 26948
+          }
+        ]
+      }
     },
     {
       "objectId": 65726,
@@ -1481,7 +5075,33 @@
       "z": -3580,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3580,
+        "maxZ": -2780,
+        "nodes": [
+          {
+            "x": 156436,
+            "y": 25296
+          },
+          {
+            "x": 158160,
+            "y": 26136
+          },
+          {
+            "x": 157956,
+            "y": 32264
+          },
+          {
+            "x": 153980,
+            "y": 32240
+          },
+          {
+            "x": 154596,
+            "y": 26948
+          }
+        ]
+      }
     },
     {
       "objectId": 65727,
@@ -1491,7 +5111,33 @@
       "z": -3580,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3580,
+        "maxZ": -2780,
+        "nodes": [
+          {
+            "x": 156436,
+            "y": 25296
+          },
+          {
+            "x": 158160,
+            "y": 26136
+          },
+          {
+            "x": 157956,
+            "y": 32264
+          },
+          {
+            "x": 153980,
+            "y": 32240
+          },
+          {
+            "x": 154596,
+            "y": 26948
+          }
+        ]
+      }
     },
     {
       "objectId": 65728,
@@ -1501,7 +5147,33 @@
       "z": -3580,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3580,
+        "maxZ": -2780,
+        "nodes": [
+          {
+            "x": 156436,
+            "y": 25296
+          },
+          {
+            "x": 158160,
+            "y": 26136
+          },
+          {
+            "x": 157956,
+            "y": 32264
+          },
+          {
+            "x": 153980,
+            "y": 32240
+          },
+          {
+            "x": 154596,
+            "y": 26948
+          }
+        ]
+      }
     },
     {
       "objectId": 65729,
@@ -1511,7 +5183,33 @@
       "z": -3580,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3580,
+        "maxZ": -2780,
+        "nodes": [
+          {
+            "x": 156436,
+            "y": 25296
+          },
+          {
+            "x": 158160,
+            "y": 26136
+          },
+          {
+            "x": 157956,
+            "y": 32264
+          },
+          {
+            "x": 153980,
+            "y": 32240
+          },
+          {
+            "x": 154596,
+            "y": 26948
+          }
+        ]
+      }
     },
     {
       "objectId": 65730,
@@ -1521,7 +5219,33 @@
       "z": -3080,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3080,
+        "maxZ": -2480,
+        "nodes": [
+          {
+            "x": 166844,
+            "y": 3512
+          },
+          {
+            "x": 168728,
+            "y": 5192
+          },
+          {
+            "x": 167828,
+            "y": 8708
+          },
+          {
+            "x": 166108,
+            "y": 9096
+          },
+          {
+            "x": 165504,
+            "y": 6624
+          }
+        ]
+      }
     },
     {
       "objectId": 65731,
@@ -1531,7 +5255,33 @@
       "z": -3080,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3080,
+        "maxZ": -2480,
+        "nodes": [
+          {
+            "x": 166844,
+            "y": 3512
+          },
+          {
+            "x": 168728,
+            "y": 5192
+          },
+          {
+            "x": 167828,
+            "y": 8708
+          },
+          {
+            "x": 166108,
+            "y": 9096
+          },
+          {
+            "x": 165504,
+            "y": 6624
+          }
+        ]
+      }
     },
     {
       "objectId": 65732,
@@ -1541,7 +5291,33 @@
       "z": -3080,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3080,
+        "maxZ": -2480,
+        "nodes": [
+          {
+            "x": 166844,
+            "y": 3512
+          },
+          {
+            "x": 168728,
+            "y": 5192
+          },
+          {
+            "x": 167828,
+            "y": 8708
+          },
+          {
+            "x": 166108,
+            "y": 9096
+          },
+          {
+            "x": 165504,
+            "y": 6624
+          }
+        ]
+      }
     },
     {
       "objectId": 65733,
@@ -1551,7 +5327,33 @@
       "z": -3080,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3080,
+        "maxZ": -2480,
+        "nodes": [
+          {
+            "x": 166844,
+            "y": 3512
+          },
+          {
+            "x": 168728,
+            "y": 5192
+          },
+          {
+            "x": 167828,
+            "y": 8708
+          },
+          {
+            "x": 166108,
+            "y": 9096
+          },
+          {
+            "x": 165504,
+            "y": 6624
+          }
+        ]
+      }
     },
     {
       "objectId": 65734,
@@ -1561,7 +5363,33 @@
       "z": -3080,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3080,
+        "maxZ": -2480,
+        "nodes": [
+          {
+            "x": 166844,
+            "y": 3512
+          },
+          {
+            "x": 168728,
+            "y": 5192
+          },
+          {
+            "x": 167828,
+            "y": 8708
+          },
+          {
+            "x": 166108,
+            "y": 9096
+          },
+          {
+            "x": 165504,
+            "y": 6624
+          }
+        ]
+      }
     },
     {
       "objectId": 65735,
@@ -1571,7 +5399,33 @@
       "z": -3080,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3080,
+        "maxZ": -2480,
+        "nodes": [
+          {
+            "x": 166844,
+            "y": 3512
+          },
+          {
+            "x": 168728,
+            "y": 5192
+          },
+          {
+            "x": 167828,
+            "y": 8708
+          },
+          {
+            "x": 166108,
+            "y": 9096
+          },
+          {
+            "x": 165504,
+            "y": 6624
+          }
+        ]
+      }
     },
     {
       "objectId": 65736,
@@ -1581,7 +5435,33 @@
       "z": -3080,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3080,
+        "maxZ": -2480,
+        "nodes": [
+          {
+            "x": 166844,
+            "y": 3512
+          },
+          {
+            "x": 168728,
+            "y": 5192
+          },
+          {
+            "x": 167828,
+            "y": 8708
+          },
+          {
+            "x": 166108,
+            "y": 9096
+          },
+          {
+            "x": 165504,
+            "y": 6624
+          }
+        ]
+      }
     },
     {
       "objectId": 65737,
@@ -1591,7 +5471,33 @@
       "z": -3080,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3080,
+        "maxZ": -2480,
+        "nodes": [
+          {
+            "x": 166844,
+            "y": 3512
+          },
+          {
+            "x": 168728,
+            "y": 5192
+          },
+          {
+            "x": 167828,
+            "y": 8708
+          },
+          {
+            "x": 166108,
+            "y": 9096
+          },
+          {
+            "x": 165504,
+            "y": 6624
+          }
+        ]
+      }
     },
     {
       "objectId": 65738,
@@ -1601,7 +5507,33 @@
       "z": -3080,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3080,
+        "maxZ": -2480,
+        "nodes": [
+          {
+            "x": 166844,
+            "y": 3512
+          },
+          {
+            "x": 168728,
+            "y": 5192
+          },
+          {
+            "x": 167828,
+            "y": 8708
+          },
+          {
+            "x": 166108,
+            "y": 9096
+          },
+          {
+            "x": 165504,
+            "y": 6624
+          }
+        ]
+      }
     },
     {
       "objectId": 65739,
@@ -1611,7 +5543,33 @@
       "z": -3080,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3080,
+        "maxZ": -2480,
+        "nodes": [
+          {
+            "x": 166844,
+            "y": 3512
+          },
+          {
+            "x": 168728,
+            "y": 5192
+          },
+          {
+            "x": 167828,
+            "y": 8708
+          },
+          {
+            "x": 166108,
+            "y": 9096
+          },
+          {
+            "x": 165504,
+            "y": 6624
+          }
+        ]
+      }
     },
     {
       "objectId": 65740,
@@ -1621,7 +5579,33 @@
       "z": -3080,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3080,
+        "maxZ": -2480,
+        "nodes": [
+          {
+            "x": 166844,
+            "y": 3512
+          },
+          {
+            "x": 168728,
+            "y": 5192
+          },
+          {
+            "x": 167828,
+            "y": 8708
+          },
+          {
+            "x": 166108,
+            "y": 9096
+          },
+          {
+            "x": 165504,
+            "y": 6624
+          }
+        ]
+      }
     },
     {
       "objectId": 65741,
@@ -1631,7 +5615,33 @@
       "z": -3080,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3080,
+        "maxZ": -2480,
+        "nodes": [
+          {
+            "x": 166844,
+            "y": 3512
+          },
+          {
+            "x": 168728,
+            "y": 5192
+          },
+          {
+            "x": 167828,
+            "y": 8708
+          },
+          {
+            "x": 166108,
+            "y": 9096
+          },
+          {
+            "x": 165504,
+            "y": 6624
+          }
+        ]
+      }
     },
     {
       "objectId": 65742,
@@ -1641,7 +5651,33 @@
       "z": -3080,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3080,
+        "maxZ": -2480,
+        "nodes": [
+          {
+            "x": 166844,
+            "y": 3512
+          },
+          {
+            "x": 168728,
+            "y": 5192
+          },
+          {
+            "x": 167828,
+            "y": 8708
+          },
+          {
+            "x": 166108,
+            "y": 9096
+          },
+          {
+            "x": 165504,
+            "y": 6624
+          }
+        ]
+      }
     },
     {
       "objectId": 65743,
@@ -1651,7 +5687,33 @@
       "z": -3080,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3080,
+        "maxZ": -2480,
+        "nodes": [
+          {
+            "x": 166844,
+            "y": 3512
+          },
+          {
+            "x": 168728,
+            "y": 5192
+          },
+          {
+            "x": 167828,
+            "y": 8708
+          },
+          {
+            "x": 166108,
+            "y": 9096
+          },
+          {
+            "x": 165504,
+            "y": 6624
+          }
+        ]
+      }
     },
     {
       "objectId": 65744,
@@ -1661,7 +5723,33 @@
       "z": -3140,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3140,
+        "maxZ": -2340,
+        "nodes": [
+          {
+            "x": 166788,
+            "y": 9660
+          },
+          {
+            "x": 168528,
+            "y": 9928
+          },
+          {
+            "x": 168424,
+            "y": 13856
+          },
+          {
+            "x": 166516,
+            "y": 11376
+          },
+          {
+            "x": 166056,
+            "y": 10220
+          }
+        ]
+      }
     },
     {
       "objectId": 65745,
@@ -1671,7 +5759,33 @@
       "z": -3140,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3140,
+        "maxZ": -2340,
+        "nodes": [
+          {
+            "x": 166788,
+            "y": 9660
+          },
+          {
+            "x": 168528,
+            "y": 9928
+          },
+          {
+            "x": 168424,
+            "y": 13856
+          },
+          {
+            "x": 166516,
+            "y": 11376
+          },
+          {
+            "x": 166056,
+            "y": 10220
+          }
+        ]
+      }
     },
     {
       "objectId": 65746,
@@ -1681,7 +5795,33 @@
       "z": -3140,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3140,
+        "maxZ": -2340,
+        "nodes": [
+          {
+            "x": 166788,
+            "y": 9660
+          },
+          {
+            "x": 168528,
+            "y": 9928
+          },
+          {
+            "x": 168424,
+            "y": 13856
+          },
+          {
+            "x": 166516,
+            "y": 11376
+          },
+          {
+            "x": 166056,
+            "y": 10220
+          }
+        ]
+      }
     },
     {
       "objectId": 65747,
@@ -1691,7 +5831,33 @@
       "z": -3140,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3140,
+        "maxZ": -2340,
+        "nodes": [
+          {
+            "x": 166788,
+            "y": 9660
+          },
+          {
+            "x": 168528,
+            "y": 9928
+          },
+          {
+            "x": 168424,
+            "y": 13856
+          },
+          {
+            "x": 166516,
+            "y": 11376
+          },
+          {
+            "x": 166056,
+            "y": 10220
+          }
+        ]
+      }
     },
     {
       "objectId": 65748,
@@ -1701,7 +5867,33 @@
       "z": -3516,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3516,
+        "maxZ": -3116,
+        "nodes": [
+          {
+            "x": 165916,
+            "y": 11868
+          },
+          {
+            "x": 168240,
+            "y": 14436
+          },
+          {
+            "x": 168424,
+            "y": 15600
+          },
+          {
+            "x": 166984,
+            "y": 16692
+          },
+          {
+            "x": 165604,
+            "y": 13032
+          }
+        ]
+      }
     },
     {
       "objectId": 65749,
@@ -1711,7 +5903,33 @@
       "z": -3516,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3516,
+        "maxZ": -3116,
+        "nodes": [
+          {
+            "x": 165916,
+            "y": 11868
+          },
+          {
+            "x": 168240,
+            "y": 14436
+          },
+          {
+            "x": 168424,
+            "y": 15600
+          },
+          {
+            "x": 166984,
+            "y": 16692
+          },
+          {
+            "x": 165604,
+            "y": 13032
+          }
+        ]
+      }
     },
     {
       "objectId": 65750,
@@ -1721,7 +5939,33 @@
       "z": -3516,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3516,
+        "maxZ": -3116,
+        "nodes": [
+          {
+            "x": 165916,
+            "y": 11868
+          },
+          {
+            "x": 168240,
+            "y": 14436
+          },
+          {
+            "x": 168424,
+            "y": 15600
+          },
+          {
+            "x": 166984,
+            "y": 16692
+          },
+          {
+            "x": 165604,
+            "y": 13032
+          }
+        ]
+      }
     },
     {
       "objectId": 65751,
@@ -1731,7 +5975,33 @@
       "z": -3516,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3516,
+        "maxZ": -3116,
+        "nodes": [
+          {
+            "x": 165916,
+            "y": 11868
+          },
+          {
+            "x": 168240,
+            "y": 14436
+          },
+          {
+            "x": 168424,
+            "y": 15600
+          },
+          {
+            "x": 166984,
+            "y": 16692
+          },
+          {
+            "x": 165604,
+            "y": 13032
+          }
+        ]
+      }
     },
     {
       "objectId": 65752,
@@ -1741,7 +6011,33 @@
       "z": -3604,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3604,
+        "maxZ": -3204,
+        "nodes": [
+          {
+            "x": 166072,
+            "y": 15208
+          },
+          {
+            "x": 166916,
+            "y": 16884
+          },
+          {
+            "x": 166624,
+            "y": 20080
+          },
+          {
+            "x": 165324,
+            "y": 20040
+          },
+          {
+            "x": 164688,
+            "y": 17196
+          }
+        ]
+      }
     },
     {
       "objectId": 65753,
@@ -1751,7 +6047,33 @@
       "z": -3604,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3604,
+        "maxZ": -3204,
+        "nodes": [
+          {
+            "x": 166072,
+            "y": 15208
+          },
+          {
+            "x": 166916,
+            "y": 16884
+          },
+          {
+            "x": 166624,
+            "y": 20080
+          },
+          {
+            "x": 165324,
+            "y": 20040
+          },
+          {
+            "x": 164688,
+            "y": 17196
+          }
+        ]
+      }
     },
     {
       "objectId": 65754,
@@ -1761,7 +6083,33 @@
       "z": -3604,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3604,
+        "maxZ": -3204,
+        "nodes": [
+          {
+            "x": 166072,
+            "y": 15208
+          },
+          {
+            "x": 166916,
+            "y": 16884
+          },
+          {
+            "x": 166624,
+            "y": 20080
+          },
+          {
+            "x": 165324,
+            "y": 20040
+          },
+          {
+            "x": 164688,
+            "y": 17196
+          }
+        ]
+      }
     },
     {
       "objectId": 65755,
@@ -1771,7 +6119,33 @@
       "z": -3604,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3604,
+        "maxZ": -3204,
+        "nodes": [
+          {
+            "x": 166072,
+            "y": 15208
+          },
+          {
+            "x": 166916,
+            "y": 16884
+          },
+          {
+            "x": 166624,
+            "y": 20080
+          },
+          {
+            "x": 165324,
+            "y": 20040
+          },
+          {
+            "x": 164688,
+            "y": 17196
+          }
+        ]
+      }
     },
     {
       "objectId": 65756,
@@ -1781,7 +6155,33 @@
       "z": -3812,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3812,
+        "maxZ": -3412,
+        "nodes": [
+          {
+            "x": 164060,
+            "y": 26576
+          },
+          {
+            "x": 170456,
+            "y": 26764
+          },
+          {
+            "x": 170504,
+            "y": 28928
+          },
+          {
+            "x": 167240,
+            "y": 29040
+          },
+          {
+            "x": 164104,
+            "y": 27936
+          }
+        ]
+      }
     },
     {
       "objectId": 65757,
@@ -1791,7 +6191,33 @@
       "z": -3812,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3812,
+        "maxZ": -3412,
+        "nodes": [
+          {
+            "x": 164060,
+            "y": 26576
+          },
+          {
+            "x": 170456,
+            "y": 26764
+          },
+          {
+            "x": 170504,
+            "y": 28928
+          },
+          {
+            "x": 167240,
+            "y": 29040
+          },
+          {
+            "x": 164104,
+            "y": 27936
+          }
+        ]
+      }
     },
     {
       "objectId": 65758,
@@ -1801,7 +6227,33 @@
       "z": -3812,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3812,
+        "maxZ": -3412,
+        "nodes": [
+          {
+            "x": 164060,
+            "y": 26576
+          },
+          {
+            "x": 170456,
+            "y": 26764
+          },
+          {
+            "x": 170504,
+            "y": 28928
+          },
+          {
+            "x": 167240,
+            "y": 29040
+          },
+          {
+            "x": 164104,
+            "y": 27936
+          }
+        ]
+      }
     },
     {
       "objectId": 65759,
@@ -1811,7 +6263,33 @@
       "z": -3812,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3812,
+        "maxZ": -3412,
+        "nodes": [
+          {
+            "x": 164060,
+            "y": 26576
+          },
+          {
+            "x": 170456,
+            "y": 26764
+          },
+          {
+            "x": 170504,
+            "y": 28928
+          },
+          {
+            "x": 167240,
+            "y": 29040
+          },
+          {
+            "x": 164104,
+            "y": 27936
+          }
+        ]
+      }
     },
     {
       "objectId": 65760,
@@ -1821,7 +6299,33 @@
       "z": -3812,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3812,
+        "maxZ": -3412,
+        "nodes": [
+          {
+            "x": 164060,
+            "y": 26576
+          },
+          {
+            "x": 170456,
+            "y": 26764
+          },
+          {
+            "x": 170504,
+            "y": 28928
+          },
+          {
+            "x": 167240,
+            "y": 29040
+          },
+          {
+            "x": 164104,
+            "y": 27936
+          }
+        ]
+      }
     },
     {
       "objectId": 65761,
@@ -1831,7 +6335,33 @@
       "z": -3812,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3812,
+        "maxZ": -3412,
+        "nodes": [
+          {
+            "x": 164060,
+            "y": 26576
+          },
+          {
+            "x": 170456,
+            "y": 26764
+          },
+          {
+            "x": 170504,
+            "y": 28928
+          },
+          {
+            "x": 167240,
+            "y": 29040
+          },
+          {
+            "x": 164104,
+            "y": 27936
+          }
+        ]
+      }
     },
     {
       "objectId": 65762,
@@ -1841,7 +6371,33 @@
       "z": -3812,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3812,
+        "maxZ": -3412,
+        "nodes": [
+          {
+            "x": 164060,
+            "y": 26576
+          },
+          {
+            "x": 170456,
+            "y": 26764
+          },
+          {
+            "x": 170504,
+            "y": 28928
+          },
+          {
+            "x": 167240,
+            "y": 29040
+          },
+          {
+            "x": 164104,
+            "y": 27936
+          }
+        ]
+      }
     },
     {
       "objectId": 65763,
@@ -1851,7 +6407,33 @@
       "z": -3812,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3812,
+        "maxZ": -3412,
+        "nodes": [
+          {
+            "x": 164060,
+            "y": 26576
+          },
+          {
+            "x": 170456,
+            "y": 26764
+          },
+          {
+            "x": 170504,
+            "y": 28928
+          },
+          {
+            "x": 167240,
+            "y": 29040
+          },
+          {
+            "x": 164104,
+            "y": 27936
+          }
+        ]
+      }
     },
     {
       "objectId": 65764,
@@ -1861,7 +6443,33 @@
       "z": -3812,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3812,
+        "maxZ": -3412,
+        "nodes": [
+          {
+            "x": 164060,
+            "y": 26576
+          },
+          {
+            "x": 170456,
+            "y": 26764
+          },
+          {
+            "x": 170504,
+            "y": 28928
+          },
+          {
+            "x": 167240,
+            "y": 29040
+          },
+          {
+            "x": 164104,
+            "y": 27936
+          }
+        ]
+      }
     },
     {
       "objectId": 65765,
@@ -1871,7 +6479,33 @@
       "z": -3812,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3812,
+        "maxZ": -3412,
+        "nodes": [
+          {
+            "x": 164060,
+            "y": 26576
+          },
+          {
+            "x": 170456,
+            "y": 26764
+          },
+          {
+            "x": 170504,
+            "y": 28928
+          },
+          {
+            "x": 167240,
+            "y": 29040
+          },
+          {
+            "x": 164104,
+            "y": 27936
+          }
+        ]
+      }
     },
     {
       "objectId": 65766,
@@ -1881,7 +6515,33 @@
       "z": -3812,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3812,
+        "maxZ": -3412,
+        "nodes": [
+          {
+            "x": 164060,
+            "y": 26576
+          },
+          {
+            "x": 170456,
+            "y": 26764
+          },
+          {
+            "x": 170504,
+            "y": 28928
+          },
+          {
+            "x": 167240,
+            "y": 29040
+          },
+          {
+            "x": 164104,
+            "y": 27936
+          }
+        ]
+      }
     },
     {
       "objectId": 65767,
@@ -1891,7 +6551,29 @@
       "z": -3768,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3768,
+        "maxZ": -2968,
+        "nodes": [
+          {
+            "x": 164120,
+            "y": 20476
+          },
+          {
+            "x": 166488,
+            "y": 20840
+          },
+          {
+            "x": 167104,
+            "y": 25496
+          },
+          {
+            "x": 164140,
+            "y": 26420
+          }
+        ]
+      }
     },
     {
       "objectId": 65768,
@@ -1901,7 +6583,29 @@
       "z": -3768,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3768,
+        "maxZ": -2968,
+        "nodes": [
+          {
+            "x": 164120,
+            "y": 20476
+          },
+          {
+            "x": 166488,
+            "y": 20840
+          },
+          {
+            "x": 167104,
+            "y": 25496
+          },
+          {
+            "x": 164140,
+            "y": 26420
+          }
+        ]
+      }
     },
     {
       "objectId": 65769,
@@ -1911,7 +6615,29 @@
       "z": -3768,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3768,
+        "maxZ": -2968,
+        "nodes": [
+          {
+            "x": 164120,
+            "y": 20476
+          },
+          {
+            "x": 166488,
+            "y": 20840
+          },
+          {
+            "x": 167104,
+            "y": 25496
+          },
+          {
+            "x": 164140,
+            "y": 26420
+          }
+        ]
+      }
     },
     {
       "objectId": 65770,
@@ -1921,7 +6647,29 @@
       "z": -3768,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3768,
+        "maxZ": -2968,
+        "nodes": [
+          {
+            "x": 164120,
+            "y": 20476
+          },
+          {
+            "x": 166488,
+            "y": 20840
+          },
+          {
+            "x": 167104,
+            "y": 25496
+          },
+          {
+            "x": 164140,
+            "y": 26420
+          }
+        ]
+      }
     },
     {
       "objectId": 65771,
@@ -1931,7 +6679,29 @@
       "z": -3768,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3768,
+        "maxZ": -2968,
+        "nodes": [
+          {
+            "x": 164120,
+            "y": 20476
+          },
+          {
+            "x": 166488,
+            "y": 20840
+          },
+          {
+            "x": 167104,
+            "y": 25496
+          },
+          {
+            "x": 164140,
+            "y": 26420
+          }
+        ]
+      }
     },
     {
       "objectId": 65772,
@@ -1941,7 +6711,29 @@
       "z": -3768,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3768,
+        "maxZ": -2968,
+        "nodes": [
+          {
+            "x": 164120,
+            "y": 20476
+          },
+          {
+            "x": 166488,
+            "y": 20840
+          },
+          {
+            "x": 167104,
+            "y": 25496
+          },
+          {
+            "x": 164140,
+            "y": 26420
+          }
+        ]
+      }
     },
     {
       "objectId": 65773,
@@ -1951,7 +6743,29 @@
       "z": -3768,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3768,
+        "maxZ": -2968,
+        "nodes": [
+          {
+            "x": 164120,
+            "y": 20476
+          },
+          {
+            "x": 166488,
+            "y": 20840
+          },
+          {
+            "x": 167104,
+            "y": 25496
+          },
+          {
+            "x": 164140,
+            "y": 26420
+          }
+        ]
+      }
     },
     {
       "objectId": 65774,
@@ -1961,7 +6775,29 @@
       "z": -3768,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3768,
+        "maxZ": -2968,
+        "nodes": [
+          {
+            "x": 164120,
+            "y": 20476
+          },
+          {
+            "x": 166488,
+            "y": 20840
+          },
+          {
+            "x": 167104,
+            "y": 25496
+          },
+          {
+            "x": 164140,
+            "y": 26420
+          }
+        ]
+      }
     },
     {
       "objectId": 65775,
@@ -1971,7 +6807,29 @@
       "z": -3768,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3768,
+        "maxZ": -2968,
+        "nodes": [
+          {
+            "x": 164120,
+            "y": 20476
+          },
+          {
+            "x": 166488,
+            "y": 20840
+          },
+          {
+            "x": 167104,
+            "y": 25496
+          },
+          {
+            "x": 164140,
+            "y": 26420
+          }
+        ]
+      }
     },
     {
       "objectId": 65776,
@@ -1981,7 +6839,29 @@
       "z": -3768,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3768,
+        "maxZ": -2968,
+        "nodes": [
+          {
+            "x": 164120,
+            "y": 20476
+          },
+          {
+            "x": 166488,
+            "y": 20840
+          },
+          {
+            "x": 167104,
+            "y": 25496
+          },
+          {
+            "x": 164140,
+            "y": 26420
+          }
+        ]
+      }
     },
     {
       "objectId": 65777,
@@ -1991,7 +6871,29 @@
       "z": -3768,
       "heading": 0,
       "respawnDelaySeconds": 23,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3768,
+        "maxZ": -2968,
+        "nodes": [
+          {
+            "x": 164120,
+            "y": 20476
+          },
+          {
+            "x": 166488,
+            "y": 20840
+          },
+          {
+            "x": 167104,
+            "y": 25496
+          },
+          {
+            "x": 164140,
+            "y": 26420
+          }
+        ]
+      }
     }
   ]
 }
