@@ -490,7 +490,7 @@ Retail opcode ids below are Mobius `ClientPackets` / `ExClientPackets` / `Server
 | 0xfe/0x2b | EX_OLYMPIAD_MODE | ExOlympiadMode | yes | yes | OlympiadMatch |  |
 | 0xfe/0x2c | EX_OLYMPIAD_MATCH_END | ExOlympiadMatchEnd | yes | yes | OlympiadResult |  |
 | 0xfe/0x2d | EX_MAIL_ARRIVED | ExMailArrived | n/a | n/a |  | player mail is not a Fineage Net target |
-| 0xfe/0x2e | EX_STORAGE_MAX_COUNT | ExStorageMaxCount | partial | yes | InventoryUpdate | slot caps are server-side |
+| 0xfe/0x2e | EX_STORAGE_MAX_COUNT | ExStorageMaxCount | yes | yes | ExStorageMaxCount | enter burst # FIN-1038 |
 | 0xfe/0x30 | EX_MULTI_PARTY_COMMAND_CHANNEL_INFO | ExMultiPartyCommandChannelInfo | yes | contract | CommandChannelInfo |  |
 | 0xfe/0x31 | EX_PC_CAFE_POINT_INFO | ExPCCafePointInfo | yes | yes | ExPCCafePointInfo | PC cafe points #933 |
 | 0xfe/0x32 | EX_SET_COMPASS_ZONE_CODE | ExSetCompassZoneCode | no | no |  | zone rules are server-side (`ZoneTypeRegistry`); compass byte is still not sent |
@@ -499,7 +499,7 @@ Retail opcode ids below are Mobius `ClientPackets` / `ExClientPackets` / `Server
 | 0xfe/0x35 | EX_LIST_PARTY_MATCHING_WAITING_ROOM | ExListPartyMatchingWaitingRoom | no | no |  |  |
 | 0xfe/0x37 | EX_SHOW_ADVENTURER_GUIDE_BOOK | ExShowAdventurerGuideBook | no | no |  | Adventurer guide book packet still absent; RaidbossInfo HTML via Script host (#919) |
 | 0xfe/0x38 | EX_SHOW_SCREEN_MESSAGE | ExShowScreenMessage | partial | yes | SystemMessage |  |
-| 0xfe/0x39 | PLEDGE_SKILL_LIST | PledgeSkillList | partial | yes | SkillList | clan skills are on the skill list |
+| 0xfe/0x39 | PLEDGE_SKILL_LIST | PledgeSkillList | yes | yes | PledgeSkillList | enter burst when pledged # FIN-1038 |
 | 0xfe/0x3a | PLEDGE_SKILL_LIST_ADD | PledgeSkillListAdd | partial | yes | SkillList |  |
 | 0xfe/0x3b | PLEDGE_POWER_GRADE_LIST | PledgePowerGradeList | partial | yes | PledgeStatus |  |
 | 0xfe/0x3c | PLEDGE_RECEIVE_POWER_INFO | PledgeReceivePowerInfo | partial | yes | PledgeStatus |  |

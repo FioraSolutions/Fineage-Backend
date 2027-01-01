@@ -4916,12 +4916,12 @@
       "retailOpcode": "0xfe/0x2e",
       "mobiusEnum": "EX_STORAGE_MAX_COUNT",
       "mobiusClass": "ExStorageMaxCount",
-      "serverHandler": "partial",
+      "serverHandler": "yes",
       "clientHandler": "yes",
       "fineageOpcodes": [
-        "InventoryUpdate"
+        "ExStorageMaxCount"
       ],
-      "gap": "slot caps are server-side"
+      "gap": ""
     },
     {
       "direction": "s2c",
@@ -5016,12 +5016,12 @@
       "retailOpcode": "0xfe/0x39",
       "mobiusEnum": "PLEDGE_SKILL_LIST",
       "mobiusClass": "PledgeSkillList",
-      "serverHandler": "partial",
+      "serverHandler": "yes",
       "clientHandler": "yes",
       "fineageOpcodes": [
-        "SkillList"
+        "PledgeSkillList"
       ],
-      "gap": "clan skills are on the skill list"
+      "gap": ""
     },
     {
       "direction": "s2c",
