@@ -351,13 +351,77 @@ def ring_centroid(poly: list[tuple[int, int]]) -> tuple[int, int]:
     return int(round(sum(xs) / len(xs))), int(round(sum(ys) / len(ys)))
 
 
-def row_in_territory(row: dict, poly: list[tuple[int, int]], banned: list[list[tuple[int, int]]], min_z: int) -> bool:
-    if int(row["z"]) != min_z:
+def territory_z_band(territory_el: ET.Element) -> tuple[int, int]:
+    return int(territory_el.attrib["minZ"]), int(territory_el.attrib["maxZ"])
+
+
+def row_in_territory(
+    row: dict,
+    poly: list[tuple[int, int]],
+    banned: list[list[tuple[int, int]]],
+    min_z: int,
+    max_z: int,
+) -> bool:
+    z = int(row["z"])
+    if z < min_z or z > max_z:
         return False
     x, y = int(row["x"]), int(row["y"])
     if not point_in_poly(x, y, poly):
         return False
     return not any(point_in_poly(x, y, ban) for ban in banned)
+
+
+def territory_spawn_zones(tree: ET.Element) -> list[tuple[set[int], list[tuple[int, int]], list[list[tuple[int, int]]], int, int, dict]]:
+    """Per-spawn territory with the territory-roam npc ids declared in that spawn (no fixed x/y npc rows)."""
+    zones: list[tuple[set[int], list[tuple[int, int]], list[list[tuple[int, int]]], int, int, dict]] = []
+    for spawn in child_nodes(tree, "spawn"):
+        poly_els, banned_els = parse_territories_block(spawn)
+        if not poly_els:
+            continue
+        territory_el = poly_els[0]
+        poly = read_ring(territory_el)
+        banned = [read_ring(node) for node in banned_els]
+        min_z, max_z = territory_z_band(territory_el)
+        terr = territory_to_dict(territory_el, banned)
+        npc_ids = {
+            int(npc.attrib["id"])
+            for npc in npc_elements_in_spawn(spawn)
+            if "x" not in npc.attrib
+        }
+        zones.append((npc_ids, poly, banned, min_z, max_z, terr))
+    return zones
+
+
+def assign_territory_overflow_by_containment(
+    tree: ET.Element,
+    rows: list[dict],
+    *,
+    templates: set[int],
+    names: dict[int, str],
+    bosses: set[int],
+    include_bosses: bool,
+) -> int:
+    """Attach roam polygons to leftover rows that fall inside a spawn zone for that npcId (datapack row counts win)."""
+    attached = 0
+    zones = territory_spawn_zones(tree)
+    for row in rows:
+        if row.get("territory"):
+            continue
+        npc_id = int(row["npcId"])
+        if not include_bosses and npc_id in bosses:
+            continue
+        if npc_id not in templates or not names.get(npc_id):
+            continue
+        matches = [
+            terr
+            for npc_ids, poly, banned, min_z, max_z, terr in zones
+            if npc_id in npc_ids and row_in_territory(row, poly, banned, min_z, max_z)
+        ]
+        if not matches:
+            continue
+        row["territory"] = matches[0]
+        attached += 1
+    return attached
 
 
 def apply_territories_from_tree(
@@ -370,6 +434,8 @@ def apply_territories_from_tree(
     names: dict[int, str],
     bosses: set[int],
     check_only: bool,
+    relax_respawn: bool = False,
+    assign_overflow: bool = False,
 ) -> tuple[int, list[str]]:
     problems: list[str] = []
     patched = 0
@@ -382,7 +448,7 @@ def apply_territories_from_tree(
         territory_el = poly_els[0]
         poly = read_ring(territory_el)
         banned = [read_ring(node) for node in banned_els]
-        min_z = int(territory_el.attrib["minZ"])
+        min_z, max_z = territory_z_band(territory_el)
         terr = territory_to_dict(territory_el, banned)
         for npc_index, npc in enumerate(npc_elements_in_spawn(spawn)):
             if "x" in npc.attrib:
@@ -402,17 +468,27 @@ def apply_territories_from_tree(
                 if int(row.get("objectId") or 0) not in claimed
                 and not row.get("territory")
                 and int(row["npcId"]) == npc_id
-                and int(row.get("respawnDelaySeconds") or 0) == delay
-                and int(row.get("respawnRandomSeconds") or 0) == jitter
-                and row_in_territory(row, poly, banned, min_z)
+                and (
+                    relax_respawn
+                    or (
+                        int(row.get("respawnDelaySeconds") or 0) == delay
+                        and int(row.get("respawnRandomSeconds") or 0) == jitter
+                    )
+                )
+                and row_in_territory(row, poly, banned, min_z, max_z)
             ]
             pool.sort(key=lambda row: int(row.get("objectId") or 0))
             if len(pool) < count:
                 represented = any(
                     int(row["npcId"]) == npc_id
-                    and int(row.get("respawnDelaySeconds") or 0) == delay
-                    and int(row.get("respawnRandomSeconds") or 0) == jitter
-                    and row_in_territory(row, poly, banned, min_z)
+                    and (
+                        relax_respawn
+                        or (
+                            int(row.get("respawnDelaySeconds") or 0) == delay
+                            and int(row.get("respawnRandomSeconds") or 0) == jitter
+                        )
+                    )
+                    and row_in_territory(row, poly, banned, min_z, max_z)
                     for row in rows
                 )
                 if not represented:
@@ -436,6 +512,15 @@ def apply_territories_from_tree(
                 row["territory"] = terr
                 claimed.add(int(row["objectId"]))
                 patched += 1
+    if assign_overflow and not check_only:
+        patched += assign_territory_overflow_by_containment(
+            tree,
+            rows,
+            templates=templates,
+            names=names,
+            bosses=bosses,
+            include_bosses=include_bosses,
+        )
     return patched, problems
 
 

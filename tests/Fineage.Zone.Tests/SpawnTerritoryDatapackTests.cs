@@ -34,10 +34,14 @@ public sealed class SpawnTerritoryDatapackTests
     }
 
     [Fact]
-    public void Quest_mobs_on_talking_island_stay_fixed_without_territory()
+    public void Quest_mobs_on_talking_island_use_small_quest_territories()
     {
         var rows = SpawnCatalog.LoadDefault().GetMap("ti_quest_monsters").Npcs;
         Assert.Equal(3, rows.Count);
-        Assert.All(rows, row => Assert.Null(row.SpawnTerritory));
+        Assert.All(rows, row =>
+        {
+            Assert.NotNull(row.SpawnTerritory);
+            Assert.InRange(row.Z, row.SpawnTerritory!.MinZ, row.SpawnTerritory.MaxZ);
+        });
     }
 }
