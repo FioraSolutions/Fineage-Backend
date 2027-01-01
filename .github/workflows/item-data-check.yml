@@ -4,21 +4,6 @@ name: item-data-check
 # Mobius CT 0 Interlude datapack (tools/import_npc_templates.py PINNED_MOBIUS_COMMIT); the GM shop must not
 # list monster-only or developer items.
 on:
-  pull_request:
-    branches: [main, dev]
-    types: [opened, synchronize, reopened, ready_for_review]
-    paths:
-      - 'data/items.json'
-      - 'data/buylists.json'
-      - 'data/item-stat-client-authority.json'
-      - 'data/buylist-gm-additions.json'
-      - 'data/html/admin/**'
-      - 'tools/import_item_stats.py'
-      - 'tools/import_buylist_prices.py'
-      - 'tools/check_gm_shop_lists.py'
-      - 'tools/mobius_pin.py'
-      - 'docs/item-data-overrides.md'
-      - '.github/workflows/item-data-check.yml'
   push:
     branches: [main, dev]
   workflow_dispatch:

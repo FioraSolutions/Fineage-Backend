@@ -3691,11 +3691,12 @@
    "levels": 1,
    "effects": [
     {
-     "stat": "skillCritical",
+     "stat": "skillMastery",
      "op": "add",
      "values": [
       2.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -3705,11 +3706,12 @@
    "levels": 1,
    "effects": [
     {
-     "stat": "skillCritical",
+     "stat": "skillMastery",
      "op": "add",
      "values": [
       2.0
-     ]
+     ],
+     "order": 64
     }
    ]
   },
@@ -4768,7 +4770,8 @@
       1.05,
       1.05,
       1.05
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pvpPhysSkillsDmg",
@@ -4779,7 +4782,20 @@
       1.05,
       1.05,
       1.05
-     ]
+     ],
+     "order": 48
+    },
+    {
+     "stat": "pvpMagicalDmg",
+     "op": "mul",
+     "values": [
+      1.0,
+      1.0,
+      1.05,
+      1.05,
+      1.05
+     ],
+     "order": 48
     }
    ]
   },
@@ -4804,7 +4820,8 @@
       1.0,
       1.05,
       1.05
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pvpPhysSkillsDmg",
@@ -4813,7 +4830,18 @@
       1.0,
       1.05,
       1.05
-     ]
+     ],
+     "order": 48
+    },
+    {
+     "stat": "pvpMagicalDmg",
+     "op": "mul",
+     "values": [
+      1.0,
+      1.05,
+      1.05
+     ],
+     "order": 48
     }
    ]
   },
@@ -4927,9 +4955,9 @@
       1.0,
       1.0,
       1.0,
-      1.0,
-      1.05
-     ]
+      1.0
+     ],
+     "order": 48
     },
     {
      "stat": "pvpPhysSkillsDmg",
@@ -4940,9 +4968,22 @@
       1.0,
       1.0,
       1.0,
+      1.0
+     ],
+     "order": 48
+    },
+    {
+     "stat": "pvpMagicalDmg",
+     "op": "mul",
+     "values": [
       1.0,
-      1.05
-     ]
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "order": 48
     }
    ]
   },
@@ -5099,9 +5140,9 @@
       1.0,
       1.0,
       1.0,
-      1.0,
-      1.05
-     ]
+      1.0
+     ],
+     "order": 48
     },
     {
      "stat": "pvpPhysSkillsDmg",
@@ -5112,9 +5153,22 @@
       1.0,
       1.0,
       1.0,
+      1.0
+     ],
+     "order": 48
+    },
+    {
+     "stat": "pvpMagicalDmg",
+     "op": "mul",
+     "values": [
       1.0,
-      1.05
-     ]
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "order": 48
     }
    ]
   },
@@ -5256,7 +5310,8 @@
       1.05,
       1.05,
       1.05
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pvpPhysSkillsDmg",
@@ -5282,7 +5337,35 @@
       1.05,
       1.05,
       1.05
-     ]
+     ],
+     "order": 48
+    },
+    {
+     "stat": "pvpMagicalDmg",
+     "op": "mul",
+     "values": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.05,
+      1.05,
+      1.05,
+      1.05
+     ],
+     "order": 48
     }
    ]
   },
@@ -5362,7 +5445,8 @@
       1.05,
       1.05,
       1.05
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pvpPhysSkillsDmg",
@@ -5388,7 +5472,35 @@
       1.05,
       1.05,
       1.05
-     ]
+     ],
+     "order": 48
+    },
+    {
+     "stat": "pvpMagicalDmg",
+     "op": "mul",
+     "values": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.05,
+      1.05,
+      1.05,
+      1.05
+     ],
+     "order": 48
     }
    ]
   },
@@ -5427,53 +5539,82 @@
      "stat": "pvpPhysDmg",
      "op": "mul",
      "values": [
-      1.05,
-      1.05,
-      1.05,
-      1.05,
-      1.05,
-      1.05,
-      1.05,
-      1.05,
-      1.05,
-      1.05,
-      1.05,
-      1.05,
-      1.05,
-      1.05,
-      1.05,
-      1.05,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
       1.05,
       1.05,
       1.05,
       1.05
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pvpPhysSkillsDmg",
      "op": "mul",
      "values": [
-      1.05,
-      1.05,
-      1.05,
-      1.05,
-      1.05,
-      1.05,
-      1.05,
-      1.05,
-      1.05,
-      1.05,
-      1.05,
-      1.05,
-      1.05,
-      1.05,
-      1.05,
-      1.05,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
       1.05,
       1.05,
       1.05,
       1.05
-     ]
+     ],
+     "order": 48
+    },
+    {
+     "stat": "pvpMagicalDmg",
+     "op": "mul",
+     "values": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.05,
+      1.05,
+      1.05,
+      1.05
+     ],
+     "order": 48
     }
    ]
   },
@@ -5533,7 +5674,8 @@
       1.05,
       1.05,
       1.05
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pvpPhysSkillsDmg",
@@ -5559,7 +5701,35 @@
       1.05,
       1.05,
       1.05
-     ]
+     ],
+     "order": 48
+    },
+    {
+     "stat": "pvpMagicalDmg",
+     "op": "mul",
+     "values": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.05,
+      1.05,
+      1.05,
+      1.05
+     ],
+     "order": 48
     }
    ]
   },
@@ -5582,7 +5752,8 @@
       1.0,
       1.05,
       1.05
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pvpPhysSkillsDmg",
@@ -5591,7 +5762,18 @@
       1.0,
       1.05,
       1.05
-     ]
+     ],
+     "order": 48
+    },
+    {
+     "stat": "pvpMagicalDmg",
+     "op": "mul",
+     "values": [
+      1.0,
+      1.05,
+      1.05
+     ],
+     "order": 48
     }
    ]
   },
@@ -5625,7 +5807,8 @@
       1.0,
       1.05,
       1.05
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pvpPhysSkillsDmg",
@@ -5634,7 +5817,18 @@
       1.0,
       1.05,
       1.05
-     ]
+     ],
+     "order": 48
+    },
+    {
+     "stat": "pvpMagicalDmg",
+     "op": "mul",
+     "values": [
+      1.0,
+      1.05,
+      1.05
+     ],
+     "order": 48
     }
    ]
   },
@@ -5657,7 +5851,8 @@
      "values": [
       1.05,
       1.05
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pvpPhysSkillsDmg",
@@ -5665,7 +5860,17 @@
      "values": [
       1.05,
       1.05
-     ]
+     ],
+     "order": 48
+    },
+    {
+     "stat": "pvpMagicalDmg",
+     "op": "mul",
+     "values": [
+      1.05,
+      1.05
+     ],
+     "order": 48
     }
    ]
   },
@@ -5688,7 +5893,8 @@
      "values": [
       1.05,
       1.05
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pvpPhysSkillsDmg",
@@ -5696,7 +5902,17 @@
      "values": [
       1.05,
       1.05
-     ]
+     ],
+     "order": 48
+    },
+    {
+     "stat": "pvpMagicalDmg",
+     "op": "mul",
+     "values": [
+      1.05,
+      1.05
+     ],
+     "order": 48
     }
    ]
   },
@@ -5722,7 +5938,8 @@
       1.0,
       1.05,
       1.05
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pvpPhysSkillsDmg",
@@ -5731,7 +5948,18 @@
       1.0,
       1.05,
       1.05
-     ]
+     ],
+     "order": 48
+    },
+    {
+     "stat": "pvpMagicalDmg",
+     "op": "mul",
+     "values": [
+      1.0,
+      1.05,
+      1.05
+     ],
+     "order": 48
     }
    ]
   },
@@ -5757,9 +5985,9 @@
      "values": [
       1.05,
       1.05,
-      1.05,
       1.05
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pvpPhysSkillsDmg",
@@ -5767,9 +5995,19 @@
      "values": [
       1.05,
       1.05,
+      1.05
+     ],
+     "order": 48
+    },
+    {
+     "stat": "pvpMagicalDmg",
+     "op": "mul",
+     "values": [
+      1.05,
       1.05,
       1.05
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -5793,7 +6031,8 @@
      "values": [
       1.05,
       1.05
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pvpPhysSkillsDmg",
@@ -5801,7 +6040,17 @@
      "values": [
       1.05,
       1.05
-     ]
+     ],
+     "order": 48
+    },
+    {
+     "stat": "pvpMagicalDmg",
+     "op": "mul",
+     "values": [
+      1.05,
+      1.05
+     ],
+     "order": 48
     }
    ]
   },
@@ -5824,7 +6073,8 @@
      "values": [
       1.05,
       1.05
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pvpPhysSkillsDmg",
@@ -5832,7 +6082,17 @@
      "values": [
       1.05,
       1.05
-     ]
+     ],
+     "order": 48
+    },
+    {
+     "stat": "pvpMagicalDmg",
+     "op": "mul",
+     "values": [
+      1.05,
+      1.05
+     ],
+     "order": 48
     }
    ]
   },
@@ -5854,14 +6114,24 @@
      "op": "mul",
      "values": [
       1.05
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pvpPhysSkillsDmg",
      "op": "mul",
      "values": [
       1.05
-     ]
+     ],
+     "order": 48
+    },
+    {
+     "stat": "pvpMagicalDmg",
+     "op": "mul",
+     "values": [
+      1.05
+     ],
+     "order": 48
     }
    ]
   },
@@ -5883,14 +6153,24 @@
      "op": "mul",
      "values": [
       1.05
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pvpPhysSkillsDmg",
      "op": "mul",
      "values": [
       1.05
-     ]
+     ],
+     "order": 48
+    },
+    {
+     "stat": "pvpMagicalDmg",
+     "op": "mul",
+     "values": [
+      1.05
+     ],
+     "order": 48
     }
    ]
   },
@@ -5915,9 +6195,9 @@
      "values": [
       1.05,
       1.05,
-      1.05,
       1.05
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pvpPhysSkillsDmg",
@@ -5925,9 +6205,19 @@
      "values": [
       1.05,
       1.05,
+      1.05
+     ],
+     "order": 48
+    },
+    {
+     "stat": "pvpMagicalDmg",
+     "op": "mul",
+     "values": [
+      1.05,
       1.05,
       1.05
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -5950,7 +6240,8 @@
      "values": [
       1.05,
       1.05
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pvpPhysSkillsDmg",
@@ -5958,7 +6249,17 @@
      "values": [
       1.05,
       1.05
-     ]
+     ],
+     "order": 48
+    },
+    {
+     "stat": "pvpMagicalDmg",
+     "op": "mul",
+     "values": [
+      1.05,
+      1.05
+     ],
+     "order": 48
     }
    ]
   },
@@ -5983,7 +6284,8 @@
       1.0,
       1.05,
       1.05
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pvpPhysSkillsDmg",
@@ -5992,7 +6294,18 @@
       1.0,
       1.05,
       1.05
-     ]
+     ],
+     "order": 48
+    },
+    {
+     "stat": "pvpMagicalDmg",
+     "op": "mul",
+     "values": [
+      1.0,
+      1.05,
+      1.05
+     ],
+     "order": 48
     }
    ]
   },
@@ -6033,7 +6346,8 @@
      "values": [
       1.0,
       1.05
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pvpPhysSkillsDmg",
@@ -6041,7 +6355,17 @@
      "values": [
       1.0,
       1.05
-     ]
+     ],
+     "order": 48
+    },
+    {
+     "stat": "pvpMagicalDmg",
+     "op": "mul",
+     "values": [
+      1.0,
+      1.05
+     ],
+     "order": 48
     }
    ]
   },
@@ -6064,7 +6388,8 @@
      "values": [
       1.05,
       1.05
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pvpPhysSkillsDmg",
@@ -6072,7 +6397,17 @@
      "values": [
       1.05,
       1.05
-     ]
+     ],
+     "order": 48
+    },
+    {
+     "stat": "pvpMagicalDmg",
+     "op": "mul",
+     "values": [
+      1.05,
+      1.05
+     ],
+     "order": 48
     }
    ]
   },
@@ -6095,7 +6430,8 @@
      "values": [
       1.05,
       1.05
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pvpPhysSkillsDmg",
@@ -6103,7 +6439,17 @@
      "values": [
       1.05,
       1.05
-     ]
+     ],
+     "order": 48
+    },
+    {
+     "stat": "pvpMagicalDmg",
+     "op": "mul",
+     "values": [
+      1.05,
+      1.05
+     ],
+     "order": 48
     }
    ]
   },
@@ -8429,20 +8775,27 @@
      "op": "mul",
      "values": [
       1.05,
-      1.05,
-      1.1,
-      1.1
-     ]
+      1.05
+     ],
+     "order": 48
     },
     {
      "stat": "pvpPhysSkillsDmg",
      "op": "mul",
      "values": [
       1.05,
+      1.05
+     ],
+     "order": 48
+    },
+    {
+     "stat": "pvpMagicalDmg",
+     "op": "mul",
+     "values": [
       1.05,
-      1.1,
-      1.1
-     ]
+      1.05
+     ],
+     "order": 48
     }
    ]
   },
@@ -9002,19 +9355,25 @@
      "stat": "pvpPhysDmg",
      "op": "mul",
      "values": [
-      1.05,
-      1.05,
       1.05
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pvpPhysSkillsDmg",
      "op": "mul",
      "values": [
-      1.05,
-      1.05,
       1.05
-     ]
+     ],
+     "order": 48
+    },
+    {
+     "stat": "pvpMagicalDmg",
+     "op": "mul",
+     "values": [
+      1.05
+     ],
+     "order": 48
     }
    ]
   },
@@ -9037,19 +9396,25 @@
      "stat": "pvpPhysDmg",
      "op": "mul",
      "values": [
-      1.05,
-      1.05,
       1.05
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pvpPhysSkillsDmg",
      "op": "mul",
      "values": [
-      1.05,
-      1.05,
       1.05
-     ]
+     ],
+     "order": 48
+    },
+    {
+     "stat": "pvpMagicalDmg",
+     "op": "mul",
+     "values": [
+      1.05
+     ],
+     "order": 48
     }
    ]
   },
@@ -9072,19 +9437,25 @@
      "stat": "pvpPhysDmg",
      "op": "mul",
      "values": [
-      1.05,
-      1.05,
       1.05
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pvpPhysSkillsDmg",
      "op": "mul",
      "values": [
-      1.05,
-      1.05,
       1.05
-     ]
+     ],
+     "order": 48
+    },
+    {
+     "stat": "pvpMagicalDmg",
+     "op": "mul",
+     "values": [
+      1.05
+     ],
+     "order": 48
     }
    ]
   },
@@ -9108,18 +9479,27 @@
      "op": "mul",
      "values": [
       1.05,
-      1.05,
       1.05
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pvpPhysSkillsDmg",
      "op": "mul",
      "values": [
       1.05,
+      1.05
+     ],
+     "order": 48
+    },
+    {
+     "stat": "pvpMagicalDmg",
+     "op": "mul",
+     "values": [
       1.05,
       1.05
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -9139,17 +9519,25 @@
      "stat": "pvpPhysDmg",
      "op": "mul",
      "values": [
-      1.05,
       1.05
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pvpPhysSkillsDmg",
      "op": "mul",
      "values": [
-      1.05,
       1.05
-     ]
+     ],
+     "order": 48
+    },
+    {
+     "stat": "pvpMagicalDmg",
+     "op": "mul",
+     "values": [
+      1.05
+     ],
+     "order": 48
     }
    ]
   },
@@ -9172,21 +9560,25 @@
      "stat": "pvpPhysDmg",
      "op": "mul",
      "values": [
-      1.05,
-      1.05,
-      1.05,
       1.05
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pvpPhysSkillsDmg",
      "op": "mul",
      "values": [
-      1.05,
-      1.05,
-      1.05,
       1.05
-     ]
+     ],
+     "order": 48
+    },
+    {
+     "stat": "pvpMagicalDmg",
+     "op": "mul",
+     "values": [
+      1.05
+     ],
+     "order": 48
     }
    ]
   },
@@ -9221,14 +9613,24 @@
      "op": "mul",
      "values": [
       1.05
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pvpPhysSkillsDmg",
      "op": "mul",
      "values": [
       1.05
-     ]
+     ],
+     "order": 48
+    },
+    {
+     "stat": "pvpMagicalDmg",
+     "op": "mul",
+     "values": [
+      1.05
+     ],
+     "order": 48
     }
    ]
   },
@@ -9251,21 +9653,25 @@
      "stat": "pvpPhysDmg",
      "op": "mul",
      "values": [
-      1.05,
-      1.05,
-      1.05,
       1.05
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pvpPhysSkillsDmg",
      "op": "mul",
      "values": [
-      1.05,
-      1.05,
-      1.05,
       1.05
-     ]
+     ],
+     "order": 48
+    },
+    {
+     "stat": "pvpMagicalDmg",
+     "op": "mul",
+     "values": [
+      1.05
+     ],
+     "order": 48
     }
    ]
   },
@@ -9288,19 +9694,25 @@
      "stat": "pvpPhysDmg",
      "op": "mul",
      "values": [
-      1.05,
-      1.05,
       1.05
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pvpPhysSkillsDmg",
      "op": "mul",
      "values": [
-      1.05,
-      1.05,
       1.05
-     ]
+     ],
+     "order": 48
+    },
+    {
+     "stat": "pvpMagicalDmg",
+     "op": "mul",
+     "values": [
+      1.05
+     ],
+     "order": 48
     }
    ]
   },
@@ -9323,21 +9735,25 @@
      "stat": "pvpPhysDmg",
      "op": "mul",
      "values": [
-      1.05,
-      1.05,
-      1.05,
       1.05
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pvpPhysSkillsDmg",
      "op": "mul",
      "values": [
-      1.05,
-      1.05,
-      1.05,
       1.05
-     ]
+     ],
+     "order": 48
+    },
+    {
+     "stat": "pvpMagicalDmg",
+     "op": "mul",
+     "values": [
+      1.05
+     ],
+     "order": 48
     }
    ]
   },
@@ -9360,21 +9776,25 @@
      "stat": "pvpPhysDmg",
      "op": "mul",
      "values": [
-      1.05,
-      1.05,
-      1.05,
       1.05
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pvpPhysSkillsDmg",
      "op": "mul",
      "values": [
-      1.05,
-      1.05,
-      1.05,
       1.05
-     ]
+     ],
+     "order": 48
+    },
+    {
+     "stat": "pvpMagicalDmg",
+     "op": "mul",
+     "values": [
+      1.05
+     ],
+     "order": 48
     }
    ]
   },
@@ -9423,14 +9843,24 @@
      "op": "mul",
      "values": [
       1.05
-     ]
+     ],
+     "order": 48
+    },
+    {
+     "stat": "pvpMagicalDmg",
+     "op": "mul",
+     "values": [
+      1.05
+     ],
+     "order": 48
     },
     {
      "stat": "pvpPhysSkillsDmg",
      "op": "mul",
      "values": [
       1.05
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -9479,14 +9909,24 @@
      "op": "mul",
      "values": [
       1.05
-     ]
+     ],
+     "order": 48
+    },
+    {
+     "stat": "pvpMagicalDmg",
+     "op": "mul",
+     "values": [
+      1.05
+     ],
+     "order": 48
     },
     {
      "stat": "pvpPhysSkillsDmg",
      "op": "mul",
      "values": [
       1.05
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -9515,14 +9955,24 @@
      "op": "mul",
      "values": [
       1.05
-     ]
+     ],
+     "order": 48
+    },
+    {
+     "stat": "pvpMagicalDmg",
+     "op": "mul",
+     "values": [
+      1.05
+     ],
+     "order": 48
     },
     {
      "stat": "pvpPhysSkillsDmg",
      "op": "mul",
      "values": [
       1.05
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -9543,14 +9993,24 @@
      "op": "mul",
      "values": [
       1.05
-     ]
+     ],
+     "order": 48
+    },
+    {
+     "stat": "pvpMagicalDmg",
+     "op": "mul",
+     "values": [
+      1.05
+     ],
+     "order": 48
     },
     {
      "stat": "pvpPhysSkillsDmg",
      "op": "mul",
      "values": [
       1.05
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -9572,14 +10032,24 @@
      "op": "mul",
      "values": [
       1.05
-     ]
+     ],
+     "order": 48
+    },
+    {
+     "stat": "pvpMagicalDmg",
+     "op": "mul",
+     "values": [
+      1.05
+     ],
+     "order": 48
     },
     {
      "stat": "pvpPhysSkillsDmg",
      "op": "mul",
      "values": [
       1.05
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -9600,14 +10070,24 @@
      "op": "mul",
      "values": [
       1.05
-     ]
+     ],
+     "order": 48
+    },
+    {
+     "stat": "pvpMagicalDmg",
+     "op": "mul",
+     "values": [
+      1.05
+     ],
+     "order": 48
     },
     {
      "stat": "pvpPhysSkillsDmg",
      "op": "mul",
      "values": [
       1.05
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -9635,14 +10115,24 @@
      "op": "mul",
      "values": [
       1.05
-     ]
+     ],
+     "order": 48
+    },
+    {
+     "stat": "pvpMagicalDmg",
+     "op": "mul",
+     "values": [
+      1.05
+     ],
+     "order": 48
     },
     {
      "stat": "pvpPhysSkillsDmg",
      "op": "mul",
      "values": [
       1.05
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -9671,14 +10161,24 @@
      "op": "mul",
      "values": [
       1.05
-     ]
+     ],
+     "order": 48
+    },
+    {
+     "stat": "pvpMagicalDmg",
+     "op": "mul",
+     "values": [
+      1.05
+     ],
+     "order": 48
     },
     {
      "stat": "pvpPhysSkillsDmg",
      "op": "mul",
      "values": [
       1.05
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -9705,15 +10205,25 @@
      "stat": "pvpPhysDmg",
      "op": "mul",
      "values": [
-      1.07
-     ]
+      1.05
+     ],
+     "order": 48
+    },
+    {
+     "stat": "pvpMagicalDmg",
+     "op": "mul",
+     "values": [
+      1.05
+     ],
+     "order": 48
     },
     {
      "stat": "pvpPhysSkillsDmg",
      "op": "mul",
      "values": [
-      1.07
-     ]
+      1.05
+     ],
+     "order": 48
     }
    ]
   },
@@ -9742,14 +10252,24 @@
      "op": "mul",
      "values": [
       1.05
-     ]
+     ],
+     "order": 48
+    },
+    {
+     "stat": "pvpMagicalDmg",
+     "op": "mul",
+     "values": [
+      1.05
+     ],
+     "order": 48
     },
     {
      "stat": "pvpPhysSkillsDmg",
      "op": "mul",
      "values": [
       1.05
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -9777,14 +10297,24 @@
      "op": "mul",
      "values": [
       1.05
-     ]
+     ],
+     "order": 48
+    },
+    {
+     "stat": "pvpMagicalDmg",
+     "op": "mul",
+     "values": [
+      1.05
+     ],
+     "order": 48
     },
     {
      "stat": "pvpPhysSkillsDmg",
      "op": "mul",
      "values": [
       1.05
-     ]
+     ],
+     "order": 48
     }
    ]
   },
@@ -9839,7 +10369,8 @@
       1.05,
       1.05,
       1.05
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pvpPhysSkillsDmg",
@@ -9855,7 +10386,25 @@
       1.05,
       1.05,
       1.05
-     ]
+     ],
+     "order": 48
+    },
+    {
+     "stat": "pvpMagicalDmg",
+     "op": "mul",
+     "values": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.05,
+      1.05,
+      1.05,
+      1.05
+     ],
+     "order": 48
     }
    ]
   },
@@ -9894,7 +10443,42 @@
       1.05,
       1.05,
       1.05
-     ]
+     ],
+     "order": 48
+    },
+    {
+     "stat": "pvpPhysSkillsDmg",
+     "op": "mul",
+     "values": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.05,
+      1.05,
+      1.05,
+      1.05
+     ],
+     "order": 48
+    },
+    {
+     "stat": "pvpMagicalDmg",
+     "op": "mul",
+     "values": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.05,
+      1.05,
+      1.05,
+      1.05
+     ],
+     "order": 48
     }
    ]
   },
@@ -9934,7 +10518,8 @@
       1.05,
       1.05,
       1.05
-     ]
+     ],
+     "order": 48
     },
     {
      "stat": "pvpPhysSkillsDmg",
@@ -9950,7 +10535,25 @@
       1.05,
       1.05,
       1.05
-     ]
+     ],
+     "order": 48
+    },
+    {
+     "stat": "pvpMagicalDmg",
+     "op": "mul",
+     "values": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.05,
+      1.05,
+      1.05,
+      1.05
+     ],
+     "order": 48
     }
    ]
   },
@@ -15941,7 +16544,77 @@
    "skillId": 5038,
    "name": "Summon PVP Penalty",
    "levels": 16,
-   "effects": []
+   "effects": [
+    {
+     "stat": "pvpMagicalDmg",
+     "op": "mul",
+     "values": [
+      0.98,
+      0.96,
+      0.94,
+      0.92,
+      0.9,
+      0.88,
+      0.86,
+      0.84,
+      0.82,
+      0.8,
+      0.78,
+      0.76,
+      0.74,
+      0.72,
+      0.7,
+      0.5
+     ],
+     "order": 48
+    },
+    {
+     "stat": "pvpPhysDmg",
+     "op": "mul",
+     "values": [
+      0.98,
+      0.96,
+      0.94,
+      0.92,
+      0.9,
+      0.88,
+      0.86,
+      0.84,
+      0.82,
+      0.8,
+      0.78,
+      0.76,
+      0.74,
+      0.72,
+      0.7,
+      0.5
+     ],
+     "order": 48
+    },
+    {
+     "stat": "pvpPhysSkillsDmg",
+     "op": "mul",
+     "values": [
+      0.98,
+      0.96,
+      0.94,
+      0.92,
+      0.9,
+      0.88,
+      0.86,
+      0.84,
+      0.82,
+      0.8,
+      0.78,
+      0.76,
+      0.74,
+      0.72,
+      0.7,
+      0.5
+     ],
+     "order": 48
+    }
+   ]
   },
   {
    "skillId": 5041,

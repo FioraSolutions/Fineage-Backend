@@ -46,7 +46,8 @@ public sealed class SkillStatEffectOrderedStatTests
         var passives = new Dictionary<int, int> { [137] = 3 };
         var buff = new[] { new SkillStatSource(269, SkillLevel: 1, AbnormalValue: 1) };
         double folded = FoldPlayerLike(passives, buff).Apply(CombatStat.CritRate, 100);
-        Assert.Equal(280, folded, 0);
+        // aCis Song of Hunter 269: basemul +1.0 rCrit with Expand Critical 137 basemul +0.2 at lv3.
+        Assert.Equal(240, folded, 0);
     }
 
     [Fact]

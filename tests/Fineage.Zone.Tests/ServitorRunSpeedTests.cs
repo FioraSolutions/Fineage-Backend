@@ -108,10 +108,11 @@ public sealed class ServitorRunSpeedTests
         Assert.Equal(baseWalk + 20f, kat.WalkSpeed, 3);
 
         kat.Abnormals.Clear();
+        // aCis 1160 Slow 3: runSpd mul 0.5 (1100-1199.xml:724).
         ZoneAbnormals.Apply(kat.Abnormals, 1160, 3, 120, kit.Now.ToUnixTimeMilliseconds(), 3);
         kit.World.RefreshRunSpeed(kat);
-        Assert.Equal(baseRun * 0.7f, kat.RunSpeed, 3);
-        Assert.Equal(baseWalk * 0.7f, kat.WalkSpeed, 3);
+        Assert.Equal(baseRun * 0.5f, kat.RunSpeed, 3);
+        Assert.Equal(baseWalk * 0.5f, kat.WalkSpeed, 3);
     }
 
     [Fact]

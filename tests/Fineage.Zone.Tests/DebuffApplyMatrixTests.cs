@@ -28,7 +28,8 @@ public sealed class DebuffApplyMatrixTests
         Assert.Contains(npc.Abnormals, a => a.Id == Slow && a.Slot == "SPEED_DOWN");
         Assert.True(npc.RunSpeed < before,
             $"Slow should cut runSpd (before={before}, after={npc.RunSpeed})");
-        Assert.Equal(before * 0.8f, npc.RunSpeed, precision: 2);
+        // aCis 1160 Slow lv1: #runSpd 0.7 (1100-1199.xml:724, 748).
+        Assert.Equal(before * 0.7f, npc.RunSpeed, precision: 2);
     }
 
     [Fact]

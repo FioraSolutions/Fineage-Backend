@@ -1,6 +1,7 @@
 using Fineage.LoadTest.Bot;
 using Fineage.LoadTest.Travel;
 using Fineage.Net.Contract;
+using Fineage.Protocol;
 
 namespace Fineage.QaBots.Sdk;
 
@@ -260,6 +261,33 @@ public sealed partial class QaActionChannel : IQaActionChannel
 
         _pending.RemoveAll(p => p.Name == "rest");
         return lastRefused ?? new QaActionResult.Timeout("rest did not observe sit feedback");
+    }
+
+    public async Task<QaActionResult> ReviveToVillageAsync(TimeSpan budget, CancellationToken ct)
+    {
+        TrackPending("revive", budget, "village");
+        int mark = _bot.ObservationLog.FrameCount;
+        Trace.Record("out", nameof(NetOpcode.ReviveRequest), "action=village", DateTimeOffset.UtcNow);
+        await _bot.SendZoneAsync(
+            NetOpcode.ReviveRequest,
+            NetCodec.EncodeReviveRequest(new ReviveRequestNetMsg { Action = DeathProtocol.ReviveToVillage }),
+            ct);
+
+        return await WaitUntilAsync(
+            budget,
+            ct,
+            () =>
+            {
+                var snap = QaWorldProjector.Project(_bot);
+                if (snap.MaxHp > 0 && snap.CurHp > 0)
+                    return new QaActionResult.Ok("revived to village");
+                if (_bot.ObservationLog.ContainsOpcodeAfter(mark, NetOpcode.Revive))
+                    return new QaActionResult.Ok("revive opcode observed");
+                if (_bot.ObservationLog.ContainsRejectAfter(mark, out string? code))
+                    return new QaActionResult.Refused(code ?? "reject", "revive rejected");
+                return null;
+            },
+            "revive to village timed out");
     }
 
     public async Task<QaActionResult> RelogAsync(TimeSpan budget, CancellationToken ct)

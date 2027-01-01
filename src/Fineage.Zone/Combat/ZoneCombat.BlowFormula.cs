@@ -11,7 +11,7 @@ public static partial class ZoneCombat
     /// <code>
     /// base = 77 · (power + pAtk · ss) / (defence · pvpDef)      (FatalBlow)
     /// base = 77 · (power + pAtk) / (defence · pvpDef) · ss      (Backstab)
-    /// dmg  = base · critDmg · critDmgPos · defCritDmg · proximity · pvpBonus
+    /// dmg  = base · critDmg · critDmgPos · defCritDmg · proximity · random · pvpBonus
     ///      + critDmgAdd · 6.1 · 77 / (defence · pvpDef)
     ///      + defCritDmgAdd
     /// dmg *= weaponTrait · generalTrait · random
@@ -30,11 +30,12 @@ public static partial class ZoneCombat
             ? 77d * (i.Power + i.PAtk) / defence * ss
             : 77d * (i.Power + i.PAtk * ss) / defence;
         double proximity = i.Behind ? 1.2 : i.Front ? 1 : 1.1;
-        double damage = baseMod * i.CritDamageMod * Math.Max(0d, i.DefenceCritDamageMod) * proximity * i.PvpBonus
+        double damage = baseMod * i.CritDamageMod * Math.Max(0d, i.DefenceCritDamageMod) * proximity
             + i.CritDamageAdd * 6.1 * 77 / defence
             + i.DefenceCritDamageAdd;
         damage *= Math.Max(0d, i.WeaponTraitBonus);
         damage *= Math.Max(0d, randomMultiplier);
+        damage = ApplyPvpAttackerDamage(damage, i.PvpBonus);
         return Math.Max(damage, 1d);
     }
 

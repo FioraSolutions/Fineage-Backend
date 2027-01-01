@@ -15,6 +15,7 @@ public interface IQaActionChannel
     Task<QaActionResult> PickupAsync(int groundObjectId, TimeSpan budget, CancellationToken ct);
     Task<QaActionResult> UseItemAsync(int inventoryObjectId, TimeSpan budget, CancellationToken ct);
     Task<QaActionResult> SitRestAsync(TimeSpan budget, CancellationToken ct);
+    Task<QaActionResult> ReviveToVillageAsync(TimeSpan budget, CancellationToken ct);
     Task<QaActionResult> RelogAsync(TimeSpan budget, CancellationToken ct);
     /// <summary>Talk and follow server HTML links until <paramref name="expectCond"/> or budget ends.</summary>
     Task<QaActionResult> QuestDialogAsync(
