@@ -13,9 +13,9 @@ public sealed class SkillStatPositionalPassiveTests
         var known = new Dictionary<int, int> { [BackBlow] = 1 };
 
         double front = (cat.CollectPositionalPassives(known, SkillPosition.Front, _ => true) ?? CombatStatMods.None)
-            .Apply(CombatStat.CritRate, 100);
+            .Apply(CombatStat.CritRatePos, 100);
         double behind = (cat.CollectPositionalPassives(known, SkillPosition.Behind, _ => true) ?? CombatStatMods.None)
-            .Apply(CombatStat.CritRate, 100);
+            .Apply(CombatStat.CritRatePos, 100);
 
         Assert.Equal(100, front);
         Assert.True(behind > 100);
