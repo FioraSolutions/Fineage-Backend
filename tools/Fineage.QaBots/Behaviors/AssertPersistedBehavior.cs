@@ -4,6 +4,8 @@ namespace Fineage.QaBots.Behaviors;
 
 public sealed class AssertPersistedBehavior : IQaBehavior
 {
+    public QaBehaviorActivityExpectation ActivityExpectation => QaBehaviorActivityExpectation.Passive;
+
     public string Name => "assert_persisted";
 
     public Task<QaActionResult> ExecuteAsync(QaBehaviorContext ctx, CancellationToken ct)

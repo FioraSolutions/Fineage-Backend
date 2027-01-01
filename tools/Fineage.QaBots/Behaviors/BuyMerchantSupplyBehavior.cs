@@ -6,6 +6,8 @@ namespace Fineage.QaBots.Behaviors;
 /// <summary>Buy from a merchant and verify adena matches aCis <c>buyLists.xml</c> pricing.</summary>
 public sealed class BuyMerchantSupplyBehavior : IQaBehavior
 {
+    public QaBehaviorActivityExpectation ActivityExpectation => QaBehaviorActivityExpectation.Passive;
+
     public string Name => "buy_merchant_supply";
 
     public async Task<QaActionResult> ExecuteAsync(QaBehaviorContext ctx, CancellationToken ct)

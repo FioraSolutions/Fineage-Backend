@@ -1,4 +1,5 @@
 using Fineage.LoadTest.Bot;
+using Fineage.QaBots.Invariants;
 using Fineage.QaBots.Scenarios;
 using Fineage.QaBots.Sdk;
 
@@ -40,6 +41,32 @@ public sealed class QaBehaviorContext
 
     public IReadOnlyList<QaBehaviorContext> Fleet { get; set; } = [];
     public string RunId { get; set; } = "";
+
+    public QaSharedActivityTracker ActivityTracker { get; } = new();
+
+    public QaHighSignalRingBuffer HighSignal { get; } = new();
+
+    public QaHighSignalTap HighSignalTap { get; } = new();
+
+    readonly Queue<DateTimeOffset> _recentDeathMarks = new();
+
+    public void NoteDeathsSeen(int deathsSeen, TimeProvider time)
+    {
+        int previous = DeathsSeenBaseline;
+        for (int i = previous; i < deathsSeen; i++)
+            _recentDeathMarks.Enqueue(time.GetUtcNow());
+        DeathsSeenBaseline = deathsSeen;
+    }
+
+    public int DeathsSeenBaseline { get; private set; }
+
+    public int RecentDeathCount(TimeSpan window, TimeProvider time)
+    {
+        DateTimeOffset cutoff = time.GetUtcNow() - window;
+        while (_recentDeathMarks.Count > 0 && _recentDeathMarks.Peek() < cutoff)
+            _recentDeathMarks.Dequeue();
+        return _recentDeathMarks.Count;
+    }
 
     public QaBehaviorContext? Peer(int botId)
     {
