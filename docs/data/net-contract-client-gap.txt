@@ -5,6 +5,10 @@
 # An empty list (only these comments) means the copies match.
 # Backend contract matches Fineage client dev (including Appearing 0x30) except:
 # ActionFailed 0x034A (#1660 / #1481) — pending client sync PR.
+# FIN-1038 EnterWorld burst (#1678) — pending client sync PR (#3268):
+#   Codec/NetCodec.EnterWorldBurst.cs, Messages/EnterWorldBurstMessages.cs
 
 Codec/NetCodec.Combat.cs
+Codec/NetCodec.EnterWorldBurst.cs
+Messages/EnterWorldBurstMessages.cs
 Opcodes/NetOpcode.cs
