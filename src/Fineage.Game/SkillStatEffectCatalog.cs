@@ -40,7 +40,7 @@ public sealed class SkillStatEffectCatalog
         ["regMp"] = CombatStat.RegMp,
         ["regCp"] = CombatStat.RegCp,
         ["weightLimit"] = CombatStat.WeightLimit,
-        // maxLoad is resolved per-op in Parse (aCis: mul → weight limit, add → weight-penalty bonus).
+        // maxLoad maps to MAX_LOAD (carry cap) on aCis — both mul and add fold on WeightLimit.
         ["weightPenalty"] = CombatStat.WeightPenalty,
         ["mCritRate"] = CombatStat.MCritRate,
         ["mCritPower"] = CombatStat.MagicCritDmg,
@@ -602,8 +602,7 @@ public sealed class SkillStatEffectCatalog
                 CombatStat stat;
                 if (statKey == "maxLoad")
                 {
-                    // aCis Stat.maxLoad: Weight Limit 150 uses mul on carry cap; armor sets add penalty threshold.
-                    stat = op == 'a' ? CombatStat.WeightPenalty : CombatStat.WeightLimit;
+                    stat = CombatStat.WeightLimit;
                 }
                 else if (!StatNames.TryGetValue(statKey, out stat))
                 {

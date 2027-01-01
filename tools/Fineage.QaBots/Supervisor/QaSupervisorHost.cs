@@ -10,7 +10,7 @@ public sealed class QaSupervisorHost : IAsyncDisposable
 
     readonly IAiSupervisor _supervisor;
     readonly IQaSupervisorReproWriter? _reproWriter;
-    readonly QaSupervisorRateLimiter _rateLimiter;
+    readonly IQaSupervisorRateLimiter _rateLimiter;
     readonly QaSupervisorMode _mode;
     readonly QaSupervisorWorkQueue _queue = new();
     readonly CancellationTokenSource _runLifetime = new();
@@ -28,7 +28,7 @@ public sealed class QaSupervisorHost : IAsyncDisposable
         QaSupervisorMode mode,
         IAiSupervisor supervisor,
         IQaSupervisorReproWriter? reproWriter,
-        QaSupervisorRateLimiter? rateLimiter = null)
+        IQaSupervisorRateLimiter? rateLimiter = null)
     {
         _mode = mode;
         _supervisor = supervisor;

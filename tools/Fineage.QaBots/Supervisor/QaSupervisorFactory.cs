@@ -30,7 +30,7 @@ public static class QaSupervisorFactory
     public static QaSupervisorMode ParseModeFromEnvironment() =>
         ParseMode(Environment.GetEnvironmentVariable("FINEAGE_QA_SUPERVISOR"));
 
-    public static IAiSupervisor Create(QaSupervisorMode mode, string? recordingDir, QaSupervisorRateLimiter rateLimiter)
+    public static IAiSupervisor Create(QaSupervisorMode mode, string? recordingDir, IQaSupervisorRateLimiter rateLimiter)
     {
         return mode switch
         {

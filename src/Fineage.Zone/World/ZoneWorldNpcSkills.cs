@@ -111,9 +111,11 @@ public sealed partial class ZoneWorld
 
             var ps = PlayerStats(target);
             double mAtk = Math.Max(1d, npc.MAtk) * ZoneCombat.SpiritshotMAtkMultiplier(spirit ? 1 : 0);
-            var (damage, _) = ZoneCombat.RollMagicDamage(
-                Rng(_combatRandom, npc), mAtk, Math.Max(1d, ps.MDef), skill.Power,
-                npc.Level, magicLevel: npc.Level, target.Level, mCritRate: 10, casterIsPlayer: false);
+            int npcMcrit = ZoneCombat.AcisMcritRatePermille(npc.MAtk > 0, witBonus: 1d);
+            var npcRoll = new ZoneCombat.AcisMagicRollRequest(
+                mAtk, Math.Max(1d, ps.MDef), skill.Power, npc.Level, target.Level, npc.Level, 0, npcMcrit,
+                CasterIsPlayer: false, ExpertiseWeaponPenalty: false);
+            var (damage, _) = ZoneCombat.RollAcisMagicDamage(Rng(_combatRandom, npc), npcRoll);
             if (damage <= 0 || DuelBlocksHit(npc, target))
                 continue;
 
