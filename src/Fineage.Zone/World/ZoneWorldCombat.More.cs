@@ -115,6 +115,8 @@ public sealed partial class ZoneWorld
             pvpMul);
         if (damagePercent != 100d && (rolled.Flags & ZoneCombat.HitFlagMiss) == 0)
             rolled = ((int)(rolled.Damage * damagePercent / 100d), rolled.Flags);
+        if ((rolled.Flags & ZoneCombat.HitFlagMiss) == 0 && rolled.Damage > 0)
+            rolled = (ApplyNpcRacePhysDamageMult(player, target, rolled.Damage), rolled.Flags);
         return rolled;
     }
 
