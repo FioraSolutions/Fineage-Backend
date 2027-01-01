@@ -8,7 +8,8 @@ namespace Fineage.Zone.World;
 public sealed partial class ZoneWorld
 {
     /// <summary>
-    /// aCis reuse: base · (dReuse / mReuse / pReuse) · 333 / atkSpd, then <c>calcSkillMastery</c> may snap reuse to 100 ms
+    /// aCis reuse: catalog reuse when <see cref="SkillDefinition.StaticReuse"/>; otherwise
+    /// base · (dReuse / mReuse / pReuse) · 333 / atkSpd. <c>calcSkillMastery</c> may snap reuse to 100 ms
     /// when reuse &gt; 10 ms (pinned L2Character cast path).
     /// </summary>
     internal int SkillReuseMsFor(ZoneEntity player, SkillDefinition template, int baseMs) =>
@@ -18,7 +19,8 @@ public sealed partial class ZoneWorld
     {
         var ps = PlayerStats(player);
         double mul = dance ? ps.DReuse : magic ? ps.MReuse : ps.PReuse;
-        int reuse = ZoneCombat.SkillReuseMs(baseMs, magic, ps.MAtkSpd, ps.PAtkSpd, mul);
+        int reuse = ZoneCombat.AcisSkillReuseMs(
+            baseMs, magic, template.StaticReuse, ps.MAtkSpd, ps.PAtkSpd, mul);
         if (reuse <= 10)
             return reuse;
         var attrs = EffectiveAttributes(player);
