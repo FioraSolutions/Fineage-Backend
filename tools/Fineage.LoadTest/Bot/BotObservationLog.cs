@@ -108,6 +108,47 @@ public sealed class BotObservationLog
         }
     }
 
+    public List<int> ListGroundItemsInRange(int maxRange)
+    {
+        lock (_stateGate)
+        {
+            if (!_tracker.Entities.TryGetValue(_tracker.SelfEntityValue, out var self))
+                return [];
+            var found = new List<(int ObjectId, int Dist)>();
+            foreach (var ent in _tracker.Entities.Values)
+            {
+                if (ent.Despawned || ent.Kind != EntityKindNet.Item)
+                    continue;
+                int dist = Distance(self.X, self.Y, ent.X, ent.Y);
+                if (dist > maxRange)
+                    continue;
+                found.Add((ent.ObjectId, dist));
+            }
+
+            found.Sort(static (a, b) => a.Dist.CompareTo(b.Dist));
+            return found.ConvertAll(static f => f.ObjectId);
+        }
+    }
+
+    public bool TryGetGroundItemPosition(int groundObjectId, out int x, out int y, out int z)
+    {
+        lock (_stateGate)
+        {
+            if (_tracker.Entities.TryGetValue((ulong)groundObjectId, out var ent)
+                && !ent.Despawned
+                && ent.Kind == EntityKindNet.Item)
+            {
+                x = ent.X;
+                y = ent.Y;
+                z = ent.Z;
+                return true;
+            }
+        }
+
+        x = y = z = 0;
+        return false;
+    }
+
     static int Distance(int x1, int y1, int x2, int y2)
     {
         long dx = x1 - x2;

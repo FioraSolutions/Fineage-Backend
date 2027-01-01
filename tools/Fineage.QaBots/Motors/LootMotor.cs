@@ -1,0 +1,128 @@
+namespace Fineage.QaBots.Motors;
+
+public sealed class LootMotor
+{
+    public const int LootRange = 400;
+    public const int PickupEngageRange = 100;
+    public const int MaxPickupAttemptsPerItem = 2;
+    public static readonly TimeSpan MinPickupSpacing = TimeSpan.FromMilliseconds(400);
+    static readonly TimeSpan DropWaitBudget = TimeSpan.FromSeconds(2);
+
+    readonly IMotorProtocol _protocol;
+    readonly MoveToMotor? _move;
+
+    public LootMotor(IMotorProtocol protocol, MoveToMotor? move = null)
+    {
+        _protocol = protocol;
+        _move = move;
+    }
+
+    public async Task<int> LootOwnDropsAsync(CancellationToken ct)
+    {
+        DateTimeOffset deadline = _protocol.Time.GetUtcNow() + DropWaitBudget;
+        int picked = 0;
+        var attempts = new Dictionary<int, int>();
+        var abandoned = new HashSet<int>();
+        DateTimeOffset nextPickupAllowed = _protocol.Time.GetUtcNow();
+
+        while (_protocol.Time.GetUtcNow() < deadline)
+        {
+            ct.ThrowIfCancellationRequested();
+            IReadOnlyList<int> ground = _protocol.ListGroundLootInRange(LootRange);
+            if (ground.Count == 0)
+            {
+                if (picked > 0)
+                    return picked;
+                await _protocol.DelayAsync(TimeSpan.FromMilliseconds(150), ct);
+                continue;
+            }
+
+            if (ground.All(abandoned.Contains))
+                return picked;
+
+            bool progressed = false;
+            foreach (int objectId in ground)
+            {
+                if (abandoned.Contains(objectId))
+                    continue;
+
+                int tryCount = attempts.GetValueOrDefault(objectId);
+                if (tryCount >= MaxPickupAttemptsPerItem)
+                {
+                    abandoned.Add(objectId);
+                    continue;
+                }
+
+                if (_protocol.TryGetGroundItemPosition(objectId, out int gx, out int gy, out int gz))
+                {
+                    var self = _protocol.Observe();
+                    int dist = MotorGeometry.Distance2d(self.X, self.Y, gx, gy);
+                    if (dist > PickupEngageRange && tryCount == 0 && _move is not null)
+                    {
+                        var approach = await _move.RunAsync(gx, gy, gz, ct);
+                        if (approach.Kind is MoveResultKind.Dead or MoveResultKind.Refused)
+                        {
+                            abandoned.Add(objectId);
+                            continue;
+                        }
+                    }
+                }
+
+                await WaitForPickupSlotAsync(nextPickupAllowed, ct);
+
+                long adenaBefore = _protocol.Observe().Inventory.Adena;
+                int itemsBefore = _protocol.Observe().Inventory.Bag.Count;
+                int mark = _protocol.FrameCount;
+                await _protocol.SendPickupAsync(objectId, ct);
+                nextPickupAllowed = _protocol.Time.GetUtcNow() + MinPickupSpacing;
+                attempts[objectId] = tryCount + 1;
+                progressed = true;
+
+                bool success = await WaitForPickupResultAsync(mark, adenaBefore, itemsBefore, ct);
+                if (success)
+                {
+                    picked++;
+                    abandoned.Add(objectId);
+                    continue;
+                }
+
+                if (_protocol.ContainsRejectAfter(mark, out _))
+                    abandoned.Add(objectId);
+            }
+
+            if (!progressed)
+            {
+                await _protocol.DelayAsync(TimeSpan.FromMilliseconds(150), ct);
+            }
+        }
+
+        return picked;
+    }
+
+    async Task WaitForPickupSlotAsync(DateTimeOffset nextAllowed, CancellationToken ct)
+    {
+        while (_protocol.Time.GetUtcNow() < nextAllowed)
+        {
+            TimeSpan wait = nextAllowed - _protocol.Time.GetUtcNow();
+            if (wait <= TimeSpan.Zero)
+                break;
+            await _protocol.DelayAsync(wait, ct);
+        }
+    }
+
+    async Task<bool> WaitForPickupResultAsync(int mark, long adenaBefore, int itemsBefore, CancellationToken ct)
+    {
+        DateTimeOffset pickupDeadline = _protocol.Time.GetUtcNow() + TimeSpan.FromSeconds(2);
+        while (_protocol.Time.GetUtcNow() < pickupDeadline)
+        {
+            ct.ThrowIfCancellationRequested();
+            if (_protocol.ObserveInventoryGrewSince(adenaBefore, itemsBefore))
+                return true;
+            if (_protocol.ContainsRejectAfter(mark, out _))
+                return false;
+            await _protocol.DelayAsync(TimeSpan.FromMilliseconds(100), ct);
+        }
+
+        return false;
+    }
+}

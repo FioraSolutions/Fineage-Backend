@@ -157,7 +157,9 @@ public sealed class AutonomousProgressionBehavior : IQaBehavior
         };
         try
         {
-            var result = await relocate.ExecuteAsync(ctx, ct);
+            QaActionResult result = QaAutonomousReturnPath.PreferLoadtestTeleport(ctx.Scenario)
+                ? await relocate.ExecuteAsync(ctx, ct)
+                : await new MoveToBehavior().ExecuteAsync(ctx, ct);
             if (result is QaActionResult.Ok)
                 ctx.ProgressCounter++;
 

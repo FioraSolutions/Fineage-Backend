@@ -56,8 +56,11 @@ public sealed class QaAutonomousBrainConfig
     public int MaxInventoryBagSlots { get; init; } = 80;
     public int MaxDeathsPerGround { get; init; } = 2;
     public int MaxStateSwitchesWithoutProgress { get; init; } = 10;
-    public double RestStartHpFraction { get; init; } = 0.30;
-    public double RestStopHpFraction { get; init; } = 0.90;
+    public const double DefaultRestStartHpFraction = 0.30;
+    public const double DefaultRestStopHpFraction = 0.90;
+
+    public double RestStartHpFraction { get; init; } = DefaultRestStartHpFraction;
+    public double RestStopHpFraction { get; init; } = DefaultRestStopHpFraction;
 }
 
 public static class QaAutonomousBrainPolicy
