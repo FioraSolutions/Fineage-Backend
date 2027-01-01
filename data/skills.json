@@ -41884,19 +41884,21 @@
       "levels": 1,
       "passive": false,
       "operateType": "A1",
-      "targetType": "AURA_CORPSE_MOB",
+      "targetType": "AREA_CORPSE_MOB",
       "castRange": 40,
       "reuseDelayMs": 3000,
       "levelData": [
         {
           "level": 1,
-          "mpConsume": 0,
+          "mpConsume": 12,
           "power": 0,
           "abnormalLevel": 1,
+          "magicLevel": 78,
           "coolTimeMs": 0,
           "hitTimeMs": 500
         }
       ],
+      "affectRange": 200,
       "acisSkillType": "SWEEP",
       "canBeReflected": true,
       "acisCastRange": -1

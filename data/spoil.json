@@ -4,7 +4,7 @@
     "254": [10, 20, 28, 36, 43, 49, 55, 60, 64, 68, 72],
     "302": [28, 36, 43, 49, 55, 60, 64, 68, 72]
   },
-  "sweepSkills": [42],
+  "sweepSkills": [42, 444],
   "corpseTimeMs": 7000,
   "spoiledCorpseExtendMs": 10000,
   "sweepAllowedBeforeDecayMs": 2000,

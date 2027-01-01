@@ -215,7 +215,8 @@ public sealed partial class ZoneWorld
         SkillDefinition template,
         long now,
         out ZoneEntity? target,
-        out string? error)
+        out string? error,
+        bool sweepGates = false)
     {
         target = null;
         error = null;
@@ -225,7 +226,7 @@ public sealed partial class ZoneWorld
             error = SkillProtocol.Target;
             return false;
         }
-        if (!TryValidateMobCorpseForSkill(session, player, corpse, template, request.SkillId, sweep: false,
+        if (!TryValidateMobCorpseForSkill(session, player, corpse, template, request.SkillId, sweep: sweepGates,
                 requireDrainWindow: false, request.PendingTargetWireGeneration, out error))
             return false;
         if (!TryEnsureSingleCorpseCastRange(session, player, corpse, request, template, now, out error))
