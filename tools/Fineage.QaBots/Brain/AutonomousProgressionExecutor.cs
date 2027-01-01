@@ -59,19 +59,22 @@ public sealed class AutonomousProgressionExecutor
 
             if (ctx.DirectorHost is not null)
             {
-                QaDirectorGoal? directorGoal = await ctx.DirectorHost.TryRequestGoalAsync(
+                if (ctx.DirectorHost is QaDirectorDeferredHost deferred
+                    && deferred.TryTakePendingGoal(state, out QaDirectorGoal? pending)
+                    && pending is not null)
+                {
+                    QaDirectorGoalApplicator.Apply(ctx, state, pending, ctx.ProgressCounter, DateTimeOffset.UtcNow);
+                    config = BuildConfig(ctx, snap, state);
+                    requiredBuyAdena = ComputeRequiredBuyAdena(config);
+                }
+
+                await ctx.DirectorHost.TryRequestGoalAsync(
                     ctx,
                     snap,
                     perception,
                     config,
                     state,
                     ct).ConfigureAwait(false);
-                if (directorGoal is not null)
-                {
-                    QaDirectorGoalApplicator.Apply(ctx, state, directorGoal, ctx.ProgressCounter);
-                    config = BuildConfig(ctx, snap, state);
-                    requiredBuyAdena = ComputeRequiredBuyAdena(config);
-                }
             }
 
             var decision = QaAutonomousBrainPolicy.Decide(snap, config, state, requiredBuyAdena, out QaActionResult? terminal);
@@ -531,7 +534,8 @@ public sealed class AutonomousProgressionExecutor
             snap.Level,
             groundId,
             channel.FailedMoveCoordinates,
-            channel.Time);
+            channel.Time,
+            ctx.AutonomousState.PeaceZoneExit);
         int mobId = huntTarget.MobTemplateId;
 
         var prior = ctx.CurrentStep;

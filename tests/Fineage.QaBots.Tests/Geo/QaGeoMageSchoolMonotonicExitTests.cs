@@ -13,7 +13,8 @@ public sealed class QaGeoMageSchoolMonotonicExitTests
         const int y = 249_980;
         const int z = -3568;
 
-        var hunt = HuntingGroundSelector.ResolveHuntTarget(x, y, z, playerLevel: 1, "ti_einhovant_outskirts");
+        var peace = new QaPeaceZoneExitProgress();
+        var hunt = HuntingGroundSelector.ResolveHuntTarget(x, y, z, playerLevel: 1, "ti_einhovant_outskirts", peaceExit: peace);
         Assert.True(MageExitWalkAssert.ProgressTowardOutdoorMob(x, y, z, hunt));
         Assert.False(hunt.AnchorX == -86_706 && hunt.AnchorY == 252_106);
     }

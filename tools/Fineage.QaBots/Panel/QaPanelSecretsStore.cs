@@ -103,6 +103,17 @@ public sealed class QaPanelSecretsStore
         }
     }
 
+    public string? ReadDirectorApiKey()
+    {
+        lock (_gate)
+        {
+            QaPanelSecretsFile file = ReadFileUnlocked();
+            if (!string.IsNullOrWhiteSpace(file.DirectorApiKey))
+                return file.DirectorApiKey;
+            return string.IsNullOrWhiteSpace(file.ApiKey) ? null : file.ApiKey;
+        }
+    }
+
     public void WriteApiKey(string apiKey)
     {
         if (string.IsNullOrWhiteSpace(apiKey))
@@ -182,6 +193,7 @@ public sealed class QaPanelSecretsStore
     sealed class QaPanelSecretsFile
     {
         public string? ApiKey { get; set; }
+        public string? DirectorApiKey { get; set; }
         public List<QaPanelSecretsBotEntry>? Bots { get; set; }
     }
 

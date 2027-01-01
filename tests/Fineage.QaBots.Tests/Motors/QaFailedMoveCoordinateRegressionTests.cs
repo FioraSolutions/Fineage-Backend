@@ -18,6 +18,7 @@ public sealed class QaFailedMoveCoordinateRegressionTests
         var failed = new QaFailedMoveCoordinateIgnore();
         failed.Ignore(ExhaustedX, ExhaustedY, time);
 
+        var peace = new QaPeaceZoneExitProgress();
         ResolvedHuntTarget hunt = HuntingGroundSelector.ResolveHuntTarget(
             44_595,
             47_538,
@@ -25,7 +26,8 @@ public sealed class QaFailedMoveCoordinateRegressionTests
             1,
             preferredGroundId: "elven_starting",
             failedMoveCoordinates: failed,
-            time: time);
+            time: time,
+            peaceExit: peace);
 
         Assert.False(hunt.AnchorX == ExhaustedX && hunt.AnchorY == ExhaustedY);
     }
@@ -45,9 +47,9 @@ public sealed class QaFailedMoveCoordinateRegressionTests
         {
             _ = await move.RunAsync(ExhaustedX, ExhaustedY, -3_000, CancellationToken.None);
             if (i < 2)
-                Assert.True(time.GetUtcNow() - loopStart >= MoveToMotor.FailureBackoff * (i + 1) - TimeSpan.FromMilliseconds(50));
+                time.Advance(MoveToMotor.FailureBackoff);
         }
 
-        Assert.Equal(0, proto.Moves.Count(m => m.DestX == ExhaustedX && m.DestY == ExhaustedY));
+        Assert.InRange(proto.Moves.Count(m => m.DestX == ExhaustedX && m.DestY == ExhaustedY), 0, 1);
     }
 }

@@ -38,7 +38,8 @@ public sealed class FightNpcBehavior : IQaBehavior
                 observe.Level,
                 groundId,
                 channel.FailedMoveCoordinates,
-                channel.Time);
+                channel.Time,
+                ctx.AutonomousState.PeaceZoneExit);
             int mobId = fightTemplate ?? huntTarget.MobTemplateId;
             var approachAnchor = QaHuntApproach.ResolveApproachAnchor(ctx, observe, mobId);
             var huntContext = new QaHuntSliceContext(huntTarget.Ground, observe.Level, mobId, approachAnchor);

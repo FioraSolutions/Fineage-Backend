@@ -138,7 +138,8 @@ public static class QaHuntApproach
             snap.Level,
             groundId,
             failedMoves,
-            time);
+            time,
+            ctx.AutonomousState.PeaceZoneExit);
 
         int anchorX = hunt.AnchorX;
         int anchorY = hunt.AnchorY;

@@ -34,11 +34,13 @@ public static class ElvenVillageExits
         int destY,
         int destZ)
     {
-        if (!RequiresVillageExit(fromX, fromY, fromZ, destX, destY, destZ))
+        if (!IsInsideElvenVillagePeace(fromX, fromY, fromZ))
             return [];
 
         var slice = new List<StarterTempleExits.Waypoint>();
-        StarterTempleExits.AppendForwardSliceTowardDestination(slice, fromX, fromY, fromZ, ElvenVillageToForestExit, destX, destY);
+        StarterTempleExits.AppendForwardSlice(slice, fromX, fromY, fromZ, ElvenVillageToForestExit);
+        if (slice.Count == 0 && RequiresVillageExit(fromX, fromY, fromZ, destX, destY, destZ))
+            StarterTempleExits.AppendForwardSliceTowardDestination(slice, fromX, fromY, fromZ, ElvenVillageToForestExit, destX, destY);
         return slice;
     }
 }

@@ -9,7 +9,7 @@ public static class QaDirectorTriggerPolicy
     public static readonly TimeSpan MinCooldownPerBot = TimeSpan.FromSeconds(15);
     public static readonly TimeSpan PeriodicFallbackInterval = TimeSpan.FromMinutes(5);
 
-    public static bool ShouldRequestGoal(
+    public static bool TryBuildTrigger(
         QaWorldSnapshot snap,
         QaAutonomousBrainConfig config,
         QaAutonomousBrainPolicyState state,
@@ -21,46 +21,47 @@ public static class QaDirectorTriggerPolicy
         trigger = QaDirectorTrigger.None;
         detail = "";
 
+        if (!state.DirectorBaselineRecorded)
+            return false;
+
         if (state.DirectorLastCallUtc != default
             && now - state.DirectorLastCallUtc < MinCooldownPerBot)
         {
             return false;
         }
 
-        if (state.DirectorSliceStallSignal)
+        if (state.DirectorSliceStallSignal && !state.DirectorStallLatchConsumed)
         {
             trigger = QaDirectorTrigger.StuckSliceStall;
             detail = "slice_zero_progress";
             return true;
         }
 
-        if (state.DirectorLastCallUtc != default && snap.Level > state.DirectorLastLevel)
+        if (snap.Level > state.DirectorObservedLevel)
         {
             trigger = QaDirectorTrigger.LevelUp;
-            detail = $"level {state.DirectorLastLevel} -> {snap.Level}";
+            detail = $"level {state.DirectorObservedLevel} -> {snap.Level}";
             return true;
         }
 
-        if (QaAutonomousBrainPolicy.IsPlayerDead(snap)
-            || state.DeathRecoveryPhase == QaDeathRecoveryPhase.AwaitingRespawn)
+        if (state.DirectorDeathLatch)
         {
             trigger = QaDirectorTrigger.DeathRespawn;
             detail = "death_or_respawn";
             return true;
         }
 
-        if (snap.Inventory.Bag.Count >= config.MaxInventoryBagSlots)
+        if (state.DirectorBagFullLatch)
         {
             trigger = QaDirectorTrigger.BagFull;
             detail = $"bag_slots={snap.Inventory.Bag.Count}";
             return true;
         }
 
-        int shots = perception.Self.Shots;
-        if (shots < config.MinShotStack)
+        if (state.DirectorOutOfShotsLatch)
         {
             trigger = QaDirectorTrigger.OutOfShots;
-            detail = $"shots={shots}";
+            detail = $"shots={perception.Self.Shots}";
             return true;
         }
 
@@ -72,7 +73,7 @@ public static class QaDirectorTriggerPolicy
         }
 
         int regionHash = ComputeRegionHash(snap, perception);
-        if (state.DirectorLastCallUtc != default && regionHash != state.DirectorRegionHash)
+        if (regionHash != state.DirectorObservedRegionHash)
         {
             trigger = QaDirectorTrigger.ZoneTownChange;
             detail = "region_changed";
@@ -81,8 +82,10 @@ public static class QaDirectorTriggerPolicy
 
         DateTimeOffset periodicAnchor = state.DirectorLastPeriodicUtc != default
             ? state.DirectorLastPeriodicUtc
-            : state.DirectorLastCallUtc;
-        if (periodicAnchor == default || now - periodicAnchor >= PeriodicFallbackInterval)
+            : state.DirectorLastCallUtc != default
+                ? state.DirectorLastCallUtc
+                : state.DirectorSessionStartedUtc;
+        if (periodicAnchor != default && now - periodicAnchor >= PeriodicFallbackInterval)
         {
             trigger = QaDirectorTrigger.PeriodicFallback;
             detail = "periodic_5m";
@@ -90,6 +93,90 @@ public static class QaDirectorTriggerPolicy
         }
 
         return false;
+    }
+
+    /// <summary>Record observed world state for transition triggers. Call after <see cref="TryBuildTrigger"/> each tick.</summary>
+    public static void SyncObservedState(
+        QaWorldSnapshot snap,
+        QaAutonomousBrainConfig config,
+        QaAutonomousBrainPolicyState state,
+        BotPerceptionSnapshot perception,
+        DateTimeOffset now)
+    {
+        if (!state.DirectorBaselineRecorded)
+        {
+            PrimeBaseline(snap, config, state, perception, now);
+            return;
+        }
+
+        bool alive = snap.CurHp > 0 && snap.MaxHp > 0;
+        bool wasAlive = state.DirectorObservedAlive;
+        if (wasAlive && !alive)
+            state.DirectorDeathLatch = true;
+        if (!wasAlive && alive)
+            state.DirectorDeathLatch = false;
+
+        bool bagFull = snap.Inventory.Bag.Count >= config.MaxInventoryBagSlots;
+        if (bagFull && !state.DirectorObservedBagFull)
+            state.DirectorBagFullLatch = true;
+        if (!bagFull)
+            state.DirectorBagFullLatch = false;
+
+        bool shotsOk = perception.Self.Shots >= config.MinShotStack;
+        if (!shotsOk && state.DirectorObservedShotsAboveMin)
+            state.DirectorOutOfShotsLatch = true;
+        if (shotsOk)
+            state.DirectorOutOfShotsLatch = false;
+
+        state.DirectorObservedAlive = alive;
+        state.DirectorObservedBagFull = bagFull;
+        state.DirectorObservedShotsAboveMin = shotsOk;
+        state.DirectorObservedLevel = snap.Level;
+        state.DirectorObservedRegionHash = ComputeRegionHash(snap, perception);
+    }
+
+    public static void PrimeBaseline(
+        QaWorldSnapshot snap,
+        QaAutonomousBrainConfig config,
+        QaAutonomousBrainPolicyState state,
+        BotPerceptionSnapshot perception,
+        DateTimeOffset now)
+    {
+        state.DirectorObservedLevel = snap.Level;
+        state.DirectorObservedRegionHash = ComputeRegionHash(snap, perception);
+        state.DirectorObservedAlive = snap.CurHp > 0 && snap.MaxHp > 0;
+        state.DirectorObservedBagFull = snap.Inventory.Bag.Count >= config.MaxInventoryBagSlots;
+        state.DirectorObservedShotsAboveMin = perception.Self.Shots >= config.MinShotStack;
+        state.DirectorOutOfShotsLatch = false;
+        state.DirectorBagFullLatch = false;
+        state.DirectorDeathLatch = false;
+        state.DirectorBaselineRecorded = true;
+        if (state.DirectorSessionStartedUtc == default)
+            state.DirectorSessionStartedUtc = now;
+    }
+
+    public static void ConsumeTriggerSideEffects(
+        QaAutonomousBrainPolicyState state,
+        QaDirectorTrigger trigger,
+        DateTimeOffset now)
+    {
+        if (trigger == QaDirectorTrigger.StuckSliceStall)
+        {
+            state.DirectorSliceStallSignal = false;
+            state.DirectorStallLatchConsumed = true;
+        }
+
+        if (trigger == QaDirectorTrigger.CompletedGoal)
+            state.DirectorGoalCompleted = false;
+
+        if (trigger == QaDirectorTrigger.OutOfShots)
+            state.DirectorOutOfShotsLatch = false;
+
+        if (trigger == QaDirectorTrigger.BagFull)
+            state.DirectorBagFullLatch = false;
+
+        if (trigger == QaDirectorTrigger.DeathRespawn)
+            state.DirectorDeathLatch = false;
     }
 
     public static int ComputeRegionHash(QaWorldSnapshot snap, BotPerceptionSnapshot perception) =>

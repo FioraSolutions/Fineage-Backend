@@ -107,11 +107,14 @@ public static class HuntingGroundSelector
         int playerLevel,
         string? preferredGroundId = null,
         Sdk.QaFailedMoveCoordinateIgnore? failedMoveCoordinates = null,
-        TimeProvider? time = null)
+        TimeProvider? time = null,
+        QaPeaceZoneExitProgress? peaceExit = null)
     {
         HuntingGround ground = SelectNearestForPosition(x, y, z, playerLevel, preferredGroundId);
+        peaceExit?.SyncFromPosition(x, y, z);
 
-        if (ElvenVillageExits.IsInsideElvenVillagePeace(x, y, z))
+        if (ElvenVillageExits.IsInsideElvenVillagePeace(x, y, z)
+            || peaceExit?.RequiresElvenPolylineFirst(x, y, z) == true)
         {
             return ResolvePeaceZoneExitStep(
                 ground,
@@ -122,12 +125,15 @@ public static class HuntingGroundSelector
                 ElvenVillageExits.ResolveApproachWaypoints,
                 ResolveElvenOutdoorPathDestination,
                 failedMoveCoordinates,
-                time);
+                time,
+                peaceExit,
+                elvenPolylineFirst: true);
         }
 
         if (StarterTempleExits.IsInsideTalkingIslandMageStarter(x, y, z) || QaTiMageStarterPeace.Contains(x, y, z))
         {
-            if (StarterTempleExits.IsNearTalkingIslandMageSchoolExit(x, y, z)
+            if (peaceExit?.MageSchool == QaMageSchoolExitPhase.DoorCleared
+                && StarterTempleExits.IsNearTalkingIslandMageSchoolExit(x, y, z)
                 && TryResolveOutdoorMageHuntTarget(ground, x, y, z, playerLevel, out ResolvedHuntTarget outdoorExit))
             {
                 return outdoorExit;
@@ -142,7 +148,9 @@ public static class HuntingGroundSelector
                 StarterTempleExits.ResolveMageStarterExitForward,
                 ResolveMageOutdoorPathDestination,
                 failedMoveCoordinates,
-                time);
+                time,
+                peaceExit,
+                elvenPolylineFirst: false);
         }
 
         if (QaHuntingSpawnAnchorResolver.TryGetNearestReachableMobSpawn(ground, x, y, z, playerLevel, out int mob, out int ax, out int ay, out int az))
@@ -227,19 +235,19 @@ public static class HuntingGroundSelector
         ResolveExitLegs resolveExitLegs,
         PathDestinationResolver resolvePathDestination,
         Sdk.QaFailedMoveCoordinateIgnore? failedMoveCoordinates,
-        TimeProvider? time)
+        TimeProvider? time,
+        QaPeaceZoneExitProgress? peaceExit,
+        bool elvenPolylineFirst)
     {
         (int mobId, int destX, int destY, int destZ) = resolvePathDestination(ground, x, y, z, playerLevel);
-        bool mageSchoolInterior =
-            !StarterTempleExits.IsNearTalkingIslandMageSchoolExit(x, y, z)
-            && StarterTempleExits.IsInsideTalkingIslandMageStarter(x, y, z)
-            && y >= 249_850;
+        bool mageDoorFirst = peaceExit?.RequiresMageDoorFirst(x, y, z) == true;
+        bool forcePolyline = mageDoorFirst || elvenPolylineFirst;
 
         TimeProvider clock = time ?? TimeProvider.System;
         int exitDestX = destX;
         int exitDestY = destY;
         int exitDestZ = destZ;
-        if (mageSchoolInterior)
+        if (mageDoorFirst)
         {
             StarterTempleExits.Waypoint door = StarterTempleExits.TalkingIslandMageStarterExit[0];
             exitDestX = door.X;
@@ -248,7 +256,7 @@ public static class HuntingGroundSelector
         }
 
         IReadOnlyList<StarterTempleExits.Waypoint> exitLegs = resolveExitLegs(x, y, z, exitDestX, exitDestY, exitDestZ);
-        if (mageSchoolInterior)
+        if (forcePolyline)
         {
             foreach (StarterTempleExits.Waypoint step in exitLegs)
             {
@@ -258,15 +266,19 @@ public static class HuntingGroundSelector
                 return new ResolvedHuntTarget(ground, mobId, step.X, step.Y, stepZ);
             }
 
-            StarterTempleExits.Waypoint door = StarterTempleExits.TalkingIslandMageStarterExit[0];
-            if (failedMoveCoordinates?.IsIgnored(door.X, door.Y, clock) != true)
+            if (mageDoorFirst)
             {
-                int doorZ = QaGeoEngine.SnapGroundZ(door.X, door.Y, door.Z);
-                return new ResolvedHuntTarget(ground, mobId, door.X, door.Y, doorZ);
+                StarterTempleExits.Waypoint door = StarterTempleExits.TalkingIslandMageStarterExit[0];
+                if (failedMoveCoordinates?.IsIgnored(door.X, door.Y, clock) != true)
+                {
+                    int doorZ = QaGeoEngine.SnapGroundZ(door.X, door.Y, door.Z);
+                    return new ResolvedHuntTarget(ground, mobId, door.X, door.Y, doorZ);
+                }
             }
         }
 
-        if (QaGeoEngine.TryResolveForwardPathStep(
+        if (!forcePolyline
+            && QaGeoEngine.TryResolveForwardPathStep(
                 x,
                 y,
                 z,
@@ -278,7 +290,7 @@ public static class HuntingGroundSelector
                 out int gz,
                 failedMoveCoordinates,
                 time)
-            && !IsMageSchoolDoorHopToSkip(x, y, z, gx, gy, mageSchoolInterior))
+            && !IsMageSchoolDoorHopToSkip(x, y, z, gx, gy, mageDoorFirst))
         {
             return new ResolvedHuntTarget(ground, mobId, gx, gy, gz);
         }
@@ -287,7 +299,7 @@ public static class HuntingGroundSelector
         {
             if (failedMoveCoordinates?.IsIgnored(step.X, step.Y, clock) == true)
                 continue;
-            if (IsMageSchoolDoorWaypoint(step.X, step.Y) && !mageSchoolInterior)
+            if (IsMageSchoolDoorWaypoint(step.X, step.Y) && !mageDoorFirst)
                 continue;
             int stepZ = QaGeoEngine.SnapGroundZ(step.X, step.Y, step.Z);
             return new ResolvedHuntTarget(ground, mobId, step.X, step.Y, stepZ);

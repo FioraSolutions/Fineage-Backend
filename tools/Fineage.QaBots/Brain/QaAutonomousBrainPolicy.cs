@@ -1,4 +1,5 @@
 using Fineage.QaBots.Director;
+using Fineage.QaBots.Motors;
 using Fineage.QaBots.Oracle;
 using Fineage.QaBots.Sdk;
 
@@ -62,6 +63,21 @@ public sealed class QaAutonomousBrainPolicyState
     public bool DirectorGoalCompleted { get; set; }
     public long DirectorGoalProgressBaseline { get; set; }
     public bool DirectorSliceStallSignal { get; set; }
+    public bool DirectorStallLatchConsumed { get; set; }
+    public bool DirectorBaselineRecorded { get; set; }
+    public int DirectorObservedLevel { get; set; }
+    public int DirectorObservedRegionHash { get; set; }
+    public bool DirectorObservedShotsAboveMin { get; set; }
+    public bool DirectorObservedBagFull { get; set; }
+    public bool DirectorObservedAlive { get; set; }
+    public bool DirectorOutOfShotsLatch { get; set; }
+    public bool DirectorBagFullLatch { get; set; }
+    public bool DirectorDeathLatch { get; set; }
+    public DateTimeOffset DirectorActiveGoalExpiresUtc { get; set; }
+    public DateTimeOffset DirectorBackoffUntilUtc { get; set; }
+    public DateTimeOffset DirectorSessionStartedUtc { get; set; }
+    public QaDirectorGoal? DirectorPendingGoal { get; set; }
+    public QaPeaceZoneExitProgress PeaceZoneExit { get; } = new();
 }
 
 public static class QaResupplyCooldown

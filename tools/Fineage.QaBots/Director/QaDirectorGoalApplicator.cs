@@ -1,16 +1,18 @@
 using Fineage.QaBots.Behaviors;
 using Fineage.QaBots.Brain;
 using Fineage.QaBots.Oracle;
+using Fineage.QaBots.Sdk;
 
 namespace Fineage.QaBots.Director;
 
 public static class QaDirectorGoalApplicator
 {
-    public static void Apply(QaBehaviorContext ctx, QaAutonomousBrainPolicyState state, QaDirectorGoal goal, long progressCounter)
+    public static void Apply(QaBehaviorContext ctx, QaAutonomousBrainPolicyState state, QaDirectorGoal goal, long progressCounter, DateTimeOffset now)
     {
         state.DirectorLastGoal = goal;
         state.DirectorGoalCompleted = false;
         state.DirectorGoalProgressBaseline = progressCounter;
+        state.DirectorActiveGoalExpiresUtc = now + QaDirectorService.ActiveGoalTtl;
 
         switch (goal.Kind)
         {
@@ -25,25 +27,11 @@ public static class QaDirectorGoalApplicator
             case QaDirectorGoalKind.Merchant:
                 state.DirectorMerchantNpcTemplateId = goal.NpcTemplateId;
                 if (ctx.CurrentStep is not null && goal.NpcTemplateId is int merchant)
+                {
                     ctx.CurrentStep.MerchantNpcTemplateId = merchant;
-                break;
-
-            case QaDirectorGoalKind.Quest:
-                state.DirectorQuestId = goal.QuestId;
-                if (ctx.CurrentStep is not null && goal.QuestId is int questId)
-                    ctx.CurrentStep.QuestId = questId;
-                break;
-
-            case QaDirectorGoalKind.Town:
-                state.DirectorTownGatekeeperNpcId = goal.TownGatekeeperNpcId;
-                break;
-
-            case QaDirectorGoalKind.Mode:
-                state.DirectorModeOverride = goal.Mode;
-                break;
-
-            case QaDirectorGoalKind.Idle:
-                state.DirectorModeOverride = "idle";
+                    if (goal.BuyListId is int listId)
+                        ctx.CurrentStep.BuyListId = listId;
+                }
                 break;
         }
     }
@@ -55,6 +43,58 @@ public static class QaDirectorGoalApplicator
 
         if (progressCounter > state.DirectorGoalProgressBaseline)
             state.DirectorGoalCompleted = true;
+    }
+
+    public static void ExpireActiveGoalIfNeeded(
+        QaAutonomousBrainPolicyState state,
+        QaWorldSnapshot snap,
+        QaAutonomousBrainConfig config,
+        QaDirectorRuntimeSettings settings,
+        DateTimeOffset now)
+    {
+        if (state.DirectorLastGoal is null && state.DirectorPreferredHuntingGroundId is null)
+            return;
+
+        if (!settings.Enabled)
+        {
+            ClearDirectorGoal(state);
+            return;
+        }
+
+        if (state.DirectorActiveGoalExpiresUtc != default && now >= state.DirectorActiveGoalExpiresUtc)
+        {
+            ClearDirectorGoal(state);
+            return;
+        }
+
+        if (state.DirectorPreferredHuntingGroundId is string groundId)
+        {
+            try
+            {
+                var ground = HuntingGroundSelector.Require(groundId);
+                if (snap.Level < ground.MinPlayerLevel || snap.Level > ground.MaxPlayerLevel)
+                    ClearDirectorGoal(state);
+            }
+            catch
+            {
+                ClearDirectorGoal(state);
+            }
+        }
+
+        if (state.DirectorSliceStallSignal && state.DirectorStallLatchConsumed)
+            ClearDirectorGoal(state);
+
+        if (state.DeathsAtCurrentGround >= 3)
+            ClearDirectorGoal(state);
+    }
+
+    public static void ClearDirectorGoal(QaAutonomousBrainPolicyState state)
+    {
+        state.DirectorLastGoal = null;
+        state.DirectorPreferredHuntingGroundId = null;
+        state.DirectorMerchantNpcTemplateId = null;
+        state.DirectorActiveGoalExpiresUtc = default;
+        state.DirectorGoalCompleted = false;
     }
 
     public static string? ResolvePreferredGroundId(QaAutonomousBrainPolicyState state, string? scenarioDefault) =>

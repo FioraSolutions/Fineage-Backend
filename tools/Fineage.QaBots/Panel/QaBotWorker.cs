@@ -61,6 +61,12 @@ public sealed class QaBotWorker : IAsyncDisposable
         }
     }
 
+    public void SignalEmergencyStop()
+    {
+        lock (_controlGate)
+            _runCts?.Cancel();
+    }
+
     public async Task StopAsync()
     {
         Task? task;
@@ -175,9 +181,7 @@ public sealed class QaBotWorker : IAsyncDisposable
         {
             RunId = runId,
             RunTime = _time,
-            DirectorHost = _directorRuntime.Settings.PanelMode == QaPanelDirectorPanelMode.Disabled
-                ? null
-                : _directorRuntime.CreateHost(),
+            DirectorHost = _directorRuntime.CreateHost(),
         };
         ctx.Ledger.Note(QaInventoryChangeCause.Initial, "panel enter world");
 
@@ -274,6 +278,7 @@ public sealed class QaBotWorker : IAsyncDisposable
             {
                 string stallDetail = ((QaActionResult.Timeout)result).Detail;
                 ctx.AutonomousState.DirectorSliceStallSignal = true;
+                ctx.AutonomousState.DirectorStallLatchConsumed = false;
                 RecordAnomaly("slice_stall", stallDetail);
                 AppendLog("warn", stallDetail);
                 continue;

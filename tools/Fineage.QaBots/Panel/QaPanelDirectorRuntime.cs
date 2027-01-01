@@ -9,8 +9,9 @@ public sealed class QaPanelDirectorRuntime : IDisposable
     readonly object _settingsGate = new();
     QaPanelDirectorSettings _settings = new();
     IDisposable? _ownedDirector;
-    IQaLlmDirector _director = new OfflineQaLlmDirector();
-    QaDirectorService? _service;
+    IQaLlmDirector? _activeDirector;
+    QaDirectorTelemetry _lastTelemetry = new(default, "", null, null, false, null);
+    string? _lastError;
 
     public QaPanelDirectorRuntime(QaPanelSecretsStore secrets)
     {
@@ -24,7 +25,14 @@ public sealed class QaPanelDirectorRuntime : IDisposable
         get
         {
             lock (_settingsGate)
-                return Clone(_settings);
+            {
+                QaPanelDirectorSettings copy = Clone(_settings);
+                copy.LastError = _lastError;
+                copy.LastGoalKind = _lastTelemetry.Goal?.Kind.ToString();
+                copy.LastGoalLatencyMs = _lastTelemetry.Latency?.TotalMilliseconds;
+                copy.LastCallUtc = _lastTelemetry.At == default ? null : _lastTelemetry.At;
+                return copy;
+            }
         }
     }
 
@@ -34,7 +42,11 @@ public sealed class QaPanelDirectorRuntime : IDisposable
     {
         lock (_settingsGate)
         {
-            _settings = Clone(settings);
+            QaPanelDirectorSettings normalized = Normalize(settings);
+            if (normalized.PanelMode == QaPanelDirectorPanelMode.Active && HasDirectorKeyLocked())
+                _ = BuildHttpDirector(normalized);
+
+            _settings = Clone(normalized);
             RebuildDirectorLocked();
         }
     }
@@ -45,42 +57,71 @@ public sealed class QaPanelDirectorRuntime : IDisposable
             RebuildDirectorLocked();
     }
 
-    public IQaDirectorHost CreateHost()
-    {
-        lock (_settingsGate)
+    public IQaDirectorHost CreateHost() =>
+        new QaDirectorDeferredHost(() =>
         {
-            if (_service is null)
-                return NullQaDirectorHost.Instance;
-            return new QaDirectorHost(_service);
-        }
+            lock (_settingsGate)
+                return CreateServiceLocked();
+        });
+
+    QaDirectorService? CreateServiceLocked()
+    {
+        if (_settings.PanelMode == QaPanelDirectorPanelMode.Disabled)
+            return null;
+
+        return new QaDirectorService(
+            () => _activeDirector,
+            _budget,
+            () => _settings.ToRuntimeSettings(HasDirectorKeyLocked()),
+            telemetry: t =>
+            {
+                _lastTelemetry = t;
+                _lastError = t.Ok ? null : t.Error;
+            });
     }
 
     void RebuildDirectorLocked()
     {
+        IDisposable? nextOwned = null;
+        try
+        {
+            if (_settings.PanelMode == QaPanelDirectorPanelMode.Active && HasDirectorKeyLocked())
+                nextOwned = BuildHttpDirector(_settings);
+            _activeDirector = nextOwned as IQaLlmDirector ?? new OfflineQaLlmDirector();
+        }
+        catch (Exception ex)
+        {
+            _lastError = ex.Message;
+            _activeDirector = new OfflineQaLlmDirector();
+            nextOwned?.Dispose();
+            nextOwned = null;
+        }
+
         _ownedDirector?.Dispose();
-        _ownedDirector = null;
+        _ownedDirector = nextOwned;
+    }
 
-        string? apiKey = _secrets.ReadApiKey();
-        bool hasKey = !string.IsNullOrWhiteSpace(apiKey);
-        QaDirectorRuntimeSettings runtime = _settings.ToRuntimeSettings(hasKey);
+    OpenAiCompatibleQaLlmDirector BuildHttpDirector(QaPanelDirectorSettings settings)
+    {
+        string? apiKey = _secrets.ReadDirectorApiKey()
+            ?? throw new InvalidOperationException("director API key is not configured.");
+        Uri endpoint = QaDirectorHttpUrlPolicy.ParseAndValidate(settings.ProviderBaseUrl);
+        return new OpenAiCompatibleQaLlmDirector(
+            endpoint,
+            apiKey,
+            settings.Model,
+            (prompt, completion) => _budget.AddTokenUsage(prompt, completion),
+            requestTimeout: TimeSpan.FromSeconds(40));
+    }
 
-        if (_settings.PanelMode == QaPanelDirectorPanelMode.Active && hasKey)
-        {
-            var http = new OpenAiCompatibleQaLlmDirector(
-                new Uri(_settings.ProviderBaseUrl),
-                apiKey!,
-                _settings.Model,
-                (prompt, completion) => _budget.RecordActualTokens(prompt, completion),
-                requestTimeout: TimeSpan.FromSeconds(40));
-            _ownedDirector = http;
-            _director = http;
-        }
-        else
-        {
-            _director = new OfflineQaLlmDirector();
-        }
+    bool HasDirectorKeyLocked() => !string.IsNullOrWhiteSpace(_secrets.ReadDirectorApiKey());
 
-        _service = new QaDirectorService(_director, _budget, () => _settings.ToRuntimeSettings(hasKey));
+    static QaPanelDirectorSettings Normalize(QaPanelDirectorSettings s)
+    {
+        if (s.MaxCallsPerHour <= 0 || s.MaxCallsPerDay <= 0)
+            throw new InvalidOperationException("director hourly/daily call limits must be greater than zero.");
+
+        return s;
     }
 
     static QaPanelDirectorSettings Clone(QaPanelDirectorSettings s) =>

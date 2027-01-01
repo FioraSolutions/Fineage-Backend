@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Fineage.QaBots.Director;
 
 namespace Fineage.QaBots.Panel;
@@ -22,11 +23,23 @@ public sealed class QaPanelDirectorSettings
     public int MaxCallsPerDay { get; set; } = 200;
     public long MaxTokensPerDay { get; set; } = 2_000_000;
 
+    [JsonIgnore]
+    public string? LastError { get; set; }
+
+    [JsonIgnore]
+    public string? LastGoalKind { get; set; }
+
+    [JsonIgnore]
+    public double? LastGoalLatencyMs { get; set; }
+
+    [JsonIgnore]
+    public DateTimeOffset? LastCallUtc { get; set; }
+
     public QaDirectorRuntimeSettings ToRuntimeSettings(bool apiKeyConfigured) =>
         new(
-            Enabled: PanelMode != QaPanelDirectorPanelMode.Disabled,
-            MaxCallsPerHour: MaxCallsPerHour > 0 ? MaxCallsPerHour : 30,
-            MaxTokensPerHour: MaxTokensPerHour >= 0 ? MaxTokensPerHour : 250_000,
-            MaxCallsPerDay: MaxCallsPerDay > 0 ? MaxCallsPerDay : 200,
-            MaxTokensPerDay: MaxTokensPerDay >= 0 ? MaxTokensPerDay : 2_000_000);
+            Enabled: PanelMode == QaPanelDirectorPanelMode.Active && apiKeyConfigured,
+            MaxCallsPerHour: MaxCallsPerHour,
+            MaxTokensPerHour: MaxTokensPerHour,
+            MaxCallsPerDay: MaxCallsPerDay,
+            MaxTokensPerDay: MaxTokensPerDay);
 }

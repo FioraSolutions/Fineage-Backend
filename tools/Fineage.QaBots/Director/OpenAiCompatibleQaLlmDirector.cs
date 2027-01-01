@@ -56,6 +56,7 @@ public sealed class OpenAiCompatibleQaLlmDirector : IQaLlmDirector, IDisposable
         var body = new
         {
             model = _model,
+            max_tokens = 384,
             response_format = new { type = "json_object" },
             messages = new[]
             {
@@ -63,10 +64,8 @@ public sealed class OpenAiCompatibleQaLlmDirector : IQaLlmDirector, IDisposable
                 {
                     role = "system",
                     content =
-                        "You are a Lineage 2 Interlude QA bot director. Reply with JSON only: " +
-                        "{\"kind\":\"HuntGround|Quest|Merchant|Town|Mode|Idle\"," +
-                        "\"huntingGroundId\":string?,\"questId\":int?,\"npcTemplateId\":int?," +
-                        "\"townId\":int?,\"mode\":string?}. Pick realistic next goals from perception."
+                        "You are a Lineage 2 Interlude QA bot director. Reply with JSON only using kind HuntGround or Merchant. " +
+                        "Use huntingGroundId from perception.grounds only, or npcTemplateId from perception.npcs with matching buyListId/buyItemId."
                 },
                 new { role = "user", content = compactUserJson }
             }
@@ -167,4 +166,9 @@ public static class QaDirectorHttpDefaults
     public const string DefaultOpenRouterBaseUrl = "https://openrouter.ai/api/v1";
     public const string DefaultDeepSeekBaseUrl = "https://api.deepseek.com/v1";
     public const string DefaultModel = "deepseek/deepseek-v4.1-flash-1214";
+
+    public static bool IsLoopback(Uri uri) =>
+        uri.Host.Equals("localhost", StringComparison.OrdinalIgnoreCase)
+        || uri.Host == "127.0.0.1"
+        || uri.Host == "::1";
 }

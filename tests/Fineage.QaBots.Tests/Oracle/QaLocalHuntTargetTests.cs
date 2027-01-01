@@ -24,7 +24,14 @@ public sealed class QaLocalHuntTargetTests
     [Fact]
     public void QaLocalTwo_mage_spawn_resolves_nearby_ti_monster_anchor()
     {
-        var hunt = HuntingGroundSelector.ResolveHuntTarget(-89005, 249980, -3340, playerLevel: 1, "ti_gremlins");
+        var peace = new QaPeaceZoneExitProgress();
+        var hunt = HuntingGroundSelector.ResolveHuntTarget(
+            -89005,
+            249980,
+            -3340,
+            playerLevel: 1,
+            "ti_gremlins",
+            peaceExit: peace);
 
         Assert.Equal("ti_einhovant_outskirts", hunt.Ground.Id);
         Assert.Contains(hunt.MobTemplateId, new[] { 20481, 20120, 20544 });

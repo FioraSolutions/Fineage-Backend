@@ -6,4 +6,6 @@ public sealed record QaDirectorGoal(
     int? QuestId = null,
     int? NpcTemplateId = null,
     int? TownGatekeeperNpcId = null,
-    string? Mode = null);
+    string? Mode = null,
+    int? BuyListId = null,
+    int? BuyItemId = null);

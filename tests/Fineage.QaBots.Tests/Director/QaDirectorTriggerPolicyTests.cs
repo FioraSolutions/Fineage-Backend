@@ -8,7 +8,7 @@ namespace Fineage.QaBots.Tests.Director;
 
 public sealed class QaDirectorTriggerPolicyTests
 {
-    static QaAutonomousBrainConfig Config() => new();
+    static QaAutonomousBrainConfig Config() => new() { MinShotStack = 5 };
 
     static BotPerceptionSnapshot MinimalPerception(int shots = 100) =>
         new()
@@ -58,10 +58,11 @@ public sealed class QaDirectorTriggerPolicyTests
     {
         var state = new QaAutonomousBrainPolicyState
         {
+            DirectorBaselineRecorded = true,
             DirectorLastCallUtc = DateTimeOffset.UtcNow.AddSeconds(-5),
             DirectorSliceStallSignal = true,
         };
-        bool hit = QaDirectorTriggerPolicy.ShouldRequestGoal(
+        bool hit = QaDirectorTriggerPolicy.TryBuildTrigger(
             Snap(),
             Config(),
             state,
@@ -73,34 +74,55 @@ public sealed class QaDirectorTriggerPolicyTests
     }
 
     [Fact]
-    public void Slice_stall_signal_requests_goal()
+    public void Slice_stall_signal_requests_goal_once()
     {
-        var state = new QaAutonomousBrainPolicyState { DirectorSliceStallSignal = true };
-        bool hit = QaDirectorTriggerPolicy.ShouldRequestGoal(
-            Snap(),
+        var snap = Snap();
+        var perception = MinimalPerception();
+        var state = new QaAutonomousBrainPolicyState
+        {
+            DirectorBaselineRecorded = true,
+            DirectorObservedLevel = 1,
+            DirectorObservedRegionHash = QaDirectorTriggerPolicy.ComputeRegionHash(snap, perception),
+            DirectorSliceStallSignal = true,
+        };
+        bool hit = QaDirectorTriggerPolicy.TryBuildTrigger(
+            snap,
             Config(),
             state,
-            MinimalPerception(),
+            perception,
             DateTimeOffset.UtcNow,
             out QaDirectorTrigger trigger,
             out _);
         Assert.True(hit);
         Assert.Equal(QaDirectorTrigger.StuckSliceStall, trigger);
+        DateTimeOffset first = DateTimeOffset.UtcNow;
+        QaDirectorTriggerPolicy.ConsumeTriggerSideEffects(state, trigger, first);
+        state.DirectorLastCallUtc = first;
+        hit = QaDirectorTriggerPolicy.TryBuildTrigger(
+            snap,
+            Config(),
+            state,
+            perception,
+            first.AddSeconds(20),
+            out _,
+            out _);
+        Assert.False(hit);
     }
 
     [Fact]
-    public void Out_of_shots_triggers_before_periodic()
+    public void Baseline_snapshot_emits_no_trigger()
     {
         var state = new QaAutonomousBrainPolicyState();
-        bool hit = QaDirectorTriggerPolicy.ShouldRequestGoal(
+        QaDirectorTriggerPolicy.SyncObservedState(Snap(), Config(), state, MinimalPerception(shots: 0), DateTimeOffset.UtcNow);
+        Assert.True(state.DirectorBaselineRecorded);
+        bool hit = QaDirectorTriggerPolicy.TryBuildTrigger(
             Snap(),
             Config(),
             state,
             MinimalPerception(shots: 0),
             DateTimeOffset.UtcNow,
-            out QaDirectorTrigger trigger,
+            out _,
             out _);
-        Assert.True(hit);
-        Assert.Equal(QaDirectorTrigger.OutOfShots, trigger);
+        Assert.False(hit);
     }
 }

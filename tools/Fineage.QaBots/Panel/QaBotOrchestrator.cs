@@ -45,13 +45,20 @@ public sealed class QaBotOrchestrator : IAsyncDisposable
     public async Task EngageEmergencyStopAsync()
     {
         _emergencyStopEngaged = true;
-        await StopAllAsync().ConfigureAwait(false);
+        foreach (QaBotWorker worker in _workers)
+            worker.SignalEmergencyStop();
+
+        await Task.WhenAll(_workers.Select(w => w.StopAsync())).ConfigureAwait(false);
+    }
+
+    public void ResetEmergencyStop()
+    {
+        _emergencyStopEngaged = false;
     }
 
     public async Task StopAllAsync()
     {
-        foreach (QaBotWorker worker in _workers)
-            await worker.StopAsync().ConfigureAwait(false);
+        await Task.WhenAll(_workers.Select(w => w.StopAsync())).ConfigureAwait(false);
     }
 
     public QaPanelSummary BuildSummary()

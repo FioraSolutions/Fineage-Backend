@@ -7,6 +7,7 @@ public sealed class QaPanelDailyBudget
     DateTimeOffset _windowStart = DateTimeOffset.UtcNow;
     int _calls;
     long _tokens;
+    int _pendingCallSlots;
 
     public int CallsInWindow
     {
@@ -32,12 +33,18 @@ public sealed class QaPanelDailyBudget
         }
     }
 
-    public bool TryAcquireCall(int maxCallsPerDay, long maxTokensPerDay, int estimatedTokens, out string? reason)
+    public bool CanAcquireCall(int maxCallsPerDay, long maxTokensPerDay, int estimatedTokens, out string? reason)
     {
         lock (_gate)
         {
             RollWindowIfNeeded();
-            if (maxCallsPerDay > 0 && _calls >= maxCallsPerDay)
+            if (maxCallsPerDay <= 0)
+            {
+                reason = "daily director call cap is not configured";
+                return false;
+            }
+
+            if (_calls + _pendingCallSlots >= maxCallsPerDay)
             {
                 reason = "daily director call cap reached";
                 return false;
@@ -49,23 +56,55 @@ public sealed class QaPanelDailyBudget
                 return false;
             }
 
-            _calls++;
-            if (estimatedTokens > 0)
-                _tokens += estimatedTokens;
             reason = null;
             return true;
         }
     }
 
-    public void RecordActualTokens(int promptTokens, int completionTokens)
+    public void CommitCall()
     {
         lock (_gate)
         {
             RollWindowIfNeeded();
-            long delta = promptTokens + completionTokens;
-            if (delta > 0)
-                _tokens += delta;
+            _pendingCallSlots++;
         }
+    }
+
+    public void FinalizeSuccessfulCall(int promptTokens, int completionTokens)
+    {
+        lock (_gate)
+        {
+            RollWindowIfNeeded();
+            if (_pendingCallSlots > 0)
+                _pendingCallSlots--;
+            _calls++;
+            long actual = Math.Max(0, promptTokens) + Math.Max(0, completionTokens);
+            if (actual > 0)
+                _tokens += actual;
+        }
+    }
+
+    public void RollbackPendingCall()
+    {
+        lock (_gate)
+        {
+            if (_pendingCallSlots > 0)
+                _pendingCallSlots--;
+        }
+    }
+
+    public void AddTokens(long delta)
+    {
+        lock (_gate)
+        {
+            RollWindowIfNeeded();
+            _tokens += delta;
+        }
+    }
+
+    public void SetActualTokens(int promptTokens, int completionTokens)
+    {
+        FinalizeSuccessfulCall(promptTokens, completionTokens);
     }
 
     void RollWindowIfNeeded()
@@ -77,5 +116,6 @@ public sealed class QaPanelDailyBudget
         _windowStart = now;
         _calls = 0;
         _tokens = 0;
+        _pendingCallSlots = 0;
     }
 }

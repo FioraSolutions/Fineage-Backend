@@ -132,13 +132,29 @@ app.MapGet("/api/director/settings", () => Results.Json(directorRuntime.Settings
 
 app.MapPut("/api/director/settings", ([FromBody] QaPanelDirectorSettingsDto dto) =>
 {
-    directorRuntime.UpdateSettings(dto.ToSettings());
+    try
+    {
+        directorRuntime.UpdateSettings(dto.ToSettings());
+    }
+    catch (InvalidOperationException ex)
+    {
+        return Results.BadRequest(new { error = ex.Message });
+    }
+
     return Results.Ok(new { applied = true, director = directorRuntime.Settings });
 });
 
 app.MapPost("/api/orchestrator/emergency-stop", async () =>
 {
     await orchestrator.EngageEmergencyStopAsync();
+    return Results.Ok(new { emergencyStop = orchestrator.EmergencyStopEngaged });
+});
+
+app.MapPost("/api/orchestrator/emergency-stop/reset", ([FromBody] EmergencyStopResetDto body) =>
+{
+    if (body.Confirm != true)
+        return Results.BadRequest(new { error = "confirm:true required" });
+    orchestrator.ResetEmergencyStop();
     return Results.Ok(new { emergencyStop = orchestrator.EmergencyStopEngaged });
 });
 
@@ -160,6 +176,7 @@ app.MapPut("/api/secrets/api-key", ([FromBody] ApiKeyDto body) =>
         return Results.BadRequest(new { error = "apiKey required" });
     secrets.WriteApiKey(body.ApiKey);
     supervisorRuntime.NotifySecretsChanged();
+    directorRuntime.NotifySecretsChanged();
     var snap = secrets.Read();
     return Results.Json(new { configured = true, hint = snap.ApiKeyHint });
 });
@@ -168,6 +185,7 @@ app.MapDelete("/api/secrets/api-key", () =>
 {
     secrets.ClearApiKey();
     supervisorRuntime.NotifySecretsChanged();
+    directorRuntime.NotifySecretsChanged();
     return Results.Json(new { configured = false, hint = (string?)null });
 });
 
@@ -176,6 +194,9 @@ app.MapGet("/api/feed/life-reviews", () => Results.Json(new { items = feed.Recen
 
 app.MapPost("/api/orchestrator/start-all", () =>
 {
+    if (orchestrator.EmergencyStopEngaged)
+        return Results.Conflict(new { error = "emergency_stop_engaged" });
+
     orchestrator.StartAll();
     return Results.Ok();
 });
@@ -270,12 +291,14 @@ sealed record QaPanelDirectorSettingsDto(
                 ? QaPanelDirectorSettings.DefaultOpenRouterBaseUrl
                 : ProviderBaseUrl.Trim(),
             Model = string.IsNullOrWhiteSpace(Model) ? QaPanelDirectorSettings.DefaultModel : Model.Trim(),
-            MaxCallsPerHour = MaxCallsPerHour > 0 ? MaxCallsPerHour : 30,
-            MaxTokensPerHour = MaxTokensPerHour >= 0 ? MaxTokensPerHour : 250_000,
-            MaxCallsPerDay = MaxCallsPerDay > 0 ? MaxCallsPerDay : 200,
-            MaxTokensPerDay = MaxTokensPerDay >= 0 ? MaxTokensPerDay : 2_000_000,
+            MaxCallsPerHour = MaxCallsPerHour,
+            MaxTokensPerHour = MaxTokensPerHour,
+            MaxCallsPerDay = MaxCallsPerDay,
+            MaxTokensPerDay = MaxTokensPerDay,
         };
 }
+
+sealed record EmergencyStopResetDto(bool? Confirm);
 
 sealed record QaPanelSupervisorSettingsDto(
     string PanelMode,

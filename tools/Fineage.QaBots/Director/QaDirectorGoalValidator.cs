@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Fineage.QaBots.Brain;
 using Fineage.QaBots.Oracle;
 using Fineage.QaBots.Perception;
 using Fineage.QaBots.Sdk;
@@ -7,8 +8,11 @@ namespace Fineage.QaBots.Director;
 
 public sealed class QaDirectorValidationContext
 {
-    public required IReadOnlySet<int> KnownGatekeeperNpcIds { get; init; }
-    public required IReadOnlySet<int> QuestIdsFromSnapshot { get; init; }
+    public required IReadOnlyDictionary<string, PerceptionGround> ReachableGroundsById { get; init; }
+    public required string Region { get; init; }
+    public required IReadOnlySet<int> NearbyMerchantNpcIds { get; init; }
+    public required int? BuyListId { get; init; }
+    public required int? BuyItemId { get; init; }
 }
 
 public static class QaDirectorGoalValidator
@@ -18,20 +22,10 @@ public static class QaDirectorGoalValidator
         PropertyNameCaseInsensitive = true,
     };
 
-    static readonly HashSet<string> KnownModes = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "hunt",
-        "quest",
-        "merchant",
-        "travel",
-        "idle",
-        "rest",
-    };
-
     public static bool TryParseAndValidate(
         string assistantJson,
         QaDirectorValidationContext context,
-        QaWorldSnapshot snap,
+        BotPerceptionSnapshot perception,
         out QaDirectorGoal? goal,
         out string? error)
     {
@@ -64,96 +58,100 @@ public static class QaDirectorGoalValidator
         switch (kind)
         {
             case QaDirectorGoalKind.HuntGround:
-                if (string.IsNullOrWhiteSpace(dto.HuntingGroundId)
-                    || !HuntingGroundCatalog.TryGet(dto.HuntingGroundId.Trim(), out var ground))
+                string? groundIdText = dto.HuntingGroundId?.Trim();
+                if (string.IsNullOrWhiteSpace(groundIdText))
                 {
-                    error = $"invalid huntingGroundId '{dto.HuntingGroundId}'";
+                    error = $"huntingGroundId '{dto.HuntingGroundId}' not in reachable snap.grounds";
                     return false;
                 }
 
-                if (!IsNearGroundOrCatalog(ground, snap))
+                if (!context.ReachableGroundsById.TryGetValue(groundIdText, out PerceptionGround? groundRow)
+                    || groundRow is null)
                 {
-                    error = $"hunting ground '{dto.HuntingGroundId}' unreachable from current coords";
+                    error = $"huntingGroundId '{dto.HuntingGroundId}' not in reachable snap.grounds";
+                    return false;
+                }
+
+                if (!HuntingGroundCatalog.TryGet(groundRow.Id, out HuntingGround ground))
+                {
+                    error = $"huntingGroundId '{dto.HuntingGroundId}' missing from catalog";
+                    return false;
+                }
+
+                if (perception.Self.Lvl < ground.MinPlayerLevel || perception.Self.Lvl > ground.MaxPlayerLevel)
+                {
+                    error = $"hunting ground '{ground.Id}' level mismatch for L{perception.Self.Lvl}";
+                    return false;
+                }
+
+                if (!string.Equals(ground.StarterVillage, context.Region, StringComparison.OrdinalIgnoreCase))
+                {
+                    error = $"hunting ground '{ground.Id}' wrong region (want {context.Region})";
                     return false;
                 }
 
                 goal = new QaDirectorGoal(kind, HuntingGroundId: ground.Id);
                 return true;
 
-            case QaDirectorGoalKind.Quest:
-                if (dto.QuestId is not int questId || questId <= 0
-                    || !context.QuestIdsFromSnapshot.Contains(questId))
-                {
-                    error = $"questId {dto.QuestId} not in active quest snapshot";
-                    return false;
-                }
-
-                goal = new QaDirectorGoal(kind, QuestId: questId);
-                return true;
-
             case QaDirectorGoalKind.Merchant:
                 if (dto.NpcTemplateId is not int npcId || npcId <= 0
-                    || !QaNpcAnchorCatalog.TryGetNearest(npcId, snap.X, snap.Y, out _, out _, out _))
+                    || !context.NearbyMerchantNpcIds.Contains(npcId))
                 {
-                    error = $"npcTemplateId {dto.NpcTemplateId} has no known anchor near bot";
+                    error = $"npcTemplateId {dto.NpcTemplateId} not a reachable merchant near bot";
                     return false;
                 }
 
-                goal = new QaDirectorGoal(kind, NpcTemplateId: npcId);
-                return true;
-
-            case QaDirectorGoalKind.Town:
-                int? gkId = dto.TownId ?? dto.TownGatekeeperNpcId;
-                if (gkId is not int townGk || townGk <= 0 || !context.KnownGatekeeperNpcIds.Contains(townGk))
+                if (context.BuyListId is not int listId || context.BuyItemId is not int itemId)
                 {
-                    error = $"townId/gatekeeper {gkId} is not a known gatekeeper npc";
+                    error = "merchant goal requires bot buyListId/buyItemId";
                     return false;
                 }
 
-                goal = new QaDirectorGoal(kind, TownGatekeeperNpcId: townGk);
-                return true;
-
-            case QaDirectorGoalKind.Mode:
-                if (string.IsNullOrWhiteSpace(dto.Mode) || !KnownModes.Contains(dto.Mode.Trim()))
+                if (dto.BuyListId is int dtoList && dtoList != listId)
                 {
-                    error = $"unknown mode '{dto.Mode}'";
+                    error = $"buyListId {dtoList} does not match merchant offer";
                     return false;
                 }
 
-                goal = new QaDirectorGoal(kind, Mode: dto.Mode.Trim().ToLowerInvariant());
-                return true;
+                if (dto.BuyItemId is int dtoItem && dtoItem != itemId)
+                {
+                    error = $"buyItemId {dtoItem} does not match configured shot item";
+                    return false;
+                }
 
-            case QaDirectorGoalKind.Idle:
-                goal = new QaDirectorGoal(kind);
+                goal = new QaDirectorGoal(
+                    kind,
+                    NpcTemplateId: npcId,
+                    BuyListId: listId,
+                    BuyItemId: itemId);
                 return true;
 
             default:
-                error = $"unsupported kind {kind}";
+                error = $"goal kind '{kind}' is not accepted (only HuntGround and Merchant)";
                 return false;
         }
     }
 
-    static bool IsNearGroundOrCatalog(HuntingGround ground, QaWorldSnapshot snap)
+    public static QaDirectorValidationContext BuildContext(BotPerceptionSnapshot perception, QaAutonomousBrainConfig config)
     {
-        long dx = snap.X - ground.HuntAnchorX;
-        long dy = snap.Y - ground.HuntAnchorY;
-        long dist2 = dx * dx + dy * dy;
-        const long maxReach2d = 120_000L;
-        return dist2 <= maxReach2d * maxReach2d;
-    }
+        var grounds = perception.Grounds
+            .GroupBy(g => g.Id, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
 
-    public static QaDirectorValidationContext BuildContext(QaWorldSnapshot snap, BotPerceptionSnapshot perception)
-    {
-        var quests = new HashSet<int>();
-        foreach (PerceptionQuest q in perception.Quests)
-            quests.Add(q.Id);
-        foreach (var q in snap.ActiveQuests)
-            quests.Add(q.QuestId);
+        var merchants = new HashSet<int>();
+        foreach (PerceptionNpc npc in perception.Npcs)
+        {
+            if (npc.NpcId > 0 && npc.Dist < 4_000)
+                merchants.Add(npc.NpcId);
+        }
 
         return new QaDirectorValidationContext
         {
-            KnownGatekeeperNpcIds = QaDirectorKnownGatekeepers.Ids,
-            QuestIdsFromSnapshot = quests,
+            ReachableGroundsById = grounds,
+            Region = perception.Place.Region,
+            NearbyMerchantNpcIds = merchants,
+            BuyListId = config.BuyListId,
+            BuyItemId = config.BuyItemId ?? config.ShotItemId,
         };
     }
 
@@ -161,10 +159,8 @@ public static class QaDirectorGoalValidator
     {
         public string? Kind { get; set; }
         public string? HuntingGroundId { get; set; }
-        public int? QuestId { get; set; }
         public int? NpcTemplateId { get; set; }
-        public int? TownId { get; set; }
-        public int? TownGatekeeperNpcId { get; set; }
-        public string? Mode { get; set; }
+        public int? BuyListId { get; set; }
+        public int? BuyItemId { get; set; }
     }
 }

@@ -95,10 +95,13 @@ public sealed class QaPeaceZoneExitWalkTests
         int y = startY;
         int z = QaGeoPathProbe.SnapGroundZ(geo, startX, startY, startZ);
         HuntingGround ground = HuntingGroundSelector.Require(groundId);
+        var peaceProgress = new QaPeaceZoneExitProgress();
+        int prevX = x;
+        int prevY = y;
 
-        for (int step = 0; step < 24 && stillInsidePeace(x, y, z); step++)
+        for (int step = 0; step < 32 && stillInsidePeace(x, y, z); step++)
         {
-            var hunt = HuntingGroundSelector.ResolveHuntTarget(x, y, z, playerLevel, groundId);
+            var hunt = HuntingGroundSelector.ResolveHuntTarget(x, y, z, playerLevel, groundId, peaceExit: peaceProgress);
             int tx = hunt.AnchorX;
             int ty = hunt.AnchorY;
             int tz = QaGeoPathProbe.SnapGroundZ(geo, tx, ty, hunt.AnchorZ);
@@ -112,9 +115,12 @@ public sealed class QaPeaceZoneExitWalkTests
             int fromZ = z;
             int toZ = QaGeoPathProbe.SnapGroundZ(geo, node.X, node.Y, node.Z);
             Assert.True(ConsecutiveMoveCheck(geo, x, y, fromZ, node.X, node.Y, toZ));
+            prevX = x;
+            prevY = y;
             x = node.X;
             y = node.Y;
             z = toZ;
+            Assert.False((x, y) == (prevX, prevY));
         }
 
         Assert.False(stillInsidePeace(x, y, z), $"still inside peace at {x},{y},{z} after simulated exit");
