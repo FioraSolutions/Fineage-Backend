@@ -2,6 +2,7 @@ using Fineage.Game;
 using Fineage.Net.Contract;
 using Fineage.Protocol;
 using Fineage.Zone.Combat;
+using Fineage.Zone.Geo;
 using Fineage.Zone.NpcHtml;
 using Fineage.Zone.Spawns;
 using Fineage.Zone.World;
@@ -343,7 +344,8 @@ public sealed class NpcHtmlTests
             loadTestCombat: LoadTestCombatSettings.Disabled,
             spawns: MerchantAt(Spawns.HumanStartX, Spawns.HumanStartY, Spawns.HumanStartZ + 200),
             html: catalog,
-            bypasses: BypassRegistry.CreateDefault(catalog)
+            bypasses: BypassRegistry.CreateDefault(catalog),
+            geo: GeoEngine.Empty
 );
         BenchPlayer actor = await bench.EnterAsync("browser", "Browser",
             x: Spawns.HumanStartX + 240, y: Spawns.HumanStartY, z: Spawns.HumanStartZ);

@@ -323,9 +323,15 @@ public sealed partial class ZoneWorld
                 if (magicShield == ZoneCombat.ShieldResult.Block)
                     mDef += defence.ShieldDef;
             }
+            bool magicPvp = PlayableVsPlayableFor(npc, target);
+            var magicPvpChannel = combat.Magic
+                ? ZoneCombat.PvpDamageChannel.MagicalSkill
+                : ZoneCombat.PvpDamageChannel.PhysicalSkill;
+            double magicPvpMul = ZoneCombat.PvpAttackerDamageMultiplier(PvpAttackerMods(npc), magicPvpChannel, magicPvp);
             // NPC mCritRate table not imported — use unarmed base 10‰ (Mobius default).
             var (damage, _) = ZoneCombat.RollMagicDamage(Rng(_combatRandom, npc), mAtk, mDef, power,
-                npc.Level, magicLevel, target.Level, mCritRate: 10, casterIsPlayer: false);
+                npc.Level, magicLevel, target.Level, mCritRate: 10, casterIsPlayer: false,
+                pvpAttackerMultiplier: magicPvpMul);
             if (dischargeShots)
                 DischargeAndRechargeNpcSkillShots(npc, physical: false);
             byte flags = target.Kind == ZoneEntityKind.Player && acisShield == ZoneCombat.AcisShieldSucceed
@@ -373,9 +379,13 @@ public sealed partial class ZoneWorld
             StatBonus(PlayerClasses.StatBonuses, StatSlot.Str, npc.Str),
             defence.Mods.Apply(CombatStat.DefCritRate, 1d),
             defence.Mods.Apply(CombatStat.DefCritRateAdd, 0d));
+        bool pvp = target.Kind == ZoneEntityKind.Player && PlayableVsPlayableFor(npc, target);
+        double pvpMul = ZoneCombat.PvpAttackerDamageMultiplier(
+            PvpAttackerMods(npc), ZoneCombat.PvpDamageChannel.PhysicalSkill, pvp);
         int physical = ZoneCombat.PhysicalSkillDamage(
             StatMods(npc).Apply(CombatStat.PAtk, npc.PAtk), pDef, power, ss, crit,
-            StatMods(npc).Apply(CombatStat.CritDmg, 1d), proximity: ZoneCombat.ProximityBonus(front, behind));
+            StatMods(npc).Apply(CombatStat.CritDmg, 1d), proximity: ZoneCombat.ProximityBonus(front, behind),
+            pvpAttackerMultiplier: pvpMul);
         if (dischargeShots)
             DischargeAndRechargeNpcSkillShots(npc, physical: true);
         return new SkillHitRoll(physical, (byte)((ss ? ZoneCombat.HitFlagSoulshot : 0)

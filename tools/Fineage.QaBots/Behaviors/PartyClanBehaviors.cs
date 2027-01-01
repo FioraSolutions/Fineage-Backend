@@ -215,6 +215,8 @@ public sealed class PartyInviteBehavior : IQaBehavior
 
 public sealed class PartyAnswerBehavior : IQaBehavior
 {
+    public QaBehaviorActivityExpectation ActivityExpectation => QaBehaviorActivityExpectation.Passive;
+
     public string Name => "party_answer";
 
     public async Task<QaActionResult> ExecuteAsync(QaBehaviorContext ctx, CancellationToken ct)
@@ -461,6 +463,8 @@ public sealed class ClanInviteBehavior : IQaBehavior
 
 public sealed class ClanAnswerBehavior : IQaBehavior
 {
+    public QaBehaviorActivityExpectation ActivityExpectation => QaBehaviorActivityExpectation.Passive;
+
     public string Name => "clan_answer";
 
     public async Task<QaActionResult> ExecuteAsync(QaBehaviorContext ctx, CancellationToken ct)
