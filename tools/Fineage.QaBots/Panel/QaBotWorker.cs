@@ -9,6 +9,8 @@ using Fineage.QaBots.Scenarios;
 using Fineage.QaBots.Sdk;
 using Fineage.QaBots.Soak;
 using Fineage.QaBots.Supervisor;
+using Fineage.LoadTest.Travel;
+using Fineage.QaBots.Director;
 using Fineage.QaBots.Supervisor.LifeReview;
 
 namespace Fineage.QaBots.Panel;
@@ -17,6 +19,7 @@ public sealed class QaBotWorker : IAsyncDisposable
 {
     readonly QaOrchestratorConfig _config;
     readonly QaPanelSupervisorRuntime _supervisorRuntime;
+    readonly QaPanelDirectorRuntime _directorRuntime;
     readonly QaPanelEventFeed _feed;
     readonly TimeProvider _time;
     readonly QaBotLiveSnapshot _snapshot;
@@ -29,12 +32,14 @@ public sealed class QaBotWorker : IAsyncDisposable
         int botId,
         QaOrchestratorConfig config,
         QaPanelSupervisorRuntime supervisorRuntime,
+        QaPanelDirectorRuntime directorRuntime,
         QaPanelEventFeed feed,
         TimeProvider? time = null)
     {
         BotId = botId;
         _config = config;
         _supervisorRuntime = supervisorRuntime;
+        _directorRuntime = directorRuntime;
         _feed = feed;
         _time = time ?? TimeProvider.System;
         _snapshot = new QaBotLiveSnapshot { BotId = botId };
@@ -165,10 +170,14 @@ public sealed class QaBotWorker : IAsyncDisposable
         var channel = new QaActionChannel(client, trace);
         var rng = new Random(scenario.Seed * 7919 + BotId * 31 + 17);
         var lifeReviewInterval = new QaLifeReviewInterval(_config.LifeReviewInterval);
+        QaDirectorKnownGatekeepers.RefreshFromDataDir(GatekeeperDirectory.ResolveDataDir(null));
         var ctx = new QaBehaviorContext(scenario, client, channel, rng, new QaInventoryLedger(), lifeReviewInterval)
         {
             RunId = runId,
             RunTime = _time,
+            DirectorHost = _directorRuntime.Settings.PanelMode == QaPanelDirectorPanelMode.Disabled
+                ? null
+                : _directorRuntime.CreateHost(),
         };
         ctx.Ledger.Note(QaInventoryChangeCause.Initial, "panel enter world");
 
@@ -264,6 +273,7 @@ public sealed class QaBotWorker : IAsyncDisposable
             if (AutonomousProgressionBehavior.IsSliceZeroProgress(result))
             {
                 string stallDetail = ((QaActionResult.Timeout)result).Detail;
+                ctx.AutonomousState.DirectorSliceStallSignal = true;
                 RecordAnomaly("slice_stall", stallDetail);
                 AppendLog("warn", stallDetail);
                 continue;

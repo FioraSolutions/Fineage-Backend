@@ -18,9 +18,10 @@ var secretsPath = QaPanelSecretsStore.ResolveDefaultPath();
 var secrets = new QaPanelSecretsStore(secretsPath);
 var hourly = new QaPanelHourlyBudget();
 var supervisorRuntime = new QaPanelSupervisorRuntime(secrets, hourly);
+var directorRuntime = new QaPanelDirectorRuntime(secrets);
 var feed = new QaPanelEventFeed();
 var orchestratorConfig = QaOrchestratorConfig.Load(secrets);
-await using var orchestrator = new QaBotOrchestrator(orchestratorConfig, supervisorRuntime, feed);
+await using var orchestrator = new QaBotOrchestrator(orchestratorConfig, supervisorRuntime, directorRuntime, feed);
 
 var cts = new CancellationTokenSource();
 Console.CancelKeyPress += (_, e) =>
@@ -71,7 +72,9 @@ app.MapGet("/api/summary", () =>
     return Results.Json(new
     {
         summary = orchestrator.BuildSummary(),
-        supervisor = supervisorRuntime.Settings
+        supervisor = supervisorRuntime.Settings,
+        director = directorRuntime.Settings,
+        emergencyStop = orchestrator.EmergencyStopEngaged
     });
 });
 
@@ -123,6 +126,20 @@ app.MapPut("/api/supervisor/settings", ([FromBody] QaPanelSupervisorSettingsDto 
 {
     supervisorRuntime.UpdateSettings(dto.ToSettings());
     return Results.Ok(new { applied = true, supervisor = supervisorRuntime.Settings });
+});
+
+app.MapGet("/api/director/settings", () => Results.Json(directorRuntime.Settings));
+
+app.MapPut("/api/director/settings", ([FromBody] QaPanelDirectorSettingsDto dto) =>
+{
+    directorRuntime.UpdateSettings(dto.ToSettings());
+    return Results.Ok(new { applied = true, director = directorRuntime.Settings });
+});
+
+app.MapPost("/api/orchestrator/emergency-stop", async () =>
+{
+    await orchestrator.EngageEmergencyStopAsync();
+    return Results.Ok(new { emergencyStop = orchestrator.EmergencyStopEngaged });
 });
 
 app.MapGet("/api/secrets", () =>
@@ -188,6 +205,7 @@ finally
 {
     await orchestrator.DisposeAsync().ConfigureAwait(false);
     supervisorRuntime.Dispose();
+    directorRuntime.Dispose();
 }
 
 static string ResolveBind(string[] args)
@@ -232,6 +250,32 @@ static object ToBotDto(QaBotLiveSnapshot snap, bool includeDetail = false)
 }
 
 sealed record ApiKeyDto(string ApiKey);
+
+sealed record QaPanelDirectorSettingsDto(
+    string PanelMode,
+    string ProviderBaseUrl,
+    string Model,
+    int MaxCallsPerHour,
+    long MaxTokensPerHour,
+    int MaxCallsPerDay,
+    long MaxTokensPerDay)
+{
+    public QaPanelDirectorSettings ToSettings() =>
+        new()
+        {
+            PanelMode = Enum.TryParse<QaPanelDirectorPanelMode>(PanelMode, ignoreCase: true, out var mode)
+                ? mode
+                : QaPanelDirectorPanelMode.Disabled,
+            ProviderBaseUrl = string.IsNullOrWhiteSpace(ProviderBaseUrl)
+                ? QaPanelDirectorSettings.DefaultOpenRouterBaseUrl
+                : ProviderBaseUrl.Trim(),
+            Model = string.IsNullOrWhiteSpace(Model) ? QaPanelDirectorSettings.DefaultModel : Model.Trim(),
+            MaxCallsPerHour = MaxCallsPerHour > 0 ? MaxCallsPerHour : 30,
+            MaxTokensPerHour = MaxTokensPerHour >= 0 ? MaxTokensPerHour : 250_000,
+            MaxCallsPerDay = MaxCallsPerDay > 0 ? MaxCallsPerDay : 200,
+            MaxTokensPerDay = MaxTokensPerDay >= 0 ? MaxTokensPerDay : 2_000_000,
+        };
+}
 
 sealed record QaPanelSupervisorSettingsDto(
     string PanelMode,

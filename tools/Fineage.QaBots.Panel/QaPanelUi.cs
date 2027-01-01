@@ -55,6 +55,7 @@ public static class QaPanelUi
       <div class="bar" style="margin-left:auto">
         <button id="startAll">Start all</button>
         <button id="stopAll">Stop all</button>
+        <button id="emergencyStop" style="border-color:var(--err)">Emergency stop</button>
       </div>
     </header>
     <main>
@@ -97,6 +98,29 @@ public static class QaPanelUi
           <p id="keyHint" style="color:var(--muted);font-size:.85rem"></p>
           <button id="saveSup" style="margin-top:.75rem">Apply supervisor settings</button>
         </section>
+        <section class="card">
+          <h2 style="margin-top:0;font-size:1rem">LLM director</h2>
+          <label>Mode</label>
+          <select id="dirMode">
+            <option value="Disabled">Disabled</option>
+            <option value="Offline">Offline (null goals)</option>
+            <option value="Active">Active (HTTP director)</option>
+          </select>
+          <label>Provider base URL</label>
+          <input id="dirUrl" />
+          <button type="button" id="presetOpenRouter" style="margin-top:.35rem">OpenRouter preset</button>
+          <label>Model</label>
+          <input id="dirModel" />
+          <label>Max calls / hour</label>
+          <input id="dirCallsHour" type="number" min="1" />
+          <label>Max tokens / hour (0 = unlimited)</label>
+          <input id="dirTokensHour" type="number" min="0" />
+          <label>Max calls / day</label>
+          <input id="dirCallsDay" type="number" min="1" />
+          <label>Max tokens / day (0 = unlimited)</label>
+          <input id="dirTokensDay" type="number" min="0" />
+          <button id="saveDir" style="margin-top:.75rem">Apply director settings</button>
+        </section>
       </div>
       <section class="card">
         <h2 style="margin-top:0;font-size:1rem">Recent supervisor decisions</h2>
@@ -125,9 +149,14 @@ function authHeaders() {
   return h;
 }
 const supDraft = { dirty: false };
+const dirDraft = { dirty: false };
 function markSupDirty() { supDraft.dirty = true; }
+function markDirDirty() { dirDraft.dirty = true; }
 ['supMode','supUrl','supModel','supCalls','supTokens'].forEach(id => {
   const el = $(id); if (el) el.addEventListener('input', markSupDirty);
+});
+['dirMode','dirUrl','dirModel','dirCallsHour','dirTokensHour','dirCallsDay','dirTokensDay'].forEach(id => {
+  const el = $(id); if (el) el.addEventListener('input', markDirDirty);
 });
 async function api(path, opts={}) {
   const res = await fetch(path, { ...opts, headers: { ...authHeaders(), ...(opts.headers||{}) } });
@@ -159,7 +188,9 @@ async function tick() {
     const bar = summary.summary;
     $('summaryBar').innerHTML = [
       ['online', bar.onlineBots], ['kills', bar.totalKills], ['anomalies', bar.totalAnomalies],
-      ['AI calls/h', bar.supervisorCallsThisHour], ['tokens/h', bar.supervisorTokensThisHour], ['mode', bar.supervisorMode]
+      ['sup calls/h', bar.supervisorCallsThisHour], ['sup tok/h', bar.supervisorTokensThisHour], ['sup', bar.supervisorMode],
+      ['dir calls/h', bar.directorCallsThisHour], ['dir tok/d', bar.directorTokensToday], ['dir', bar.directorMode],
+      ['estop', bar.emergencyStopEngaged ? 'ON' : 'off']
     ].map(([k,v]) => `<span class="pill">${k}: <strong>${v}</strong></span>`).join('');
     const bots = await api('/api/bots');
     $('botRows').innerHTML = bots.bots.map(b => `<tr>
@@ -176,12 +207,22 @@ async function tick() {
         <button data-act="detail" data-id="${b.botId}">Logs</button>
       </td></tr>`).join('');
     const sup = summary.supervisor;
+    const dir = summary.director;
     if (!supDraft.dirty) {
       $('supMode').value = sup.panelMode;
       $('supUrl').value = sup.providerBaseUrl;
       $('supModel').value = sup.model;
       $('supCalls').value = sup.maxCallsPerHour;
       $('supTokens').value = sup.maxTokensPerHour;
+    }
+    if (!dirDraft.dirty && dir) {
+      $('dirMode').value = dir.panelMode;
+      $('dirUrl').value = dir.providerBaseUrl;
+      $('dirModel').value = dir.model;
+      $('dirCallsHour').value = dir.maxCallsPerHour;
+      $('dirTokensHour').value = dir.maxTokensPerHour;
+      $('dirCallsDay').value = dir.maxCallsPerDay;
+      $('dirTokensDay').value = dir.maxTokensPerDay;
     }
     const sec = await api('/api/secrets');
     $('keyHint').textContent = sec.configured ? `Key configured (${sec.hint})` : 'No API key stored.';
@@ -212,7 +253,12 @@ document.body.addEventListener('click', async (ev) => {
 });
 $('startAll').onclick = () => api('/api/orchestrator/start-all', { method:'POST' });
 $('stopAll').onclick = () => api('/api/orchestrator/stop-all', { method:'POST' });
+$('emergencyStop').onclick = async () => {
+  if (!confirm('Emergency stop halts all bots and blocks Start all until panel restart. Continue?')) return;
+  await api('/api/orchestrator/emergency-stop', { method:'POST' });
+};
 $('presetDeepSeek').onclick = () => { $('supUrl').value = 'https://api.deepseek.com/v1'; $('supModel').value = 'deepseek-chat'; markSupDirty(); };
+$('presetOpenRouter').onclick = () => { $('dirUrl').value = 'https://openrouter.ai/api/v1'; $('dirModel').value = 'deepseek/deepseek-v4.1-flash-1214'; markDirDirty(); };
 $('saveSup').onclick = async () => {
   const body = {
     panelMode: $('supMode').value,
@@ -223,6 +269,19 @@ $('saveSup').onclick = async () => {
   };
   await api('/api/supervisor/settings', { method:'PUT', body: JSON.stringify(body) });
   supDraft.dirty = false;
+};
+$('saveDir').onclick = async () => {
+  const body = {
+    panelMode: $('dirMode').value,
+    providerBaseUrl: $('dirUrl').value,
+    model: $('dirModel').value,
+    maxCallsPerHour: Number($('dirCallsHour').value),
+    maxTokensPerHour: Number($('dirTokensHour').value),
+    maxCallsPerDay: Number($('dirCallsDay').value),
+    maxTokensPerDay: Number($('dirTokensDay').value)
+  };
+  await api('/api/director/settings', { method:'PUT', body: JSON.stringify(body) });
+  dirDraft.dirty = false;
 };
 $('saveKey').onclick = async () => {
   const v = $('apiKey').value.trim(); if (!v) return;

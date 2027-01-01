@@ -4,22 +4,30 @@ public sealed class QaBotOrchestrator : IAsyncDisposable
 {
     readonly QaOrchestratorConfig _config;
     readonly QaPanelSupervisorRuntime _supervisorRuntime;
+    readonly QaPanelDirectorRuntime _directorRuntime;
     readonly QaPanelEventFeed _feed;
     readonly List<QaBotWorker> _workers = [];
+    volatile bool _emergencyStopEngaged;
 
     public QaBotOrchestrator(
         QaOrchestratorConfig config,
         QaPanelSupervisorRuntime supervisorRuntime,
+        QaPanelDirectorRuntime directorRuntime,
         QaPanelEventFeed feed)
     {
         _config = config;
         _supervisorRuntime = supervisorRuntime;
+        _directorRuntime = directorRuntime;
         _feed = feed;
         for (int i = 0; i < config.BotCount; i++)
-            _workers.Add(new QaBotWorker(i, config, supervisorRuntime, feed));
+            _workers.Add(new QaBotWorker(i, config, supervisorRuntime, directorRuntime, feed));
     }
 
+    public bool EmergencyStopEngaged => _emergencyStopEngaged;
+
     public QaPanelSupervisorRuntime SupervisorRuntime => _supervisorRuntime;
+
+    public QaPanelDirectorRuntime DirectorRuntime => _directorRuntime;
 
     public QaPanelEventFeed Feed => _feed;
 
@@ -27,8 +35,17 @@ public sealed class QaBotOrchestrator : IAsyncDisposable
 
     public void StartAll()
     {
+        if (_emergencyStopEngaged)
+            return;
+
         foreach (QaBotWorker worker in _workers)
             worker.Start();
+    }
+
+    public async Task EngageEmergencyStopAsync()
+    {
+        _emergencyStopEngaged = true;
+        await StopAllAsync().ConfigureAwait(false);
     }
 
     public async Task StopAllAsync()
@@ -43,15 +60,22 @@ public sealed class QaBotOrchestrator : IAsyncDisposable
         int kills = _workers.Sum(w => w.Snapshot.Kills);
         int deaths = _workers.Sum(w => w.Snapshot.Deaths);
         int anomalies = _workers.Sum(w => w.Snapshot.AnomalyCount);
-        QaPanelSupervisorSettings settings = _supervisorRuntime.Settings;
+        QaPanelSupervisorSettings supervisor = _supervisorRuntime.Settings;
+        QaPanelDirectorSettings director = _directorRuntime.Settings;
         return new QaPanelSummary(
             online,
             kills,
             anomalies,
             deaths,
-            settings.PanelMode.ToString(),
+            supervisor.PanelMode.ToString(),
             _supervisorRuntime.HourlyBudget.CallsInWindow,
-            _supervisorRuntime.HourlyBudget.TokensInWindow);
+            _supervisorRuntime.HourlyBudget.TokensInWindow,
+            director.PanelMode.ToString(),
+            _directorRuntime.Budget.Hourly.CallsInWindow,
+            _directorRuntime.Budget.Hourly.TokensInWindow,
+            _directorRuntime.Budget.Daily.CallsInWindow,
+            _directorRuntime.Budget.Daily.TokensInWindow,
+            _emergencyStopEngaged);
     }
 
     public async ValueTask DisposeAsync()
