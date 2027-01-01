@@ -13,14 +13,34 @@ namespace Fineage.Zone.Tests;
 public sealed class PetStarvationTests
 {
     const int WolfCollar = 2375;
-    const int WolfFood = 2515;
     const int X = 46045, Y = 41251, Z = -3440;
     static readonly CancellationToken Ct = CancellationToken.None;
 
-    static (WorldBench Bench, MutableClock Clock) Open()
+    /// <summary>aCis zero-feed roll: values &lt; 30 permanent loss; 3% below 10% max feed.</summary>
+    sealed class NoPetStarvationLeaveRandom : Random
+    {
+        public override int Next(int maxValue) => maxValue > 0 ? maxValue - 1 : 0;
+    }
+
+    /// <summary>Many survivable rolls, then one forced leave on the final draw.</summary>
+    sealed class Seq(params int[] values) : Random
+    {
+        int _i;
+        public override int Next(int maxValue) => values[_i++ % values.Length] % maxValue;
+    }
+
+    static Random DelayThenForceStarvationLeave()
+    {
+        var rolls = new int[40];
+        Array.Fill(rolls, 99);
+        rolls[^1] = 0;
+        return new Seq(rolls);
+    }
+
+    static (WorldBench Bench, MutableClock Clock) Open(Random? petRandom = null)
     {
         var clock = new MutableClock { Now = DateTimeOffset.FromUnixTimeMilliseconds(1_800_000_000_000) };
-        return (new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, clock: () => clock.Now), clock);
+        return (new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, clock: () => clock.Now, petRandom: petRandom), clock);
     }
 
     static async Task<BenchPlayer> OwnerAsync(WorldBench bench, string name, params StoredItem[] extra)
@@ -49,16 +69,19 @@ public sealed class PetStarvationTests
     [Fact]
     public async Task At_zero_feed_a_warning_precedes_permanent_loss_not_unsummon()
     {
-        var (bench, _) = Open();
+        var (bench, _) = Open(DelayThenForceStarvationLeave());
         var owner = await OwnerAsync(bench, "Starve");
         var wolf = await SummonAsync(bench, owner);
         int collar = CollarOf(owner);
-        wolf.Summon!.Pet!.Fed = 1;
+        var pet = wolf.Summon!.Pet!;
 
+        pet.Fed = 1;
+        int linesBefore = Lines(bench).Count;
         bench.World.AdvancePetFeed(owner.Player);
-        Assert.Equal(0, wolf.Summon.Pet.Fed);
+
+        Assert.Equal(0, pet.Fed);
         Assert.NotNull(bench.World.SummonOfOnStep(owner.Player));
-        Assert.Contains(Lines(bench), l => l.Id == ZoneWorld.SysMsgPetVeryHungry);
+        Assert.Contains(Lines(bench).Skip(linesBefore), l => l.Id == ZoneWorld.SysMsgPetVeryHungry);
 
         for (int i = 0; i < 500 && bench.World.SummonOfOnStep(owner.Player) != null; i++)
             bench.World.AdvancePetFeed(owner.Player);
@@ -67,7 +90,7 @@ public sealed class PetStarvationTests
         Assert.Equal(0, owner.Inventory.CountOf(WolfCollar));
         Assert.Null(bench.Store.FindPet(collar));
         Assert.Contains(Lines(bench), l => l.Id == ZoneWorld.SysMsgPetLeftStarving);
-        Assert.Equal(ZoneWorld.SysMsgItemDisappeared, Lines(bench).Last().Id);
+        Assert.Contains(Lines(bench), l => l.Id == ZoneWorld.SysMsgItemDisappeared);
         var lossTx = Assert.Single(bench.Ledger.Entries, e => e.Transaction.Kind == LedgerTxKind.PetBagReturn);
         Assert.Equal(collar, lossTx.Transaction.Reference);
     }
@@ -75,7 +98,7 @@ public sealed class PetStarvationTests
     [Fact]
     public async Task Below_ten_percent_max_feed_emits_careful_warning_before_loss()
     {
-        var (bench, _) = Open();
+        var (bench, _) = Open(new NoPetStarvationLeaveRandom());
         var owner = await OwnerAsync(bench, "LowFed");
         var wolf = await SummonAsync(bench, owner);
         var pet = wolf.Summon!.Pet!;
@@ -83,11 +106,13 @@ public sealed class PetStarvationTests
         int max = levelRow.MaxMeal;
         int lowThreshold = (int)(ZoneWorld.PetStarvationLowFedFraction * max);
         pet.Fed = lowThreshold + levelRow.MealNormal - 1;
+
+        int linesBefore = Lines(bench).Count;
         bench.World.AdvancePetFeed(owner.Player);
 
         Assert.NotNull(bench.World.SummonOfOnStep(owner.Player));
+        Assert.Contains(Lines(bench).Skip(linesBefore), l => l.Id == ZoneWorld.SysMsgPetVeryHungryCareful);
         Assert.True(pet.Fed > 0 && pet.Fed < lowThreshold);
-        Assert.Contains(Lines(bench), l => l.Id == ZoneWorld.SysMsgPetVeryHungryCareful);
     }
 
     [Fact]

@@ -37,8 +37,9 @@ take no MaxActive slot, start and complete silently and carry no cond.
 * NewbieHelper: Newbie Guides 30598–30602, level < 18, Q255 `Ex == 4`, once; then the guide's own chat window.
 
 Step ops that reach the client: `tutorial_ui` (show_html / close_html / question_mark / client_event), `voice`
-(Mobius `playTutorialVoice` = PlaySound type 2 to the player), `add_radar` (Mobius `Radar.addMarker`; one shared
-`AddRadarMarker` also used by RaidbossInfo and NpcLocationInfo), `start_timer` / `cancel_timer`, `npc_drop`.
+(Mobius `playTutorialVoice` = PlaySound type 2 to the player), `add_radar` / `remove_radar` (Mobius `Radar.addMarker` /
+`removeMarker`; one shared `AddRadarMarker` / `RemoveRadarMarker` also used by RaidbossInfo and NpcLocationInfo),
+`start_timer` / `cancel_timer`, `npc_drop`.
 
 ## Client contract (not implemented on the client yet)
 
@@ -54,8 +55,9 @@ Server → client, `TutorialUi` 0x0346 `{Kind byte, Html string, EventId int, On
 `On` is a legacy Fineage byte, always 1; the client must ignore it (the question mark is shown on every QuestionMark
 frame and cleared when clicked, Interlude has no "off" frame). It will be dropped with the client sync.
 
-Radar: `QuestDirection` 0x0344 `{QuestId=0, Show=1, X, Y, Z}` = Mobius RadarControl clear + add marker (replace the
-radar target).
+Radar: `QuestDirection` 0x0344 `{QuestId=0, Show, X, Y, Z}` — `Show=1` is Mobius RadarControl add (replace the radar
+target); `Show=0` is Mobius delete at `(X, Y, Z)` only (tutorial `remove_radar` on Newbie Helper first talk and on the
+Newbie Guide gift).
 
 Client → server (new opcodes, add them to the client contract copy):
 

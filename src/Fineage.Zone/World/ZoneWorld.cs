@@ -289,6 +289,7 @@ public sealed partial class ZoneWorld
         Fineage.Zone.Manor.ManorSettings? manor = null,
         Random? manorRandom = null,
         Random? fishingRandom = null,
+        Random? petRandom = null,
         IRegionPartition? regions = null,
         ISimulationObserver? simulationObserver = null,
         ulong? simulationSeed = null,
@@ -490,6 +491,7 @@ public sealed partial class ZoneWorld
         SyncClanHallOwnership();
         InitManor(manor, manorRandom);
         _fishingRandom = fishingRandom ?? GlobalStream(RandomPurpose.Fishing);
+        _petRandom = petRandom ?? new Random();
         _lottery = new LotteryActor(new LotteryBoard(WallNow().ToUnixTimeMilliseconds()), GlobalStream(RandomPurpose.Lottery));
         _fishingChampionship = new FishingChampionshipActor(new FishingChampionshipBoard(WallNow().ToUnixTimeMilliseconds()));
         _monsterRaceSettings = MonsterRaceSettings.Mobius;

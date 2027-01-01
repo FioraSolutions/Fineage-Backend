@@ -51,6 +51,7 @@ public sealed class SkillStatEffectCatalog
         // Mobius PVP BONUS block (Stat.java:64-68): PvP damage and defence multipliers.
         ["pvpPhysDmg"] = CombatStat.PvpPhysDmg,
         ["pvpPhysSkillsDmg"] = CombatStat.PvpPhysSkillDmg,
+        ["pvpMagicalDmg"] = CombatStat.PvpMagicalDmg,
         ["pvpPhysSkillsDef"] = CombatStat.PvpPhysSkillDef,
         ["defCritDamage"] = CombatStat.DefCritDamage,
         ["defCritRate"] = CombatStat.DefCritRate,

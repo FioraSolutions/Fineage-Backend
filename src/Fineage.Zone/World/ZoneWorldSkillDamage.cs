@@ -180,10 +180,15 @@ public sealed partial class ZoneWorld
                 mDef += targetDefence.ShieldDef;
             int randomPercent = ZoneCombat.MagicRandomPercent(
                 ps.Weapon != Fineage.Game.WeaponType.None, ps.RandomDamage, player.Level);
+            bool pvp = PlayableVsPlayableFor(player, target);
+            var pvpChannel = combat.Magic
+                ? ZoneCombat.PvpDamageChannel.MagicalSkill
+                : ZoneCombat.PvpDamageChannel.PhysicalSkill;
+            double pvpMul = ZoneCombat.PvpAttackerDamageMultiplier(PvpAttackerMods(player), pvpChannel, pvp);
             var (damage, outcome) = ZoneCombat.RollMagicDamage(Rng(_combatRandom, player), mAtk, mDef, power,
                 player.Level, magicLevel, target.Level, ps.MCritRate,
                 targetIsPlayer: target.Kind == ZoneEntityKind.Player, magicCritDmg: ps.MagicCritDmg,
-                randomPercent: randomPercent);
+                randomPercent: randomPercent, pvpAttackerMultiplier: pvpMul);
             if (_game.Skills.Find(combat.SkillId) is { Element: { Length: > 0 } elementName } &&
                 ZoneCombat.TryParseAcisElement(elementName, out byte combatElement))
             {
@@ -235,9 +240,12 @@ public sealed partial class ZoneWorld
         double critDamageMod = positional.IsEmpty
             ? ps.CritDmg
             : ps.CritDmg * positional.Apply(CombatStat.CritDmgPos, 1d);
+        bool pvpPhys = PlayableVsPlayableFor(player, target);
+        double pvpPhysMul = ZoneCombat.PvpAttackerDamageMultiplier(
+            PvpAttackerMods(player), ZoneCombat.PvpDamageChannel.PhysicalSkill, pvpPhys);
         int physical = ZoneCombat.PhysicalSkillDamage(ps.PAtkPrecise, pDef, power, ss, crit, critDamageMod,
             ZoneCombat.AttackTraitBonus(ps.Weapon, defenceTraits, attackTraits), ps.CritDmgAdd,
-            ZoneCombat.ProximityBonus(position));
+            ZoneCombat.ProximityBonus(position), pvpPhysMul);
         return new SkillHitRoll(physical, (byte)(ssFlag
             | (crit ? ZoneCombat.HitFlagCrit : 0)
             | (shield == ZoneCombat.ShieldResult.Block ? ZoneCombat.HitFlagShield : 0)),

@@ -77,6 +77,17 @@ public sealed class AcisSkillStatFuncGoldenTests
     }
 
     [Fact]
+    public void Battle_roar_121_stat_row_matches_acis_max_hp_mul()
+    {
+        var catalog = SkillStatEffectCatalog.LoadDefault();
+        Assert.True(catalog.TryGet(121, out var row));
+        Assert.Equal(6, row.Levels);
+        var mul = Assert.Single(row.Funcs, f => f.Stat == CombatStat.MaxHp && f.Op == 'm');
+        Assert.Equal(1.1, mul.ValueAt(1), 3);
+        Assert.Equal(48, mul.Order);
+    }
+
+    [Fact]
     public void Sync_acis_skill_stat_funcs_check_passes()
     {
         var psi = new System.Diagnostics.ProcessStartInfo

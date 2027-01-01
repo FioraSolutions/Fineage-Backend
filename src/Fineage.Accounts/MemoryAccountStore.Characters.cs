@@ -158,6 +158,15 @@ public sealed partial class MemoryAccountStore
         if (superseded.Count > 0)
             throw new EconomyFenceSupersededException(superseded);
 
+        foreach (var petBag in petBags)
+        {
+            if (petBag.DeletePetRow || petBag.UpsertRow != null || petBag.Items != null)
+                ValidatePetEconomyFence(petBag, superseded);
+        }
+
+        if (superseded.Count > 0)
+            throw new EconomyFenceSupersededException(superseded);
+
         // Apply every container, and put the previous rows back if a later write throws.
         var undo = new List<Action>();
         try
@@ -241,6 +250,29 @@ public sealed partial class MemoryAccountStore
         }
 
         return EconomyCommitResult.Ok;
+    }
+
+    /// <summary>Mirror Postgres <see cref="Persistence.PostgresAccountStore.CommitEconomy"/> pet-bag fence checks (#1581).</summary>
+    void ValidatePetEconomyFence(EconomyPetBagWrite petBag, List<int> superseded)
+    {
+        if (!petBag.SessionFence.IsValid)
+            return;
+        string loginAccount = AccountLoginNames.Require(petBag.Account);
+        if (!_accountSessionLeases.TryGetValue(loginAccount, out AccountSessionLeaseRow? row)
+            || row.SessionId != petBag.SessionFence.SessionId
+            || row.Generation != petBag.SessionFence.Generation)
+        {
+            if (!superseded.Contains(petBag.OwnerCharacterId))
+                superseded.Add(petBag.OwnerCharacterId);
+            return;
+        }
+
+        var character = FindCharacter(petBag.Account, petBag.OwnerCharacterId);
+        if (!CharacterWriteAllowed(character, petBag.SessionFence))
+        {
+            if (!superseded.Contains(petBag.OwnerCharacterId))
+                superseded.Add(petBag.OwnerCharacterId);
+        }
     }
 
     void BumpNextItemObjectIdFromItems(IReadOnlyList<StoredItem> items)

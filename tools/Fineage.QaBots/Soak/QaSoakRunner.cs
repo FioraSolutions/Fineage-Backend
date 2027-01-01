@@ -8,6 +8,7 @@ using Fineage.QaBots.Metrics;
 using Fineage.QaBots.Reporting;
 using Fineage.QaBots.Scenarios;
 using Fineage.QaBots.Sdk;
+using Fineage.QaBots.Supervisor;
 
 namespace Fineage.QaBots.Soak;
 
@@ -45,6 +46,10 @@ public sealed class QaSoakRunner
         QaPerfSummary? perf = null;
         QaRunnerHealthSummary? runnerHealth = null;
         int disconnectCount = 0;
+        TimeProvider time = options.TimeProvider ?? TimeProvider.System;
+        QaSupervisorHost? supervisorHost = options.SupervisorHost;
+        if (supervisorHost is null && options.ReportDir is not null)
+            supervisorHost = QaSupervisorRunBootstrap.CreateHost(options.ReportDir);
 
         using var hostPauses = HostPauseDetector.Start();
         await using var overload = new QaRunnerOverloadMonitor(scenario.RunnerOverloadLagMs);
@@ -135,10 +140,30 @@ public sealed class QaSoakRunner
                     {
                         ctx.CurrentStepId = step.Id;
                         ctx.CurrentStep = step;
+                        ctx.HighSignal.Record("behavior", step.Behavior, "start", time.GetUtcNow());
                         var result = await behavior.ExecuteAsync(ctx, ct);
                         var snap = await ctx.Channel.ObserveAsync(ct);
+                        QaSupervisorBridge.RefreshSignals(ctx, time);
+                        ctx.HighSignal.Record(
+                            "behavior",
+                            step.Behavior,
+                            result is QaActionResult.Ok ? "ok" : "failed",
+                            time.GetUtcNow());
+                        if (supervisorHost is not null)
+                        {
+                            QaSupervisorBridge.ObserveDisplacementStall(
+                                supervisorHost, ctx, snap, behavior, runId, commitSha, time);
+                            QaSupervisorBridge.ObserveDeathBurst(supervisorHost, ctx, snap, runId, commitSha, time);
+                        }
+
                         foreach (var finding in invariantRunner.CheckAll(ctx, snap))
+                        {
                             collector.Add(finding, ctx.Channel.Trace, snap);
+                            if (supervisorHost is not null)
+                                QaSupervisorBridge.ObserveInvariantFinding(
+                                    supervisorHost, ctx, snap, finding, runId, commitSha);
+                        }
+
                         foreach (var finding in DisconnectInvariant.CheckFleet([ctx], DateTimeOffset.UtcNow))
                             collector.Add(finding, ctx.Channel.Trace, snap);
 
@@ -146,6 +171,9 @@ public sealed class QaSoakRunner
                         {
                             failure = $"step {step.Id} refused {code}: {detail}";
                             QaRunCoordinator.RecordStepFailure(collector, ctx, step.Id, code, detail, snap, stuck: false);
+                            if (supervisorHost is not null)
+                                QaSupervisorBridge.ObserveStepFailure(
+                                    supervisorHost, ctx, snap, code, detail, runId, commitSha, time);
                             goto Finish;
                         }
 
@@ -153,6 +181,9 @@ public sealed class QaSoakRunner
                         {
                             failure = $"step {step.Id} timeout: {timeoutDetail}";
                             QaRunCoordinator.RecordStepFailure(collector, ctx, step.Id, "timeout", timeoutDetail, snap, stuck: true);
+                            if (supervisorHost is not null)
+                                QaSupervisorBridge.ObserveStepFailure(
+                                    supervisorHost, ctx, snap, "timeout", timeoutDetail, runId, commitSha, time);
                             goto Finish;
                         }
                     }
@@ -272,6 +303,9 @@ public sealed class QaSoakRunner
                 Passed = failure is null || !failure.Contains("post_logout", StringComparison.OrdinalIgnoreCase)
             };
 
+        if (supervisorHost is not null)
+            await supervisorHost.DrainAsync(QaSupervisorHost.DefaultDrainBudget, ct);
+
         return new QaRunResult(
             QaRunCoordinator.BuildReport(
                 scenario,
@@ -283,7 +317,8 @@ public sealed class QaSoakRunner
                 failure,
                 perf,
                 baseline,
-                runnerHealth),
+                runnerHealth,
+                supervisorHost),
             failure);
     }
 

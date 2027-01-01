@@ -35,6 +35,7 @@ data/*
 !data/debuff-land-rate-guaranteed.json
 !data/acis-debuff-land-meta-diff.json
 !data/debuff-land-rate-acis-audit.json
+!data/acis-effect-zone-debuff-skills.json
 !data/acis-debuff-land-goldens.json
 !data/interlude-skill-ids.tsv
 !data/skill-combat.json

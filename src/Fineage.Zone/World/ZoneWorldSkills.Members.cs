@@ -106,6 +106,9 @@ public sealed partial class ZoneWorld
                 ApplyElementSeedsFromSkill(template, t, at);
                 if (!TryIncreaseSeedEffect(t, template, levelData, at))
                     ApplyAbnormalFromSkill(template, levelData, t, at, attacker: player);
+                if (t.Kind == ZoneEntityKind.Player)
+                    RefreshPlayerMaxima(t, fanout: false);
+                ApplyAcisPercentRecoveryAfterBuff(player, t, template, levelData);
                 if (ReferenceEquals(t, player))
                     ApplyFocusEnergyAfterCombatHit(player, request.SkillId, level);
             });
