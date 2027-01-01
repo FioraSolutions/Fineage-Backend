@@ -108,6 +108,11 @@ public static class QaPanelUi
 <script>
 const params = new URLSearchParams(location.search);
 let token = params.get('token') || sessionStorage.getItem('qaPanelToken') || '';
+if (params.has('token')) {
+  params.delete('token');
+  const qs = params.toString();
+  history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + location.hash);
+}
 const $ = (id) => document.getElementById(id);
 const loginError = $('loginError');
 function authHeaders() { return { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }; }
@@ -118,7 +123,14 @@ function markSupDirty() { supDraft.dirty = true; }
 });
 async function api(path, opts={}) {
   const res = await fetch(path, { ...opts, headers: { ...authHeaders(), ...(opts.headers||{}) } });
-  if (res.status === 401) { sessionStorage.removeItem('qaPanelToken'); location.reload(); }
+  if (res.status === 401) {
+    sessionStorage.removeItem('qaPanelToken');
+    token = '';
+    $('login').style.display = 'block';
+    $('app').style.display = 'none';
+    showLoginError('Invalid or missing panel token. Set FINEAGE_QA_PANEL_TOKEN and try again.');
+    throw new Error('401');
+  }
   if (!res.ok) throw new Error(await res.text());
   return res.status === 204 ? null : res.json();
 }
@@ -191,7 +203,7 @@ document.body.addEventListener('click', async (ev) => {
 });
 $('startAll').onclick = () => api('/api/orchestrator/start-all', { method:'POST' });
 $('stopAll').onclick = () => api('/api/orchestrator/stop-all', { method:'POST' });
-$('presetDeepSeek').onclick = () => { $('supUrl').value = 'https://api.deepseek.com/v1'; $('supModel').value = 'deepseek-chat'; };
+$('presetDeepSeek').onclick = () => { $('supUrl').value = 'https://api.deepseek.com/v1'; $('supModel').value = 'deepseek-chat'; markSupDirty(); };
 $('saveSup').onclick = async () => {
   const body = {
     panelMode: $('supMode').value,

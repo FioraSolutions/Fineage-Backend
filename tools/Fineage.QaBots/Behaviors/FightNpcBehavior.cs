@@ -12,12 +12,14 @@ public sealed class FightNpcBehavior : IQaBehavior
 
     public async Task<QaActionResult> ExecuteAsync(QaBehaviorContext ctx, CancellationToken ct)
     {
+        ctx.AutonomousState.ActiveActionLabel = "fight_npc";
         if (ctx.Channel is not QaActionChannel channel)
             return new QaActionResult.ConfigurationError(
                 "motor_arbiter",
                 "fight requires QaActionChannel with MotorArbiter");
 
-        DateTimeOffset deadline = DateTimeOffset.UtcNow + TimeSpan.FromSeconds(ctx.Scenario.DurationSeconds);
+        DateTimeOffset deadline = ctx.ActionDeadline
+            ?? DateTimeOffset.UtcNow + TimeSpan.FromSeconds(Math.Min(45, ctx.Scenario.CommandTimeoutSeconds));
         int? fightTemplate = ctx.CurrentStep?.FightNpcTemplateId ?? ctx.Scenario.FightNpcTemplateId;
         while (DateTimeOffset.UtcNow < deadline)
         {

@@ -24,4 +24,12 @@ public sealed class AutonomousSliceTests
         Assert.True(AutonomousProgressionBehavior.IsSliceContinuation(ok));
         Assert.False(AutonomousProgressionBehavior.IsSliceContinuation(new QaActionResult.Ok("other")));
     }
+
+    [Fact]
+    public void Zero_progress_slice_timeout_is_not_continuation()
+    {
+        var stalled = new QaActionResult.Timeout(AutonomousProgressionExecutor.SliceZeroProgressDetail);
+        Assert.True(AutonomousProgressionBehavior.IsSliceZeroProgress(stalled));
+        Assert.False(AutonomousProgressionBehavior.IsSliceContinuation(stalled));
+    }
 }

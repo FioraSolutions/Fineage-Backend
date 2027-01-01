@@ -872,7 +872,10 @@ public sealed partial class FineageBotClient : IAsyncDisposable
         {
             if (transportEpoch >= 0 && Volatile.Read(ref _zoneTransportEpoch) != transportEpoch)
                 return;
-            await NetFraming.WriteAsync(_zoneStream!, new PacketEnvelope
+            if (_zoneStream is null)
+                throw new InvalidOperationException(
+                    $"bot {BotId}: zone not connected; cannot send opcode 0x{opcode:X4}");
+            await NetFraming.WriteAsync(_zoneStream, new PacketEnvelope
             {
                 Opcode = opcode,
                 RequestSequence = unchecked(++_zoneSeq),

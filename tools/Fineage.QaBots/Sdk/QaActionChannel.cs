@@ -12,13 +12,16 @@ public sealed partial class QaActionChannel : IQaActionChannel
     readonly BotMotorProtocol _motorProtocol;
     readonly List<QaPendingCommand> _pending = [];
 
-    public QaActionChannel(FineageBotClient bot, QaTraceRingBuffer trace)
+    public QaActionChannel(FineageBotClient bot, QaTraceRingBuffer trace, QaGroundLootIgnore? groundLootIgnore = null)
     {
         _bot = bot;
         Trace = trace;
-        _motorProtocol = new BotMotorProtocol(_bot, trace);
+        GroundLootIgnore = groundLootIgnore ?? new QaGroundLootIgnore();
+        _motorProtocol = new BotMotorProtocol(_bot, trace, groundLootIgnore: GroundLootIgnore);
         Motors = new MotorArbiter(_motorProtocol);
     }
+
+    public QaGroundLootIgnore GroundLootIgnore { get; }
 
     public MotorArbiter Motors { get; }
 
@@ -29,8 +32,23 @@ public sealed partial class QaActionChannel : IQaActionChannel
     public bool PollIncomingAttack(out int attackerObjectId) =>
         _motorProtocol.PollIncomingAttack(out attackerObjectId);
 
-    public int? PickNearestGroundLoot(int maxRange) =>
-        _bot.ObservationLog.TryPickNearestGroundItem(_bot.SelfObjectId, maxRange);
+    public int? PickNearestGroundLoot(int maxRange) => PickNearestLootTarget(maxRange);
+
+    public int? PickNearestLootTarget(int maxRange)
+    {
+        PruneGroundLootIgnores();
+        foreach (int objectId in _bot.ObservationLog.ListGroundItemsInRange(maxRange))
+        {
+            if (!GroundLootIgnore.IsIgnored(objectId, Time))
+                return objectId;
+        }
+
+        return null;
+    }
+
+    internal TimeProvider Time { get; } = TimeProvider.System;
+
+    void PruneGroundLootIgnores() => GroundLootIgnore.Prune(Time);
 
     public int BotId => _bot.BotId;
     public QaTraceRingBuffer Trace { get; }

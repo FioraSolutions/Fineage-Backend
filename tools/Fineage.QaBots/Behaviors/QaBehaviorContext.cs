@@ -61,7 +61,21 @@ public sealed class QaBehaviorContext
 
     public QaAutonomousBrainPolicyState AutonomousState { get; } = new();
 
-    public bool PanelLaunched { get; set; }
+    /// <summary>Wall clock cap for the current autonomous slice or brain action.</summary>
+    public DateTimeOffset? ActionDeadline { get; set; }
+
+    public TimeSpan EffectiveCommandBudget
+    {
+        get
+        {
+            if (ActionDeadline is null)
+                return CommandBudget;
+            double seconds = (ActionDeadline.Value - RunTime.GetUtcNow()).TotalSeconds;
+            if (seconds <= 0)
+                return TimeSpan.FromSeconds(1);
+            return TimeSpan.FromSeconds(Math.Min(CommandBudget.TotalSeconds, seconds));
+        }
+    }
 
     public void NoteSelfDeaths(int selfDeaths, TimeProvider time)
     {

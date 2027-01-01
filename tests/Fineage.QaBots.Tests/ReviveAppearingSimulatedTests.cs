@@ -15,15 +15,9 @@ public sealed class ReviveAppearingSimulatedTests
     {
         var load = new LoadScenario { Name = "appearing-sim", BotCount = 1 };
         var bot = new FineageBotClient(load, 0, new BotStats { BotId = 0 }, new BotPeerDirectory());
-        try
-        {
-            await bot.CompleteClientTeleportAppearingAsync(CancellationToken.None, "revive_to_village");
-        }
-        catch (NullReferenceException)
-        {
-            /* no connected zone stream in simulation */
-        }
-
+        InvalidOperationException ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            bot.CompleteClientTeleportAppearingAsync(CancellationToken.None, "revive_to_village"));
+        Assert.Contains("zone not connected", ex.Message, StringComparison.OrdinalIgnoreCase);
         Assert.Equal(1, bot.ClientAppearingSendCount);
     }
 

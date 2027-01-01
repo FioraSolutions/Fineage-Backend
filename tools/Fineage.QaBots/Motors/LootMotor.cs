@@ -1,3 +1,5 @@
+using Fineage.QaBots.Sdk;
+
 namespace Fineage.QaBots.Motors;
 
 public sealed class LootMotor
@@ -50,6 +52,7 @@ public sealed class LootMotor
                 if (tryCount >= MaxPickupAttemptsPerItem)
                 {
                     abandoned.Add(objectId);
+                    _protocol.IgnoreGroundLoot(objectId, QaGroundLootIgnore.DefaultIgnoreTtl);
                     continue;
                 }
 
@@ -63,6 +66,7 @@ public sealed class LootMotor
                         if (approach.Kind is MoveResultKind.Dead or MoveResultKind.Refused)
                         {
                             abandoned.Add(objectId);
+                            _protocol.IgnoreGroundLoot(objectId, QaGroundLootIgnore.DefaultIgnoreTtl);
                             continue;
                         }
                     }
@@ -87,7 +91,12 @@ public sealed class LootMotor
                 }
 
                 if (_protocol.ContainsRejectAfter(mark, out _))
+                {
                     abandoned.Add(objectId);
+                    _protocol.IgnoreGroundLoot(objectId, QaGroundLootIgnore.DefaultIgnoreTtl);
+                }
+                else if (tryCount >= MaxPickupAttemptsPerItem)
+                    _protocol.IgnoreGroundLoot(objectId, QaGroundLootIgnore.DefaultIgnoreTtl);
             }
 
             if (!progressed)

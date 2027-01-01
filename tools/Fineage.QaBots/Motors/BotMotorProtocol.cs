@@ -12,11 +12,18 @@ public sealed class BotMotorProtocol : IMotorProtocol
     readonly MotorWorldMonitor _monitor;
     int _observedFrameMark;
 
-    public BotMotorProtocol(FineageBotClient bot, QaTraceRingBuffer trace, TimeProvider? time = null)
+    readonly QaGroundLootIgnore _groundLootIgnore;
+
+    public BotMotorProtocol(
+        FineageBotClient bot,
+        QaTraceRingBuffer trace,
+        TimeProvider? time = null,
+        QaGroundLootIgnore? groundLootIgnore = null)
     {
         _bot = bot;
         _trace = trace;
         Time = time ?? TimeProvider.System;
+        _groundLootIgnore = groundLootIgnore ?? new QaGroundLootIgnore();
         _monitor = new MotorWorldMonitor(bot.ObservationLog);
     }
 
@@ -151,11 +158,26 @@ public sealed class BotMotorProtocol : IMotorProtocol
         return _monitor.SawDamageToTarget(targetObjectId);
     }
 
-    public int? PickNearestGroundLoot(int maxRange) =>
-        _bot.ObservationLog.TryPickNearestGroundItem(SelfObjectId, maxRange);
+    public int? PickNearestGroundLoot(int maxRange)
+    {
+        foreach (int objectId in ListGroundLootInRange(maxRange))
+            return objectId;
+        return null;
+    }
 
-    public IReadOnlyList<int> ListGroundLootInRange(int maxRange) =>
-        _bot.ObservationLog.ListGroundItemsInRange(maxRange);
+    public IReadOnlyList<int> ListGroundLootInRange(int maxRange)
+    {
+        _groundLootIgnore.Prune(Time);
+        return _bot.ObservationLog.ListGroundItemsInRange(maxRange)
+            .Where(id => !_groundLootIgnore.IsIgnored(id, Time))
+            .ToList();
+    }
+
+    public void IgnoreGroundLoot(int groundObjectId, TimeSpan ttl) =>
+        _groundLootIgnore.Ignore(groundObjectId, ttl, Time);
+
+    public bool IsGroundLootIgnored(int groundObjectId) =>
+        _groundLootIgnore.IsIgnored(groundObjectId, Time);
 
     public bool TryGetGroundItemPosition(int groundObjectId, out int x, out int y, out int z) =>
         _bot.ObservationLog.TryGetGroundItemPosition(groundObjectId, out x, out y, out z);

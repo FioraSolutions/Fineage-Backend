@@ -169,7 +169,6 @@ public sealed class QaBotWorker : IAsyncDisposable
         {
             RunId = runId,
             RunTime = _time,
-            PanelLaunched = true,
         };
         ctx.Ledger.Note(QaInventoryChangeCause.Initial, "panel enter world");
 
@@ -196,7 +195,30 @@ public sealed class QaBotWorker : IAsyncDisposable
         _snapshot.CurrentGoal = $"target L{step.TargetLevel ?? scenario.TargetLevel ?? 12}";
         _snapshot.CurrentAction = step.Behavior;
 
-        DateTimeOffset nextTelemetry = _time.GetUtcNow();
+        using var telemetryCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        async Task PublishLiveTelemetryAsync(CancellationToken telemetryCt)
+        {
+            if (client.Stats.Disconnected)
+                return;
+            try
+            {
+                QaWorldSnapshot live = await channel.ObserveAsync(telemetryCt).ConfigureAwait(false);
+                RefreshSnapshot(live, ctx, ResolveActiveActionLabel(ctx, step));
+            }
+            catch (OperationCanceledException) when (telemetryCt.IsCancellationRequested)
+            {
+                /* expected */
+            }
+            catch
+            {
+                /* transient observe failures */
+            }
+        }
+
+        Task telemetryTask = QaPeriodicTelemetryPublisher.RunAsync(
+            PublishLiveTelemetryAsync,
+            TimeSpan.FromSeconds(1),
+            telemetryCts.Token);
 
         while (!ct.IsCancellationRequested)
         {
@@ -212,19 +234,12 @@ public sealed class QaBotWorker : IAsyncDisposable
             }
             catch (OperationCanceledException) when (!ct.IsCancellationRequested)
             {
-                result = new QaActionResult.Ok(AutonomousProgressionExecutor.SliceDetail);
+                result = new QaActionResult.Timeout(AutonomousProgressionExecutor.SliceZeroProgressDetail);
             }
 
             snap = await channel.ObserveAsync(ct).ConfigureAwait(false);
-            string actionLabel = ctx.AutonomousState.LastMode?.ToString() ?? step.Behavior;
+            string actionLabel = ResolveActiveActionLabel(ctx, step);
             RefreshSnapshot(snap, ctx, actionLabel);
-
-            DateTimeOffset now = _time.GetUtcNow();
-            while (now >= nextTelemetry)
-            {
-                RefreshSnapshot(snap, ctx, actionLabel);
-                nextTelemetry += TimeSpan.FromSeconds(1);
-            }
 
             QaSupervisorBridge.RefreshSignals(ctx, _time);
             QaSupervisorBridge.ObserveDisplacementStall(
@@ -243,6 +258,14 @@ public sealed class QaBotWorker : IAsyncDisposable
             if (AutonomousProgressionBehavior.IsSliceContinuation(result))
             {
                 AppendLog("info", "autonomous slice ok");
+                continue;
+            }
+
+            if (AutonomousProgressionBehavior.IsSliceZeroProgress(result))
+            {
+                string stallDetail = ((QaActionResult.Timeout)result).Detail;
+                RecordAnomaly("slice_stall", stallDetail);
+                AppendLog("warn", stallDetail);
                 continue;
             }
 
@@ -277,7 +300,22 @@ public sealed class QaBotWorker : IAsyncDisposable
             if (result is QaActionResult.ConfigurationError or QaActionResult.Stopped)
                 throw new InvalidOperationException($"{code}: {detail}");
         }
+
+        await telemetryCts.CancelAsync().ConfigureAwait(false);
+        try
+        {
+            await telemetryTask.ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            /* expected */
+        }
     }
+
+    static string ResolveActiveActionLabel(QaBehaviorContext ctx, QaScenarioStep step) =>
+        ctx.AutonomousState.ActiveActionLabel
+        ?? ctx.AutonomousState.LastMode?.ToString()
+        ?? step.Behavior;
 
     void RefreshSnapshot(QaWorldSnapshot snap, QaBehaviorContext ctx, string action)
     {

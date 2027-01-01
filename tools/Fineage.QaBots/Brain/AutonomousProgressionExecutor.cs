@@ -13,6 +13,7 @@ namespace Fineage.QaBots.Brain;
 public sealed class AutonomousProgressionExecutor
 {
     public const string SliceDetail = "autonomous_progression_slice";
+    public const string SliceZeroProgressDetail = "autonomous_progression_slice_zero_progress";
 
     public async Task<QaActionResult> RunSliceAsync(
         QaBehaviorContext ctx,
@@ -33,6 +34,7 @@ public sealed class AutonomousProgressionExecutor
         var newbieShots = new NewbieSoulshotQuestBehavior();
         var relocate = new QaLoadtestRelocateBehavior();
         QaWorldSnapshot snap;
+        BeginSliceProgress(ctx, state, channel);
 
         while (DateTimeOffset.UtcNow < deadline)
         {
@@ -41,7 +43,7 @@ public sealed class AutonomousProgressionExecutor
 
             _ = BotPerceptionProjector.Project(ctx, snap, "motor_slice", plan: state.LastMode?.ToString());
 
-            if (await TryPriorityMotorsAsync(channel, snap, ct))
+            if (await TryPriorityMotorsAsync(ctx, channel, snap, ct))
                 continue;
 
             state.LastExp = snap.Exp;
@@ -56,6 +58,8 @@ public sealed class AutonomousProgressionExecutor
             if (decision.Mode == QaAutonomousBrainMode.StopRun)
                 return AppendBrainLog(new QaActionResult.Ok("autonomous loop stop"), state);
 
+            ctx.AutonomousState.ActiveActionLabel = decision.Mode.ToString();
+            ctx.ActionDeadline = deadline;
             QaActionResult stepResult = await ExecuteBrainModeAsync(
                 ctx,
                 config,
@@ -83,7 +87,10 @@ public sealed class AutonomousProgressionExecutor
             return AppendBrainLog(new QaActionResult.Ok($"level {snap.Level} >= {config.TargetLevel}"), state);
 
         if (deadline < runDeadline)
-            return new QaActionResult.Ok(SliceDetail);
+        {
+            snap = await channel.ObserveAsync(ct);
+            return SliceEndResult(ctx, state, snap);
+        }
 
         return AppendBrainLog(
             new QaActionResult.Timeout(
@@ -91,7 +98,36 @@ public sealed class AutonomousProgressionExecutor
             state);
     }
 
-    static async Task<bool> TryPriorityMotorsAsync(QaActionChannel channel, QaWorldSnapshot snap, CancellationToken ct)
+    static void BeginSliceProgress(QaBehaviorContext ctx, QaAutonomousBrainPolicyState state, QaActionChannel channel)
+    {
+        var tracker = ctx.Bot.ObservationLog.Tracker;
+        state.SliceStartKills = tracker.KillsBySelf;
+        state.SliceStartExp = tracker.SelfExp;
+        state.SliceStartProgress = ctx.ProgressCounter;
+        state.SliceStartOutboundFrames = ctx.Bot.ObservationLog.FrameCount;
+    }
+
+    static QaActionResult SliceEndResult(QaBehaviorContext ctx, QaAutonomousBrainPolicyState state, QaWorldSnapshot snap)
+    {
+        if (SliceHadProgress(ctx, state, snap))
+            return new QaActionResult.Ok(SliceDetail);
+        return new QaActionResult.Timeout(SliceZeroProgressDetail);
+    }
+
+    static bool SliceHadProgress(QaBehaviorContext ctx, QaAutonomousBrainPolicyState state, QaWorldSnapshot snap)
+    {
+        var tracker = ctx.Bot.ObservationLog.Tracker;
+        return tracker.KillsBySelf > state.SliceStartKills
+            || tracker.SelfExp > state.SliceStartExp
+            || ctx.ProgressCounter > state.SliceStartProgress
+            || ctx.Bot.ObservationLog.FrameCount > state.SliceStartOutboundFrames;
+    }
+
+    static async Task<bool> TryPriorityMotorsAsync(
+        QaBehaviorContext ctx,
+        QaActionChannel channel,
+        QaWorldSnapshot snap,
+        CancellationToken ct)
     {
         var motors = channel.Motors;
         if (QaAutonomousBrainPolicy.IsPlayerDead(snap))
@@ -100,25 +136,31 @@ public sealed class AutonomousProgressionExecutor
         channel.RefreshMotorMonitor();
         if (channel.PollIncomingAttack(out int attacker))
         {
+            ctx.AutonomousState.ActiveActionLabel = "reactive_defense";
             await motors.RunReactiveDefenseAsync(attacker > 0 ? attacker : null, ct);
             return true;
         }
 
-        if (channel.PickNearestGroundLoot(350) is > 0)
+        if (channel.PickNearestLootTarget(350) is > 0)
         {
-            await motors.RunLootAsync(ct);
-            return true;
+            ctx.AutonomousState.ActiveActionLabel = "loot";
+            int picked = await motors.RunLootAsync(ct);
+            if (picked > 0)
+                return true;
+            return false;
         }
 
         double hp = QaAutonomousBrainPolicy.HpFraction(snap);
         if (hp < RestMotor.MotorDefaults.SitHpFraction)
         {
+            ctx.AutonomousState.ActiveActionLabel = "rest";
             await motors.RunRestAsync(RestMotor.MotorDefaults, ct);
             return true;
         }
 
         if (channel.IsSitting && hp < RestMotor.MotorDefaults.StandHpFraction)
         {
+            ctx.AutonomousState.ActiveActionLabel = "rest";
             await motors.RunRestAsync(RestMotor.MotorDefaults, ct);
             return true;
         }

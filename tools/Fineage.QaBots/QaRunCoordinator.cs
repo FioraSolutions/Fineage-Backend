@@ -153,7 +153,7 @@ public sealed class QaRunCoordinator
                         }
                         catch (OperationCanceledException) when (!runCt.IsCancellationRequested && autonomous)
                         {
-                            result = new QaActionResult.Ok(AutonomousProgressionExecutor.SliceDetail);
+                            result = new QaActionResult.Timeout(AutonomousProgressionExecutor.SliceZeroProgressDetail);
                         }
                         catch (OperationCanceledException) when (runCt.IsCancellationRequested)
                         {

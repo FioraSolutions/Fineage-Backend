@@ -19,17 +19,15 @@ public sealed class AutonomousProgressionBehavior : IQaBehavior
     {
         DateTimeOffset sliceEnd = DateTimeOffset.UtcNow + QaScenarioTiming.AutonomousSliceBudget(ctx.Scenario);
         var state = ctx.AutonomousState;
-        try
-        {
-            return await Executor.RunSliceAsync(ctx, state, sliceEnd, ct);
-        }
-        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
-        {
-            return new QaActionResult.Ok(AutonomousProgressionExecutor.SliceDetail);
-        }
+        ctx.ActionDeadline = sliceEnd;
+        return await Executor.RunSliceAsync(ctx, state, sliceEnd, ct);
     }
 
     public static bool IsSliceContinuation(QaActionResult result) =>
         result is QaActionResult.Ok ok
         && string.Equals(ok.Detail, AutonomousProgressionExecutor.SliceDetail, StringComparison.Ordinal);
+
+    public static bool IsSliceZeroProgress(QaActionResult result) =>
+        result is QaActionResult.Timeout t
+        && string.Equals(t.Detail, AutonomousProgressionExecutor.SliceZeroProgressDetail, StringComparison.Ordinal);
 }

@@ -19,6 +19,7 @@ internal sealed class SimulatedMotorProtocol : IMotorProtocol
     readonly HashSet<ulong> _damagedTargets = [];
     readonly Dictionary<int, SimEntity> _entities = new();
     readonly HashSet<int> _groundItems = [];
+    readonly Dictionary<int, DateTimeOffset> _ignoredGroundLoot = [];
     readonly Dictionary<int, (int X, int Y, int Z)> _groundPositions = [];
     readonly List<DateTimeOffset> _pickupSendTimes = [];
     int _lastRejectFrame;
@@ -273,7 +274,27 @@ internal sealed class SimulatedMotorProtocol : IMotorProtocol
     public IReadOnlyList<int> ListGroundLootInRange(int maxRange)
     {
         _ = maxRange;
-        return _groundItems.OrderBy(static id => id).ToList();
+        PruneIgnoredLoot();
+        return _groundItems.Where(id => !_ignoredGroundLoot.ContainsKey(id)).OrderBy(static id => id).ToList();
+    }
+
+    public void IgnoreGroundLoot(int groundObjectId, TimeSpan ttl) =>
+        _ignoredGroundLoot[groundObjectId] = _time.GetUtcNow() + ttl;
+
+    public bool IsGroundLootIgnored(int groundObjectId)
+    {
+        PruneIgnoredLoot();
+        return _ignoredGroundLoot.ContainsKey(groundObjectId);
+    }
+
+    void PruneIgnoredLoot()
+    {
+        DateTimeOffset now = _time.GetUtcNow();
+        foreach (int key in _ignoredGroundLoot.Keys.ToList())
+        {
+            if (_ignoredGroundLoot[key] <= now)
+                _ignoredGroundLoot.Remove(key);
+        }
     }
 
     public bool ObserveInventoryGrew(long adenaBefore, int itemsBefore) =>

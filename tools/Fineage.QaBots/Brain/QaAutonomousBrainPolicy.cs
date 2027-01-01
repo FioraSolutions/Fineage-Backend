@@ -32,6 +32,11 @@ public enum QaDeathRecoveryPhase
 public sealed class QaAutonomousBrainPolicyState
 {
     public bool IsResting { get; set; }
+    public string? ActiveActionLabel { get; set; }
+    public int SliceStartKills { get; set; }
+    public long SliceStartExp { get; set; }
+    public long SliceStartProgress { get; set; }
+    public int SliceStartOutboundFrames { get; set; }
     public QaDeathRecoveryPhase DeathRecoveryPhase { get; set; }
     public int DeathsAtCurrentGround { get; set; }
     public string? CurrentGroundId { get; set; }
