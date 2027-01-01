@@ -6,8 +6,8 @@ using Fineage.Zone.Combat;
 namespace Fineage.Zone.World;
 
 /// <summary>
-/// Mobius death consequences for a player: exp loss from the level's exp bar
-/// (<c>Player.calculateDeathExpPenalty</c>, <c>Player.java:5318-5363</c>), the Death Penalty roll and skill 5076
+/// aCis death consequences for a player: exp loss from the level's exp bar
+/// (<c>L2PcInstance.deathPenalty</c>), the Death Penalty roll and skill 5076
 /// (<c>Player.calculateDeathPenaltyBuffLevel</c> / <c>increaseDeathPenaltyBuffLevel</c>, <c>:11690-11743</c>), and the
 /// delevel that <c>PlayerStat.removeExp</c> may cause (<c>PlayableStat.java:94-122</c>).
 /// </summary>
@@ -77,9 +77,9 @@ public sealed partial class ZoneWorld
         if (table == null)
             return;
 
-        double share = killer != null ? ClanWarDeathExpShare(player, killer) : 1.0d;
+        var context = BuildDeathExpLossContext(player, killer);
         var computation = PlayerDeathConsequenceRules.ComputeDeathExpLoss(
-            player.Exp, player.Level, _deathRules, table, share);
+            player.Exp, player.Level, _deathRules, table, context);
         if (computation.Lost <= 0)
             return;
 
@@ -280,5 +280,23 @@ public sealed partial class ZoneWorld
             return;
 
         PlayerDeathConsequenceRules.ApplyDelevelSkillAdjustments(player.LearnedSkills, player.Level, trees);
+    }
+
+    DeathExpLossContext BuildDeathExpLossContext(ZoneEntity player, ZoneEntity? killer)
+    {
+        bool inPvp = InPvpArea(player);
+        bool inSiege = InActiveSiegePvp(player.X, player.Y, player.Z);
+        bool killerPlayer = killer?.Kind == ZoneEntityKind.Player;
+        bool killerSiegeGuard = killer?.SiegeNpc?.Role == SiegeNpcRole.Guard;
+        return new DeathExpLossContext(
+            InPvpZone: inPvp,
+            InsideSiegeZone: inSiege,
+            VictimSiegeParticipant: PlayerSiegeState(player) != 0,
+            FestivalParticipant: PlayerInFestivalArena(player.ObjectId),
+            ClanWarEitherSide: killerPlayer && killer != null && ClansAtWarEitherSide(player, killer),
+            KillerIsPlayer: killerPlayer,
+            KillerIsSiegeGuard: killerSiegeGuard,
+            VictimKarma: player.Karma,
+            KarmaExpLostRate: AcisDeathExpDefaults.RateKarmaExpLost);
     }
 }

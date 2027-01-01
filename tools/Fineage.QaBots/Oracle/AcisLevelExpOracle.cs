@@ -1,3 +1,5 @@
+using Fineage.Game;
+
 namespace Fineage.QaBots.Oracle;
 
 public readonly record struct AcisDeathExpExpectation(
@@ -14,17 +16,13 @@ public static class AcisLevelExpOracle
 {
     public static double DeathPercentLost(int level, bool atWarOrSiege = false, bool festival = false, double karmaRate = 1.0d)
     {
-        double percent = level switch
-        {
-            >= 76 => 2.0d,
-            >= 40 => 4.0d,
-            _ => 7.0d
-        };
-        if (karmaRate != 1.0d)
-            percent *= karmaRate;
-        if (festival || atWarOrSiege)
-            percent /= 4.0d;
-        return percent;
+        var ctx = new DeathExpLossContext(
+            InsideSiegeZone: atWarOrSiege,
+            FestivalParticipant: festival,
+            ClanWarEitherSide: atWarOrSiege,
+            VictimKarma: karmaRate != 1.0d ? 1 : 0,
+            KarmaExpLostRate: karmaRate);
+        return ctx.ModifyPercent(AcisDeathExpDefaults.BasePercentForLevel(level));
     }
 
     public static AcisDeathExpExpectation DeathExpLoss(

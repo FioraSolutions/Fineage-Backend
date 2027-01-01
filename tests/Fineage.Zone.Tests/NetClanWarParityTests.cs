@@ -62,7 +62,7 @@ public sealed class NetClanWarParityTests
     }
 
     [Fact]
-    public async Task Declaring_clan_members_take_quarter_death_exp_from_enemy_clan_killers()
+    public async Task Clan_war_in_either_direction_flags_death_exp_war_context()
     {
         var (kit, _) = World();
         var a = await ClanAsync(kit, "Alpha");
@@ -70,8 +70,9 @@ public sealed class NetClanWarParityTests
         var c = await ClanAsync(kit, "Gamma");
         Assert.Null(await Cmd(kit, a.Leader, new PledgeCommandNetMsg { Kind = PledgeCommandKind.DeclareWar, Name = "Beta" }));
 
-        Assert.Equal(PledgeProtocol.WarDeathExpShare, kit.World.ClanWarDeathExpShare(a.Member, b.Member));
-        Assert.Equal(1d, kit.World.ClanWarDeathExpShare(a.Member, c.Member));
+        Assert.True(kit.World.ClansAtWarEitherSide(a.Member, b.Member));
+        Assert.True(kit.World.ClansAtWarEitherSide(b.Member, a.Member));
+        Assert.False(kit.World.ClansAtWarEitherSide(a.Member, c.Member));
     }
 
     [Fact]

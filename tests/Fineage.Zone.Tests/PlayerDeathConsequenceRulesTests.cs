@@ -29,7 +29,7 @@ public sealed class PlayerDeathConsequenceRulesTests
             PlayerDeathConsequenceRules.ExpToBeLevel(table, 20), 20, rules, table);
 
         Assert.Equal(nearLevelUp.Lost, atFloor.Lost);
-        Assert.Equal(14_329, nearLevelUp.Lost);
+        Assert.Equal(13_154, nearLevelUp.Lost);
         Assert.Equal(20, nearLevelUp.NewLevel);
         Assert.False(nearLevelUp.Deleveled);
     }
