@@ -35,13 +35,17 @@ public sealed class SkillTreeCatalog
             throw new FileNotFoundException($"Skill tree datapack not found: {path}", path);
         try
         {
-            return Parse(File.ReadAllText(path), path);
+            var catalog = Parse(File.ReadAllText(path), path);
+            var overridesPath = Path.Combine(Path.GetDirectoryName(path)!, AcisSkillTreeOverridesCatalog.FileName);
+            return AcisSkillTreeOverridesCatalog.Load(overridesPath).Apply(catalog, overridesPath);
         }
         catch (JsonException ex)
         {
             throw new InvalidDataException($"Could not read {path}.", ex);
         }
     }
+
+    internal static SkillTreeCatalog FromTrees(IReadOnlyList<ClassSkillTree> trees) => new(trees);
 
     public static SkillTreeCatalog Parse(string json, string? source = null)
     {

@@ -158,6 +158,8 @@ public sealed class DropCatalog
                 throw new InvalidDataException($"itemId must be positive in {path}.");
             if (item.Min <= 0 || item.Max <= 0)
                 throw new InvalidDataException($"min/max must be positive in {path}.");
+            if (item.Min > item.Max)
+                throw new InvalidDataException($"min must be <= max in {path} (itemId={item.ItemId}).");
             if (item.Chance <= 0)
                 throw new InvalidDataException($"chance must be positive in {path}.");
             mapped.Add(new DropItemDefinition

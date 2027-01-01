@@ -1,0 +1,86 @@
+{
+  "reference": "aCis Interlude C6 class skill grants layered on data/skill-trees.json. Each row matches ref/acis-382-stable/data/xml/classes/*.xml when a tree must be pinned without a full import regen.",
+  "rows": [
+    {
+      "classId": 0,
+      "skillId": 1320,
+      "level": 1,
+      "getLevel": 1,
+      "autoGet": true,
+      "learnedByNpc": false,
+      "levelUpSp": 0
+    },
+    {
+      "classId": 10,
+      "skillId": 1320,
+      "level": 1,
+      "getLevel": 1,
+      "autoGet": true,
+      "learnedByNpc": false,
+      "levelUpSp": 0
+    },
+    {
+      "classId": 18,
+      "skillId": 1320,
+      "level": 1,
+      "getLevel": 1,
+      "autoGet": true,
+      "learnedByNpc": false,
+      "levelUpSp": 0
+    },
+    {
+      "classId": 25,
+      "skillId": 1320,
+      "level": 1,
+      "getLevel": 1,
+      "autoGet": true,
+      "learnedByNpc": false,
+      "levelUpSp": 0
+    },
+    {
+      "classId": 31,
+      "skillId": 1320,
+      "level": 1,
+      "getLevel": 1,
+      "autoGet": true,
+      "learnedByNpc": false,
+      "levelUpSp": 0
+    },
+    {
+      "classId": 38,
+      "skillId": 1320,
+      "level": 1,
+      "getLevel": 1,
+      "autoGet": true,
+      "learnedByNpc": false,
+      "levelUpSp": 0
+    },
+    {
+      "classId": 44,
+      "skillId": 1320,
+      "level": 1,
+      "getLevel": 1,
+      "autoGet": true,
+      "learnedByNpc": false,
+      "levelUpSp": 0
+    },
+    {
+      "classId": 49,
+      "skillId": 1320,
+      "level": 1,
+      "getLevel": 1,
+      "autoGet": true,
+      "learnedByNpc": false,
+      "levelUpSp": 0
+    },
+    {
+      "classId": 53,
+      "skillId": 1320,
+      "level": 1,
+      "getLevel": 1,
+      "autoGet": true,
+      "learnedByNpc": false,
+      "levelUpSp": 0
+    }
+  ]
+}
