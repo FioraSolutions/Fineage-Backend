@@ -96,6 +96,8 @@ public sealed class InventoryPersistenceInvariantTests
             throw new NotSupportedException();
         public Task<QaActionResult> SitRestAsync(TimeSpan budget, CancellationToken ct) =>
             throw new NotSupportedException();
+        public Task<QaActionResult> ReviveToVillageAsync(TimeSpan budget, CancellationToken ct) =>
+            throw new NotSupportedException();
         public Task<QaActionResult> RelogAsync(TimeSpan budget, CancellationToken ct) =>
             throw new NotSupportedException();
         public Task<QaActionResult> QuestDialogAsync(

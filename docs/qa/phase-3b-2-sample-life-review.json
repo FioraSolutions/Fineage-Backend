@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "reviewKey": "LifeReview|b0|2026-01-01T10:00:00.0000000Z",
+  "request": {
+    "schemaVersion": 1,
+    "kind": "life_review",
+    "runId": "7f3a9c12",
+    "commit": "557313b8",
+    "scenario": "smoke-2c-mini",
+    "seed": 1565,
+    "botId": 0,
+    "digest": {
+      "windowStartedAt": "2026-01-01T10:00:00Z",
+      "windowEndedAt": "2026-01-01T10:04:12Z",
+      "incompleteWindow": true,
+      "levelAtStart": 10,
+      "levelAtEnd": 10,
+      "levelUps": 0,
+      "netExpDelta": 8420,
+      "expPerHour": 124800.0,
+      "adenaDelta": -640,
+      "deaths": 0,
+      "relogs": 0,
+      "zonesVisited": ["outside", "ti_gremlins"],
+      "currentLocation": "ti_gremlins",
+      "idleOrStuckSeconds": 18,
+      "consumableBurnEstimate": 2,
+      "huntExpected": true,
+      "huntActiveSeconds": 210,
+      "catalogReferenced": false,
+      "catalogError": null
+    },
+    "endSnapshot": {
+      "level": 10,
+      "classId": 0,
+      "x": -84000,
+      "y": 244500,
+      "z": -3104,
+      "curHp": 280,
+      "maxHp": 312,
+      "curMp": 120,
+      "maxMp": 148,
+      "adena": 7560,
+      "inParty": false,
+      "clanId": null,
+      "deathsSession": 0,
+      "killsSession": 6
+    },
+    "highSignalEvents": [
+      { "at": "2026-01-01T10:01:05Z", "kind": "behavior", "name": "buy_merchant_supply", "detail": "ok" },
+      { "at": "2026-01-01T10:01:40Z", "kind": "behavior", "name": "grind_hunting_ground", "detail": "start" },
+      { "at": "2026-01-01T10:03:02Z", "kind": "xp", "name": "exp_or_level", "detail": "level 10 exp 128420" }
+    ]
+  },
+  "response": {
+    "schemaVersion": 1,
+    "verdict": "no_issue_found",
+    "summary": "Offline life review: no suspicious pattern detected.",
+    "suspicious": false
+  }
+}

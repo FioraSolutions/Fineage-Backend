@@ -2,6 +2,7 @@ using Fineage.LoadTest.Bot;
 using Fineage.QaBots.Invariants;
 using Fineage.QaBots.Scenarios;
 using Fineage.QaBots.Sdk;
+using Fineage.QaBots.Supervisor.LifeReview;
 
 namespace Fineage.QaBots.Behaviors;
 
@@ -12,7 +13,8 @@ public sealed class QaBehaviorContext
         FineageBotClient bot,
         IQaActionChannel channel,
         Random rng,
-        QaInventoryLedger ledger)
+        QaInventoryLedger ledger,
+        QaLifeReviewInterval? lifeReviewInterval = null)
     {
         Scenario = scenario;
         Bot = bot;
@@ -20,6 +22,8 @@ public sealed class QaBehaviorContext
         Rng = rng;
         Ledger = ledger;
         CommandBudget = TimeSpan.FromSeconds(Math.Max(1, scenario.CommandTimeoutSeconds));
+        var interval = lifeReviewInterval?.Duration ?? QaLifeReviewInterval.DefaultDuration;
+        LifeReview = new QaLifeReviewTracker(interval);
     }
 
     public QaScenario Scenario { get; }
@@ -42,11 +46,15 @@ public sealed class QaBehaviorContext
     public IReadOnlyList<QaBehaviorContext> Fleet { get; set; } = [];
     public string RunId { get; set; } = "";
 
+    public TimeProvider RunTime { get; set; } = TimeProvider.System;
+
     public QaSharedActivityTracker ActivityTracker { get; } = new();
 
     public QaHighSignalRingBuffer HighSignal { get; } = new();
 
     public QaHighSignalTap HighSignalTap { get; } = new();
+
+    public QaLifeReviewTracker LifeReview { get; }
 
     readonly Queue<DateTimeOffset> _recentDeathMarks = new();
 

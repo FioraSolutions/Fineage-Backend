@@ -1860,11 +1860,12 @@
    "levels": 1,
    "effects": [
     {
-     "stat": "skillCriticalProbability",
+     "stat": "skillMastery",
      "op": "mul",
      "values": [
-      11.0
-     ]
+      1.4
+     ],
+     "order": 48
     }
    ]
   },
