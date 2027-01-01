@@ -200,6 +200,59 @@ public sealed class ZoneWorldAcisSkillReflectPrBV3Tests
         Assert.False(owner.PvpFlagged);
     }
 
+    static IEnumerable<int> SystemMessageRecipients(NetBridgeRecorder rec, int messageId) =>
+        rec.Of(nameof(IWorldEventPublisher.FanoutSystemMessage))
+            .Where(a => ((SystemMessageMsg)a[1]!).Id == messageId)
+            .SelectMany(a => (IReadOnlyList<int>)a[0]!);
+
+    [Fact]
+    public async Task Physical_vengeance_sends_acis_counter_system_messages()
+    {
+        var kit = new NetTestKit(LoadTestCombatSettings.Disabled, SpawnCatalog.LoadDefault(), "elven_starting",
+            combatRandom: new AlwaysLandCombatRandom(), expertisePenalty: false);
+        var rec = kit.Record();
+        var (_, attacker) = await kit.EnterAsync(classId: 0, race: 0, level: 40, x: PvpX, y: PvpY, z: PvpZ);
+        var (_, defender) = await kit.EnterAsync(classId: 0, race: 0, level: 1, x: PvpX + 40, y: PvpY, z: PvpZ);
+        await EquipSwordAsync(kit, attacker);
+        ApplyMirrorBuff(kit, defender, Counterattack, 1_700_000_000_000);
+        attacker.KnownSkills[PowerStrike] = 4;
+        attacker.MaxHp = attacker.CurHp = 50_000;
+        attacker.MaxCp = attacker.CurCp = 0;
+        attacker.MaxMp = 200;
+        attacker.CurMp = 200;
+
+        Assert.Null(await kit.World.TrySkillUseAsync(
+            attacker.Session!, PowerStrike, defender.ObjectId, CancellationToken.None, ctrlPressed: true));
+        Assert.NotNull(attacker.PendingHit);
+        kit.World.ResolvePendingHitNow(attacker);
+
+        Assert.Contains(defender.ObjectId,
+            SystemMessageRecipients(rec, ZoneWorld.SysMsgCounteredAttack));
+        Assert.Contains(attacker.ObjectId,
+            SystemMessageRecipients(rec, ZoneWorld.SysMsgPerformingCounterattack));
+    }
+
+    [Fact]
+    public async Task Debuff_reflect_succeed_notifies_caster_you_feel_effect()
+    {
+        var kit = new NetTestKit(LoadTestCombatSettings.Disabled, SpawnCatalog.LoadDefault(), "elven_starting",
+            combatRandom: new AlwaysLandCombatRandom());
+        var rec = kit.Record();
+        var (_, attacker) = await kit.EnterAsync(classId: 10, race: 0, level: 80, x: PvpX, y: PvpY, z: PvpZ);
+        var (_, defender) = await kit.EnterAsync(classId: 10, race: 0, level: 80, x: PvpX + 40, y: PvpY, z: PvpZ);
+        defender.TestCombatFuncs = [ReflectMagic100];
+        attacker.KnownSkills[CurseWeakness] = 1;
+        attacker.MaxMp = 500;
+        attacker.CurMp = 500;
+
+        Assert.Null(await kit.World.TrySkillUseAsync(
+            attacker.Session!, CurseWeakness, defender.ObjectId, CancellationToken.None, ctrlPressed: true));
+        await kit.World.CompleteCastNowAsync(attacker.Session!);
+
+        Assert.Contains(attacker.ObjectId,
+            SystemMessageRecipients(rec, ZoneWorld.SysMsgYouFeelSkillEffect));
+    }
+
     [Fact]
     public async Task Physical_vengeance_via_power_strike_uses_acis_counter_formula()
     {
