@@ -96,7 +96,8 @@ public sealed partial class GameData
                 Math.Max(0, row.MpConsume),
                 row.Quest,
                 row.ForNpc,
-                row.Temporary));
+                row.Temporary,
+                row.Dropable ?? !row.Quest));
         }
 
         try
