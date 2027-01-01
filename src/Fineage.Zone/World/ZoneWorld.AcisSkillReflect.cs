@@ -243,7 +243,7 @@ public sealed partial class ZoneWorld
 
     void TryApplyNpcDamageSkillDebuffAfterHit(ZoneEntity hitter, ZoneEntity target, SkillDamageMessage hit)
     {
-        if (hit.SkillId <= 0 || hitter.Summon == null)
+        if (hit.SkillId <= 0)
             return;
         if (_game.Skills.Find(hit.SkillId) is not { IsDebuffSkill: true } debuffTemplate ||
             !debuffTemplate.TryLevelData(hit.Level, out var debuffLevel))
