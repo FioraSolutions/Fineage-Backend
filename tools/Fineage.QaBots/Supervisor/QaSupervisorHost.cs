@@ -15,7 +15,6 @@ public sealed class QaSupervisorHost : IAsyncDisposable
     readonly QaSupervisorWorkQueue _queue = new();
     readonly CancellationTokenSource _runLifetime = new();
     readonly SemaphoreSlim _dispatchWake = new(0);
-    readonly SemaphoreSlim _concurrentEvaluations = new(MaxConcurrentEvaluations, MaxConcurrentEvaluations);
     readonly Task[] _workers;
     readonly object _dedupGate = new();
     readonly HashSet<string> _dedupKeys = new(StringComparer.Ordinal);
@@ -93,18 +92,10 @@ public sealed class QaSupervisorHost : IAsyncDisposable
                     continue;
                 }
 
-                await _concurrentEvaluations.WaitAsync(_runLifetime.Token).ConfigureAwait(false);
-                try
-                {
-                    Task eval = RunEvaluationAsync(work.Request, work.DedupKey, _runLifetime.Token);
-                    lock (_dedupGate)
-                        _inFlight.Add(eval);
-                    await eval.ConfigureAwait(false);
-                }
-                finally
-                {
-                    _concurrentEvaluations.Release();
-                }
+                Task eval = RunEvaluationAsync(work.Request, work.DedupKey, _runLifetime.Token);
+                lock (_dedupGate)
+                    _inFlight.Add(eval);
+                await eval.ConfigureAwait(false);
             }
         }
         catch (OperationCanceledException)
@@ -246,7 +237,6 @@ public sealed class QaSupervisorHost : IAsyncDisposable
     {
         _runLifetime.Dispose();
         _dispatchWake.Dispose();
-        _concurrentEvaluations.Dispose();
         return ValueTask.CompletedTask;
     }
 }
