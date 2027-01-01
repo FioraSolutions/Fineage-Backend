@@ -74,6 +74,7 @@ public sealed partial class ZoneWorld
         }
         // aCis CharEffectList: a weaker same-stackOrder buff is suspended (not a resist). BlockBuffSlot still
         // consumes a cast that never writes an icon.
+        RunDispelBySlotProbabilityOnLand(target, template.SkillId, levelData.Level, attacker);
         if (IncomingSlotBlocked(target, template.AbnormalType))
             return true;
         int divine = 0;

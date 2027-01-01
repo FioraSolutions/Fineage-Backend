@@ -97,6 +97,33 @@ public static class ZoneAbnormals
         if (args.EffectId <= 0 || args.DurationSeconds <= 0)
             return false;
 
+        // Mobius EffectList.add: a named abnormalType is exclusive when it is not already governed
+        // by the same aCis stackType group (Might + Pa'agrian Gift share PA_UP and pa_up — stack wins).
+        if (!string.IsNullOrWhiteSpace(args.MobiusSlot))
+        {
+            int bySlot = FindIndexBySlot(list, args.MobiusSlot);
+            if (bySlot >= 0)
+            {
+                var occupant = list[bySlot];
+                if (occupant.Id == args.EffectId)
+                {
+                    RemoveAt(list, bySlot);
+                }
+                else
+                {
+                    string incomingStack = NormalizeStackType(args.StackType);
+                    bool sameAcisStack = !IsNoneStack(incomingStack) &&
+                        string.Equals(incomingStack, occupant.StackType, StringComparison.OrdinalIgnoreCase);
+                    if (!sameAcisStack)
+                    {
+                        if (args.AbnormalLevel < occupant.Value)
+                            return false;
+                        RemoveAt(list, bySlot);
+                    }
+                }
+            }
+        }
+
         if (args.IsDebuff && RejectsDuplicateDebuff(list, args))
             return false;
 
@@ -364,6 +391,18 @@ public static class ZoneAbnormals
         for (int i = 0; i < list.Count; i++)
         {
             if (list[i].Id == effectId)
+                return i;
+        }
+
+        return -1;
+    }
+
+    static int FindIndexBySlot(IList<ZoneAbnormalEntry> list, string slot)
+    {
+        for (int i = 0; i < list.Count; i++)
+        {
+            if (list[i].Slot is { Length: > 0 } entrySlot &&
+                string.Equals(entrySlot, slot, StringComparison.OrdinalIgnoreCase))
                 return i;
         }
 
