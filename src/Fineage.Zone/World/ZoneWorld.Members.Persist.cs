@@ -513,14 +513,22 @@ public sealed partial class ZoneWorld
             FineageTelemetry.LedgerFlushFailures.Add(1, new KeyValuePair<string, object?>("pending", pending));
         }
 
-        foreach (var bag in stolen.Bags)
+        if (stolen.Bags.Count > 0)
         {
-            int items = bag.Inventory?.Count ?? bag.Warehouse?.Count ?? bag.Freight?.Count ?? 0;
-            ZoneLog.Warn(
-                $"inventory persist failed char={bag.CharacterId} account={bag.Account} items={items}" +
-                (ex != null ? $": {ex.GetType().Name}: {ex.Message}" : ": worker returned false"));
+            foreach (var bag in stolen.Bags)
+                LogFailedBag(bag.CharacterId, bag.Account, bag.Inventory?.Count ?? bag.Warehouse?.Count ?? bag.Freight?.Count ?? 0, ex);
+        }
+        else
+        {
+            foreach (var (objectId, session, inventory) in stolen.Inventories)
+                LogFailedBag(objectId, session.Account, inventory.Items.Count, ex);
         }
     }
+
+    static void LogFailedBag(int characterId, string account, int items, Exception? ex) =>
+        ZoneLog.Warn(
+            $"inventory persist failed char={characterId} account={account} items={items}" +
+            (ex != null ? $": {ex.GetType().Name}: {ex.Message}" : ": worker returned false"));
 
     void PublishStolenEconomy(EconomyPersistBatch stolen, int? discardWithoutPublish)
     {
@@ -574,16 +582,67 @@ public sealed partial class ZoneWorld
         stolen.InFlightIds = EconomyPersistService.CharacterIdsOfBatch(stolen);
         foreach (int id in stolen.InFlightIds)
             _economyInFlight[id] = _economyInFlight.GetValueOrDefault(id) + 1;
-        long bagsStart = Stopwatch.GetTimestamp();
-        stolen.Bags = BagsOf(stolen);
+        stolen.BagSteal = CaptureBagSteal(stolen);
         if (InSimulationStep)
-        {
             RecordEconomyFlushSubphase(PhaseFlushSteal, stealStart);
-            RecordEconomyFlushSubphase(PhaseFlushBagsSerialize, bagsStart);
-        }
 
         return stolen;
     }
+
+    EconomyPersistBagSteal CaptureBagSteal(EconomyPersistBatch stolen)
+    {
+        var steal = new EconomyPersistBagSteal();
+        foreach (var (objectId, session, inventory) in stolen.Inventories)
+        {
+            steal.Inventories.Add(new EconomyPersistBagSteal.InventoryStealRow(
+                objectId,
+                session.Account,
+                session.SessionFence,
+                CharacterInventory.Rows(inventory)));
+        }
+
+        foreach (var (objectId, player) in stolen.Warehouses)
+        {
+            if (player.Session == null || player.Warehouse == null)
+                continue;
+            steal.Warehouses.Add(new EconomyPersistBagSteal.WarehouseStealRow(
+                objectId,
+                player.Session.Account,
+                player.Session.SessionFence,
+                WarehouseRows(player.Warehouse)));
+        }
+
+        foreach (var (objectId, player) in stolen.Freight)
+        {
+            if (player.Session == null || player.Freight == null)
+                continue;
+            steal.Freight.Add(new EconomyPersistBagSteal.FreightStealRow(
+                objectId,
+                player.Session.Account,
+                player.Session.SessionFence,
+                WarehouseRows(player.Freight)));
+        }
+
+        foreach (var extra in stolen.OfflineBags)
+        {
+            steal.OfflineBags.Add(new EconomyPersistBagSteal.OfflineBagStealRow(
+                extra.Account,
+                extra.CharacterId,
+                CopyStoredItems(extra.Inventory),
+                CopyStoredItems(extra.Warehouse),
+                CopyStoredItems(extra.Freight)));
+        }
+
+        return steal;
+    }
+
+    static StoredItem[]? CopyStoredItems(IReadOnlyList<StoredItem>? items) =>
+        items switch
+        {
+            null => null,
+            { Count: 0 } => [],
+            _ => items.ToArray(),
+        };
 
     internal static void RecordEconomyFlushSubphase(string phase, long started)
     {
@@ -604,7 +663,7 @@ public sealed partial class ZoneWorld
             foreach (var (objectId, player) in stolen.Freight)
                 _dirtyFreight.TryAdd(objectId, player);
             // Stolen writes are older than anything queued since: they go first so a later snapshot of the same
-            // character still wins in BagsOf, and a different character's write is never dropped.
+            // character still wins in MaterializeEconomyBags, and a different character's write is never dropped.
             _dirtyOfflineBags.InsertRange(0, stolen.OfflineBags);
             foreach (var pet in stolen.PetBags)
             {
@@ -617,60 +676,6 @@ public sealed partial class ZoneWorld
             // Dirty again in the same lock hold, so a reply check never sees the change as neither dirty nor in flight.
             EndInFlightLocked(stolen);
         }
-    }
-
-    static List<EconomyBagWrite> BagsOf(EconomyPersistBatch stolen)
-    {
-        var byId = new Dictionary<int, EconomyBagWrite>();
-        foreach (var (objectId, session, inventory) in stolen.Inventories)
-        {
-            byId[objectId] = new EconomyBagWrite(session.Account, objectId)
-            {
-                Inventory = CharacterInventory.Rows(inventory),
-                SessionFence = session.SessionFence,
-            };
-        }
-
-        foreach (var (objectId, player) in stolen.Warehouses)
-        {
-            if (player.Session == null || player.Warehouse == null)
-                continue;
-            var warehouseBag = BagFor(byId, player.Session.Account, objectId);
-            warehouseBag.Warehouse = WarehouseRows(player.Warehouse);
-            warehouseBag.SessionFence = player.Session.SessionFence;
-        }
-
-        foreach (var (objectId, player) in stolen.Freight)
-        {
-            if (player.Session == null || player.Freight == null)
-                continue;
-            var freightBag = BagFor(byId, player.Session.Account, objectId);
-            freightBag.Freight = WarehouseRows(player.Freight);
-            freightBag.SessionFence = player.Session.SessionFence;
-        }
-
-        var liveInventoryIds = stolen.Inventories.Select(t => t.ObjectId).ToHashSet();
-        var liveWarehouseIds = stolen.Warehouses.Select(t => t.ObjectId).ToHashSet();
-        var liveFreightIds = stolen.Freight.Select(t => t.ObjectId).ToHashSet();
-        foreach (var extra in stolen.OfflineBags)
-        {
-            var bag = BagFor(byId, extra.Account, extra.CharacterId);
-            if (extra.Inventory != null && !liveInventoryIds.Contains(extra.CharacterId))
-                bag.Inventory = extra.Inventory;
-            if (extra.Warehouse != null && !liveWarehouseIds.Contains(extra.CharacterId))
-                bag.Warehouse = extra.Warehouse;
-            if (extra.Freight != null && !liveFreightIds.Contains(extra.CharacterId))
-                bag.Freight = extra.Freight;
-        }
-
-        return byId.Values.ToList();
-    }
-
-    static EconomyBagWrite BagFor(Dictionary<int, EconomyBagWrite> byId, string account, int objectId)
-    {
-        if (!byId.TryGetValue(objectId, out var bag))
-            byId[objectId] = bag = new EconomyBagWrite(account, objectId);
-        return bag;
     }
 
     static StoredItem[] WarehouseRows(PrivateWarehouse warehouse)
