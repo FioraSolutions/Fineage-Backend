@@ -93,6 +93,7 @@ public sealed partial class ZoneWorld
             AiImmobilizeSkills = _npcAiSupport.Get(def.NpcId)?.Immobilize,
             AiSilenceSkills = _npcAiSupport.Get(def.NpcId)?.Silence,
             AiSuicideSkills = _npcAiSupport.Get(def.NpcId)?.Suicide,
+            NpcAiType = ResolveMaterializedNpcAiType(def),
             GlobalAggro = -10,
             RandomAnimationEnabled = ResolveRandomAnimationEnabled(def),
         };
@@ -100,6 +101,18 @@ public sealed partial class ZoneWorld
         entity.BaseWalkSpeed = def.WalkSpeed;
         RefreshRunSpeed(entity);
         return entity;
+    }
+
+    NpcAiType ResolveMaterializedNpcAiType(SpawnNpcDefinition def)
+    {
+        if (def.NpcId <= 0)
+            return NpcAiType.Default;
+        if (_npcAiTypes.TryGet(def.NpcId, out var aiType))
+            return aiType;
+        // Boats, doors, and other non-attackable pawns are absent from aCis npc xml; they keep DEFAULT AI policy.
+        if (!def.Attackable)
+            return NpcAiType.Default;
+        return _npcAiTypes.Require(def.NpcId);
     }
 
     bool ResolveRandomAnimationEnabled(SpawnNpcDefinition def)

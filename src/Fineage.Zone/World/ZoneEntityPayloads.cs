@@ -122,6 +122,8 @@ sealed class ZoneNpcTemplatePayload
     public IReadOnlyList<Fineage.Zone.Npcs.NpcAiSupportSkill>? AiSuicideSkills { get; set; }
     public int MinSkillChance { get; set; } = 7;
     public int MaxSkillChance { get; set; } = 15;
+    /// <summary>aCis <c>NpcTemplate.AIType</c> (data/npc-ai-types.json).</summary>
+    public Npcs.NpcAiType NpcAiType { get; set; } = Npcs.NpcAiType.Default;
 }
 
 /// <summary>Player race/clan/PvP identity fields composed off <see cref="ZoneEntity"/> (#353).</summary>

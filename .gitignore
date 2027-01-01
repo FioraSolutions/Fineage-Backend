@@ -137,6 +137,7 @@ publish/
 !data/death-drop.json
 !data/cursed-weapons.json
 !data/npc-ai-support.json
+!data/npc-ai-types.json
 !data/npc-minions.json
 !data/henna.json
 !data/armor-sets.json
