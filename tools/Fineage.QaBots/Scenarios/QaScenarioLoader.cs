@@ -12,19 +12,20 @@ public static class QaScenarioLoader
         .IgnoreUnmatchedProperties()
         .Build();
 
-    public static QaScenario Load(string path)
+    public static QaScenario Load(string path, bool allowRemoteEndpoints = false)
     {
         var scenario = Yaml.Deserialize<QaScenario>(File.ReadAllText(path))
             ?? throw new InvalidOperationException($"empty scenario: {path}");
         if (string.IsNullOrWhiteSpace(scenario.Name))
             scenario.Name = Path.GetFileNameWithoutExtension(path);
-        Validate(scenario);
+        Validate(scenario, allowRemoteEndpoints);
         return scenario;
     }
 
-    public static void Validate(QaScenario scenario)
+    public static void Validate(QaScenario scenario, bool allowRemoteEndpoints = false)
     {
-        QaLoopbackGuard.RefuseNonLoopback(scenario.LoginHost, $"scenario {scenario.Name}");
+        if (!allowRemoteEndpoints)
+            QaLoopbackGuard.RefuseNonLoopback(scenario.LoginHost, $"scenario {scenario.Name}");
 
         if (scenario.Steps.Count == 0)
         {
