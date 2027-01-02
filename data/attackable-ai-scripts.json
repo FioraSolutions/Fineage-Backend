@@ -91,6 +91,44 @@
           "minionsHateAttacker": true
         }
       ]
+    },
+    {
+      "id": "Chests",
+      "pipeline": "chests",
+      "status": "implemented",
+      "acisRef": "ai/group/Chests",
+      "note": "40% roll box vs mimic on first touch. Keys 2065/2229 open chance; other skills (incl. Unlock 27) on box trigger Self-Destruct 4143. Failed key despawn. Mimic aggro.",
+      "chestNpcIds": [
+        18265, 18266, 18267, 18268, 18269, 18270, 18271, 18272, 18273, 18274, 18275, 18276, 18277,
+        18278, 18279, 18280, 18281, 18282, 18283, 18284, 18285, 18286, 18287, 18288, 18289, 18290,
+        18291, 18292, 18293, 18294, 18295, 18296, 18297, 18298, 21671, 21694, 21717, 21740, 21763,
+        21786, 21801, 21802, 21803, 21804, 21805, 21806, 21807, 21808, 21809, 21810, 21811, 21812,
+        21813, 21814, 21815, 21816, 21817, 21818, 21819, 21820, 21821, 21822
+      ],
+      "chestIsBoxChancePercent": 40,
+      "chestBoxKeySkillId": 2065,
+      "chestDeluxeKeySkillId": 2229,
+      "chestSelfDestructSkillId": 4143,
+      "chestKeyLevelDecreasePercent": 40,
+      "chestBoxKeyBaseChancePercent": 60,
+      "chestDeluxeKeyBaseChancePercent": 100
+    },
+    {
+      "id": "HotSprings",
+      "pipeline": "hot_springs",
+      "status": "implemented",
+      "acisRef": "ai/group/HotSpringDisease",
+      "note": "Hot Springs mobs apply Malaria 4554 then a mob-specific disease on ON_ATTACK_ACT; 1% each; level stacks to 10.",
+      "hotSpringsMalariaSkillId": 4554,
+      "hotSpringsDiseaseChancePercent": 1,
+      "hotSpringsMobs": [
+        { "npcId": 21314, "diseaseSkillId": 4551 },
+        { "npcId": 21316, "diseaseSkillId": 4552 },
+        { "npcId": 21317, "diseaseSkillId": 4553 },
+        { "npcId": 21319, "diseaseSkillId": 4552 },
+        { "npcId": 21321, "diseaseSkillId": 4551 },
+        { "npcId": 21322, "diseaseSkillId": 4553 }
+      ]
     }
   ]
 }

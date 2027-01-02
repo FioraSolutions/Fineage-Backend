@@ -195,7 +195,7 @@ public sealed partial class ZoneWorld
             RefreshSharedOwnerCombatStance(player, now);
             return;
         }
-        if (TryExplodeTreasureBox(player, target, now))
+        if (TryChestsAiOnAttack(player, target, damage, now))
             return;
         DuelNoteOutsideHit(player, target);
         bool magicSkill = (skillId > 0 && _skillCombat.TryGet(skillId, out var combatData) && combatData is { Kind: SkillDamageKind.Magical })
@@ -390,6 +390,8 @@ public sealed partial class ZoneWorld
     /// </summary>
     void NpcMeleeSwing(ZoneEntity npc, ZoneEntity victim, long now)
     {
+        if (victim.Kind == ZoneEntityKind.Player)
+            TryHotSpringsOnAttackAct(npc, victim, now);
         int pAtkSpd = NpcPAtkSpd(npc);
         int atkMs = ZoneCombat.AttackTimeMs(pAtkSpd);
         var (damage, flags) = NpcMeleeRoll(npc, victim);

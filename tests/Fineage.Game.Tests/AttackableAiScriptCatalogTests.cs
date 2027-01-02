@@ -35,4 +35,26 @@ public sealed class AttackableAiScriptCatalogTests
         Assert.True(blade.MinionsHateAttacker);
         Assert.Contains("humiliation", catalog.OlMahumFirstAttackShout, StringComparison.OrdinalIgnoreCase);
     }
+
+    [Fact]
+    public void LoadDefault_pins_Chests_and_HotSprings_acis_tables()
+    {
+        var catalog = AttackableAiScriptCatalog.LoadDefault();
+        Assert.True(catalog.Chest(18265));
+        Assert.True(catalog.Chest(21822));
+        Assert.False(catalog.Chest(18257));
+        Assert.Equal(40, catalog.ChestIsBoxChancePercent);
+        Assert.Equal(2229, catalog.ChestDeluxeKeySkillId);
+        Assert.Equal(4143, catalog.ChestSelfDestructSkillId);
+        Assert.Equal(60, catalog.ChestKeyOpenChancePercent(2065, 2, 21));
+        Assert.Equal(100, catalog.ChestKeyOpenChancePercent(2229, 2, 21));
+
+        Assert.True(catalog.HotSprings(21314));
+        Assert.True(catalog.HotSprings(21322));
+        Assert.False(catalog.HotSprings(21315));
+        Assert.True(catalog.TryHotSpringsDisease(21316, out var flu));
+        Assert.Equal(4552, flu);
+        Assert.Equal(4554, catalog.HotSpringsMalariaSkillId);
+        Assert.Equal(1, catalog.HotSpringsDiseaseChancePercent);
+    }
 }

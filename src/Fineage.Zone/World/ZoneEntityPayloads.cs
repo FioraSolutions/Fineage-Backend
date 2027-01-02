@@ -564,4 +564,6 @@ sealed class ZoneNpcAggroPayload
     public bool ChestInteracted { get; set; }
     /// <summary>Successful Unlock: drop the chest's own table, not the smashed/mimic remap.</summary>
     public bool ChestSpecialDrop { get; set; }
+    /// <summary>aCis <c>Chests</c> first-interaction roll: true = treasure box behavior, false = mimic.</summary>
+    public bool ChestRevealedAsBox { get; set; }
 }

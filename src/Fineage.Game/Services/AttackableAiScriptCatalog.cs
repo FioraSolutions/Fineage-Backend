@@ -33,7 +33,19 @@ public sealed class AttackableAiScriptCatalog
         IReadOnlyList<string> olMahumLowHpShouts,
         double olMahumLowHpRatio,
         int olMahumLowHpShoutChancePercent,
-        FrozenDictionary<int, SummonMinionWaveDef> summonMinionWaves)
+        FrozenDictionary<int, SummonMinionWaveDef> summonMinionWaves,
+        FrozenSet<int> chestNpcIds,
+        int chestIsBoxChancePercent,
+        int chestBoxKeySkillId,
+        int chestDeluxeKeySkillId,
+        int chestSelfDestructSkillId,
+        int chestKeyLevelDecreasePercent,
+        int chestBoxKeyBaseChancePercent,
+        int chestDeluxeKeyBaseChancePercent,
+        FrozenSet<int> hotSpringsNpcIds,
+        FrozenDictionary<int, int> hotSpringsDiseaseByNpcId,
+        int hotSpringsMalariaSkillId,
+        int hotSpringsDiseaseChancePercent)
     {
         SeeThroughSilentMoveNpcIds = seeThroughSilentMoveNpcIds;
         MonasteryWeaponGateNpcIds = monasteryWeaponGateNpcIds;
@@ -48,6 +60,18 @@ public sealed class AttackableAiScriptCatalog
         OlMahumLowHpRatio = olMahumLowHpRatio;
         OlMahumLowHpShoutChancePercent = olMahumLowHpShoutChancePercent;
         SummonMinionWaves = summonMinionWaves;
+        ChestNpcIds = chestNpcIds;
+        ChestIsBoxChancePercent = chestIsBoxChancePercent;
+        ChestBoxKeySkillId = chestBoxKeySkillId;
+        ChestDeluxeKeySkillId = chestDeluxeKeySkillId;
+        ChestSelfDestructSkillId = chestSelfDestructSkillId;
+        ChestKeyLevelDecreasePercent = chestKeyLevelDecreasePercent;
+        ChestBoxKeyBaseChancePercent = chestBoxKeyBaseChancePercent;
+        ChestDeluxeKeyBaseChancePercent = chestDeluxeKeyBaseChancePercent;
+        HotSpringsNpcIds = hotSpringsNpcIds;
+        HotSpringsDiseaseByNpcId = hotSpringsDiseaseByNpcId;
+        HotSpringsMalariaSkillId = hotSpringsMalariaSkillId;
+        HotSpringsDiseaseChancePercent = hotSpringsDiseaseChancePercent;
     }
 
     public FrozenSet<int> SeeThroughSilentMoveNpcIds { get; }
@@ -63,6 +87,18 @@ public sealed class AttackableAiScriptCatalog
     public double OlMahumLowHpRatio { get; }
     public int OlMahumLowHpShoutChancePercent { get; }
     public FrozenDictionary<int, SummonMinionWaveDef> SummonMinionWaves { get; }
+    public FrozenSet<int> ChestNpcIds { get; }
+    public int ChestIsBoxChancePercent { get; }
+    public int ChestBoxKeySkillId { get; }
+    public int ChestDeluxeKeySkillId { get; }
+    public int ChestSelfDestructSkillId { get; }
+    public int ChestKeyLevelDecreasePercent { get; }
+    public int ChestBoxKeyBaseChancePercent { get; }
+    public int ChestDeluxeKeyBaseChancePercent { get; }
+    public FrozenSet<int> HotSpringsNpcIds { get; }
+    public FrozenDictionary<int, int> HotSpringsDiseaseByNpcId { get; }
+    public int HotSpringsMalariaSkillId { get; }
+    public int HotSpringsDiseaseChancePercent { get; }
 
     public bool SeeThroughSilentMove(int npcId) => SeeThroughSilentMoveNpcIds.Contains(npcId);
     public bool MonasteryWeaponGate(int npcId) => MonasteryWeaponGateNpcIds.Contains(npcId);
@@ -80,6 +116,23 @@ public sealed class AttackableAiScriptCatalog
 
         wave = null!;
         return false;
+    }
+
+    public bool Chest(int npcId) => ChestNpcIds.Contains(npcId);
+
+    public bool HotSprings(int npcId) => HotSpringsNpcIds.Contains(npcId);
+
+    public bool TryHotSpringsDisease(int npcId, out int diseaseSkillId) =>
+        HotSpringsDiseaseByNpcId.TryGetValue(npcId, out diseaseSkillId);
+
+    /// <summary>aCis <c>Chests</c> deluxe/box key open chance in percent (may be ≤ 0).</summary>
+    public int ChestKeyOpenChancePercent(int skillId, int skillLevel, int chestLevel)
+    {
+        if (skillId != ChestBoxKeySkillId && skillId != ChestDeluxeKeySkillId)
+            return 100;
+        int gradesOff = Math.Abs((chestLevel / 10) - Math.Max(1, skillLevel));
+        int baseline = skillId == ChestBoxKeySkillId ? ChestBoxKeyBaseChancePercent : ChestDeluxeKeyBaseChancePercent;
+        return baseline - gradesOff * ChestKeyLevelDecreasePercent;
     }
 
     public static AttackableAiScriptCatalog LoadDefault()
@@ -111,6 +164,18 @@ public sealed class AttackableAiScriptCatalog
         double olMahumLowRatio = 0.5;
         int olMahumLowChance = 50;
         var summonWaves = new Dictionary<int, SummonMinionWaveDef>();
+        var chestIds = new HashSet<int>();
+        int chestIsBoxChance = 40;
+        int chestBoxKeySkill = 2065;
+        int chestDeluxeKeySkill = 2229;
+        int chestSelfDestructSkill = 4143;
+        int chestKeyLevelDecrease = 40;
+        int chestBoxKeyBase = 60;
+        int chestDeluxeKeyBase = 100;
+        var hotSpringsIds = new HashSet<int>();
+        var hotSpringsDisease = new Dictionary<int, int>();
+        int hotSpringsMalaria = 4554;
+        int hotSpringsDiseaseChance = 1;
 
         foreach (var row in file.Scripts)
         {
@@ -194,6 +259,42 @@ public sealed class AttackableAiScriptCatalog
                         throw new InvalidDataException($"{source} script '{id}' lists leaderNpcId {waveRow.LeaderNpcId} twice.");
                 }
             }
+            else if (id.Equals("Chests", StringComparison.OrdinalIgnoreCase))
+            {
+                AddNpcIds(source, id, row.ChestNpcIds, chestIds);
+                if (row.ChestIsBoxChancePercent is >= 0 and <= 100)
+                    chestIsBoxChance = row.ChestIsBoxChancePercent.Value;
+                if (row.ChestBoxKeySkillId is > 0)
+                    chestBoxKeySkill = row.ChestBoxKeySkillId.Value;
+                if (row.ChestDeluxeKeySkillId is > 0)
+                    chestDeluxeKeySkill = row.ChestDeluxeKeySkillId.Value;
+                if (row.ChestSelfDestructSkillId is > 0)
+                    chestSelfDestructSkill = row.ChestSelfDestructSkillId.Value;
+                if (row.ChestKeyLevelDecreasePercent is > 0)
+                    chestKeyLevelDecrease = row.ChestKeyLevelDecreasePercent.Value;
+                if (row.ChestBoxKeyBaseChancePercent is >= 0)
+                    chestBoxKeyBase = row.ChestBoxKeyBaseChancePercent.Value;
+                if (row.ChestDeluxeKeyBaseChancePercent is >= 0)
+                    chestDeluxeKeyBase = row.ChestDeluxeKeyBaseChancePercent.Value;
+            }
+            else if (id.Equals("HotSprings", StringComparison.OrdinalIgnoreCase))
+            {
+                if (row.HotSpringsMalariaSkillId is > 0)
+                    hotSpringsMalaria = row.HotSpringsMalariaSkillId.Value;
+                if (row.HotSpringsDiseaseChancePercent is >= 0 and <= 100)
+                    hotSpringsDiseaseChance = row.HotSpringsDiseaseChancePercent.Value;
+                if (row.HotSpringsMobs == null)
+                    throw new InvalidDataException($"{source} script '{id}' needs hotSpringsMobs.");
+                foreach (var mobRow in row.HotSpringsMobs)
+                {
+                    if (mobRow.NpcId <= 0 || mobRow.DiseaseSkillId <= 0)
+                        throw new InvalidDataException($"{source} script '{id}' has invalid hotSpringsMobs row.");
+                    if (!hotSpringsIds.Add(mobRow.NpcId))
+                        throw new InvalidDataException($"{source} script '{id}' lists npcId {mobRow.NpcId} twice.");
+                    if (!hotSpringsDisease.TryAdd(mobRow.NpcId, mobRow.DiseaseSkillId))
+                        throw new InvalidDataException($"{source} script '{id}' lists npcId {mobRow.NpcId} twice.");
+                }
+            }
         }
 
         if (olMahumLow.Count == 0)
@@ -212,7 +313,19 @@ public sealed class AttackableAiScriptCatalog
             olMahumLow,
             olMahumLowRatio,
             olMahumLowChance,
-            summonWaves.ToFrozenDictionary());
+            summonWaves.ToFrozenDictionary(),
+            chestIds.ToFrozenSet(),
+            chestIsBoxChance,
+            chestBoxKeySkill,
+            chestDeluxeKeySkill,
+            chestSelfDestructSkill,
+            chestKeyLevelDecrease,
+            chestBoxKeyBase,
+            chestDeluxeKeyBase,
+            hotSpringsIds.ToFrozenSet(),
+            hotSpringsDisease.ToFrozenDictionary(),
+            hotSpringsMalaria,
+            hotSpringsDiseaseChance);
     }
 
     static void AddNpcIds(string source, string scriptId, IReadOnlyList<int>? ids, HashSet<int> into)
@@ -241,7 +354,19 @@ public sealed class AttackableAiScriptCatalog
         ["Come on, Ill take you on!"],
         0.5,
         50,
-        FrozenDictionary<int, SummonMinionWaveDef>.Empty);
+        FrozenDictionary<int, SummonMinionWaveDef>.Empty,
+        FrozenSet<int>.Empty,
+        40,
+        2065,
+        2229,
+        4143,
+        40,
+        60,
+        100,
+        FrozenSet<int>.Empty,
+        FrozenDictionary<int, int>.Empty,
+        4554,
+        1);
 }
 
 /// <summary>aCis <c>SummonMinions</c> leader → minion wave (#1734).</summary>
@@ -271,6 +396,23 @@ sealed class AttackableAiScriptRow
     public double? OlMahumLowHpRatio { get; set; }
     public int? OlMahumLowHpShoutChancePercent { get; set; }
     public List<SummonMinionWaveRow>? SummonMinionWaves { get; set; }
+    public List<int>? ChestNpcIds { get; set; }
+    public int? ChestIsBoxChancePercent { get; set; }
+    public int? ChestBoxKeySkillId { get; set; }
+    public int? ChestDeluxeKeySkillId { get; set; }
+    public int? ChestSelfDestructSkillId { get; set; }
+    public int? ChestKeyLevelDecreasePercent { get; set; }
+    public int? ChestBoxKeyBaseChancePercent { get; set; }
+    public int? ChestDeluxeKeyBaseChancePercent { get; set; }
+    public int? HotSpringsMalariaSkillId { get; set; }
+    public int? HotSpringsDiseaseChancePercent { get; set; }
+    public List<HotSpringsMobRow>? HotSpringsMobs { get; set; }
+}
+
+sealed class HotSpringsMobRow
+{
+    public int NpcId { get; set; }
+    public int DiseaseSkillId { get; set; }
 }
 
 sealed class SummonMinionWaveRow

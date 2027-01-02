@@ -150,8 +150,7 @@ public sealed partial class ZoneWorld
             return;
         }
 
-        // A still-closed treasure box explodes on the first hit (Unlock skills go through OpenChest instead).
-        if (TryExplodeTreasureBox(attacker, target, now))
+        if (TryChestsAiOnAttack(attacker, target, damage, now))
             return;
 
         NotifyAcisMinionAssistOnNpcDamaged(target, attacker);
