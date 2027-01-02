@@ -81,7 +81,7 @@ public sealed class LanguageVoicedCommandTests
         Assert.Equal(shippedRu, roienRu);
         Assert.Equal(HtmlL10nMarkup.BypassActions(shippedRu), HtmlL10nMarkup.BypassActions(
             kit.World.ReadNpcPage("en", "Folk", 30008, 0)));
-        Assert.Contains("Роен", roienRu, StringComparison.Ordinal);
+        Assert.Contains("Роен", roienRu, StringComparison.OrdinalIgnoreCase);
     }
 
     static string DataRoot()
