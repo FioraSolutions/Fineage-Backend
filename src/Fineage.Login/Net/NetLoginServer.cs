@@ -16,6 +16,7 @@ public sealed partial class NetLoginServer
     readonly TimeSpan _idleTimeout;
     readonly GameServerCatalog _catalog;
     readonly IZoneStatusSource _zoneStatus;
+    readonly LoginAccountSessionHub _accountSessions = new();
 
     public NetLoginServer(
         LoginService service,

@@ -100,16 +100,19 @@ public sealed class AccountSessionLeaseTests
     }
 
     [Fact]
-    public void Fresh_lease_on_another_zone_denies_ticket_consume()
+    public void Fresh_lease_on_another_zone_supersedes_for_ticket_consume()
     {
         var (store, hero) = Seed();
-        AccountSessionLeaseTestKit.AcquireLease(store, hero.Account, hero.Id, "zone-a");
+        AccountSessionFence zoneA = AccountSessionLeaseTestKit.AcquireLease(store, hero.Account, hero.Id, "zone-a");
         var handoff = new ZoneTicketStore(store, "zone-b");
         var now = DateTimeOffset.UnixEpoch.AddHours(1);
         string token = handoff.Issue(hero, now).Token;
         Assert.Equal(
-            ZoneTicketConsumeStatus.SessionLeaseDenied,
-            handoff.TryConsume(token, hero.Account, now, out _));
+            ZoneTicketConsumeStatus.Ok,
+            handoff.TryConsume(token, hero.Account, now, out ConsumedZoneTicket? consumed));
+        Assert.NotNull(consumed);
+        Assert.True(consumed!.SessionFence.Generation > zoneA.Generation);
+        Assert.False(store.TryRefreshAccountSessionLease(hero.Account, zoneA));
     }
 
     [Fact]

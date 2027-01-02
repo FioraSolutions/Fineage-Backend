@@ -1,4 +1,5 @@
 using Fineage.Game;
+using Fineage.Game.Verification;
 using Fineage.Game.Services;
 using Fineage.Protocol;
 using Fineage.Zone.Requests;
@@ -83,6 +84,11 @@ public sealed partial class ZoneWorld
     {
         if (!IsLive(requestor))
             return "world";
+        if (VerificationRefusalForSession(requestor, AccountVerificationRestrictedAction.Trade) is { } tradeNotice)
+        {
+            FanoutVerificationNotice(requestor, tradeNotice);
+            return TradeProtocol.Busy;
+        }
         if (_byId.TryGetValue(requestor.ObjectId, out var requestorEntity) &&
             RefuseIfClientTeleportPending(requestorEntity) is { } teleportPending)
             return teleportPending;

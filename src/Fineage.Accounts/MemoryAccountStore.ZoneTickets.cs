@@ -85,8 +85,6 @@ public sealed partial class MemoryAccountStore
                 sessionId,
                 AccountSessionLeaseCaptureMode.HandoffTicket,
                 out AccountSessionFence fence);
-            if (acquire == AccountSessionLeaseAcquireStatus.HeldByOtherZone)
-                return ZoneTicketConsumeStatus.SessionLeaseDenied;
             if (acquire != AccountSessionLeaseAcquireStatus.Acquired)
                 return ZoneTicketConsumeStatus.SessionLeaseDenied;
 

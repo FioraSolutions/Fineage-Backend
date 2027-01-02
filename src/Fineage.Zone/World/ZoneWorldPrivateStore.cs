@@ -1,4 +1,5 @@
 using Fineage.Game;
+using Fineage.Game.Verification;
 using Fineage.Game.Services;
 using Fineage.Game.Shops;
 using Fineage.Protocol;
@@ -131,6 +132,11 @@ public sealed partial class ZoneWorld
     {
         if (!IsLive(session) || !_byId.TryGetValue(session.ObjectId, out var player) || player.Inventory == null)
             return "world";
+        if (VerificationRefusalForSession(session, AccountVerificationRestrictedAction.PrivateStore) is { } storeNotice)
+        {
+            FanoutVerificationNotice(session, storeNotice);
+            return PrivateStoreProtocol.Busy;
+        }
         if (GuardOpenPrivateStore(player) is { } blocked)
             return blocked;
 
@@ -194,6 +200,11 @@ public sealed partial class ZoneWorld
     {
         if (!IsLive(session) || !_byId.TryGetValue(session.ObjectId, out var player) || player.Inventory == null)
             return "world";
+        if (VerificationRefusalForSession(session, AccountVerificationRestrictedAction.PrivateStore) is { } storeNotice)
+        {
+            FanoutVerificationNotice(session, storeNotice);
+            return PrivateStoreProtocol.Busy;
+        }
         if (GuardOpenPrivateStore(player) is { } blocked)
             return blocked;
 

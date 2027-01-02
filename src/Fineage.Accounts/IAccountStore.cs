@@ -42,6 +42,24 @@ public interface IAccountStore
     /// <summary>Stores the last server-select choice. False when the account does not exist.</summary>
     bool TrySetLastServerId(string account, int serverId);
 
+    /// <summary>Accumulated account playtime across characters (seconds). Zero when the account does not exist.</summary>
+    long GetTotalPlaytimeSeconds(string account);
+
+    /// <summary>Verification row and playtime for policy checks. Unverified snapshot when the account does not exist.</summary>
+    AccountVerificationState GetAccountVerificationState(string account);
+
+    /// <summary>Stores verification material for an account. Used by verification flows and integration tests.</summary>
+    bool TrySetAccountVerification(
+        string account,
+        long? telegramUserId,
+        byte[]? phoneHash,
+        byte[]? phoneSalt,
+        DateTimeOffset? verifiedAt,
+        bool reverifyRequired);
+
+    /// <summary>Updates playtime accumulator for tests and future session accounting.</summary>
+    bool TrySetTotalPlaytimeSeconds(string account, long totalPlaytimeSeconds);
+
     CreateCharacterStatus TryAddCharacter(
         string account,
         string name,
