@@ -7,6 +7,9 @@ public sealed record SpawnTerritoryDefinition(
     int MaxZ,
     IReadOnlyList<IReadOnlyList<(int X, int Y)>>? Banned = null)
 {
+    /// <summary>aCis <c>L2Territory.getRandomPoint</c> / Mobius territory height probe: midpoint of the vertical slab.</summary>
+    public int SampleHeightZ => MinZ + (MaxZ - MinZ) / 2;
+
     public void ValidateOrThrow(string context)
     {
         if (Nodes is not { Count: >= 3 })

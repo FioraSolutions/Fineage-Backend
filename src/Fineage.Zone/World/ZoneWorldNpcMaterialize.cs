@@ -15,10 +15,15 @@ public sealed partial class ZoneWorld
         {
             territory.ValidateOrThrow($"spawn object {def.ObjectId} npc {def.NpcId}");
             var rng = _spawnRandom.For(_regions.RegionOf(def.ObjectId, def.X, def.Y));
-            if (!SpawnTerritoryPlacement.TrySample(territory, rng, _geo, out int x, out int y, out int z))
-                throw new InvalidOperationException(
-                    $"spawn object {def.ObjectId} npc {def.NpcId}: no valid point in spawn territory.");
-            return (x, y, z);
+            if (SpawnTerritoryPlacement.TrySample(territory, rng, _geo, out int x, out int y, out int z))
+                return (x, y, z);
+
+            ZoneLog.Error(
+                $"[spawn] object {def.ObjectId} npc {def.NpcId}: no valid point in spawn territory; using datapack x/y/z.");
+            int fallbackZ = _geo.HasGeo(def.X, def.Y)
+                ? _geo.GetHeight(def.X, def.Y, territory.SampleHeightZ)
+                : def.Z;
+            return (def.X, def.Y, fallbackZ);
         }
 
         int fixedZ = _geo.ResolveSpawnZ(def.X, def.Y, def.Z);

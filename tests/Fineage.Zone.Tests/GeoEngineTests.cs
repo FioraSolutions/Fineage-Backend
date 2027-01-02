@@ -182,7 +182,7 @@ public sealed class GeoEngineTests
     }
 
     /// <summary>Dwarf training deck (-504) over mine floor (-584), datapack minZ -604.</summary>
-    static GeoEngine MultiLayerTrainingFloorGeo()
+    internal static GeoEngine MultiLayerTrainingFloorGeo()
     {
         static short PackL2j(int h) => (short)(((h << 1) & 0xFFF0) | (GeoEngine.All & 0x0F));
         using var ms = new MemoryStream();
