@@ -747,7 +747,7 @@ public sealed partial class ZoneWorld
             TargetY = target.Y,
             TargetZ = target.Z,
             SecondHit = dual ? (damage2, flags2) : null,
-            SplashHits = AttackSplashWireSnapshot.FromPendingHits(splash, targetId)
+            SplashHits = AttackSplashWire.FromPendingHits(splash, targetId)
         };
 
         // Swing now; HP drops at hitTime (Mobius onHitTimer). The attacker's damage lines go out with the hit

@@ -157,6 +157,7 @@ internal sealed class NetTestKit : IDisposable
         Fineage.Zone.Combat.SkillEffectCatalog? skillEffects = null,
         ZoneAdminPolicy? adminPolicy = null,
         ChatSettings? chatSettings = null,
+        AttackWireSettings? attackWireSettings = null,
         GameData? game = null,
         bool expertisePenalty = TestHostDefaults.ProductionExpertisePenalty,
         bool trainerSpLearn = TestHostDefaults.ProductionTrainerSpLearn,
@@ -207,6 +208,7 @@ internal sealed class NetTestKit : IDisposable
             skillEffects: skillEffects,
             adminPolicy: adminPolicy ?? ZoneTestAdminPolicy.DefaultWorldGate,
             chatSettings: chatSettings,
+            attackWireSettings: attackWireSettings,
             playerSpawnProtectionSeconds: playerSpawnProtectionSeconds
 );
         World.StartEconomyPersist();

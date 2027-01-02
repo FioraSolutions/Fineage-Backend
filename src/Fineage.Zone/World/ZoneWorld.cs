@@ -158,6 +158,8 @@ public sealed partial class ZoneWorld
     readonly ZoneRates _rates;
     readonly DropRates _dropRates;
     readonly LoadTestCombatSettings _loadTestCombat;
+    readonly AttackWireSettings _attackWireSettings;
+    readonly AttackSplashWireSnapshot _attackSplashWire;
     readonly WorldAffinity _affinity = new();
     readonly SimulationSyncIoGuard _syncIo;
     readonly bool _forbidSyncAccountStoreOnSimulationThread;
@@ -311,7 +313,8 @@ public sealed partial class ZoneWorld
         int? playerSpawnProtectionSeconds = null,
         bool forbidSyncAccountStoreOnSimulationThread = false,
         int economyPersistQueueCapacity = EconomyPersistService.DefaultQueueCapacity,
-        SkillHotCatalog? skillHots = null)
+        SkillHotCatalog? skillHots = null,
+        AttackWireSettings? attackWireSettings = null)
     {
         ArgumentNullException.ThrowIfNull(adminPolicy);
 
@@ -376,6 +379,8 @@ public sealed partial class ZoneWorld
         _seasonalEvents = seasonalEvents ?? Fineage.Zone.SeasonalEvents.SeasonalEventHost.LoadDefault();
         _rates = rates ?? ZoneRates.FromEnvironment();
         _loadTestCombat = loadTestCombat ?? throw new ArgumentNullException(nameof(loadTestCombat));
+        _attackWireSettings = attackWireSettings ?? AttackWireSettings.FromEnvironment();
+        _attackSplashWire = new AttackSplashWireSnapshot(_attackWireSettings);
         _dropRates = dropRates ?? _rates.AsDropRates();
         _activeMapId = string.IsNullOrWhiteSpace(activeMapId) ? SpawnCatalog.DefaultMapId : activeMapId.Trim();
         _enchantRates = enchantRates ?? EnchantRates.Default;
