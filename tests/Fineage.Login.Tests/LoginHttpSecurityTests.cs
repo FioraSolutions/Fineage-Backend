@@ -377,21 +377,52 @@ public sealed class LoginHttpSecurityTests
     }
 
     [Fact]
-    public void ResolveForListen_requires_explicit_origins_in_production()
+    public void ResolveForListen_uses_fineage_world_defaults_in_production_when_http_env_is_unset()
     {
         string? prevEnv = Environment.GetEnvironmentVariable("FINEAGE_ENV");
         string? prevOrigins = Environment.GetEnvironmentVariable(LoginHttpSecuritySettings.AllowedOriginsVariable);
+        string? prevProxies = Environment.GetEnvironmentVariable(LoginHttpSecuritySettings.TrustedProxiesVariable);
         try
         {
             Environment.SetEnvironmentVariable("FINEAGE_ENV", "production");
             Environment.SetEnvironmentVariable(LoginHttpSecuritySettings.AllowedOriginsVariable, null);
-            var ex = Assert.Throws<InvalidOperationException>(() => LoginHttpSecuritySettings.ResolveForListen(5080));
-            Assert.Contains(LoginHttpSecuritySettings.AllowedOriginsVariable, ex.Message);
+            Environment.SetEnvironmentVariable(LoginHttpSecuritySettings.TrustedProxiesVariable, "127.0.0.0/8");
+
+            var settings = LoginHttpSecuritySettings.ResolveForListen(5080);
+            Assert.Contains("https://fineage.world", settings.AllowedOrigins);
+            Assert.Contains("https://fineage.evpoint.by", settings.AllowedOrigins);
         }
         finally
         {
             Environment.SetEnvironmentVariable("FINEAGE_ENV", prevEnv);
             Environment.SetEnvironmentVariable(LoginHttpSecuritySettings.AllowedOriginsVariable, prevOrigins);
+            Environment.SetEnvironmentVariable(LoginHttpSecuritySettings.TrustedProxiesVariable, prevProxies);
+        }
+    }
+
+    [Fact]
+    public void FromEnvironment_merges_legacy_transition_origins_in_production()
+    {
+        string? prevEnv = Environment.GetEnvironmentVariable("FINEAGE_ENV");
+        string? prevOrigins = Environment.GetEnvironmentVariable(LoginHttpSecuritySettings.AllowedOriginsVariable);
+        string? prevProxies = Environment.GetEnvironmentVariable(LoginHttpSecuritySettings.TrustedProxiesVariable);
+        try
+        {
+            Environment.SetEnvironmentVariable("FINEAGE_ENV", "production");
+            Environment.SetEnvironmentVariable(
+                LoginHttpSecuritySettings.AllowedOriginsVariable,
+                "https://fineage.world");
+            Environment.SetEnvironmentVariable(LoginHttpSecuritySettings.TrustedProxiesVariable, "127.0.0.0/8");
+
+            var settings = LoginHttpSecuritySettings.FromEnvironment();
+            Assert.Contains("https://api.fineage.evpoint.by", settings.AllowedOrigins);
+            Assert.Contains("https://fineage.evpoint.by", settings.AllowedOrigins);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("FINEAGE_ENV", prevEnv);
+            Environment.SetEnvironmentVariable(LoginHttpSecuritySettings.AllowedOriginsVariable, prevOrigins);
+            Environment.SetEnvironmentVariable(LoginHttpSecuritySettings.TrustedProxiesVariable, prevProxies);
         }
     }
 

@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Text.Json;
 using Fineage.Accounts;
+using Fineage.Game;
 using Fineage.Game.Punishment;
 using Fineage.Game.Verification;
 
@@ -59,7 +60,7 @@ public sealed class TelegramVerificationHandler
         string? token = ExtractVerifyToken(text);
         if (token == null)
         {
-            await _telegram.SendTextAsync(chatId, "Send the verification link from the game account page.", cancellationToken)
+            await _telegram.SendTextAsync(chatId, $"Send the verification link from the {FineagePublicEndpoints.AccountPagePrompt}.", cancellationToken)
                 .ConfigureAwait(false);
             return true;
         }
@@ -68,9 +69,12 @@ public sealed class TelegramVerificationHandler
         {
             string reply = failure switch
             {
-                AccountVerificationLinkTokens.LinkTokenFailure.Expired => "This verification link has expired. Start again from the game account page.",
-                AccountVerificationLinkTokens.LinkTokenFailure.Reused => "This verification link was already used. Start again from the game account page.",
-                _ => "This verification link is invalid. Start again from the game account page.",
+                AccountVerificationLinkTokens.LinkTokenFailure.Expired =>
+                    $"This verification link has expired. Start again from the {FineagePublicEndpoints.AccountPagePrompt}.",
+                AccountVerificationLinkTokens.LinkTokenFailure.Reused =>
+                    $"This verification link was already used. Start again from the {FineagePublicEndpoints.AccountPagePrompt}.",
+                _ =>
+                    $"This verification link is invalid. Start again from the {FineagePublicEndpoints.AccountPagePrompt}.",
             };
             await _telegram.SendTextAsync(chatId, reply, cancellationToken).ConfigureAwait(false);
             return true;
@@ -163,7 +167,7 @@ public sealed class TelegramVerificationHandler
         {
             await _telegram.SendTextAsync(
                     chatId,
-                    "Open the verification link from the game account page first, then share your contact.",
+                    $"Open the verification link from the {FineagePublicEndpoints.AccountPagePrompt} first, then share your contact.",
                     cancellationToken)
                 .ConfigureAwait(false);
             return true;

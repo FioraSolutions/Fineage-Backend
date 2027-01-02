@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using Fineage.Game;
 using Fineage.Protocol;
 
 namespace Fineage.Accounts;
@@ -112,15 +113,11 @@ public static class ZoneHandoff
     public const string Host = "127.0.0.1";
     public const int Port = 9777;
 
-    /// <summary>Host the client should dial. <c>FINEAGE_ZONE_HOST</c>, otherwise <see cref="Host"/>.</summary>
-    public static string AdvertiseHost
-    {
-        get
-        {
-            string? host = Environment.GetEnvironmentVariable("FINEAGE_ZONE_HOST");
-            return string.IsNullOrWhiteSpace(host) ? Host : host.Trim();
-        }
-    }
+    /// <summary>
+    /// Host the client should dial. <c>FINEAGE_ZONE_HOST</c>, else production defaults to
+    /// <see cref="FineagePublicEndpoints.PrimaryGameNetHost"/>, otherwise <see cref="Host"/>.
+    /// </summary>
+    public static string AdvertiseHost => FineagePublicEndpoints.ResolveGameNetAdvertiseHost();
 
     /// <summary>
     /// Zone TCP port written into the handoff ticket.
