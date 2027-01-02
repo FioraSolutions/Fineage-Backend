@@ -1,11 +1,11 @@
 {
-  "reference": "aCis Interlude C6 L2AttackableAIScript group templates (#1734). NPC id lists pinned from ai/group_template/SeeThroughSilentMove and Monastery (L2J/aCis datapack lineage).",
+  "reference": "aCis Interlude C6 L2AttackableAIScript group templates (#1734). NPC id lists pinned from ai/group (sonizs123/Acis Interlude C6 lineage).",
   "scripts": [
     {
       "id": "SeeThroughSilentMove",
       "pipeline": "see_through_silent_move",
       "status": "implemented",
-      "acisRef": "ai/group_template/SeeThroughSilentMove",
+      "acisRef": "ai/group/SeeThroughSilentMove",
       "note": "aCis onSpawn sets L2Attackable.setSeeThroughSilentMove(true). Interlude C6 MOBIDS (ToI angels, Antharas whelps, FoG Blood Queens, Primeval, Baium room elites).",
       "npcIds": [
         18001,
@@ -26,10 +26,71 @@
       "id": "Monastery",
       "pipeline": "monastery",
       "status": "implemented",
-      "acisRef": "ai/group_template/Monastery",
+      "acisRef": "ai/group/Monastery",
       "note": "Monks ignore unarmed players; armed players trigger NpcSay + hate. mobs1 onAggroRangeEnter/onSpawn/onSpellFinished; mobs2 onSkillSee AGGDAMAGE.",
       "monasteryWeaponGateNpcIds": [22124, 22125, 22126, 22127, 22129],
       "monasteryAggDamageReactionNpcIds": [22134, 22135]
+    },
+    {
+      "id": "FleeingNpc",
+      "pipeline": "fleeing_npc",
+      "status": "implemented",
+      "acisRef": "ai/group/FleeingNPCs",
+      "note": "Victims (18150-18157) shuffle ±40 on hit; Elpy (20432) 1-in-3 shuffle ±200. All set IDLE (no counter-attack).",
+      "fleeingVictimNpcIds": [18150, 18151, 18152, 18153, 18154, 18155, 18156, 18157],
+      "fleeingElpyNpcIds": [20432],
+      "fleeVictimMaxOffset": 40,
+      "fleeElpyMaxOffset": 200
+    },
+    {
+      "id": "OlMahumGeneral",
+      "pipeline": "ol_mahum_general",
+      "status": "implemented",
+      "acisRef": "ai/group/OlMahumGeneral",
+      "note": "Ol Mahum General (20438): first-attack shout; follow-up line when HP under 50% (Interlude C6 OlMahumGeneral.java).",
+      "npcIds": [20438],
+      "olMahumFirstAttackShout": "I will definitely repay this humiliation!",
+      "olMahumLowHpShouts": [
+        "Come on, Ill take you on!",
+        "We shall see about that!"
+      ],
+      "olMahumLowHpRatio": 0.5,
+      "olMahumLowHpShoutChancePercent": 50
+    },
+    {
+      "id": "SummonMinions",
+      "pipeline": "summon_minions",
+      "status": "implemented",
+      "acisRef": "ai/group/SummonMinions",
+      "note": "Leaders spawn scripted minion wave once per life on first damage (Timak Orc Troop, Valley of Saints Splendor mobs).",
+      "summonMinionWaves": [
+        {
+          "leaderNpcId": 20767,
+          "minionNpcIds": [20768, 20769, 20770],
+          "leaderShoutLines": [
+            "Come out, you children of darkness!",
+            "Destroy the enemy, my brothers!",
+            "Show yourselves!",
+            "Forces of darkness! Follow me!"
+          ],
+          "minionsHateAttacker": false
+        },
+        {
+          "leaderNpcId": 21524,
+          "minionNpcIds": [21525],
+          "minionsHateAttacker": true
+        },
+        {
+          "leaderNpcId": 21531,
+          "minionNpcIds": [21658],
+          "minionsHateAttacker": true
+        },
+        {
+          "leaderNpcId": 21539,
+          "minionNpcIds": [21540],
+          "minionsHateAttacker": true
+        }
+      ]
     }
   ]
 }

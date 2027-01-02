@@ -4,7 +4,7 @@ using Fineage.Zone.Combat;
 namespace Fineage.Zone.World;
 
 /// <summary>
-/// aCis Interlude C6 <c>L2AttackableAIScript</c> group hooks: <c>Monastery</c>, <c>SeeThroughSilentMove</c> (#1734).
+/// aCis Interlude C6 <c>L2AttackableAIScript</c> group hooks: <c>Monastery</c>, <c>SeeThroughSilentMove</c>, flee/summon (#1734).
 /// </summary>
 public sealed partial class ZoneWorld
 {

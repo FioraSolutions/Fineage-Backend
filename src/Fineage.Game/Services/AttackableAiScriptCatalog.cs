@@ -23,20 +23,64 @@ public sealed class AttackableAiScriptCatalog
     AttackableAiScriptCatalog(
         FrozenSet<int> seeThroughSilentMoveNpcIds,
         FrozenSet<int> monasteryWeaponGateNpcIds,
-        FrozenSet<int> monasteryAggDamageReactionNpcIds)
+        FrozenSet<int> monasteryAggDamageReactionNpcIds,
+        FrozenSet<int> fleeingVictimNpcIds,
+        FrozenSet<int> fleeingElpyNpcIds,
+        int fleeVictimMaxOffset,
+        int fleeElpyMaxOffset,
+        FrozenSet<int> olMahumGeneralNpcIds,
+        string olMahumFirstAttackShout,
+        IReadOnlyList<string> olMahumLowHpShouts,
+        double olMahumLowHpRatio,
+        int olMahumLowHpShoutChancePercent,
+        FrozenDictionary<int, SummonMinionWaveDef> summonMinionWaves)
     {
         SeeThroughSilentMoveNpcIds = seeThroughSilentMoveNpcIds;
         MonasteryWeaponGateNpcIds = monasteryWeaponGateNpcIds;
         MonasteryAggDamageReactionNpcIds = monasteryAggDamageReactionNpcIds;
+        FleeingVictimNpcIds = fleeingVictimNpcIds;
+        FleeingElpyNpcIds = fleeingElpyNpcIds;
+        FleeVictimMaxOffset = fleeVictimMaxOffset;
+        FleeElpyMaxOffset = fleeElpyMaxOffset;
+        OlMahumGeneralNpcIds = olMahumGeneralNpcIds;
+        OlMahumFirstAttackShout = olMahumFirstAttackShout;
+        OlMahumLowHpShouts = olMahumLowHpShouts;
+        OlMahumLowHpRatio = olMahumLowHpRatio;
+        OlMahumLowHpShoutChancePercent = olMahumLowHpShoutChancePercent;
+        SummonMinionWaves = summonMinionWaves;
     }
 
     public FrozenSet<int> SeeThroughSilentMoveNpcIds { get; }
     public FrozenSet<int> MonasteryWeaponGateNpcIds { get; }
     public FrozenSet<int> MonasteryAggDamageReactionNpcIds { get; }
+    public FrozenSet<int> FleeingVictimNpcIds { get; }
+    public FrozenSet<int> FleeingElpyNpcIds { get; }
+    public int FleeVictimMaxOffset { get; }
+    public int FleeElpyMaxOffset { get; }
+    public FrozenSet<int> OlMahumGeneralNpcIds { get; }
+    public string OlMahumFirstAttackShout { get; }
+    public IReadOnlyList<string> OlMahumLowHpShouts { get; }
+    public double OlMahumLowHpRatio { get; }
+    public int OlMahumLowHpShoutChancePercent { get; }
+    public FrozenDictionary<int, SummonMinionWaveDef> SummonMinionWaves { get; }
 
     public bool SeeThroughSilentMove(int npcId) => SeeThroughSilentMoveNpcIds.Contains(npcId);
     public bool MonasteryWeaponGate(int npcId) => MonasteryWeaponGateNpcIds.Contains(npcId);
     public bool MonasteryAggDamageReaction(int npcId) => MonasteryAggDamageReactionNpcIds.Contains(npcId);
+    public bool FleeingVictim(int npcId) => FleeingVictimNpcIds.Contains(npcId);
+    public bool FleeingElpy(int npcId) => FleeingElpyNpcIds.Contains(npcId);
+    public bool OlMahumGeneral(int npcId) => OlMahumGeneralNpcIds.Contains(npcId);
+    public bool TrySummonMinionWave(int leaderNpcId, out SummonMinionWaveDef wave)
+    {
+        if (SummonMinionWaves.TryGetValue(leaderNpcId, out var found))
+        {
+            wave = found;
+            return true;
+        }
+
+        wave = null!;
+        return false;
+    }
 
     public static AttackableAiScriptCatalog LoadDefault()
     {
@@ -57,6 +101,16 @@ public sealed class AttackableAiScriptCatalog
         var seeThrough = new HashSet<int>();
         var monasteryGate = new HashSet<int>();
         var monasteryAgg = new HashSet<int>();
+        var fleeVictim = new HashSet<int>();
+        var fleeElpy = new HashSet<int>();
+        int fleeVictimOffset = 40;
+        int fleeElpyOffset = 200;
+        var olMahumIds = new HashSet<int>();
+        string olMahumFirst = "I will definitely repay this humiliation!";
+        var olMahumLow = new List<string>();
+        double olMahumLowRatio = 0.5;
+        int olMahumLowChance = 50;
+        var summonWaves = new Dictionary<int, SummonMinionWaveDef>();
 
         foreach (var row in file.Scripts)
         {
@@ -73,12 +127,92 @@ public sealed class AttackableAiScriptCatalog
                 AddNpcIds(source, id, row.MonasteryWeaponGateNpcIds, monasteryGate);
                 AddNpcIds(source, id, row.MonasteryAggDamageReactionNpcIds, monasteryAgg);
             }
+            else if (id.Equals("FleeingNpc", StringComparison.OrdinalIgnoreCase))
+            {
+                AddNpcIds(source, id, row.FleeingVictimNpcIds, fleeVictim);
+                AddNpcIds(source, id, row.FleeingElpyNpcIds, fleeElpy);
+                if (row.FleeVictimMaxOffset is > 0)
+                    fleeVictimOffset = row.FleeVictimMaxOffset.Value;
+                if (row.FleeElpyMaxOffset is > 0)
+                    fleeElpyOffset = row.FleeElpyMaxOffset.Value;
+            }
+            else if (id.Equals("OlMahumGeneral", StringComparison.OrdinalIgnoreCase))
+            {
+                AddNpcIds(source, id, row.NpcIds, olMahumIds);
+                if (!string.IsNullOrWhiteSpace(row.OlMahumFirstAttackShout))
+                    olMahumFirst = row.OlMahumFirstAttackShout.Trim();
+                if (row.OlMahumLowHpShouts != null)
+                {
+                    foreach (string line in row.OlMahumLowHpShouts)
+                    {
+                        if (string.IsNullOrWhiteSpace(line))
+                            throw new InvalidDataException($"{source} script '{id}' has an empty olMahumLowHpShouts entry.");
+                        olMahumLow.Add(line.Trim());
+                    }
+                }
+
+                if (row.OlMahumLowHpRatio is > 0 and <= 1)
+                    olMahumLowRatio = row.OlMahumLowHpRatio.Value;
+                if (row.OlMahumLowHpShoutChancePercent is >= 0 and <= 100)
+                    olMahumLowChance = row.OlMahumLowHpShoutChancePercent.Value;
+            }
+            else if (id.Equals("SummonMinions", StringComparison.OrdinalIgnoreCase))
+            {
+                if (row.SummonMinionWaves == null)
+                    throw new InvalidDataException($"{source} script '{id}' needs summonMinionWaves.");
+                foreach (var waveRow in row.SummonMinionWaves)
+                {
+                    if (waveRow.LeaderNpcId <= 0)
+                        throw new InvalidDataException($"{source} script '{id}' has a non-positive leaderNpcId.");
+                    if (waveRow.MinionNpcIds is not { Count: > 0 })
+                        throw new InvalidDataException($"{source} script '{id}' leader {waveRow.LeaderNpcId} needs minionNpcIds.");
+                    var minions = new int[waveRow.MinionNpcIds.Count];
+                    for (int i = 0; i < minions.Length; i++)
+                    {
+                        int mid = waveRow.MinionNpcIds[i];
+                        if (mid <= 0)
+                            throw new InvalidDataException($"{source} script '{id}' leader {waveRow.LeaderNpcId} lists non-positive minion {mid}.");
+                        minions[i] = mid;
+                    }
+
+                    IReadOnlyList<string>? shouts = null;
+                    if (waveRow.LeaderShoutLines is { Count: > 0 })
+                    {
+                        var lines = new string[waveRow.LeaderShoutLines.Count];
+                        for (int i = 0; i < lines.Length; i++)
+                        {
+                            if (string.IsNullOrWhiteSpace(waveRow.LeaderShoutLines[i]))
+                                throw new InvalidDataException($"{source} script '{id}' leader {waveRow.LeaderNpcId} has an empty leaderShoutLines entry.");
+                            lines[i] = waveRow.LeaderShoutLines[i].Trim();
+                        }
+
+                        shouts = lines;
+                    }
+
+                    bool hate = waveRow.MinionsHateAttacker ?? true;
+                    if (!summonWaves.TryAdd(waveRow.LeaderNpcId, new SummonMinionWaveDef(minions, shouts, hate)))
+                        throw new InvalidDataException($"{source} script '{id}' lists leaderNpcId {waveRow.LeaderNpcId} twice.");
+                }
+            }
         }
+
+        if (olMahumLow.Count == 0)
+            olMahumLow.Add("Come on, Ill take you on!");
 
         return new AttackableAiScriptCatalog(
             seeThrough.ToFrozenSet(),
             monasteryGate.ToFrozenSet(),
-            monasteryAgg.ToFrozenSet());
+            monasteryAgg.ToFrozenSet(),
+            fleeVictim.ToFrozenSet(),
+            fleeElpy.ToFrozenSet(),
+            fleeVictimOffset,
+            fleeElpyOffset,
+            olMahumIds.ToFrozenSet(),
+            olMahumFirst,
+            olMahumLow,
+            olMahumLowRatio,
+            olMahumLowChance,
+            summonWaves.ToFrozenDictionary());
     }
 
     static void AddNpcIds(string source, string scriptId, IReadOnlyList<int>? ids, HashSet<int> into)
@@ -97,8 +231,24 @@ public sealed class AttackableAiScriptCatalog
     public static AttackableAiScriptCatalog Empty { get; } = new(
         FrozenSet<int>.Empty,
         FrozenSet<int>.Empty,
-        FrozenSet<int>.Empty);
+        FrozenSet<int>.Empty,
+        FrozenSet<int>.Empty,
+        FrozenSet<int>.Empty,
+        40,
+        200,
+        FrozenSet<int>.Empty,
+        "I will definitely repay this humiliation!",
+        ["Come on, Ill take you on!"],
+        0.5,
+        50,
+        FrozenDictionary<int, SummonMinionWaveDef>.Empty);
 }
+
+/// <summary>aCis <c>SummonMinions</c> leader → minion wave (#1734).</summary>
+public sealed record SummonMinionWaveDef(
+    int[] MinionNpcIds,
+    IReadOnlyList<string>? LeaderShoutLines,
+    bool MinionsHateAttacker);
 
 sealed class AttackableAiScriptFile
 {
@@ -112,4 +262,21 @@ sealed class AttackableAiScriptRow
     public List<int>? NpcIds { get; set; }
     public List<int>? MonasteryWeaponGateNpcIds { get; set; }
     public List<int>? MonasteryAggDamageReactionNpcIds { get; set; }
+    public List<int>? FleeingVictimNpcIds { get; set; }
+    public List<int>? FleeingElpyNpcIds { get; set; }
+    public int? FleeVictimMaxOffset { get; set; }
+    public int? FleeElpyMaxOffset { get; set; }
+    public string? OlMahumFirstAttackShout { get; set; }
+    public List<string>? OlMahumLowHpShouts { get; set; }
+    public double? OlMahumLowHpRatio { get; set; }
+    public int? OlMahumLowHpShoutChancePercent { get; set; }
+    public List<SummonMinionWaveRow>? SummonMinionWaves { get; set; }
+}
+
+sealed class SummonMinionWaveRow
+{
+    public int LeaderNpcId { get; set; }
+    public List<int>? MinionNpcIds { get; set; }
+    public List<string>? LeaderShoutLines { get; set; }
+    public bool? MinionsHateAttacker { get; set; }
 }
