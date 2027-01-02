@@ -1,5 +1,5 @@
 {
-  "reference": "Mobius CT0 Interlude data/CursedWeapons.xml",
+  "reference": "aCis Interlude C6 data/xml/cursedWeapons.xml (dropRate per 100000, duration in minutes)",
   "blades": [
     {
       "itemId": 8190,
@@ -8,8 +8,9 @@
       "transformId": 301,
       "disappearChance": 50,
       "dropRate": 1,
-      "durationMinutes": 300,
-      "durationLostMinutes": 3,
+      "durationMinMinutes": 72,
+      "durationMaxMinutes": 72,
+      "durationLostMinutes": 24,
       "stageKills": 10
     },
     {
@@ -19,8 +20,9 @@
       "transformId": 302,
       "disappearChance": 50,
       "dropRate": 1,
-      "durationMinutes": 300,
-      "durationLostMinutes": 3,
+      "durationMinMinutes": 72,
+      "durationMaxMinutes": 72,
+      "durationLostMinutes": 24,
       "stageKills": 10
     }
   ]

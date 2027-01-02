@@ -17,6 +17,8 @@ public sealed class CursedWeaponsTests
         Assert.Equal(3603, zariche.SkillId);
         Assert.True(catalog.TryGet(OlympiadProtocol.Akamanah, out var akamanah));
         Assert.Equal(3629, akamanah.SkillId);
+        Assert.Equal(24, zariche.DurationLostMinutes);
+        Assert.Equal(72, zariche.DurationMinMinutes);
     }
 
     [Fact]

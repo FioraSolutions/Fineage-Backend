@@ -69,6 +69,14 @@ public sealed class CursedWeaponsCatalog
         {
             if (row.ItemId <= 0 || row.SkillId <= 0)
                 throw new InvalidDataException($"Invalid cursed weapon row item={row.ItemId} skill={row.SkillId}.");
+            int durationMin = row.DurationMinMinutes > 0 ? row.DurationMinMinutes : row.DurationMinutes;
+            int durationMax = row.DurationMaxMinutes > 0 ? row.DurationMaxMinutes : row.DurationMinutes;
+            if (durationMin <= 0 || durationMax <= 0)
+                throw new InvalidDataException(
+                    $"Cursed weapon {row.ItemId} needs durationMinMinutes/durationMaxMinutes or durationMinutes.");
+            if (durationMax < durationMin)
+                throw new InvalidDataException(
+                    $"Cursed weapon {row.ItemId} durationMaxMinutes ({durationMax}) < durationMinMinutes ({durationMin}).");
             blades.Add(new CursedWeaponDefinition(
                 row.ItemId,
                 row.Name ?? "",
@@ -76,7 +84,8 @@ public sealed class CursedWeaponsCatalog
                 row.TransformId,
                 row.DisappearChance,
                 row.DropRate,
-                row.DurationMinutes,
+                durationMin,
+                durationMax,
                 row.DurationLostMinutes,
                 row.StageKills));
         }
@@ -98,6 +107,8 @@ public sealed class CursedWeaponsCatalog
         public int DisappearChance { get; set; }
         public int DropRate { get; set; }
         public int DurationMinutes { get; set; }
+        public int DurationMinMinutes { get; set; }
+        public int DurationMaxMinutes { get; set; }
         public int DurationLostMinutes { get; set; }
         public int StageKills { get; set; }
     }
@@ -110,6 +121,15 @@ public sealed record CursedWeaponDefinition(
     int TransformId,
     int DisappearChance,
     int DropRate,
-    int DurationMinutes,
+    int DurationMinMinutes,
+    int DurationMaxMinutes,
     int DurationLostMinutes,
-    int StageKills);
+    int StageKills)
+{
+    public int RollDurationMinutes(Random rng)
+    {
+        if (DurationMaxMinutes <= DurationMinMinutes)
+            return DurationMinMinutes;
+        return rng.Next(DurationMinMinutes, DurationMaxMinutes + 1);
+    }
+}

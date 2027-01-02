@@ -1,6 +1,7 @@
 using Fineage.Game;
 using Fineage.Game.Economy;
 using Fineage.Protocol;
+using Fineage.Zone.CursedWeapons;
 using Fineage.Zone.Inventory;
 
 namespace Fineage.Zone.World;
@@ -95,6 +96,9 @@ public sealed partial class ZoneWorld
         // Unequip skips conditions. There is no cast state, so weapon changes are not deferred.
         if (!item.IsEquipped && Restriction(player, item) is { } denied)
             return denied;
+        if (item.IsEquipped
+            && CursedWeaponGearRules.UnequipBlockedError(WieldsCursedWeapon(player), item.ItemId) is { } curseUnequip)
+            return curseUnequip;
 
         var before = PaperdollSnapshot(player.Inventory);
         try
@@ -142,6 +146,8 @@ public sealed partial class ZoneWorld
         if (GearRules.UnequipEmptyError(item != null) is { } emptyError)
             return emptyError;
         var liveItem = item!;
+        if (CursedWeaponGearRules.UnequipBlockedError(WieldsCursedWeapon(player), liveItem.ItemId) is { } curseError)
+            return curseError;
 
         var before = PaperdollSnapshot(player.Inventory);
         player.Inventory.Unequip(liveItem);

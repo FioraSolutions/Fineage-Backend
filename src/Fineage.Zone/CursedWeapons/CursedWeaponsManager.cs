@@ -149,7 +149,7 @@ public sealed class CursedWeaponsManager
     }
 
     public static bool NpcExcludedFromDrop(string npcType) =>
-        npcType is "Defender" or "Guard" or "GrandBoss" or "FeedableBeast" or "FortCommander";
+        npcType is "Defender" or "Guard" or "GrandBoss" or "RaidBoss" or "FeedableBeast" or "FortCommander";
 
     public static int TransformFor(int itemId) => itemId switch
     {
