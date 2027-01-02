@@ -16,8 +16,14 @@ namespace Fineage.Zone.World;
 /// </summary>
 public sealed partial class ZoneWorld
 {
-    /// <summary>The player's clan from the clan table (the entity's cached field can lag behind a reload).</summary>
-    int SiegeClanOf(ZoneEntity entity) => entity.Kind == ZoneEntityKind.Player ? ClanIdFor(entity.ObjectId) : 0;
+    /// <summary>The player's clan from the clan table, falling back to the entity field Mobius keeps on the pledge member.</summary>
+    int SiegeClanOf(ZoneEntity entity)
+    {
+        if (entity.Kind != ZoneEntityKind.Player)
+            return 0;
+        int id = ClanIdFor(entity.ObjectId);
+        return id != 0 ? id : entity.ClanId;
+    }
 
     /// <summary>Mobius Doors.xml id → live door entity object id (castle gates, clan hall gates, siegable hall gates).</summary>
     readonly Dictionary<int, int> _liveDoors = [];
@@ -604,6 +610,15 @@ public sealed partial class ZoneWorld
     {
         using (_affinity.Step())
         {
+            var replaceIds = new HashSet<int>(table.All.Select(static g => g.Id));
+            foreach (int doorId in replaceIds)
+            {
+                if (_liveDoors.Remove(doorId, out int objectId) && _byId.TryGetValue(objectId, out var existing))
+                    DespawnNpc(existing);
+                _doorAutoCloseAtMs.Remove(doorId);
+                _doorCycleNextMs.Remove(doorId);
+            }
+
             Doors = table;
             _ownDoorTable = false;
             SpawnCastleDoors();

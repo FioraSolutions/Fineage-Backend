@@ -138,7 +138,10 @@ public sealed partial class ZoneWorld
 
         var unlink = new UnlinkPersistSnapshot(session, live);
         if (SummonOf(live) is { } summon && summon.Summon?.Pet != null)
+        {
             petControlObjectId = summon.Summon.Pet.ControlObjectId;
+            StorePet(live, summon, commitBag: true);
+        }
 
         StageUnlinkCharacterSnapshots(unlink);
         StageUnlinkEconomyDirty(unlink);
