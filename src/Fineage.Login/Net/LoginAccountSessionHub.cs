@@ -43,6 +43,27 @@ public sealed class LoginAccountSessionHub
             _live.TryRemove(key, out _);
     }
 
+    /// <summary>Ends live login TCP sessions for moderation (antibot admin HTTP).</summary>
+    public int DisconnectAccounts(IReadOnlyList<string> accounts)
+    {
+        if (accounts.Count == 0)
+            return 0;
+        int kicked = 0;
+        foreach (string account in accounts)
+        {
+            if (string.IsNullOrWhiteSpace(account))
+                continue;
+            string key = account.Trim();
+            if (_live.TryRemove(key, out NetConnection? live))
+            {
+                DisconnectSuperseded(live, key);
+                kicked++;
+            }
+        }
+
+        return kicked;
+    }
+
     static void DisconnectSuperseded(NetConnection prior, string account)
     {
         try

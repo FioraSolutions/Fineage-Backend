@@ -93,6 +93,24 @@ public sealed class BotSuspicionTelemetryHub
     public IReadOnlyList<BotSuspicionSnapshot> GetFlaggedSnapshots(int minScore, int limit, long nowUnixMs) =>
         BotSuspicionScorer.GetFlaggedSnapshots(_characters, minScore, limit, nowUnixMs);
 
+    public bool TryGetSessionStats(int characterObjectId, long nowUnixMs, out BotSuspicionSessionStats stats)
+    {
+        if (!_characters.TryGetValue(characterObjectId, out BotSuspicionCharacterTelemetry? state))
+        {
+            stats = null!;
+            return false;
+        }
+
+        var times = new List<long>(BotSuspicionCharacterTelemetry.ActionTimestampCapacity);
+        state.CopyActionTimes(times);
+        stats = new BotSuspicionSessionStats(
+            times.Count,
+            state.ContinuousActiveMilliseconds(nowUnixMs),
+            state.InstantSpawnReactionHits,
+            state.MultiboxSyncHits);
+        return true;
+    }
+
     bool TryGetOrCreate(in BotSuspicionSessionContext ctx, out BotSuspicionCharacterTelemetry state)
     {
         if (ctx.CharacterObjectId <= 0)

@@ -18,6 +18,8 @@ public sealed partial class NetLoginServer
     readonly IZoneStatusSource _zoneStatus;
     readonly LoginAccountSessionHub _accountSessions = new();
 
+    public LoginAccountSessionHub AccountSessions => _accountSessions;
+
     public NetLoginServer(
         LoginService service,
         TimeProvider time,

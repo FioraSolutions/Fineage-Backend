@@ -163,7 +163,8 @@ public static partial class Cli
                 httpSecurity,
                 TimeProvider.System,
                 zoneStatus: zoneStatus,
-                health: loginHealth).ConfigureAwait(false);
+                health: loginHealth,
+                loginSessions: netLogin.AccountSessions).ConfigureAwait(false);
             zoneProbe = null;
         }
         catch (Exception ex)

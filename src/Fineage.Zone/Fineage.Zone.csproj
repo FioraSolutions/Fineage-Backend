@@ -2,6 +2,7 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <RootNamespace>Fineage.Zone</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
     <!-- PR10 #867: Server GC + tiered PGO for long-lived simulation (DATAS stays on; no DOTNET_GCDynamicAdaptationMode=0). -->
     <ServerGarbageCollection>true</ServerGarbageCollection>
     <ConcurrentGarbageCollection>true</ConcurrentGarbageCollection>
@@ -10,6 +11,9 @@
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Fineage.Zone.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Fineage.Game\Fineage.Game.csproj" />

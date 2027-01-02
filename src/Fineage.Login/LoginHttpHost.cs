@@ -15,6 +15,8 @@ using Fineage.Accounts;
 using Fineage.Accounts.Security;
 using Fineage.Net.Host;
 using Fineage.Login.Cabinet;
+using Fineage.Login.Net;
+using Fineage.Game.Admin;
 using Fineage.Protocol.Health;
 
 namespace Fineage.Login;
@@ -69,7 +71,8 @@ public sealed class LoginHttpHost : IAsyncDisposable
         TimeProvider time,
         CancellationToken ct = default,
         IZoneStatusSource? zoneStatus = null,
-        HealthBoard? health = null)
+        HealthBoard? health = null,
+        LoginAccountSessionHub? loginSessions = null)
     {
         ArgumentNullException.ThrowIfNull(security);
         ArgumentNullException.ThrowIfNull(time);
@@ -194,6 +197,8 @@ public sealed class LoginHttpHost : IAsyncDisposable
             (http, token, characterId) => HandleCabinetInventoryAsync(http, token, service, characterId));
         MapWebAuthOptions(app, "/api/cabinet/characters/{characterId:int}/inventory");
 
+        MapAdminAntibotLoginKick(app, loginSessions);
+
         try
         {
             await app.StartAsync(ct).ConfigureAwait(false);
@@ -313,6 +318,34 @@ public sealed class LoginHttpHost : IAsyncDisposable
         app.MapGet(path, (HttpContext http, CancellationToken token, int characterId) => handler(http, token, characterId))
             .WithMetadata(new LandingWebAuthEndpoint());
     }
+
+    static void MapAdminAntibotLoginKick(WebApplication app, LoginAccountSessionHub? loginSessions)
+    {
+        if (loginSessions == null)
+            return;
+        string? token = AdminHttpBearerAuth.ReadConfiguredToken();
+        app.MapPost("/api/admin/antibot/disconnect-login-sessions", async (HttpContext http, CancellationToken ct) =>
+        {
+            if (!AdminHttpBearerAuth.TryValidate(http.Request.Headers.Authorization, token, out _))
+                return Results.Json(new { ok = false, error = "unauthorized" }, statusCode: StatusCodes.Status401Unauthorized);
+            LoginKickBody? body;
+            try
+            {
+                body = await http.Request.ReadFromJsonAsync<LoginKickBody>(cancellationToken: ct).ConfigureAwait(false);
+            }
+            catch
+            {
+                body = null;
+            }
+
+            if (body?.Accounts == null || body.Accounts.Count == 0)
+                return Results.Json(new { ok = false, error = "invalid_body" }, statusCode: StatusCodes.Status400BadRequest);
+            int kicked = loginSessions.DisconnectAccounts(body.Accounts);
+            return Results.Json(new { ok = true, kicked });
+        });
+    }
+
+    sealed record LoginKickBody(IReadOnlyList<string> Accounts);
 
     static Func<RequestDelegate, RequestDelegate> NormalizeLandingAuthPathMiddleware() =>
         next => async http =>

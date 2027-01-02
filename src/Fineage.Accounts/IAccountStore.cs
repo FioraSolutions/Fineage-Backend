@@ -60,6 +60,17 @@ public interface IAccountStore
     /// <summary>Updates playtime accumulator for tests and future session accounting.</summary>
     bool TrySetTotalPlaytimeSeconds(string account, long totalPlaytimeSeconds);
 
+    /// <summary>Sets the economy-freeze flag (antibot admin). False when the account does not exist.</summary>
+    bool TrySetAccountEconomyFrozen(string account, bool economyFrozen);
+
+    /// <summary>Sets <c>reverify_required</c> without changing other verification fields.</summary>
+    bool TrySetAccountReverifyRequired(string account, bool reverifyRequired);
+
+    /// <summary>
+    /// Every account sharing <paramref name="account"/>'s telegram id or phone hash (including the seed when it exists).
+    /// </summary>
+    IReadOnlyList<string> ListAccountsLinkedByVerification(string account);
+
     CreateCharacterStatus TryAddCharacter(
         string account,
         string name,

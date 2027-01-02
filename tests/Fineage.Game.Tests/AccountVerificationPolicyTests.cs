@@ -74,6 +74,17 @@ public sealed class AccountVerificationPolicyTests
             AccountVerificationSnapshot.Unverified));
     }
 
+    [Fact]
+    public void Economy_freeze_blocks_trade_even_when_verified()
+    {
+        var frozen = Verified with { EconomyFrozen = true };
+        Assert.NotNull(AccountVerificationPolicy.RefusalForAction(
+            AccountVerificationRestrictedAction.Trade,
+            80,
+            0,
+            frozen));
+    }
+
     sealed class EnvScope : IDisposable
     {
         readonly string? _prior;

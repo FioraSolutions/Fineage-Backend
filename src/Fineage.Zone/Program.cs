@@ -18,6 +18,9 @@ using Fineage.Zone.SevenSigns;
 using Fineage.Zone.World;
 using Fineage.Accounts.Persistence;
 using Fineage.Zone.Persistence;
+using Fineage.Game.Admin;
+using Fineage.Zone.Admin;
+using Fineage.Zone.Security;
 
 if (args.Contains("--selftest"))
 {
@@ -253,6 +256,31 @@ catch (Exception ex) when (ex is InvalidOperationException or RequiredDataExcept
     return;
 }
 world.StartSimulation(shutdown.Token);
+
+int adminHttpPort = ZoneAdminHttpSettings.ResolvePort(
+    Environment.GetEnvironmentVariable(ZoneAdminHttpSettings.PortVariable),
+    out string? adminHttpPortError);
+if (adminHttpPortError != null)
+    Console.Error.WriteLine($"[ZONE] ignoring {ZoneAdminHttpSettings.PortVariable}: {adminHttpPortError}");
+
+var adminHttpAuth = new ZoneAdminHttpAuth(AdminHttpBearerAuth.ReadConfiguredToken(), adminPolicy, webTokens: null);
+ILoginSessionKicker loginSessionKicker = ResolveLoginSessionKicker(adminHttpAuth);
+await using ZoneAdminHttpHost? adminHttp = adminHttpPort > 0
+    ? await ZoneAdminHttpHost.TryStartAsync(
+        world,
+        adminHttpAuth,
+        loginSessionKicker,
+        IPAddress.Loopback,
+        adminHttpPort,
+        shutdown.Token)
+    : null;
+if (adminHttp != null)
+    Console.WriteLine($"[ZONE] antibot admin HTTP {adminHttp.BaseUrl}{AdminAntibotUi.PagePath}");
+else if (adminHttpPort > 0 && adminHttpAuth.Enabled)
+    Console.Error.WriteLine("[ZONE] antibot admin HTTP failed to start (see errors above)");
+else if (adminHttpPort > 0)
+    Console.WriteLine($"[ZONE] antibot admin HTTP disabled ({AdminHttpBearerAuth.AdminTokenVariable} unset)");
+
 FineageTelemetry.OnlineCount = () => world.OnlinePlayerCount;
 FineageTelemetry.CommandIngressDepth = () => world.CommandIngressQueuedDepth;
 FineageTelemetry.BeforeMetricsScrape = world.PublishLedgerInvariantsForMetrics;
@@ -351,6 +379,18 @@ finally
         Console.Error.WriteLine($"[ZONE] shutdown economy reconcile: {ex.Message}");
         Environment.ExitCode = 1;
     }
+}
+
+static ILoginSessionKicker ResolveLoginSessionKicker(ZoneAdminHttpAuth adminHttpAuth)
+{
+    if (!adminHttpAuth.Enabled)
+        return NoopLoginSessionKicker.Instance;
+    string? kickUrl = Environment.GetEnvironmentVariable(ZoneAdminHttpSettings.LoginKickUrlVariable);
+    if (string.IsNullOrWhiteSpace(kickUrl))
+        return NoopLoginSessionKicker.Instance;
+    string token = AdminHttpBearerAuth.ReadConfiguredToken()
+        ?? throw new InvalidOperationException($"{AdminHttpBearerAuth.AdminTokenVariable} required when {ZoneAdminHttpSettings.LoginKickUrlVariable} is set");
+    return new HttpLoginSessionKicker(new HttpClient(), new Uri(kickUrl.Trim()), token);
 }
 
 static string? Arg(string[] args, string name)
