@@ -374,6 +374,9 @@ public sealed partial class ZoneWorld
         if (SignetSkillIds.Contains(request.SkillId))
             return TrySkillUseSignet(session, player, request, liveTemplate, liveLevelData, level, now);
 
+        if (string.Equals(liveTemplate.AcisSkillType, "BEAST_FEED", StringComparison.OrdinalIgnoreCase))
+            return TrySkillUseBeastFeed(session, player, request, liveTemplate, liveLevelData, level, now);
+
         if (_skillEffects.TryGet(request.SkillId, out var openRows) && HasOpenChest(openRows))
             return TrySkillUseOpenChest(session, player, request, liveTemplate, liveLevelData, level, now);
 
