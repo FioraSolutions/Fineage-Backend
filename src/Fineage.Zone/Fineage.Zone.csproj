@@ -129,6 +129,8 @@
     <Content Include="..\..\data\clan-hall-spawns.json" Link="data\clan-hall-spawns.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\data\henna.json" Link="data\henna.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\data\armor-sets.json" Link="data\armor-sets.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\data\attackable-ai-scripts.json" Link="data\attackable-ai-scripts.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\data\feedable-beasts.json" Link="data\feedable-beasts.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\data\item-equip-skills.json" Link="data\item-equip-skills.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

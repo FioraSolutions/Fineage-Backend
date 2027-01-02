@@ -78871,7 +78871,7 @@
       "operateType": "A1",
       "targetType": "SELF",
       "castRange": 40,
-      "reuseDelayMs": 50,
+      "reuseDelayMs": 0,
       "levelData": [
         {
           "level": 1,
@@ -79214,7 +79214,7 @@
       "operateType": "A1",
       "targetType": "ONE",
       "castRange": 40,
-      "reuseDelayMs": 0,
+      "reuseDelayMs": 500,
       "effectRange": 400,
       "levelData": [
         {
@@ -79242,7 +79242,7 @@
       "operateType": "A1",
       "targetType": "ONE",
       "castRange": 40,
-      "reuseDelayMs": 0,
+      "reuseDelayMs": 500,
       "effectRange": 400,
       "levelData": [
         {

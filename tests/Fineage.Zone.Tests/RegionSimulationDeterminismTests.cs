@@ -24,14 +24,15 @@ public sealed class RegionSimulationDeterminismTests
     [
         "commands", "game-time", "client-teleport-pending", "movement.player", "sit-transitions", "arena", "npc.paths", "npc.random-animation", "movement.npc", "movement.settled", "random-walk", "pending-hits", "melee-hits", "pvp-flags",
         "auto-attacks", "pending-casts", "queued-moves", "trade-range", "request-expiry", "party", "pending-pickups", "pending-talks", "quest-timers",
-        "quest-low-hp",
+        "feedable-mad-cow", "quest-low-hp",
         "wedding-teleport", "fear", "aggression", "leash", "mob-attacks", "summons", "cubics", "duels", "corpse-decay", "quest-spawns", "signets", "skill-channels", "attack-stance",
-        "force-charge-decay", "ground-expiry", "environment.zones", "punishment", "door-auto-close", "cursed-weapons"
+        "force-charge-decay", "ground-expiry", "environment.zones", "punishment", "door-auto-close", "cursed-weapons",
+        "sailren-nest", "four-sepulchers"
     ];
 
     static readonly string[] LegacySimulationOrder =
     [
-        "regen.players", "regen.npcs", "ledger-delete-outbox", "spawns", "abnormals", "stat-broadcast", "bosses", "dimensional-rift", "clan.dissolutions", "clan.hall-auctions",
+        "regen.players", "regen.npcs", "ledger-delete-outbox", "spawns", "abnormals", "stat-broadcast", "bot-suspicion-pulse", "bosses", "dimensional-rift", "clan.dissolutions", "clan.hall-auctions",
         "clan.hall-functions",
         "sieges", "clan.ch-sieges", "manor", "fishing", "lottery", "fishing-championship", "monster-race", "seven-signs", "seven-signs-festival", "mammon", "olympiad"
     ];

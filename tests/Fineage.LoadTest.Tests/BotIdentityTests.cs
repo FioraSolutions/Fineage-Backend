@@ -1,3 +1,4 @@
+using System.IO;
 using System.Net;
 using System.Net.Sockets;
 using Fineage.Accounts;
@@ -94,11 +95,14 @@ public sealed class BotIdentityTests
         await using var login = await SharedLoginHarness.StartAsync("s115400000", "s115500000");
 
         var firstStats = new BotStats { BotId = 0 };
-        await using (var first = new FineageBotClient(Scenario(login.Port, "s1154"), 0, firstStats, new BotPeerDirectory()))
+        await using (var first = new FineageBotClient(Scenario(login.Port, "s1154"), 0, firstStats, new BotPeerDirectory())
+        {
+            PlaintextTransport = true
+        })
         {
             var ex = await Assert.ThrowsAnyAsync<Exception>(
                 () => first.ConnectAndEnterAsync(CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(10)));
-            Assert.IsAssignableFrom<SocketException>(ex);
+            AssertConnectionRefused(ex);
             Assert.Equal("zone_connect", firstStats.EntryPhase);
         }
 
@@ -107,11 +111,14 @@ public sealed class BotIdentityTests
         Assert.Equal("s115400000", created!.Account);
 
         var secondStats = new BotStats { BotId = 0 };
-        await using (var second = new FineageBotClient(Scenario(login.Port, "s1155"), 0, secondStats, new BotPeerDirectory()))
+        await using (var second = new FineageBotClient(Scenario(login.Port, "s1155"), 0, secondStats, new BotPeerDirectory())
+        {
+            PlaintextTransport = true
+        })
         {
             var ex = await Assert.ThrowsAnyAsync<Exception>(
                 () => second.ConnectAndEnterAsync(CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(10)));
-            Assert.IsAssignableFrom<SocketException>(ex);
+            AssertConnectionRefused(ex);
             Assert.Equal("zone_connect", secondStats.EntryPhase);
         }
 
@@ -133,16 +140,34 @@ public sealed class BotIdentityTests
                 HumanClasses.SexMale, out _));
 
         var stats = new BotStats { BotId = 0 };
-        await using var bot = new FineageBotClient(Scenario(login.Port, prefix), 0, stats, new BotPeerDirectory());
+        await using var bot = new FineageBotClient(Scenario(login.Port, prefix), 0, stats, new BotPeerDirectory())
+        {
+            PlaintextTransport = true
+        };
 
         var ex = await Assert.ThrowsAnyAsync<Exception>(
             () => bot.ConnectAndEnterAsync(CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(10)));
 
-        Assert.IsAssignableFrom<SocketException>(ex);
+        AssertConnectionRefused(ex);
         Assert.Equal("zone_connect", stats.EntryPhase);
         Assert.NotNull(login.Store.FindByCharacterName("LegacyHero"));
         // No second character was created under the prefix-derived name.
         Assert.Null(login.Store.FindByCharacterName(BotIdentity.CharacterName(prefix, 0)));
+    }
+
+    static void AssertConnectionRefused(Exception ex)
+    {
+        for (Exception? cur = ex; cur is not null; cur = cur.InnerException)
+        {
+            if (cur is SocketException)
+                return;
+            // .NET 10 may surface a dead zone port as transport EOF instead of a refused socket (no zone server).
+            if (cur is IOException io && io.Message.Contains("transport stream", StringComparison.OrdinalIgnoreCase))
+                return;
+        }
+
+        Assert.Fail(
+            $"Expected zone-connect failure (SocketException or transport IOException in chain), got {ex.GetType().Name}: {ex.Message}");
     }
 
     static LoadScenario Scenario(int loginPort, string prefix) => new()

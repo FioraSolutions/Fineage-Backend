@@ -11,8 +11,47 @@ public static class SpawnTerritoryPlacement
         PointInRing(x, y, territory.Nodes) && !InAnyBanned(x, y, territory.Banned);
 
     /// <summary>
-    /// Picks a uniform random point inside the territory, snaps Z with geodata when present, and rejects blocked cells.
+    /// Mobius/aCis territory rows ship an anchor <c>x/y/z</c> inside the polygon. Prefer it when geodata is present:
+    /// aCis uses <see cref="GeoEngine.GetHeight"/> at <see cref="SpawnTerritoryDefinition.SampleHeightZ"/>.
     /// </summary>
+    public static bool TryAcceptAuthoredPoint(
+        SpawnTerritoryDefinition territory,
+        int authoredX,
+        int authoredY,
+        int authoredZ,
+        GeoEngine geo,
+        out int x,
+        out int y,
+        out int z)
+    {
+        ArgumentNullException.ThrowIfNull(territory);
+        ArgumentNullException.ThrowIfNull(geo);
+        if (!Contains(territory, authoredX, authoredY))
+        {
+            x = y = z = 0;
+            return false;
+        }
+
+        if (geo.HasGeo(authoredX, authoredY))
+        {
+            x = authoredX;
+            y = authoredY;
+            z = geo.GetHeight(authoredX, authoredY, territory.SampleHeightZ);
+            return true;
+        }
+
+        if (authoredZ < territory.MinZ || authoredZ > territory.MaxZ)
+        {
+            x = y = z = 0;
+            return false;
+        }
+
+        x = authoredX;
+        y = authoredY;
+        z = authoredZ;
+        return true;
+    }
+
     public static bool TrySample(
         SpawnTerritoryDefinition territory,
         Random rng,

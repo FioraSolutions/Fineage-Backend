@@ -102,6 +102,8 @@ public sealed class GrandMasterBitzSpawnTests
 
         var live = Assert.Single(bitz);
         Assert.Equal(BitzObjectId, live.ObjectId);
-        Assert.Equal((BitzX, BitzY, BitzZ), (live.X, live.Y, live.Z));
+        var geo = GeoEngine.LoadDefault();
+        int expectedZ = geo.HasGeo(BitzX, BitzY) ? geo.ResolveSpawnZ(BitzX, BitzY, BitzZ) : BitzZ;
+        Assert.Equal((BitzX, BitzY, expectedZ), (live.X, live.Y, live.Z));
     }
 }
