@@ -108,6 +108,20 @@ public sealed class RuStarterHtmlL10nTests
     }
 
     [Fact]
+    public void Russian_human_mystic_talking_island_pages_resolve()
+    {
+        var (l10n, pages) = LoadRuPages();
+        string dataRoot = DataRoot();
+        AssertRuNpcPageMatchesShipped(l10n, pages, "Folk", 30017, 0, "html/default/30017.htm");
+        AssertRuQuestPageMatchesShipped(
+            l10n,
+            pages,
+            dataRoot,
+            "quests/00999_t0_tutorial/30017-first_talk-000.htm");
+        Assert.Contains("Галлинт", pages.ReadNpc("ru", "Folk", 30017, 0), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Russian_elf_starter_village_npc_and_tutorial_pages_resolve()
     {
         var (l10n, pages) = LoadRuPages();
