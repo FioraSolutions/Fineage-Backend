@@ -13,10 +13,13 @@ public sealed class MotorArbiter
     CancellationTokenSource? _preemptCts;
     MotorPriority _runningPriority = MotorPriority.Goal;
 
-    public MotorArbiter(IMotorProtocol protocol, IWorldRouteGatekeeperTravel? worldGatekeepers = null)
+    public MotorArbiter(
+        IMotorProtocol protocol,
+        IWorldRouteGatekeeperTravel? worldGatekeepers = null,
+        StuckLocationTracker? hotspotTracker = null)
     {
         _protocol = protocol;
-        _move = new MoveToMotor(protocol, worldGatekeepers);
+        _move = new MoveToMotor(protocol, worldGatekeepers, hotspotTracker: hotspotTracker);
         _fight = new FightMotor(protocol, _move);
     }
 
