@@ -3,6 +3,7 @@ using Fineage.LoadTest.Travel;
 using Fineage.Net.Contract;
 using Fineage.Protocol;
 using Fineage.QaBots.Motors;
+using Fineage.QaBots.Navigation;
 
 namespace Fineage.QaBots.Sdk;
 
@@ -36,7 +37,8 @@ public sealed partial class QaActionChannel : IQaActionChannel
             UnreachableHuntTargets,
             PickupPacer,
             FailedMoveCoordinates);
-        Motors = new MotorArbiter(_motorProtocol);
+        var gatekeeperTravel = new QaWorldRouteGatekeeperTravel(this, TimeSpan.FromMinutes(6));
+        Motors = new MotorArbiter(_motorProtocol, gatekeeperTravel);
     }
 
     public QaGroundLootIgnore GroundLootIgnore { get; }

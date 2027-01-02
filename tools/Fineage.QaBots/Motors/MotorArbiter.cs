@@ -1,3 +1,5 @@
+using Fineage.QaBots.Navigation;
+
 namespace Fineage.QaBots.Motors;
 
 /// <summary>Serializes movement/combat/sit/loot so only one motor commands the protocol client at a time.</summary>
@@ -11,10 +13,10 @@ public sealed class MotorArbiter
     CancellationTokenSource? _preemptCts;
     MotorPriority _runningPriority = MotorPriority.Goal;
 
-    public MotorArbiter(IMotorProtocol protocol)
+    public MotorArbiter(IMotorProtocol protocol, IWorldRouteGatekeeperTravel? worldGatekeepers = null)
     {
         _protocol = protocol;
-        _move = new MoveToMotor(protocol);
+        _move = new MoveToMotor(protocol, worldGatekeepers);
         _fight = new FightMotor(protocol, _move);
     }
 
