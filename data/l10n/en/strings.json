@@ -49,5 +49,7 @@
   "user_command.loc.1924": "Current Location: {0}, {1}, {2} (Near the Primeval Isle)",
   "user_command.loc.2189": "Current Location: {0}, {1}, {2} (near Kamael Village)",
   "user_command.loc.2190": "Current Location: {0}, {1}, {2} (Near south of Wastelands Camp)",
-  "user_command.loc.3065": "Current location: Inside the Chamber of Delusion"
+  "user_command.loc.3065": "Current location: Inside the Chamber of Delusion",
+  "language.usage": "Usage: .lang en | .lang ru",
+  "language.set": "Player language set to {0}."
 }

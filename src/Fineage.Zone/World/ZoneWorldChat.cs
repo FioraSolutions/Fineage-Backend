@@ -33,6 +33,22 @@ public sealed partial class ZoneWorld
             || verb.Equals(WeddingProtocol.GoToLove, StringComparison.OrdinalIgnoreCase);
     }
 
+    static bool TryParseVoicedLanguage(string text, out string? localeArg)
+    {
+        localeArg = null;
+        if (!text.StartsWith(".", StringComparison.Ordinal))
+            return false;
+        string body = text[1..].Trim();
+        if (!body.StartsWith(PlayerLanguageProtocol.Command, StringComparison.OrdinalIgnoreCase))
+            return false;
+        string rest = body[PlayerLanguageProtocol.Command.Length..].Trim();
+        if (rest.Length == 0)
+            return true;
+        int space = rest.IndexOf(' ');
+        localeArg = space < 0 ? rest : rest[..space];
+        return true;
+    }
+
     public Task<string?> TrySayAsync(
         ZoneSession session, string? text, int chatType, DateTimeOffset now, CancellationToken ct, string? target = null)
     {
@@ -54,6 +70,12 @@ public sealed partial class ZoneWorld
         {
             session.LastChatUnixMs = now.ToUnixTimeMilliseconds();
             TryWeddingVoiced(session, weddingVerb);
+        }
+        else if (TryParseVoicedLanguage(normalized, out string? langArg))
+        {
+            session.LastChatUnixMs = now.ToUnixTimeMilliseconds();
+            if (TryLanguageVoiced(session, langArg) is { } langErr)
+                return Task.FromResult<string?>(langErr);
         }
         else
         {
