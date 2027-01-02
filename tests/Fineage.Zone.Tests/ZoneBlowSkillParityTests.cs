@@ -449,7 +449,8 @@ public sealed class ZoneBlowSkillParityTests
     {
         var rolls = Rolls();
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, geo: GeoEngine.Empty, combatRandom: rolls);
-        var (ownerSession, owner) = await kit.EnterAsync(classId: 25, race: 0, level: 40);
+        var (ownerSession, owner) = await kit.EnterAsync(classId: 25, race: 0, level: 40,
+            x: NetTestKit.CombatX, y: NetTestKit.CombatY, z: NetTestKit.CombatZ);
         owner.KnownSkills[SummonKatTheCat] = 1;
         owner.Inventory!.Add(CrystalD, 10);
         owner.CurMp = owner.MaxMp = 5_000;
@@ -466,7 +467,8 @@ public sealed class ZoneBlowSkillParityTests
         // lands, exactly as on the player case: give it a bar far above one hit and only the outcome moves it.
         summon.MaxHp = summon.CurHp = 100_000;
 
-        var (attackerSession, a) = await kit.EnterAsync(classId: HumanClasses.Fighter, x: -600, y: 0);
+        var (attackerSession, a) = await kit.EnterAsync(classId: HumanClasses.Fighter,
+            x: NetTestKit.CombatX - 600, y: NetTestKit.CombatY, z: NetTestKit.CombatZ);
         a.KnownSkills[LethalShot] = 1;
         a.CurMp = a.MaxMp = 5_000;
         var bag = a.Inventory!;

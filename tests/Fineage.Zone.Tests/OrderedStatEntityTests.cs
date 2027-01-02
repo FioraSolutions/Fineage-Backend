@@ -118,8 +118,13 @@ public sealed class OrderedStatEntityTests
 
         player.MoveActive = false;
         player.Running = false;
+        ZoneWorld.InvalidatePlayerStatModsCache(player);
         double standingRateWithSkillLearned = kit.World.RegenRate(player).Hp;
-        Assert.True(with > standingRateWithSkillLearned,
-            "Esprit regHp add applies only under the running gate, not while standing");
+        var (_, bareStanding) = await kit.EnterAsync(classId: 0, level: 40);
+        bareStanding.Sitting = false;
+        bareStanding.MoveActive = false;
+        bareStanding.Running = false;
+        double standingWithoutEsprit = kit.World.RegenRate(bareStanding).Hp;
+        Assert.Equal(standingWithoutEsprit, standingRateWithSkillLearned, precision: 3);
     }
 }

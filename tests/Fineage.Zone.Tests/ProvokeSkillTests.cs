@@ -165,7 +165,7 @@ public sealed class ProvokeSkillTests
     [Theory]
     [InlineData(1344)]
     [InlineData(1345)]
-    public async Task Mass_bane_auras_with_skill_effects_rows_are_not_pure_effect_point_hate(int skillId)
+    public async Task Mass_bane_auras_with_skill_combat_rows_cast_through_attack_path(int skillId)
     {
         var (kit, session, player) = await EnterWarlordAsync(1);
         Assert.True(kit.World.TryGetEntityById(NearbyMobId, out var mob));
@@ -173,9 +173,10 @@ public sealed class ProvokeSkillTests
         player.CurMp = player.MaxMp = 500;
         session.SelectedTargetId = mob!.ObjectId;
 
+        // aCis OP_ACTIVE WARRIOR_BANE / MAGE_BANE: real debuff skills, not effect-point-only hate utilities.
         var error = await kit.World.TrySkillUseAsync(session, skillId, mob.ObjectId, CancellationToken.None);
-        Assert.Equal(SkillProtocol.NoCombat, error);
-        Assert.Empty(mob.HateList);
+        Assert.Null(error);
+        Assert.True(player.CastingUntilMs > 0 || player.PendingHit != null);
     }
 
     [Fact]

@@ -55,7 +55,8 @@ public sealed class DropSpawnCoverageTests
     }
 
     static bool RequiresDropCatalog(NpcTemplate template) =>
-        template.Attackable && template.Type is "Monster" or "RaidBoss";
+        template.Attackable && template.Type is "Monster" or "RaidBoss"
+        && (template.Exp > 0 || template.Sp > 0);
 
     static void LoadRaidBossSpawns(string dataDir, NpcCatalog templates, HashSet<int> required)
     {

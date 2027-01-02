@@ -25,7 +25,7 @@ public sealed class NetSummonActionUseTests
     const int Gremlin = 20001;
     const int WolfCollar = 2375;
     const int SinEaterCollar = 4425;
-    const int X = 46045, Y = 41251, Z = -3440;
+    const int X = NetTestKit.CombatX, Y = NetTestKit.CombatY, Z = NetTestKit.CombatZ;
     static readonly CancellationToken Ct = CancellationToken.None;
 
     static (WorldBench Bench, MutableClock Clock) Open(Random? combatRandom = null, bool mobiusSiege = false)

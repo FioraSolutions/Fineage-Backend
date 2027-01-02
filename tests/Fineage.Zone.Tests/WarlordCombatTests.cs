@@ -330,13 +330,15 @@ public sealed class WarlordCombatTests
     public async Task Ctrl_shock_blast_on_flagged_enemy_servitor_hits_the_servitor()
     {
         var kit = Kit();
-        var (attackerS, attacker) = await kit.EnterAsync(classId: Warlord, race: 0, level: 77);
+        var (attackerS, attacker) = await kit.EnterAsync(classId: Warlord, race: 0, level: 77,
+            x: NetTestKit.CombatX, y: NetTestKit.CombatY, z: NetTestKit.CombatZ);
         attacker.MaxHp = attacker.CurHp = 20_000;
         attacker.CurMp = attacker.MaxMp = 5000;
         attacker.KnownSkills[ShockBlast] = 1;
         attacker.Inventory!.Equip(attacker.Inventory.Add(GreatSpear));
         kit.World.RefreshGearSkills(attacker);
-        var (enemyS, enemy) = await kit.EnterAsync(classId: 0, x: NetTestKit.ElfX + 50, y: NetTestKit.ElfY, z: NetTestKit.ElfZ);
+        var (enemyS, enemy) = await kit.EnterAsync(classId: 0,
+            x: NetTestKit.CombatX + 50, y: NetTestKit.CombatY, z: NetTestKit.CombatZ);
         Assert.False(enemy.PvpFlagged);
         enemy.KnownSkills[SummonKat] = 1;
         var kat = kit.World.SpawnServitor(enemy, SummonKat, 1)!;

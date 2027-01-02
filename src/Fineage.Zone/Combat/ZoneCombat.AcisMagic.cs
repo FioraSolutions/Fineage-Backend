@@ -130,10 +130,8 @@ public static partial class ZoneCombat
             outcome = MagicOutcome.Critical;
         }
 
-        double random = req.RandomPercent > 0
-            ? 1 + (rnd.Next(2 * req.RandomPercent + 1) - req.RandomPercent) / 100d
-            : 1d;
-        return (AcisMagicDamageFor(baseDamage, outcome, random, req.PvpAttackerMultiplier), outcome);
+        // aCis calcMagicDam (382): unlike calcPhysDam, magic does not apply getRandomDamageMultiplier.
+        return (AcisMagicDamageFor(baseDamage, outcome, randomMultiplier: 1d, req.PvpAttackerMultiplier), outcome);
     }
 
 }

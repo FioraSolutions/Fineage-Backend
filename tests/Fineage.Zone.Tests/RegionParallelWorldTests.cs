@@ -307,7 +307,7 @@ public sealed class RegionParallelWorldTests
             simulationObserver: observer,
             simulationSeed: 94
 );
-        const int duelX = 46045, duelY = 41251, duelZ = -3440;
+        const int duelX = NetTestKit.CombatX, duelY = NetTestKit.CombatY, duelZ = NetTestKit.CombatZ;
         var a = await bench.EnterAsync("parallelduela", "Alpha", [new StoredItem(57, 1000, -1)], level: 60, x: duelX,
             y: duelY, z: duelZ, clearRecorder: false);
         var b = await bench.EnterAsync("parallelduelb", "Bravo", [new StoredItem(57, 1000, -1)], level: 60,

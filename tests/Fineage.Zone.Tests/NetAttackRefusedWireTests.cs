@@ -236,7 +236,7 @@ public sealed class NetAttackRefusedWireTests
         await warRig.AdvanceAsync(1500);
         Assert.Empty(RefusedOf(await aWar.DrainAsync()));
 
-        const int duelX = 46_045, duelY = 41_251, duelZ = -3_440;
+        int duelX = NetTestKit.CombatX, duelY = NetTestKit.CombatY, duelZ = NetTestKit.CombatZ;
         await using var duelRig = await NetMoveVisibilityRig.StartAsync(Ct, MobMap(duelX, duelY, duelZ), "ar",
             combatRandom: new AlwaysLandCombatRandom());
         var duelA = await duelRig.JoinAsync(duelX, duelY, duelZ);

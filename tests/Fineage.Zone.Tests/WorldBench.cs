@@ -105,7 +105,7 @@ internal sealed class WorldBench : IDisposable
             game: Game,
             accounts: accounts ?? Store,
             clock: Now,
-            geo: geo,
+            geo: geo ?? Fineage.Zone.Geo.GeoEngine.Empty,
             deathRules: deathRules,
             deathRandom: deathRandom,
             weights: weights,
