@@ -30,9 +30,23 @@ public static class QaDirectorCompactJson
         };
 
         string json = JsonSerializer.Serialize(dto, Options);
-        if (json.Length > MaxCompactChars)
-            throw new InvalidOperationException($"director compact json exceeded {MaxCompactChars} chars ({json.Length}).");
-        return json;
+        if (json.Length <= MaxCompactChars)
+            return json;
+
+        return TruncateToFit(json, MaxCompactChars);
+    }
+
+    static string TruncateToFit(string json, int maxChars)
+    {
+        if (json.Length <= maxChars)
+            return json;
+
+        const string suffix = "\"}";
+        int keep = maxChars - suffix.Length;
+        if (keep < 32)
+            keep = Math.Max(0, maxChars - 1);
+
+        return json[..keep] + suffix;
     }
 
     public static int EstimateTokens(string compactJson) =>

@@ -39,7 +39,10 @@ public sealed class QaDirectorAssistantJsonTests
         };
 
         string fenced = """```{"kind":"HuntGround","huntingGroundId":"elven_starting"}```""";
-        var ctx = QaDirectorGoalValidator.BuildContext(perception, new Fineage.QaBots.Brain.QaAutonomousBrainConfig());
+        var ctx = QaDirectorGoalValidator.BuildContext(
+            perception,
+            new Fineage.QaBots.Brain.QaAutonomousBrainConfig(),
+            QaDirectorTestFixtures.TiSnap(6));
         bool ok = QaDirectorGoalValidator.TryParseAndValidate(fenced, ctx, perception, out _, out _);
         Assert.True(ok);
     }

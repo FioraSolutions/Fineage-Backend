@@ -37,7 +37,7 @@ public static class QaDirectorTriggerPolicy
             return true;
         }
 
-        if (snap.Level > state.DirectorObservedLevel)
+        if (state.DirectorLevelUpLatch)
         {
             trigger = QaDirectorTrigger.LevelUp;
             detail = $"level {state.DirectorObservedLevel} -> {snap.Level}";
@@ -72,8 +72,7 @@ public static class QaDirectorTriggerPolicy
             return true;
         }
 
-        int regionHash = ComputeRegionHash(snap, perception);
-        if (regionHash != state.DirectorObservedRegionHash)
+        if (state.DirectorRegionChangeLatch)
         {
             trigger = QaDirectorTrigger.ZoneTownChange;
             detail = "region_changed";
@@ -113,8 +112,6 @@ public static class QaDirectorTriggerPolicy
         bool wasAlive = state.DirectorObservedAlive;
         if (wasAlive && !alive)
             state.DirectorDeathLatch = true;
-        if (!wasAlive && alive)
-            state.DirectorDeathLatch = false;
 
         bool bagFull = snap.Inventory.Bag.Count >= config.MaxInventoryBagSlots;
         if (bagFull && !state.DirectorObservedBagFull)
@@ -128,11 +125,16 @@ public static class QaDirectorTriggerPolicy
         if (shotsOk)
             state.DirectorOutOfShotsLatch = false;
 
+        if (snap.Level > state.DirectorObservedLevel)
+            state.DirectorLevelUpLatch = true;
+
+        int regionHash = ComputeRegionHash(snap, perception);
+        if (regionHash != state.DirectorObservedRegionHash)
+            state.DirectorRegionChangeLatch = true;
+
         state.DirectorObservedAlive = alive;
         state.DirectorObservedBagFull = bagFull;
         state.DirectorObservedShotsAboveMin = shotsOk;
-        state.DirectorObservedLevel = snap.Level;
-        state.DirectorObservedRegionHash = ComputeRegionHash(snap, perception);
     }
 
     public static void PrimeBaseline(
@@ -150,6 +152,8 @@ public static class QaDirectorTriggerPolicy
         state.DirectorOutOfShotsLatch = false;
         state.DirectorBagFullLatch = false;
         state.DirectorDeathLatch = false;
+        state.DirectorLevelUpLatch = false;
+        state.DirectorRegionChangeLatch = false;
         state.DirectorBaselineRecorded = true;
         if (state.DirectorSessionStartedUtc == default)
             state.DirectorSessionStartedUtc = now;
@@ -158,13 +162,12 @@ public static class QaDirectorTriggerPolicy
     public static void ConsumeTriggerSideEffects(
         QaAutonomousBrainPolicyState state,
         QaDirectorTrigger trigger,
+        QaWorldSnapshot snap,
+        BotPerceptionSnapshot perception,
         DateTimeOffset now)
     {
         if (trigger == QaDirectorTrigger.StuckSliceStall)
-        {
-            state.DirectorSliceStallSignal = false;
             state.DirectorStallLatchConsumed = true;
-        }
 
         if (trigger == QaDirectorTrigger.CompletedGoal)
             state.DirectorGoalCompleted = false;
@@ -176,7 +179,22 @@ public static class QaDirectorTriggerPolicy
             state.DirectorBagFullLatch = false;
 
         if (trigger == QaDirectorTrigger.DeathRespawn)
+        {
             state.DirectorDeathLatch = false;
+            state.DirectorObservedAlive = snap.CurHp > 0 && snap.MaxHp > 0;
+        }
+
+        if (trigger == QaDirectorTrigger.LevelUp)
+        {
+            state.DirectorLevelUpLatch = false;
+            state.DirectorObservedLevel = snap.Level;
+        }
+
+        if (trigger == QaDirectorTrigger.ZoneTownChange)
+        {
+            state.DirectorRegionChangeLatch = false;
+            state.DirectorObservedRegionHash = ComputeRegionHash(snap, perception);
+        }
     }
 
     public static int ComputeRegionHash(QaWorldSnapshot snap, BotPerceptionSnapshot perception) =>

@@ -200,6 +200,42 @@ app.MapDelete("/api/secrets/api-key", () =>
     return Results.Json(new { configured = false, hint = (string?)null });
 });
 
+app.MapPut("/api/secrets/director-api-key", ([FromBody] DirectorApiKeyDto body) =>
+{
+    if (string.IsNullOrWhiteSpace(body.ApiKey))
+        return Results.BadRequest(new { error = "apiKey required" });
+    if (string.IsNullOrWhiteSpace(body.ProviderBaseUrl))
+        return Results.BadRequest(new { error = "providerBaseUrl required" });
+    try
+    {
+        secrets.WriteDirectorApiKey(body.ProviderBaseUrl, body.ApiKey);
+    }
+    catch (ArgumentException ex)
+    {
+        return Results.BadRequest(new { error = ex.Message });
+    }
+
+    directorRuntime.NotifySecretsChanged();
+    string host = QaPanelSecretsStore.NormalizeProviderHost(body.ProviderBaseUrl);
+    string? hint = secrets.ReadDirectorApiKey(body.ProviderBaseUrl);
+    return Results.Json(new
+    {
+        configured = true,
+        host,
+        hint = hint is null ? null : QaPanelSecretsStore.MaskApiKey(hint),
+    });
+});
+
+app.MapDelete("/api/secrets/director-api-key", ([FromBody] DirectorApiKeyClearDto? body) =>
+{
+    if (body?.ProviderBaseUrl is not null)
+        secrets.ClearDirectorApiKey(body.ProviderBaseUrl);
+    else
+        secrets.ClearDirectorApiKey();
+    directorRuntime.NotifySecretsChanged();
+    return Results.Json(new { configured = false });
+});
+
 app.MapGet("/api/feed/decisions", () => Results.Json(new { items = feed.RecentDecisions() }));
 app.MapGet("/api/feed/life-reviews", () => Results.Json(new { items = feed.RecentLifeReviews() }));
 
@@ -282,6 +318,10 @@ static object ToBotDto(QaBotLiveSnapshot snap, bool includeDetail = false)
 }
 
 sealed record ApiKeyDto(string ApiKey);
+
+sealed record DirectorApiKeyDto(string ProviderBaseUrl, string ApiKey);
+
+sealed record DirectorApiKeyClearDto(string? ProviderBaseUrl);
 
 sealed record QaPanelDirectorSettingsDto(
     string PanelMode,

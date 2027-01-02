@@ -50,22 +50,27 @@ public sealed class AutonomousProgressionExecutor
                 "motor_slice",
                 plan: state.LastMode?.ToString());
 
+            QaDirectorTriggerPolicy.SyncObservedState(snap, config, state, perception, ctx.RunTime.GetUtcNow());
+
             if (await TryPriorityMotorsAsync(ctx, channel, snap, ct))
                 continue;
 
             state.LastExp = snap.Exp;
             state.LastShotStack = QaShotSupply.CountShotStack(snap, config);
-            QaDirectorGoalApplicator.MaybeMarkGoalCompleted(state, ctx.ProgressCounter);
+            QaDirectorGoalApplicator.MaybeMarkGoalCompleted(state, snap, config, perception);
 
             if (ctx.DirectorHost is not null)
             {
-                if (ctx.DirectorHost is QaDirectorDeferredHost deferred
-                    && deferred.TryTakePendingGoal(state, out QaDirectorGoal? pending)
-                    && pending is not null)
+                if (ctx.DirectorHost is QaDirectorDeferredHost deferred)
                 {
-                    QaDirectorGoalApplicator.Apply(ctx, state, pending, ctx.ProgressCounter, DateTimeOffset.UtcNow);
-                    config = BuildConfig(ctx, snap, state);
-                    requiredBuyAdena = ComputeRequiredBuyAdena(config);
+                    deferred.ExpireGoalsIfNeeded(snap, config, state);
+                    if (deferred.TryTakePendingGoal(snap, perception, config, state, out QaDirectorGoal? pending)
+                        && pending is not null)
+                    {
+                        QaDirectorGoalApplicator.Apply(state, pending, perception, ctx.RunTime.GetUtcNow());
+                        config = BuildConfig(ctx, snap, state);
+                        requiredBuyAdena = ComputeRequiredBuyAdena(config);
+                    }
                 }
 
                 await ctx.DirectorHost.TryRequestGoalAsync(
@@ -254,6 +259,7 @@ public sealed class AutonomousProgressionExecutor
         };
 
         int? directorMerchant = state.DirectorMerchantNpcTemplateId;
+        int? directorBuyList = state.DirectorMerchantBuyListId;
         if (directorMerchant is int forcedMerchant
             && QaSpawnNpcAnchorIndex.TryGetNearest(
                 forcedMerchant,
@@ -272,7 +278,7 @@ public sealed class AutonomousProgressionExecutor
                 MinShotStack = config.MinShotStack,
                 BuyCount = config.BuyCount,
                 MerchantNpcTemplateId = forcedMerchant,
-                BuyListId = config.BuyListId,
+                BuyListId = directorBuyList ?? config.BuyListId,
                 BuyItemId = shotItemId,
             };
         }
@@ -520,7 +526,9 @@ public sealed class AutonomousProgressionExecutor
         {
             state.ResupplyBlockedUntil =
                 ctx.RunTime.GetUtcNow() + TimeSpan.FromMinutes(5);
-            return new QaActionResult.Ok($"ensure_shots deferred: {enable}");
+            return new QaActionResult.Refused(
+                "ensure_shots_refused",
+                enable is QaActionResult.Refused refused ? refused.Detail : enable.ToString() ?? "enable failed");
         }
 
         state.AutoSoulshotEnabled = true;

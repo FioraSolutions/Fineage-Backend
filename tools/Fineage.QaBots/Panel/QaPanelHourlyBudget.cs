@@ -33,14 +33,29 @@ public sealed class QaPanelHourlyBudget
         }
     }
 
-    public bool TryAcquireCall(int maxCallsPerHour, long maxTokensPerHour, int estimatedTokens, out string? reason) =>
-        CanAcquireCall(maxCallsPerHour, maxTokensPerHour, estimatedTokens, out reason)
-        && CommitCallSupervisor(estimatedTokens, out reason);
-
-    bool CommitCallSupervisor(int estimatedTokens, out string? reason)
+    public bool TryAcquireCall(int maxCallsPerHour, long maxTokensPerHour, int estimatedTokens, out string? reason)
     {
         lock (_gate)
         {
+            RollWindowIfNeeded();
+            if (maxCallsPerHour <= 0)
+            {
+                reason = "hourly director call cap is not configured";
+                return false;
+            }
+
+            if (_calls + _pendingCallSlots >= maxCallsPerHour)
+            {
+                reason = "hourly director call cap reached";
+                return false;
+            }
+
+            if (maxTokensPerHour > 0 && _tokens + estimatedTokens > maxTokensPerHour)
+            {
+                reason = "hourly token budget cap reached";
+                return false;
+            }
+
             _calls++;
             if (estimatedTokens > 0)
                 _tokens += estimatedTokens;

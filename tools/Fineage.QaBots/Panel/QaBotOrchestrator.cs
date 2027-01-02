@@ -20,7 +20,7 @@ public sealed class QaBotOrchestrator : IAsyncDisposable
         _directorRuntime = directorRuntime;
         _feed = feed;
         for (int i = 0; i < config.BotCount; i++)
-            _workers.Add(new QaBotWorker(i, config, supervisorRuntime, directorRuntime, feed));
+            _workers.Add(new QaBotWorker(i, config, supervisorRuntime, directorRuntime, feed, () => _emergencyStopEngaged));
     }
 
     public bool EmergencyStopEngaged => _emergencyStopEngaged;
@@ -72,6 +72,8 @@ public sealed class QaBotOrchestrator : IAsyncDisposable
             return (false, "not_found");
 
         await worker.RestartAsync().ConfigureAwait(false);
+        if (_emergencyStopEngaged)
+            return (false, "emergency_stop_engaged");
         return (true, null);
     }
 

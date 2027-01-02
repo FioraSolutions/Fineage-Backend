@@ -15,6 +15,23 @@ public sealed class QaDirectorDeferredHost : IQaDirectorHost
     public QaDirectorDeferredHost(Func<QaDirectorService?> serviceFactory) =>
         _serviceFactory = serviceFactory;
 
+    public void ExpireGoalsIfNeeded(
+        QaWorldSnapshot snap,
+        QaAutonomousBrainConfig config,
+        QaAutonomousBrainPolicyState state)
+    {
+        QaDirectorService? service = _serviceFactory();
+        if (service is null)
+            return;
+
+        QaDirectorGoalApplicator.ExpireActiveGoalIfNeeded(
+            state,
+            snap,
+            config,
+            service.CurrentSettings(),
+            DateTimeOffset.UtcNow);
+    }
+
     public ValueTask<QaDirectorGoal?> TryRequestGoalAsync(
         QaBehaviorContext ctx,
         QaWorldSnapshot snap,
@@ -23,11 +40,11 @@ public sealed class QaDirectorDeferredHost : IQaDirectorHost
         QaAutonomousBrainPolicyState state,
         CancellationToken ct)
     {
-        TryApplyCompleted(ctx.Bot.BotId, state);
-
         QaDirectorService? service = _serviceFactory();
         if (service is null)
             return ValueTask.FromResult<QaDirectorGoal?>(null);
+
+        ExpireGoalsIfNeeded(snap, config, state);
 
         if (_inFlight.ContainsKey(ctx.Bot.BotId))
             return ValueTask.FromResult<QaDirectorGoal?>(null);
@@ -79,21 +96,32 @@ public sealed class QaDirectorDeferredHost : IQaDirectorHost
         }
     }
 
-    void TryApplyCompleted(int botId, QaAutonomousBrainPolicyState state) =>
-        _ = botId;
-
-    public bool TryTakePendingGoal(QaAutonomousBrainPolicyState state, out QaDirectorGoal? goal)
+    public bool TryTakePendingGoal(
+        QaWorldSnapshot snap,
+        BotPerceptionSnapshot perception,
+        QaAutonomousBrainConfig config,
+        QaAutonomousBrainPolicyState state,
+        out QaDirectorGoal? goal)
     {
         goal = state.DirectorPendingGoal;
         if (goal is null)
             return false;
+
+        if (!QaDirectorGoalValidator.IsGoalStillValid(goal, snap, perception, config))
+        {
+            state.DirectorPendingGoal = null;
+            goal = null;
+            return false;
+        }
+
         state.DirectorPendingGoal = null;
         return true;
     }
 
+    public bool IsCallInFlight(int botId) => _inFlight.ContainsKey(botId);
+
     sealed class InFlight
     {
         public Task? Task { get; set; }
-        public QaDirectorGoal? CompletedGoal { get; set; }
     }
 }

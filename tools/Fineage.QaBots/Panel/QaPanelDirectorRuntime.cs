@@ -14,6 +14,8 @@ public sealed class QaPanelDirectorRuntime : IDisposable
     string? _lastError;
     string? _lastDecision;
     int _rejectedGoalsCount;
+    string? _cachedDirectorApiKey;
+    string? _cachedDirectorApiKeyHost;
 
     public QaPanelDirectorRuntime(QaPanelSecretsStore secrets)
     {
@@ -59,7 +61,11 @@ public sealed class QaPanelDirectorRuntime : IDisposable
     public void NotifySecretsChanged()
     {
         lock (_settingsGate)
+        {
+            _cachedDirectorApiKey = null;
+            _cachedDirectorApiKeyHost = null;
             RebuildDirectorLocked();
+        }
     }
 
     public IQaDirectorHost CreateHost() =>
@@ -115,9 +121,16 @@ public sealed class QaPanelDirectorRuntime : IDisposable
 
     OpenAiCompatibleQaLlmDirector BuildHttpDirector(QaPanelDirectorSettings settings)
     {
-        string? apiKey = _secrets.ReadDirectorApiKey()
-            ?? throw new InvalidOperationException("director API key is not configured.");
         Uri endpoint = QaDirectorHttpUrlPolicy.ParseAndValidate(settings.ProviderBaseUrl);
+        string host = QaPanelSecretsStore.NormalizeProviderHost(settings.ProviderBaseUrl);
+        if (_cachedDirectorApiKeyHost != host || string.IsNullOrWhiteSpace(_cachedDirectorApiKey))
+        {
+            _cachedDirectorApiKey = _secrets.ReadDirectorApiKey(settings.ProviderBaseUrl);
+            _cachedDirectorApiKeyHost = host;
+        }
+
+        string? apiKey = _cachedDirectorApiKey
+            ?? throw new InvalidOperationException("director API key is not configured.");
         return new OpenAiCompatibleQaLlmDirector(
             endpoint,
             apiKey,
@@ -126,7 +139,8 @@ public sealed class QaPanelDirectorRuntime : IDisposable
             requestTimeout: TimeSpan.FromSeconds(40));
     }
 
-    bool HasDirectorKeyLocked() => !string.IsNullOrWhiteSpace(_secrets.ReadDirectorApiKey());
+    bool HasDirectorKeyLocked() =>
+        !string.IsNullOrWhiteSpace(_secrets.ReadDirectorApiKey(_settings.ProviderBaseUrl));
 
     static QaPanelDirectorSettings Normalize(QaPanelDirectorSettings s)
     {

@@ -56,6 +56,7 @@ public static class QaPanelUi
         <button id="startAll">Start all</button>
         <button id="stopAll">Stop all</button>
         <button id="emergencyStop" style="border-color:var(--err)">Emergency stop</button>
+        <button id="emergencyReset" style="border-color:var(--ok)">Reset emergency stop</button>
       </div>
     </header>
     <main>
@@ -119,6 +120,13 @@ public static class QaPanelUi
           <input id="dirCallsDay" type="number" min="1" />
           <label>Max tokens / day (0 = unlimited)</label>
           <input id="dirTokensDay" type="number" min="0" />
+          <label>Director API key</label>
+          <input id="directorApiKey" type="password" placeholder="paste to save (host from provider URL above)" />
+          <div class="row-actions" style="margin-top:.35rem">
+            <button id="saveDirectorKey">Save director key</button>
+            <button id="clearDirectorKey">Clear director keys</button>
+          </div>
+          <p id="directorKeyHint" style="color:var(--muted);font-size:.85rem"></p>
           <button id="saveDir" style="margin-top:.75rem">Apply director settings</button>
         </section>
       </div>
@@ -225,7 +233,11 @@ async function tick() {
       $('dirTokensDay').value = dir.maxTokensPerDay;
     }
     const sec = await api('/api/secrets');
-    $('keyHint').textContent = sec.configured ? `Key configured (${sec.hint})` : 'No API key stored.';
+    $('keyHint').textContent = sec.configured ? `Supervisor key configured (${sec.hint})` : 'No supervisor API key stored.';
+    const dirUrl = $('dirUrl').value || '';
+    $('directorKeyHint').textContent = dirUrl
+      ? `Director keys are stored per provider host (current: ${new URL(dirUrl, location.origin).host}).`
+      : 'Set provider URL first, then save a director API key for that host.';
     const decisions = await api('/api/feed/decisions');
     $('decisions').textContent = (decisions.items||[]).map(d => `[${d.at}] bot ${d.botId} ${d.classification}: ${d.summary}`).join('\n');
     const reviews = await api('/api/feed/life-reviews');
@@ -254,8 +266,12 @@ document.body.addEventListener('click', async (ev) => {
 $('startAll').onclick = () => api('/api/orchestrator/start-all', { method:'POST' });
 $('stopAll').onclick = () => api('/api/orchestrator/stop-all', { method:'POST' });
 $('emergencyStop').onclick = async () => {
-  if (!confirm('Emergency stop halts all bots and blocks Start all until panel restart. Continue?')) return;
+  if (!confirm('Emergency stop halts all bots immediately and blocks new starts until you use Reset emergency stop. Continue?')) return;
   await api('/api/orchestrator/emergency-stop', { method:'POST' });
+};
+$('emergencyReset').onclick = async () => {
+  if (!confirm('Reset emergency stop so bots can be started again?')) return;
+  await api('/api/orchestrator/emergency-stop/reset', { method:'POST', body: JSON.stringify({ confirm: true }) });
 };
 $('presetDeepSeek').onclick = () => { $('supUrl').value = 'https://api.deepseek.com/v1'; $('supModel').value = 'deepseek-chat'; markSupDirty(); };
 $('presetOpenRouter').onclick = () => { $('dirUrl').value = 'https://openrouter.ai/api/v1'; $('dirModel').value = 'deepseek/deepseek-v4.1-flash-1214'; markDirDirty(); };
@@ -289,6 +305,14 @@ $('saveKey').onclick = async () => {
   $('apiKey').value = '';
 };
 $('clearKey').onclick = () => api('/api/secrets/api-key', { method:'DELETE' });
+$('saveDirectorKey').onclick = async () => {
+  const v = $('directorApiKey').value.trim();
+  const providerBaseUrl = $('dirUrl').value.trim();
+  if (!v || !providerBaseUrl) return;
+  await api('/api/secrets/director-api-key', { method:'PUT', body: JSON.stringify({ providerBaseUrl, apiKey: v }) });
+  $('directorApiKey').value = '';
+};
+$('clearDirectorKey').onclick = () => api('/api/secrets/director-api-key', { method:'DELETE', body: JSON.stringify({}) });
 </script>
 </body>
 </html>

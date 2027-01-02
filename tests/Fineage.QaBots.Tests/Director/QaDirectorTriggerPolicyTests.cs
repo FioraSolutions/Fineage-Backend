@@ -96,7 +96,8 @@ public sealed class QaDirectorTriggerPolicyTests
         Assert.True(hit);
         Assert.Equal(QaDirectorTrigger.StuckSliceStall, trigger);
         DateTimeOffset first = DateTimeOffset.UtcNow;
-        QaDirectorTriggerPolicy.ConsumeTriggerSideEffects(state, trigger, first);
+        QaDirectorTriggerPolicy.ConsumeTriggerSideEffects(state, trigger, snap, perception, first);
+        Assert.True(state.DirectorSliceStallSignal);
         state.DirectorLastCallUtc = first;
         hit = QaDirectorTriggerPolicy.TryBuildTrigger(
             snap,

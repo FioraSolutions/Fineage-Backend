@@ -11,8 +11,8 @@ public sealed class QaDirectorValidationContext
     public required IReadOnlyDictionary<string, PerceptionGround> ReachableGroundsById { get; init; }
     public required string Region { get; init; }
     public required IReadOnlySet<int> NearbyMerchantNpcIds { get; init; }
-    public required int? BuyListId { get; init; }
-    public required int? BuyItemId { get; init; }
+    public required IReadOnlyDictionary<int, int> MerchantBuyListByNpcId { get; init; }
+    public required int ShotItemId { get; init; }
 }
 
 public static class QaDirectorGoalValidator
@@ -73,7 +73,12 @@ public static class QaDirectorGoalValidator
                     return false;
                 }
 
-                if (!HuntingGroundCatalog.TryGet(groundRow.Id, out HuntingGround ground))
+                HuntingGround ground;
+                try
+                {
+                    ground = HuntingGroundSelector.Require(groundRow.Id);
+                }
+                catch
                 {
                     error = $"huntingGroundId '{dto.HuntingGroundId}' missing from catalog";
                     return false;
@@ -102,9 +107,9 @@ public static class QaDirectorGoalValidator
                     return false;
                 }
 
-                if (context.BuyListId is not int listId || context.BuyItemId is not int itemId)
+                if (!context.MerchantBuyListByNpcId.TryGetValue(npcId, out int listId))
                 {
-                    error = "merchant goal requires bot buyListId/buyItemId";
+                    error = $"npcTemplateId {npcId} has no known buy list for shot item {context.ShotItemId}";
                     return false;
                 }
 
@@ -114,7 +119,7 @@ public static class QaDirectorGoalValidator
                     return false;
                 }
 
-                if (dto.BuyItemId is int dtoItem && dtoItem != itemId)
+                if (dto.BuyItemId is int dtoItem && dtoItem != context.ShotItemId)
                 {
                     error = $"buyItemId {dtoItem} does not match configured shot item";
                     return false;
@@ -124,7 +129,7 @@ public static class QaDirectorGoalValidator
                     kind,
                     NpcTemplateId: npcId,
                     BuyListId: listId,
-                    BuyItemId: itemId);
+                    BuyItemId: context.ShotItemId);
                 return true;
 
             default:
@@ -133,27 +138,77 @@ public static class QaDirectorGoalValidator
         }
     }
 
-    public static QaDirectorValidationContext BuildContext(BotPerceptionSnapshot perception, QaAutonomousBrainConfig config)
+    public static bool IsGoalStillValid(
+        QaDirectorGoal goal,
+        QaWorldSnapshot snap,
+        BotPerceptionSnapshot perception,
+        QaAutonomousBrainConfig config)
+    {
+        var context = BuildContext(perception, config, snap);
+        return goal.Kind switch
+        {
+            QaDirectorGoalKind.HuntGround => goal.HuntingGroundId is string id
+                && context.ReachableGroundsById.ContainsKey(id)
+                && TryResolveGround(id, out HuntingGround g)
+                && perception.Self.Lvl >= g.MinPlayerLevel
+                && perception.Self.Lvl <= g.MaxPlayerLevel
+                && string.Equals(g.StarterVillage, context.Region, StringComparison.OrdinalIgnoreCase),
+            QaDirectorGoalKind.Merchant => goal.NpcTemplateId is int npc
+                && context.NearbyMerchantNpcIds.Contains(npc)
+                && context.MerchantBuyListByNpcId.ContainsKey(npc),
+            _ => false,
+        };
+    }
+
+    public static QaDirectorValidationContext BuildContext(
+        BotPerceptionSnapshot perception,
+        QaAutonomousBrainConfig config,
+        QaWorldSnapshot snap)
     {
         var grounds = perception.Grounds
             .GroupBy(g => g.Id, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
 
-        var merchants = new HashSet<int>();
-        foreach (PerceptionNpc npc in perception.Npcs)
+        int shotItemId = config.BuyItemId ?? config.ShotItemId;
+        var merchantBuyLists = new Dictionary<int, int>();
+        var oracle = new AcisShopPriceOracle(AcisClassSkillOracle.FindRepoRoot());
+        foreach (var (npcId, listId) in oracle.FindBuyOffersForItem(shotItemId))
         {
-            if (npc.NpcId > 0 && npc.Dist < 4_000)
-                merchants.Add(npc.NpcId);
+            if (!QaSpawnNpcAnchorIndex.TryGetNearest(
+                    npcId,
+                    snap.X,
+                    snap.Y,
+                    QaSoulshotMerchantResolver.MaxReach2d,
+                    out _,
+                    out _,
+                    out _))
+                continue;
+
+            merchantBuyLists[npcId] = listId;
         }
 
         return new QaDirectorValidationContext
         {
             ReachableGroundsById = grounds,
             Region = perception.Place.Region,
-            NearbyMerchantNpcIds = merchants,
-            BuyListId = config.BuyListId,
-            BuyItemId = config.BuyItemId ?? config.ShotItemId,
+            NearbyMerchantNpcIds = merchantBuyLists.Keys.ToHashSet(),
+            MerchantBuyListByNpcId = merchantBuyLists,
+            ShotItemId = shotItemId,
         };
+    }
+
+    static bool TryResolveGround(string id, out HuntingGround ground)
+    {
+        try
+        {
+            ground = HuntingGroundSelector.Require(id);
+            return true;
+        }
+        catch
+        {
+            ground = default;
+            return false;
+        }
     }
 
     sealed class QaDirectorGoalResponseDto

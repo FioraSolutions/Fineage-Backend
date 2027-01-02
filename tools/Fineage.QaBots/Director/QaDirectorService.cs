@@ -27,7 +27,8 @@ public interface IQaDirectorBudget
 public sealed class QaDirectorService
 {
     public static readonly TimeSpan ActiveGoalTtl = TimeSpan.FromMinutes(15);
-    public static readonly TimeSpan ErrorBackoff401429 = TimeSpan.FromMinutes(2);
+    public static readonly TimeSpan HttpFailureBackoffBase = TimeSpan.FromMinutes(2);
+    public static readonly TimeSpan HttpFailureBackoffCap = TimeSpan.FromMinutes(30);
 
     readonly Func<IQaLlmDirector?> _directorFactory;
     readonly IQaDirectorBudget _budget;
@@ -43,11 +44,13 @@ public sealed class QaDirectorService
         Action<QaDirectorTelemetry>? telemetry = null)
     {
         _directorFactory = directorFactory;
-        _budget = budget;
         _settings = settings;
+        _budget = budget;
         _time = time ?? TimeProvider.System;
         _telemetry = telemetry;
     }
+
+    public QaDirectorRuntimeSettings CurrentSettings() => _settings();
 
     public bool ShouldScheduleCall(
         QaWorldSnapshot snap,
@@ -58,6 +61,11 @@ public sealed class QaDirectorService
         out string triggerDetail)
     {
         QaDirectorRuntimeSettings settings = _settings();
+        QaDirectorGoalApplicator.ExpireActiveGoalIfNeeded(state, snap, config, settings, _time.GetUtcNow());
+
+        DateTimeOffset now = _time.GetUtcNow();
+        QaDirectorTriggerPolicy.SyncObservedState(snap, config, state, perception, now);
+
         if (!settings.Enabled)
         {
             trigger = QaDirectorTrigger.None;
@@ -65,20 +73,14 @@ public sealed class QaDirectorService
             return false;
         }
 
-        QaDirectorGoalApplicator.ExpireActiveGoalIfNeeded(state, snap, config, settings, _time.GetUtcNow());
-
-        bool request = QaDirectorTriggerPolicy.TryBuildTrigger(
+        return QaDirectorTriggerPolicy.TryBuildTrigger(
             snap,
             config,
             state,
             perception,
-            _time.GetUtcNow(),
+            now,
             out trigger,
             out triggerDetail);
-
-        DateTimeOffset now = _time.GetUtcNow();
-        QaDirectorTriggerPolicy.SyncObservedState(snap, config, state, perception, now);
-        return request;
     }
 
     public async Task<QaDirectorCallResult> ExecuteCallAsync(
@@ -107,7 +109,7 @@ public sealed class QaDirectorService
             return QaDirectorCallResult.Skipped("offline");
 
         state.DirectorLastCallUtc = now;
-        QaDirectorTriggerPolicy.ConsumeTriggerSideEffects(state, trigger, now);
+        QaDirectorTriggerPolicy.ConsumeTriggerSideEffects(state, trigger, snap, perception, now);
         if (trigger == QaDirectorTrigger.PeriodicFallback)
             state.DirectorLastPeriodicUtc = now;
 
@@ -138,34 +140,49 @@ public sealed class QaDirectorService
         }
         catch (Exception ex)
         {
-            _budget.AbortCall();
+            _budget.AcknowledgeHttpCall();
+            state.DirectorConsecutiveHttpFailures++;
+            state.DirectorBackoffUntilUtc = now + ComputeHttpFailureBackoff(state.DirectorConsecutiveHttpFailures);
             string msg = ex.Message;
             Console.Error.WriteLine($"[qa-director] bot {ctx.Bot.BotId} HTTP failed: {msg}");
-            if (msg.Contains("401", StringComparison.Ordinal) || msg.Contains("429", StringComparison.Ordinal))
-                state.DirectorBackoffUntilUtc = now + ErrorBackoff401429;
             PublishTelemetry(new QaDirectorTelemetry(callStarted, trigger.ToString(), null, _time.GetUtcNow() - callStarted, false, msg));
             return QaDirectorCallResult.Failed(msg);
         }
 
+        _budget.AcknowledgeHttpCall();
+
         if (string.IsNullOrWhiteSpace(raw))
         {
-            _budget.AcknowledgeHttpCall();
+            state.DirectorConsecutiveHttpFailures++;
+            state.DirectorBackoffUntilUtc = now + ComputeHttpFailureBackoff(state.DirectorConsecutiveHttpFailures);
             PublishTelemetry(new QaDirectorTelemetry(callStarted, trigger.ToString(), null, _time.GetUtcNow() - callStarted, false, "empty response"));
             return QaDirectorCallResult.Failed("empty response");
         }
 
-        var validationContext = QaDirectorGoalValidator.BuildContext(perception, config);
-        _budget.AcknowledgeHttpCall();
+        var validationContext = QaDirectorGoalValidator.BuildContext(perception, config, snap);
         if (!QaDirectorGoalValidator.TryParseAndValidate(raw, validationContext, perception, out QaDirectorGoal? goal, out string? error))
         {
+            state.DirectorConsecutiveHttpFailures++;
+            state.DirectorBackoffUntilUtc = now + ComputeHttpFailureBackoff(state.DirectorConsecutiveHttpFailures);
             Console.Error.WriteLine($"[qa-director] bot {ctx.Bot.BotId} rejected goal: {error}");
             PublishTelemetry(new QaDirectorTelemetry(callStarted, trigger.ToString(), null, _time.GetUtcNow() - callStarted, false, error));
             return QaDirectorCallResult.Failed(error ?? "rejected");
         }
 
+        state.DirectorConsecutiveHttpFailures = 0;
+        state.DirectorBackoffUntilUtc = default;
         TimeSpan latency = _time.GetUtcNow() - callStarted;
         PublishTelemetry(new QaDirectorTelemetry(callStarted, trigger.ToString(), goal, latency, true, null));
         return QaDirectorCallResult.Success(goal!, latency);
+    }
+
+    public static TimeSpan ComputeHttpFailureBackoff(int consecutiveFailures)
+    {
+        if (consecutiveFailures <= 0)
+            return HttpFailureBackoffBase;
+
+        double scaled = HttpFailureBackoffBase.TotalMilliseconds * Math.Pow(2, consecutiveFailures - 1);
+        return TimeSpan.FromMilliseconds(Math.Min(HttpFailureBackoffCap.TotalMilliseconds, scaled));
     }
 
     void PublishTelemetry(QaDirectorTelemetry t) => _telemetry?.Invoke(t);

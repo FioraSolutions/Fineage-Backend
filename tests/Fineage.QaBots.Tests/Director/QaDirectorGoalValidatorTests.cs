@@ -1,6 +1,7 @@
 using Fineage.QaBots.Brain;
 using Fineage.QaBots.Director;
 using Fineage.QaBots.Perception;
+using Fineage.QaBots.Sdk;
 using Xunit;
 
 namespace Fineage.QaBots.Tests.Director;
@@ -31,7 +32,7 @@ public sealed class QaDirectorGoalValidatorTests
     public void Rejects_hunt_ground_not_in_snap_grounds()
     {
         var perception = Perception("Talking Island", "ti_gremlins");
-        var ctx = QaDirectorGoalValidator.BuildContext(perception, Config());
+        var ctx = QaDirectorGoalValidator.BuildContext(perception, Config(), QaDirectorTestFixtures.TiSnap());
         bool ok = QaDirectorGoalValidator.TryParseAndValidate(
             """{"kind":"HuntGround","huntingGroundId":"elven_starting"}""",
             ctx,
@@ -46,7 +47,7 @@ public sealed class QaDirectorGoalValidatorTests
     public void Rejects_quest_and_idle_kinds()
     {
         var perception = Perception("Talking Island", "ti_gremlins");
-        var ctx = QaDirectorGoalValidator.BuildContext(perception, Config());
+        var ctx = QaDirectorGoalValidator.BuildContext(perception, Config(), QaDirectorTestFixtures.TiSnap());
         Assert.False(QaDirectorGoalValidator.TryParseAndValidate(
             """{"kind":"Quest","questId":174}""",
             ctx,
@@ -65,7 +66,7 @@ public sealed class QaDirectorGoalValidatorTests
     public void Accepts_reachable_ti_ground()
     {
         var perception = Perception("Talking Island", "ti_gremlins");
-        var ctx = QaDirectorGoalValidator.BuildContext(perception, Config());
+        var ctx = QaDirectorGoalValidator.BuildContext(perception, Config(), QaDirectorTestFixtures.TiSnap());
         bool ok = QaDirectorGoalValidator.TryParseAndValidate(
             """{"kind":"HuntGround","huntingGroundId":"ti_gremlins"}""",
             ctx,

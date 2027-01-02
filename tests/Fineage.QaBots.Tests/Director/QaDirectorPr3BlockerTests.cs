@@ -1,5 +1,4 @@
-using System.Net;
-using System.Text;
+using System.Reflection;
 using System.Text.Json;
 using Fineage.QaBots.Behaviors;
 using Fineage.QaBots.Brain;
@@ -39,6 +38,7 @@ public sealed class QaDirectorPr3BlockerTests
         var budget = new CountingBudget();
         var director = new StubDirector("""{"kind":"HuntGround","huntingGroundId":"ti_gremlins"}""");
         var service = new QaDirectorService(() => director, budget, () => EnabledSettings(), Time);
+        var host = new QaDirectorDeferredHost(() => service);
         var state = new QaAutonomousBrainPolicyState();
         var perception = Perception(level: 4, region: "Talking Island", grounds: ["ti_gremlins"]);
         _ = service.ShouldScheduleCall(Snap(4), Config(), state, perception, out _, out _);
@@ -49,15 +49,13 @@ public sealed class QaDirectorPr3BlockerTests
         Assert.True(service.ShouldScheduleCall(snap6, Config(), state, perception6, out var trigger, out _));
         Assert.Equal(QaDirectorTrigger.LevelUp, trigger);
 
-        await service.ExecuteCallAsync(
-            Ctx(),
-            snap6,
-            perception6,
-            Config(),
-            state,
-            trigger,
-            "lvl",
-            CancellationToken.None);
+        await host.TryRequestGoalAsync(Ctx(), snap6, perception6, Config(), state, CancellationToken.None);
+        for (int i = 0; i < 100; i++)
+        {
+            if (!host.IsCallInFlight(0))
+                break;
+            await Task.Delay(20);
+        }
 
         Assert.Equal(1, budget.Began);
         Assert.Equal(1, budget.HttpAcknowledged);
@@ -78,7 +76,7 @@ public sealed class QaDirectorPr3BlockerTests
         QaDirectorTriggerPolicy.SyncObservedState(snap, config, state, empty, t0);
         Assert.True(QaDirectorTriggerPolicy.TryBuildTrigger(snap, config, state, empty, t0, out var t1, out _));
         Assert.Equal(QaDirectorTrigger.OutOfShots, t1);
-        QaDirectorTriggerPolicy.ConsumeTriggerSideEffects(state, t1, t0);
+        QaDirectorTriggerPolicy.ConsumeTriggerSideEffects(state, t1, snap, ok, t0);
         state.DirectorLastCallUtc = t0;
 
         var t1b = t0.AddSeconds(20);
@@ -161,14 +159,26 @@ public sealed class QaDirectorPr3BlockerTests
         Time.Advance(TimeSpan.FromMinutes(1));
 
         var snap = Snap(1);
-        var perception = Perception(shots: 0);
+        var perception = Perception(shots: 0, grounds: ["ti_gremlins"]);
         var started = DateTimeOffset.UtcNow;
         await host.TryRequestGoalAsync(Ctx(), snap, perception, Config(), state, CancellationToken.None);
         var elapsed = DateTimeOffset.UtcNow - started;
         Assert.True(elapsed < TimeSpan.FromSeconds(1));
+        Assert.True(host.IsCallInFlight(0));
 
         tcs.SetResult("""{"kind":"HuntGround","huntingGroundId":"ti_gremlins"}""");
-        await Task.Delay(100);
+        for (int i = 0; i < 100; i++)
+        {
+            if (!host.IsCallInFlight(0))
+                break;
+            await Task.Delay(20);
+        }
+
+        Assert.NotNull(state.DirectorPendingGoal);
+        Assert.True(host.TryTakePendingGoal(snap, perception, Config(), state, out var applied));
+        Assert.NotNull(applied);
+        QaDirectorGoalApplicator.Apply(state, applied!, perception, Time.Now);
+        Assert.Equal("ti_gremlins", state.DirectorPreferredHuntingGroundId);
     }
 
     [Fact]
@@ -196,24 +206,30 @@ public sealed class QaDirectorPr3BlockerTests
         var secretsPath = Path.GetTempFileName();
         var store = new QaPanelSecretsStore(secretsPath);
         File.WriteAllText(secretsPath, """{"directorApiKey":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}""");
-        using var runtime2 = new QaPanelDirectorRuntime(store);
-        runtime2.UpdateSettings(new QaPanelDirectorSettings
+        using var runtime = new QaPanelDirectorRuntime(store);
+        runtime.UpdateSettings(new QaPanelDirectorSettings
         {
             PanelMode = QaPanelDirectorPanelMode.Active,
             ProviderBaseUrl = "http://127.0.0.1:9/v1",
             MaxCallsPerHour = 10,
             MaxCallsPerDay = 50,
         });
-        IQaDirectorHost h1 = runtime2.CreateHost();
-        runtime2.UpdateSettings(new QaPanelDirectorSettings
+        var host = runtime.CreateHost();
+        object? before = ReadActiveDirector(runtime);
+
+        store.WriteDirectorApiKey("http://127.0.0.1:9/v1", "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb");
+        runtime.NotifySecretsChanged();
+        runtime.UpdateSettings(new QaPanelDirectorSettings
         {
             PanelMode = QaPanelDirectorPanelMode.Active,
             ProviderBaseUrl = "http://127.0.0.1:9/v1",
             MaxCallsPerHour = 10,
             MaxCallsPerDay = 50,
         });
-        IQaDirectorHost h2 = runtime2.CreateHost();
-        Assert.NotSame(h1, h2);
+        object? after = ReadActiveDirector(runtime);
+        Assert.NotSame(before, after);
+        Assert.NotNull(runtime.CreateHost());
+        _ = host;
     }
 
     [Fact]
@@ -223,7 +239,7 @@ public sealed class QaDirectorPr3BlockerTests
         state.DirectorPreferredHuntingGroundId = "ti_gremlins";
         var perception = Perception(level: 7, region: "Talking Island", grounds: ["ti_gremlins"]);
         string json = """{"kind":"HuntGround","huntingGroundId":"elven_starting"}""";
-        var ctx = QaDirectorGoalValidator.BuildContext(perception, Config());
+        var ctx = QaDirectorGoalValidator.BuildContext(perception, Config(), Snap(7));
         bool ok = QaDirectorGoalValidator.TryParseAndValidate(json, ctx, perception, out _, out string? err);
         Assert.False(ok);
         Assert.Contains("not in reachable", err!, StringComparison.OrdinalIgnoreCase);
@@ -239,6 +255,7 @@ public sealed class QaDirectorPr3BlockerTests
         Time.Advance(QaDirectorService.ActiveGoalTtl + TimeSpan.FromSeconds(1));
         QaDirectorGoalApplicator.ExpireActiveGoalIfNeeded(state, Snap(1), Config(), EnabledSettings(), Time.Now);
         Assert.Null(state.DirectorPreferredHuntingGroundId);
+        Assert.Null(QaDirectorGoalApplicator.ResolvePreferredGroundId(state, scenarioDefault: null));
     }
 
     [Fact]
@@ -246,16 +263,8 @@ public sealed class QaDirectorPr3BlockerTests
     {
         string secretsPath = Path.GetTempFileName();
         File.WriteAllText(secretsPath, "{}");
+        var config = QaDirectorTestFixtures.LoadMinimalOrchestratorConfig(secretsPath);
         var secrets = new QaPanelSecretsStore(secretsPath);
-        QaOrchestratorConfig config;
-        try
-        {
-            config = QaOrchestratorConfig.Load(secrets);
-        }
-        catch (InvalidOperationException)
-        {
-            return;
-        }
 
         var feed = new QaPanelEventFeed();
         using var sup = new QaPanelSupervisorRuntime(secrets, new QaPanelHourlyBudget());
@@ -272,25 +281,20 @@ public sealed class QaDirectorPr3BlockerTests
     {
         string secretsPath = Path.GetTempFileName();
         File.WriteAllText(secretsPath, "{}");
+        var config = QaDirectorTestFixtures.LoadMinimalOrchestratorConfig(secretsPath);
         var secrets = new QaPanelSecretsStore(secretsPath);
-        QaOrchestratorConfig config;
-        try
-        {
-            config = QaOrchestratorConfig.Load(secrets);
-        }
-        catch (InvalidOperationException)
-        {
-            return;
-        }
 
         var feed = new QaPanelEventFeed();
         using var sup = new QaPanelSupervisorRuntime(secrets, new QaPanelHourlyBudget());
         using var dir = new QaPanelDirectorRuntime(secrets);
         await using var orch = new QaBotOrchestrator(config, sup, dir, feed);
         await orch.EngageEmergencyStopAsync();
-        Assert.False(orch.TryStartBot(0, out _));
+        orch.TryStartBot(0, out _);
+        Assert.Equal(QaBotWorkerStatus.Stopped, orch.Workers[0].Snapshot.Status);
         orch.ResetEmergencyStop();
         Assert.True(orch.TryStartBot(0, out _));
+        Assert.Equal(QaBotWorkerStatus.Running, orch.Workers[0].Snapshot.Status);
+        await orch.StopAllAsync();
     }
 
     [Fact]
@@ -298,16 +302,8 @@ public sealed class QaDirectorPr3BlockerTests
     {
         string secretsPath = Path.GetTempFileName();
         File.WriteAllText(secretsPath, "{}");
+        var config = QaDirectorTestFixtures.LoadMinimalOrchestratorConfig(secretsPath);
         var secrets = new QaPanelSecretsStore(secretsPath);
-        QaOrchestratorConfig config;
-        try
-        {
-            config = QaOrchestratorConfig.Load(secrets);
-        }
-        catch (InvalidOperationException)
-        {
-            return;
-        }
 
         var feed = new QaPanelEventFeed();
         using var sup = new QaPanelSupervisorRuntime(secrets, new QaPanelHourlyBudget());
@@ -317,6 +313,9 @@ public sealed class QaDirectorPr3BlockerTests
         Assert.True(orch.EmergencyStopEngaged);
         orch.ResetEmergencyStop();
         Assert.False(orch.EmergencyStopEngaged);
+        orch.StartAll();
+        Assert.Equal(QaBotWorkerStatus.Running, orch.Workers[0].Snapshot.Status);
+        await orch.StopAllAsync();
     }
 
     static async Task RunDeferredOnce(
@@ -419,5 +418,11 @@ public sealed class QaDirectorPr3BlockerTests
         public DateTimeOffset Now => _now;
         public override DateTimeOffset GetUtcNow() => _now;
         public void Advance(TimeSpan delta) => _now += delta;
+    }
+
+    static object? ReadActiveDirector(QaPanelDirectorRuntime runtime)
+    {
+        FieldInfo? field = typeof(QaPanelDirectorRuntime).GetField("_activeDirector", BindingFlags.Instance | BindingFlags.NonPublic);
+        return field?.GetValue(runtime);
     }
 }

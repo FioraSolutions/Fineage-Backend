@@ -9,7 +9,6 @@ using Fineage.QaBots.Scenarios;
 using Fineage.QaBots.Sdk;
 using Fineage.QaBots.Soak;
 using Fineage.QaBots.Supervisor;
-using Fineage.LoadTest.Travel;
 using Fineage.QaBots.Director;
 using Fineage.QaBots.Supervisor.LifeReview;
 
@@ -22,6 +21,7 @@ public sealed class QaBotWorker : IAsyncDisposable
     readonly QaPanelDirectorRuntime _directorRuntime;
     readonly QaPanelEventFeed _feed;
     readonly TimeProvider _time;
+    readonly Func<bool> _emergencyStopEngaged;
     readonly QaBotLiveSnapshot _snapshot;
     readonly object _controlGate = new();
     CancellationTokenSource? _runCts;
@@ -34,6 +34,7 @@ public sealed class QaBotWorker : IAsyncDisposable
         QaPanelSupervisorRuntime supervisorRuntime,
         QaPanelDirectorRuntime directorRuntime,
         QaPanelEventFeed feed,
+        Func<bool> emergencyStopEngaged,
         TimeProvider? time = null)
     {
         BotId = botId;
@@ -41,6 +42,7 @@ public sealed class QaBotWorker : IAsyncDisposable
         _supervisorRuntime = supervisorRuntime;
         _directorRuntime = directorRuntime;
         _feed = feed;
+        _emergencyStopEngaged = emergencyStopEngaged;
         _time = time ?? TimeProvider.System;
         _snapshot = new QaBotLiveSnapshot { BotId = botId };
     }
@@ -52,6 +54,12 @@ public sealed class QaBotWorker : IAsyncDisposable
     {
         lock (_controlGate)
         {
+            if (_emergencyStopEngaged())
+            {
+                _snapshot.Status = QaBotWorkerStatus.Stopped;
+                return;
+            }
+
             if (_loopTask is { IsCompleted: false })
                 return;
             _runCts = new CancellationTokenSource();
@@ -97,6 +105,12 @@ public sealed class QaBotWorker : IAsyncDisposable
     public async Task RestartAsync()
     {
         await StopAsync().ConfigureAwait(false);
+        if (_emergencyStopEngaged())
+        {
+            _snapshot.Status = QaBotWorkerStatus.Stopped;
+            return;
+        }
+
         _snapshot.RestartCount++;
         Start();
     }
@@ -176,7 +190,6 @@ public sealed class QaBotWorker : IAsyncDisposable
         var channel = new QaActionChannel(client, trace);
         var rng = new Random(scenario.Seed * 7919 + BotId * 31 + 17);
         var lifeReviewInterval = new QaLifeReviewInterval(_config.LifeReviewInterval);
-        QaDirectorKnownGatekeepers.RefreshFromDataDir(GatekeeperDirectory.ResolveDataDir(null));
         var ctx = new QaBehaviorContext(scenario, client, channel, rng, new QaInventoryLedger(), lifeReviewInterval)
         {
             RunId = runId,
