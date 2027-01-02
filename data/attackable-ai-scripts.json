@@ -1,5 +1,4 @@
 {
-  "reference": "aCis Interlude C6 L2AttackableAIScript group templates (#1734). NPC id lists pinned from ai/group (sonizs123/Acis Interlude C6 lineage).",
   "scripts": [
     {
       "id": "SeeThroughSilentMove",
@@ -28,17 +27,37 @@
       "status": "implemented",
       "acisRef": "ai/group/Monastery",
       "note": "Monks ignore unarmed players; armed players trigger NpcSay + hate. mobs1 onAggroRangeEnter/onSpawn/onSpellFinished; mobs2 onSkillSee AGGDAMAGE.",
-      "monasteryWeaponGateNpcIds": [22124, 22125, 22126, 22127, 22129],
-      "monasteryAggDamageReactionNpcIds": [22134, 22135]
+      "monasteryWeaponGateNpcIds": [
+        22124,
+        22125,
+        22126,
+        22127,
+        22129
+      ],
+      "monasteryAggDamageReactionNpcIds": [
+        22134,
+        22135
+      ]
     },
     {
       "id": "FleeingNpc",
       "pipeline": "fleeing_npc",
       "status": "implemented",
       "acisRef": "ai/group/FleeingNPCs",
-      "note": "Victims (18150-18157) shuffle ±40 on hit; Elpy (20432) 1-in-3 shuffle ±200. All set IDLE (no counter-attack).",
-      "fleeingVictimNpcIds": [18150, 18151, 18152, 18153, 18154, 18155, 18156, 18157],
-      "fleeingElpyNpcIds": [20432],
+      "note": "Victims (18150-18157) shuffle \u00b140 on hit; Elpy (20432) 1-in-3 shuffle \u00b1200. All set IDLE (no counter-attack).",
+      "fleeingVictimNpcIds": [
+        18150,
+        18151,
+        18152,
+        18153,
+        18154,
+        18155,
+        18156,
+        18157
+      ],
+      "fleeingElpyNpcIds": [
+        20432
+      ],
       "fleeVictimMaxOffset": 40,
       "fleeElpyMaxOffset": 200
     },
@@ -48,7 +67,9 @@
       "status": "implemented",
       "acisRef": "ai/group/OlMahumGeneral",
       "note": "Ol Mahum General (20438): first-attack shout; follow-up line when HP under 50% (Interlude C6 OlMahumGeneral.java).",
-      "npcIds": [20438],
+      "npcIds": [
+        20438
+      ],
       "olMahumFirstAttackShout": "I will definitely repay this humiliation!",
       "olMahumLowHpShouts": [
         "Come on, Ill take you on!",
@@ -66,7 +87,11 @@
       "summonMinionWaves": [
         {
           "leaderNpcId": 20767,
-          "minionNpcIds": [20768, 20769, 20770],
+          "minionNpcIds": [
+            20768,
+            20769,
+            20770
+          ],
           "leaderShoutLines": [
             "Come out, you children of darkness!",
             "Destroy the enemy, my brothers!",
@@ -77,17 +102,23 @@
         },
         {
           "leaderNpcId": 21524,
-          "minionNpcIds": [21525],
+          "minionNpcIds": [
+            21525
+          ],
           "minionsHateAttacker": true
         },
         {
           "leaderNpcId": 21531,
-          "minionNpcIds": [21658],
+          "minionNpcIds": [
+            21658
+          ],
           "minionsHateAttacker": true
         },
         {
           "leaderNpcId": 21539,
-          "minionNpcIds": [21540],
+          "minionNpcIds": [
+            21540
+          ],
           "minionsHateAttacker": true
         }
       ]
@@ -116,15 +147,69 @@
         ]
       ],
       "polymorphOnAttackRows": [
-        { "npcId": 21258, "nextNpcId": 21259, "hpThresholdPercent": 100, "chancePercent": 100, "chatLineGroupIndex": -1 },
-        { "npcId": 21261, "nextNpcId": 21262, "hpThresholdPercent": 100, "chancePercent": 20, "chatLineGroupIndex": 0 },
-        { "npcId": 21262, "nextNpcId": 21263, "hpThresholdPercent": 100, "chancePercent": 10, "chatLineGroupIndex": 1 },
-        { "npcId": 21263, "nextNpcId": 21264, "hpThresholdPercent": 100, "chancePercent": 5, "chatLineGroupIndex": 2 },
-        { "npcId": 21265, "nextNpcId": 21271, "hpThresholdPercent": 100, "chancePercent": 33, "chatLineGroupIndex": 0 },
-        { "npcId": 21266, "nextNpcId": 21269, "hpThresholdPercent": 100, "chancePercent": 100, "chatLineGroupIndex": -1 },
-        { "npcId": 21267, "nextNpcId": 21270, "hpThresholdPercent": 100, "chancePercent": 100, "chatLineGroupIndex": -1 },
-        { "npcId": 21271, "nextNpcId": 21272, "hpThresholdPercent": 66, "chancePercent": 10, "chatLineGroupIndex": 1 },
-        { "npcId": 21272, "nextNpcId": 21273, "hpThresholdPercent": 33, "chancePercent": 5, "chatLineGroupIndex": 2 }
+        {
+          "npcId": 21258,
+          "nextNpcId": 21259,
+          "hpThresholdPercent": 100,
+          "chancePercent": 100,
+          "chatLineGroupIndex": -1
+        },
+        {
+          "npcId": 21261,
+          "nextNpcId": 21262,
+          "hpThresholdPercent": 100,
+          "chancePercent": 20,
+          "chatLineGroupIndex": 0
+        },
+        {
+          "npcId": 21262,
+          "nextNpcId": 21263,
+          "hpThresholdPercent": 100,
+          "chancePercent": 10,
+          "chatLineGroupIndex": 1
+        },
+        {
+          "npcId": 21263,
+          "nextNpcId": 21264,
+          "hpThresholdPercent": 100,
+          "chancePercent": 5,
+          "chatLineGroupIndex": 2
+        },
+        {
+          "npcId": 21265,
+          "nextNpcId": 21271,
+          "hpThresholdPercent": 100,
+          "chancePercent": 33,
+          "chatLineGroupIndex": 0
+        },
+        {
+          "npcId": 21266,
+          "nextNpcId": 21269,
+          "hpThresholdPercent": 100,
+          "chancePercent": 100,
+          "chatLineGroupIndex": -1
+        },
+        {
+          "npcId": 21267,
+          "nextNpcId": 21270,
+          "hpThresholdPercent": 100,
+          "chancePercent": 100,
+          "chatLineGroupIndex": -1
+        },
+        {
+          "npcId": 21271,
+          "nextNpcId": 21272,
+          "hpThresholdPercent": 66,
+          "chancePercent": 10,
+          "chatLineGroupIndex": 1
+        },
+        {
+          "npcId": 21272,
+          "nextNpcId": 21273,
+          "hpThresholdPercent": 33,
+          "chancePercent": 5,
+          "chatLineGroupIndex": 2
+        }
       ]
     },
     {
@@ -134,11 +219,26 @@
       "acisRef": "ai/group/PolymorphingAngel",
       "note": "ToI guardian angels spawn true angel form on MY_DYING with attacker hate.",
       "polymorphAngelPairs": [
-        { "npcId": 20830, "angelNpcId": 20859 },
-        { "npcId": 21067, "angelNpcId": 21068 },
-        { "npcId": 21062, "angelNpcId": 21063 },
-        { "npcId": 20831, "angelNpcId": 20860 },
-        { "npcId": 21070, "angelNpcId": 21071 }
+        {
+          "npcId": 20830,
+          "angelNpcId": 20859
+        },
+        {
+          "npcId": 21067,
+          "angelNpcId": 21068
+        },
+        {
+          "npcId": 21062,
+          "angelNpcId": 21063
+        },
+        {
+          "npcId": 20831,
+          "angelNpcId": 20860
+        },
+        {
+          "npcId": 21070,
+          "angelNpcId": 21071
+        }
       ]
     },
     {
@@ -148,11 +248,149 @@
       "acisRef": "ai/group/Splendor",
       "note": "Valley of Saints Splendor: replace (mode 1) or once-per-life clone (mode 2) on attack/skill hit.",
       "splendorTransforms": [
-        { "npcId": 21521, "nextNpcId": 21522, "chancePercent": 5, "spawnMode": "replace" },
-        { "npcId": 21524, "nextNpcId": 21525, "chancePercent": 5, "spawnMode": "replace" },
-        { "npcId": 21527, "nextNpcId": 21528, "chancePercent": 5, "spawnMode": "replace" },
-        { "npcId": 21537, "nextNpcId": 21538, "chancePercent": 5, "spawnMode": "replace" },
-        { "npcId": 21539, "nextNpcId": 21540, "chancePercent": 100, "spawnMode": "clone" }
+        {
+          "npcId": 21521,
+          "nextNpcId": 21522,
+          "chancePercent": 5,
+          "spawnMode": "replace"
+        },
+        {
+          "npcId": 21524,
+          "nextNpcId": 21525,
+          "chancePercent": 5,
+          "spawnMode": "replace"
+        },
+        {
+          "npcId": 21527,
+          "nextNpcId": 21528,
+          "chancePercent": 5,
+          "spawnMode": "replace"
+        },
+        {
+          "npcId": 21537,
+          "nextNpcId": 21538,
+          "chancePercent": 5,
+          "spawnMode": "replace"
+        },
+        {
+          "npcId": 21539,
+          "nextNpcId": 21540,
+          "chancePercent": 100,
+          "spawnMode": "clone"
+        }
+      ]
+    },
+    {
+      "id": "Chests",
+      "pipeline": "chests",
+      "status": "implemented",
+      "acisRef": "ai/group/Chests",
+      "note": "40% roll box vs mimic on first touch. Keys 2065/2229 open chance; other skills (incl. Unlock 27) on box trigger Self-Destruct 4143. Failed key despawn. Mimic aggro.",
+      "chestNpcIds": [
+        18265,
+        18266,
+        18267,
+        18268,
+        18269,
+        18270,
+        18271,
+        18272,
+        18273,
+        18274,
+        18275,
+        18276,
+        18277,
+        18278,
+        18279,
+        18280,
+        18281,
+        18282,
+        18283,
+        18284,
+        18285,
+        18286,
+        18287,
+        18288,
+        18289,
+        18290,
+        18291,
+        18292,
+        18293,
+        18294,
+        18295,
+        18296,
+        18297,
+        18298,
+        21671,
+        21694,
+        21717,
+        21740,
+        21763,
+        21786,
+        21801,
+        21802,
+        21803,
+        21804,
+        21805,
+        21806,
+        21807,
+        21808,
+        21809,
+        21810,
+        21811,
+        21812,
+        21813,
+        21814,
+        21815,
+        21816,
+        21817,
+        21818,
+        21819,
+        21820,
+        21821,
+        21822
+      ],
+      "chestIsBoxChancePercent": 40,
+      "chestBoxKeySkillId": 2065,
+      "chestDeluxeKeySkillId": 2229,
+      "chestSelfDestructSkillId": 4143,
+      "chestKeyLevelDecreasePercent": 40,
+      "chestBoxKeyBaseChancePercent": 60,
+      "chestDeluxeKeyBaseChancePercent": 100
+    },
+    {
+      "id": "HotSprings",
+      "pipeline": "hot_springs",
+      "status": "implemented",
+      "acisRef": "ai/group/HotSpringDisease",
+      "note": "Hot Springs mobs apply Malaria 4554 then a mob-specific disease on ON_ATTACK_ACT; 1% each; level stacks to 10.",
+      "hotSpringsMalariaSkillId": 4554,
+      "hotSpringsDiseaseChancePercent": 1,
+      "hotSpringsMobs": [
+        {
+          "npcId": 21314,
+          "diseaseSkillId": 4551
+        },
+        {
+          "npcId": 21316,
+          "diseaseSkillId": 4552
+        },
+        {
+          "npcId": 21317,
+          "diseaseSkillId": 4553
+        },
+        {
+          "npcId": 21319,
+          "diseaseSkillId": 4552
+        },
+        {
+          "npcId": 21321,
+          "diseaseSkillId": 4551
+        },
+        {
+          "npcId": 21322,
+          "diseaseSkillId": 4553
+        }
       ]
     }
   ]

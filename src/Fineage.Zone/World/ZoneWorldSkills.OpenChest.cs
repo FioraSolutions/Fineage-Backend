@@ -1,3 +1,4 @@
+using Fineage.Game.Services;
 using Fineage.Game.Skills;
 using Fineage.Protocol;
 using Fineage.Zone.Combat;
@@ -30,12 +31,9 @@ public sealed partial class ZoneWorld
     /// </summary>
     public static int OpenChestSuccessChance(int skillId, int skillLevel, int chestLevel)
     {
-        if (skillId is 2065 or 2229)
-        {
-            int gradesOff = Math.Abs((chestLevel / 10) - Math.Max(1, skillLevel));
-            int baseline = skillId == 2065 ? 60 : 100;
-            return baseline - gradesOff * 40;
-        }
+        var catalog = AttackableAiScriptCatalog.LoadDefault();
+        if (skillId == catalog.ChestBoxKeySkillId || skillId == catalog.ChestDeluxeKeySkillId)
+            return catalog.ChestKeyOpenChancePercent(skillId, skillLevel, chestLevel);
 
         if (skillId == 3155)
             return 90;
@@ -166,6 +164,10 @@ public sealed partial class ZoneWorld
         if (caster.Kind != ZoneEntityKind.Player || caster.Session == null)
             return;
 
+        long now = NowUnixMs();
+        if (TryChestsAiOnSkillOpen(caster, target, skillId, skillLevel, now, forceKeySuccess: forceSuccess))
+            return;
+
         target.ChestInteracted = true;
 
         if (!IsTreasureBox(target.NpcId))
@@ -199,27 +201,6 @@ public sealed partial class ZoneWorld
         opener.CombatUntilUnixMs = now + ClanProtocol.CombatStanceMillis;
         if (RemoveDeadNpc(chest, killer: opener))
             GrantKillReward(opener, chest);
-    }
-
-
-    /// <summary>
-    /// First melee or non-unlock hit on a still-closed box: it bursts (smash drop table, no special loot).
-    /// A mimic is left alone and fights like any other monster.
-    /// </summary>
-    bool TryExplodeTreasureBox(ZoneEntity attacker, ZoneEntity target, long now)
-    {
-        if (!IsTreasureBox(target.NpcId) || target.ChestInteracted || target.CurHp <= 0)
-            return false;
-        target.ChestInteracted = true;
-        target.ChestSpecialDrop = false;
-        target.CurHp = 0;
-        FanoutVitals(target, StatusFor(target));
-        var credit = CreditOf(attacker);
-        RecordDamage(target, credit, Math.Max(1, target.MaxHp));
-        attacker.CombatUntilUnixMs = now + ClanProtocol.CombatStanceMillis;
-        if (RemoveDeadNpc(target, killer: credit))
-            GrantKillReward(credit, target);
-        return true;
     }
 
     /// <summary>Test hook: run the open payload (keys already assumed spent).</summary>
