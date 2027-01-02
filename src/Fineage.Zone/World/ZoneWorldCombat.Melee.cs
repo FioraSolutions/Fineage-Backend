@@ -196,6 +196,7 @@ public sealed partial class ZoneWorld
         if (npc.Dead)
             return false;
         TrySailrenOnNpcDeath(npc, killer);
+        TryFeedableBeastsOnNpcRemoved(npc);
         TryPolymorphingAngelOnDeath(npc, killer);
         npc.Dead = true;
         npc.CurHp = 0;
@@ -303,6 +304,7 @@ public sealed partial class ZoneWorld
 
     void DespawnNpc(ZoneEntity npc)
     {
+        TryFeedableBeastsOnNpcRemoved(npc);
         int objectId = npc.ObjectId;
         uint despawnGeneration = RequireWireGeneration(npc);
         _signets.Remove(objectId);

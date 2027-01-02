@@ -1,0 +1,731 @@
+{
+  "schema": "feedable-beasts-acis-interlude-c6",
+  "goldenSpiceSkillId": 2188,
+  "crystalSpiceSkillId": 2189,
+  "goldenSpiceItemId": 6643,
+  "crystalSpiceItemId": 6644,
+  "feedableBeastNpcIds": [
+    21451,
+    21452,
+    21453,
+    21454,
+    21455,
+    21456,
+    21457,
+    21458,
+    21459,
+    21460,
+    21461,
+    21462,
+    21463,
+    21464,
+    21465,
+    21466,
+    21467,
+    21468,
+    21469,
+    21470,
+    21471,
+    21472,
+    21473,
+    21474,
+    21475,
+    21476,
+    21477,
+    21478,
+    21479,
+    21480,
+    21481,
+    21482,
+    21483,
+    21484,
+    21485,
+    21486,
+    21487,
+    21488,
+    21489,
+    21490,
+    21491,
+    21492,
+    21493,
+    21494,
+    21495,
+    21496,
+    21497,
+    21498,
+    21499,
+    21500,
+    21501,
+    21502,
+    21503,
+    21504,
+    21505,
+    21506,
+    21507,
+    21824,
+    21825,
+    21826,
+    21827,
+    21828,
+    21829,
+    16013,
+    16014,
+    16015,
+    16016,
+    16017,
+    16018
+  ],
+  "tamedBeastNpcIds": [
+    16013,
+    16014,
+    16015,
+    16016,
+    16017,
+    16018
+  ],
+  "madCowPolymorph": [
+    {
+      "fromNpcId": 21824,
+      "toNpcId": 21468
+    },
+    {
+      "fromNpcId": 21825,
+      "toNpcId": 21469
+    },
+    {
+      "fromNpcId": 21826,
+      "toNpcId": 21487
+    },
+    {
+      "fromNpcId": 21827,
+      "toNpcId": 21488
+    },
+    {
+      "fromNpcId": 21828,
+      "toNpcId": 21506
+    },
+    {
+      "fromNpcId": 21829,
+      "toNpcId": 21507
+    }
+  ],
+  "growthChatByStage": [
+    [
+      "What did you just do to me?",
+      "Are you trying to tame me? Don't do that!",
+      "Don't give such a thing. You can endanger yourself!",
+      "Yuck! What is this? It tastes terrible!",
+      "I'm hungry. Give me a little more, please!",
+      "What is this? Is this edible?",
+      "Don't worry about me.",
+      "Thank you! That was delicious!",
+      "I think I am starting to like you!",
+      "Eeeeek! Eeeeek!"
+    ],
+    [
+      "Don't keep trying to tame me! I don't want to be tamed!",
+      "It is just food to me although it may also be your hand.",
+      "If I keep eating like this won't I become fat? Chomp Chomp!",
+      "Why do you keep feeding me?",
+      "Don't trust me. I'm afraid I may betray you later."
+    ],
+    [
+      "Grrrrr!",
+      "You brought this upon yourself!",
+      "I feel strange. I keep having these evil thoughts.",
+      "Alas! So this is how it all ends.",
+      "I don't feel so good. Oh my mind is very troubled."
+    ]
+  ],
+  "tamedChatLines": [
+    "$s1, so what do you think it is like to be tamed?",
+    "$s1, whenever I see spice I think I will miss your hand that used to feed it to me.",
+    "$s1, don't go to the village. I don't have the strength to follow you.",
+    "Thank you for trusting me, $s1! I hope I will be helpful to you.",
+    "$s1, will I be able to help you?",
+    "I guess it's just my animal magnetism.",
+    "Too much spicy food makes me sweat like a beast.",
+    "Animals need love too."
+  ],
+  "growthRows": [
+    {
+      "npcId": 21451,
+      "growthLevel": 0,
+      "growthChancePercent": 100,
+      "goldenRandom": [
+        21452,
+        21453,
+        21454,
+        21455
+      ],
+      "crystalRandom": [
+        21456,
+        21457,
+        21458,
+        21459
+      ]
+    },
+    {
+      "npcId": 21452,
+      "growthLevel": 1,
+      "growthChancePercent": 40,
+      "goldenRandom": [
+        21460,
+        21462
+      ]
+    },
+    {
+      "npcId": 21453,
+      "growthLevel": 1,
+      "growthChancePercent": 40,
+      "goldenRandom": [
+        21461,
+        21463
+      ]
+    },
+    {
+      "npcId": 21454,
+      "growthLevel": 1,
+      "growthChancePercent": 40,
+      "goldenRandom": [
+        21460,
+        21462
+      ]
+    },
+    {
+      "npcId": 21455,
+      "growthLevel": 1,
+      "growthChancePercent": 40,
+      "goldenRandom": [
+        21461,
+        21463
+      ]
+    },
+    {
+      "npcId": 21456,
+      "growthLevel": 1,
+      "growthChancePercent": 40,
+      "crystalRandom": [
+        21464,
+        21466
+      ]
+    },
+    {
+      "npcId": 21457,
+      "growthLevel": 1,
+      "growthChancePercent": 40,
+      "crystalRandom": [
+        21465,
+        21467
+      ]
+    },
+    {
+      "npcId": 21458,
+      "growthLevel": 1,
+      "growthChancePercent": 40,
+      "crystalRandom": [
+        21464,
+        21466
+      ]
+    },
+    {
+      "npcId": 21459,
+      "growthLevel": 1,
+      "growthChancePercent": 40,
+      "crystalRandom": [
+        21465,
+        21467
+      ]
+    },
+    {
+      "npcId": 21460,
+      "growthLevel": 2,
+      "growthChancePercent": 25,
+      "goldenStage2": {
+        "wild": [
+          21468,
+          21824
+        ],
+        "tamedFighter": 16017,
+        "tamedMage": 16018
+      }
+    },
+    {
+      "npcId": 21461,
+      "growthLevel": 2,
+      "growthChancePercent": 25,
+      "goldenStage2": {
+        "wild": [
+          21469,
+          21825
+        ],
+        "tamedFighter": 16017,
+        "tamedMage": 16018
+      }
+    },
+    {
+      "npcId": 21462,
+      "growthLevel": 2,
+      "growthChancePercent": 25,
+      "goldenStage2": {
+        "wild": [
+          21468,
+          21824
+        ],
+        "tamedFighter": 16017,
+        "tamedMage": 16018
+      }
+    },
+    {
+      "npcId": 21463,
+      "growthLevel": 2,
+      "growthChancePercent": 25,
+      "goldenStage2": {
+        "wild": [
+          21469,
+          21825
+        ],
+        "tamedFighter": 16017,
+        "tamedMage": 16018
+      }
+    },
+    {
+      "npcId": 21464,
+      "growthLevel": 2,
+      "growthChancePercent": 25,
+      "crystalStage2": {
+        "wild": [
+          21468,
+          21824
+        ],
+        "tamedFighter": 16017,
+        "tamedMage": 16018
+      }
+    },
+    {
+      "npcId": 21465,
+      "growthLevel": 2,
+      "growthChancePercent": 25,
+      "crystalStage2": {
+        "wild": [
+          21469,
+          21825
+        ],
+        "tamedFighter": 16017,
+        "tamedMage": 16018
+      }
+    },
+    {
+      "npcId": 21466,
+      "growthLevel": 2,
+      "growthChancePercent": 25,
+      "crystalStage2": {
+        "wild": [
+          21468,
+          21824
+        ],
+        "tamedFighter": 16017,
+        "tamedMage": 16018
+      }
+    },
+    {
+      "npcId": 21467,
+      "growthLevel": 2,
+      "growthChancePercent": 25,
+      "crystalStage2": {
+        "wild": [
+          21469,
+          21825
+        ],
+        "tamedFighter": 16017,
+        "tamedMage": 16018
+      }
+    },
+    {
+      "npcId": 21470,
+      "growthLevel": 0,
+      "growthChancePercent": 100,
+      "goldenRandom": [
+        21471,
+        21472,
+        21473,
+        21474
+      ],
+      "crystalRandom": [
+        21475,
+        21476,
+        21477,
+        21478
+      ]
+    },
+    {
+      "npcId": 21471,
+      "growthLevel": 1,
+      "growthChancePercent": 40,
+      "goldenRandom": [
+        21479,
+        21481
+      ]
+    },
+    {
+      "npcId": 21472,
+      "growthLevel": 1,
+      "growthChancePercent": 40,
+      "goldenRandom": [
+        21481,
+        21482
+      ]
+    },
+    {
+      "npcId": 21473,
+      "growthLevel": 1,
+      "growthChancePercent": 40,
+      "goldenRandom": [
+        21479,
+        21481
+      ]
+    },
+    {
+      "npcId": 21474,
+      "growthLevel": 1,
+      "growthChancePercent": 40,
+      "goldenRandom": [
+        21481,
+        21482
+      ]
+    },
+    {
+      "npcId": 21475,
+      "growthLevel": 1,
+      "growthChancePercent": 40,
+      "crystalRandom": [
+        21483,
+        21485
+      ]
+    },
+    {
+      "npcId": 21476,
+      "growthLevel": 1,
+      "growthChancePercent": 40,
+      "crystalRandom": [
+        21484,
+        21486
+      ]
+    },
+    {
+      "npcId": 21477,
+      "growthLevel": 1,
+      "growthChancePercent": 40,
+      "crystalRandom": [
+        21483,
+        21485
+      ]
+    },
+    {
+      "npcId": 21478,
+      "growthLevel": 1,
+      "growthChancePercent": 40,
+      "crystalRandom": [
+        21484,
+        21486
+      ]
+    },
+    {
+      "npcId": 21479,
+      "growthLevel": 2,
+      "growthChancePercent": 25,
+      "goldenStage2": {
+        "wild": [
+          21487,
+          21826
+        ],
+        "tamedFighter": 16013,
+        "tamedMage": 16014
+      }
+    },
+    {
+      "npcId": 21480,
+      "growthLevel": 2,
+      "growthChancePercent": 25,
+      "goldenStage2": {
+        "wild": [
+          21488,
+          21827
+        ],
+        "tamedFighter": 16013,
+        "tamedMage": 16014
+      }
+    },
+    {
+      "npcId": 21481,
+      "growthLevel": 2,
+      "growthChancePercent": 25,
+      "goldenStage2": {
+        "wild": [
+          21487,
+          21826
+        ],
+        "tamedFighter": 16013,
+        "tamedMage": 16014
+      }
+    },
+    {
+      "npcId": 21482,
+      "growthLevel": 2,
+      "growthChancePercent": 25,
+      "goldenStage2": {
+        "wild": [
+          21488,
+          21827
+        ],
+        "tamedFighter": 16013,
+        "tamedMage": 16014
+      }
+    },
+    {
+      "npcId": 21483,
+      "growthLevel": 2,
+      "growthChancePercent": 25,
+      "crystalStage2": {
+        "wild": [
+          21487,
+          21826
+        ],
+        "tamedFighter": 16013,
+        "tamedMage": 16014
+      }
+    },
+    {
+      "npcId": 21484,
+      "growthLevel": 2,
+      "growthChancePercent": 25,
+      "crystalStage2": {
+        "wild": [
+          21488,
+          21827
+        ],
+        "tamedFighter": 16013,
+        "tamedMage": 16014
+      }
+    },
+    {
+      "npcId": 21485,
+      "growthLevel": 2,
+      "growthChancePercent": 25,
+      "crystalStage2": {
+        "wild": [
+          21487,
+          21826
+        ],
+        "tamedFighter": 16013,
+        "tamedMage": 16014
+      }
+    },
+    {
+      "npcId": 21486,
+      "growthLevel": 2,
+      "growthChancePercent": 25,
+      "crystalStage2": {
+        "wild": [
+          21488,
+          21827
+        ],
+        "tamedFighter": 16013,
+        "tamedMage": 16014
+      }
+    },
+    {
+      "npcId": 21489,
+      "growthLevel": 0,
+      "growthChancePercent": 100,
+      "goldenRandom": [
+        21490,
+        21491,
+        21492,
+        21493
+      ],
+      "crystalRandom": [
+        21494,
+        21495,
+        21496,
+        21497
+      ]
+    },
+    {
+      "npcId": 21490,
+      "growthLevel": 1,
+      "growthChancePercent": 40,
+      "goldenRandom": [
+        21498,
+        21500
+      ]
+    },
+    {
+      "npcId": 21491,
+      "growthLevel": 1,
+      "growthChancePercent": 40,
+      "goldenRandom": [
+        21499,
+        21501
+      ]
+    },
+    {
+      "npcId": 21492,
+      "growthLevel": 1,
+      "growthChancePercent": 40,
+      "goldenRandom": [
+        21498,
+        21500
+      ]
+    },
+    {
+      "npcId": 21493,
+      "growthLevel": 1,
+      "growthChancePercent": 40,
+      "goldenRandom": [
+        21499,
+        21501
+      ]
+    },
+    {
+      "npcId": 21494,
+      "growthLevel": 1,
+      "growthChancePercent": 40,
+      "crystalRandom": [
+        21502,
+        21504
+      ]
+    },
+    {
+      "npcId": 21495,
+      "growthLevel": 1,
+      "growthChancePercent": 40,
+      "crystalRandom": [
+        21503,
+        21505
+      ]
+    },
+    {
+      "npcId": 21496,
+      "growthLevel": 1,
+      "growthChancePercent": 40,
+      "crystalRandom": [
+        21502,
+        21504
+      ]
+    },
+    {
+      "npcId": 21497,
+      "growthLevel": 1,
+      "growthChancePercent": 40,
+      "crystalRandom": [
+        21503,
+        21505
+      ]
+    },
+    {
+      "npcId": 21498,
+      "growthLevel": 2,
+      "growthChancePercent": 25,
+      "goldenStage2": {
+        "wild": [
+          21506,
+          21828
+        ],
+        "tamedFighter": 16015,
+        "tamedMage": 16016
+      }
+    },
+    {
+      "npcId": 21499,
+      "growthLevel": 2,
+      "growthChancePercent": 25,
+      "goldenStage2": {
+        "wild": [
+          21507,
+          21829
+        ],
+        "tamedFighter": 16015,
+        "tamedMage": 16016
+      }
+    },
+    {
+      "npcId": 21500,
+      "growthLevel": 2,
+      "growthChancePercent": 25,
+      "goldenStage2": {
+        "wild": [
+          21506,
+          21828
+        ],
+        "tamedFighter": 16015,
+        "tamedMage": 16016
+      }
+    },
+    {
+      "npcId": 21501,
+      "growthLevel": 2,
+      "growthChancePercent": 25,
+      "goldenStage2": {
+        "wild": [
+          21507,
+          21829
+        ],
+        "tamedFighter": 16015,
+        "tamedMage": 16016
+      }
+    },
+    {
+      "npcId": 21502,
+      "growthLevel": 2,
+      "growthChancePercent": 25,
+      "crystalStage2": {
+        "wild": [
+          21506,
+          21828
+        ],
+        "tamedFighter": 16015,
+        "tamedMage": 16016
+      }
+    },
+    {
+      "npcId": 21503,
+      "growthLevel": 2,
+      "growthChancePercent": 25,
+      "crystalStage2": {
+        "wild": [
+          21507,
+          21829
+        ],
+        "tamedFighter": 16015,
+        "tamedMage": 16016
+      }
+    },
+    {
+      "npcId": 21504,
+      "growthLevel": 2,
+      "growthChancePercent": 25,
+      "crystalStage2": {
+        "wild": [
+          21506,
+          21828
+        ],
+        "tamedFighter": 16015,
+        "tamedMage": 16016
+      }
+    },
+    {
+      "npcId": 21505,
+      "growthLevel": 2,
+      "growthChancePercent": 25,
+      "crystalStage2": {
+        "wild": [
+          21507,
+          21829
+        ],
+        "tamedFighter": 16015,
+        "tamedMage": 16016
+      }
+    }
+  ]
+}

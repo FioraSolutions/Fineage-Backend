@@ -79207,6 +79207,62 @@
       "staticHitTime": true
     },
     {
+      "skillId": 2188,
+      "name": "Golden Spice",
+      "levels": 1,
+      "passive": false,
+      "operateType": "A1",
+      "targetType": "ONE",
+      "castRange": 40,
+      "reuseDelayMs": 0,
+      "effectRange": 400,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1,
+          "itemConsumeId": 6643,
+          "itemConsumeCount": 1,
+          "coolTimeMs": 0,
+          "hitTimeMs": 1000
+        }
+      ],
+      "magicType": 2,
+      "acisSkillType": "BEAST_FEED",
+      "canBeReflected": true,
+      "acisCastRange": 40,
+      "staticHitTime": true
+    },
+    {
+      "skillId": 2189,
+      "name": "Crystal Spice",
+      "levels": 1,
+      "passive": false,
+      "operateType": "A1",
+      "targetType": "ONE",
+      "castRange": 40,
+      "reuseDelayMs": 0,
+      "effectRange": 400,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1,
+          "itemConsumeId": 6644,
+          "itemConsumeCount": 1,
+          "coolTimeMs": 0,
+          "hitTimeMs": 1000
+        }
+      ],
+      "magicType": 2,
+      "acisSkillType": "BEAST_FEED",
+      "canBeReflected": true,
+      "acisCastRange": 40,
+      "staticHitTime": true
+    },
+    {
       "skillId": 2190,
       "name": "Item - Green Fish",
       "levels": 9,

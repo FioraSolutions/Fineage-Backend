@@ -145,6 +145,7 @@ publish/
 !data/npc-minions.json
 !data/npc-scripts.json
 !data/attackable-ai-scripts.json
+!data/feedable-beasts.json
 !data/henna.json
 !data/armor-sets.json
 !data/item-equip-skills.json
