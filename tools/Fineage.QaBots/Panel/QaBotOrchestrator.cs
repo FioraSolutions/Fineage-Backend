@@ -1,3 +1,5 @@
+using Fineage.QaBots.Navigation;
+
 namespace Fineage.QaBots.Panel;
 
 public sealed class QaBotOrchestrator : IAsyncDisposable
@@ -6,6 +8,7 @@ public sealed class QaBotOrchestrator : IAsyncDisposable
     readonly QaPanelSupervisorRuntime _supervisorRuntime;
     readonly QaPanelDirectorRuntime _directorRuntime;
     readonly QaPanelEventFeed _feed;
+    readonly NavigationHotspotStore _navigationHotspots;
     readonly List<QaBotWorker> _workers = [];
     volatile bool _emergencyStopEngaged;
 
@@ -13,17 +16,29 @@ public sealed class QaBotOrchestrator : IAsyncDisposable
         QaOrchestratorConfig config,
         QaPanelSupervisorRuntime supervisorRuntime,
         QaPanelDirectorRuntime directorRuntime,
-        QaPanelEventFeed feed)
+        QaPanelEventFeed feed,
+        NavigationHotspotStore? navigationHotspots = null)
     {
         _config = config;
         _supervisorRuntime = supervisorRuntime;
         _directorRuntime = directorRuntime;
         _feed = feed;
+        _navigationHotspots = navigationHotspots
+            ?? new NavigationHotspotStore(jsonlPath: NavigationHotspotStore.ResolveDefaultJsonlPath());
         for (int i = 0; i < config.BotCount; i++)
-            _workers.Add(new QaBotWorker(i, config, supervisorRuntime, directorRuntime, feed, () => _emergencyStopEngaged));
+            _workers.Add(new QaBotWorker(
+                i,
+                config,
+                supervisorRuntime,
+                directorRuntime,
+                feed,
+                _navigationHotspots,
+                () => _emergencyStopEngaged));
     }
 
     public bool EmergencyStopEngaged => _emergencyStopEngaged;
+
+    public NavigationHotspotStore NavigationHotspots => _navigationHotspots;
 
     public QaPanelSupervisorRuntime SupervisorRuntime => _supervisorRuntime;
 

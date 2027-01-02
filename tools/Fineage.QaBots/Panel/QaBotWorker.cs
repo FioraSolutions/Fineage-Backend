@@ -8,6 +8,7 @@ using Fineage.QaBots.Reporting;
 using Fineage.QaBots.Scenarios;
 using Fineage.QaBots.Sdk;
 using Fineage.QaBots.Soak;
+using Fineage.QaBots.Navigation;
 using Fineage.QaBots.Supervisor;
 using Fineage.QaBots.Director;
 using Fineage.QaBots.Supervisor.LifeReview;
@@ -20,6 +21,7 @@ public sealed class QaBotWorker : IAsyncDisposable
     readonly QaPanelSupervisorRuntime _supervisorRuntime;
     readonly QaPanelDirectorRuntime _directorRuntime;
     readonly QaPanelEventFeed _feed;
+    readonly NavigationHotspotStore _navigationHotspots;
     readonly TimeProvider _time;
     readonly Func<bool> _emergencyStopEngaged;
     readonly QaBotLiveSnapshot _snapshot;
@@ -34,6 +36,7 @@ public sealed class QaBotWorker : IAsyncDisposable
         QaPanelSupervisorRuntime supervisorRuntime,
         QaPanelDirectorRuntime directorRuntime,
         QaPanelEventFeed feed,
+        NavigationHotspotStore navigationHotspots,
         Func<bool> emergencyStopEngaged,
         TimeProvider? time = null)
     {
@@ -42,6 +45,7 @@ public sealed class QaBotWorker : IAsyncDisposable
         _supervisorRuntime = supervisorRuntime;
         _directorRuntime = directorRuntime;
         _feed = feed;
+        _navigationHotspots = navigationHotspots;
         _emergencyStopEngaged = emergencyStopEngaged;
         _time = time ?? TimeProvider.System;
         _snapshot = new QaBotLiveSnapshot { BotId = botId };
@@ -187,7 +191,11 @@ public sealed class QaBotWorker : IAsyncDisposable
         await QaRunCoordinator.WaitForSelfTrackedAsync(client, ct).ConfigureAwait(false);
 
         var trace = new QaTraceRingBuffer();
-        var channel = new QaActionChannel(client, trace);
+        var channel = new QaActionChannel(
+            client,
+            trace,
+            navigationHotspots: _navigationHotspots,
+            botDisplayName: string.IsNullOrWhiteSpace(client.CharacterName) ? $"bot-{BotId}" : client.CharacterName);
         var rng = new Random(scenario.Seed * 7919 + BotId * 31 + 17);
         var lifeReviewInterval = new QaLifeReviewInterval(_config.LifeReviewInterval);
         var ctx = new QaBehaviorContext(scenario, client, channel, rng, new QaInventoryLedger(), lifeReviewInterval)

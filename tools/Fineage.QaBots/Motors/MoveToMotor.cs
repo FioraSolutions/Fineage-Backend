@@ -11,15 +11,21 @@ public sealed class MoveToMotor
     readonly IMotorProtocol _protocol;
     readonly IWorldRouteGatekeeperTravel? _worldGatekeepers;
     readonly StuckPositionLog _stuckLog;
+    readonly StuckLocationTracker? _hotspotTracker;
     readonly HashSet<(int X, int Y, int Z)> _skippedWaypoints = [];
     readonly Dictionary<(int X, int Y, int Z), int> _waypointFailures = [];
     public const int MaxFailuresPerWaypoint = 2;
 
-    public MoveToMotor(IMotorProtocol protocol, IWorldRouteGatekeeperTravel? worldGatekeepers = null, StuckPositionLog? stuckLog = null)
+    public MoveToMotor(
+        IMotorProtocol protocol,
+        IWorldRouteGatekeeperTravel? worldGatekeepers = null,
+        StuckPositionLog? stuckLog = null,
+        StuckLocationTracker? hotspotTracker = null)
     {
         _protocol = protocol;
         _worldGatekeepers = worldGatekeepers;
         _stuckLog = stuckLog ?? new StuckPositionLog();
+        _hotspotTracker = hotspotTracker;
     }
 
     public StuckPositionLog StuckLog => _stuckLog;
@@ -95,10 +101,15 @@ public sealed class MoveToMotor
                 snap.Level);
             if (worldPlan.Status == WorldRoutePlanStatus.Found)
             {
-                var executor = new WorldRouteExecutor(_protocol, _worldGatekeepers);
+                var executor = new WorldRouteExecutor(_protocol, _worldGatekeepers, _hotspotTracker);
                 MoveResult worldMove = await executor.RunPlanAsync(worldPlan, ct);
                 if (worldMove.Kind == MoveResultKind.Arrived)
                     return worldMove;
+                _hotspotTracker?.RecordStuck(
+                    snap.X,
+                    snap.Y,
+                    snap.Z,
+                    worldMove.Detail ?? "world_route_failed");
             }
         }
 
@@ -106,12 +117,11 @@ public sealed class MoveToMotor
         var navigation = new QaNavigationMotor(goal);
         navigation.StuckReported += report =>
         {
-            _stuckLog.Record(
-                report.X,
-                report.Y,
-                report.Z,
+            string detail =
                 $"{report.Reason} leg={report.LegDestX},{report.LegDestY} idx={report.WaypointIndex}"
-                + (report.MoveCheckClaimedClear ? " movecheck_clear_server_reject" : ""));
+                + (report.MoveCheckClaimedClear ? " movecheck_clear_server_reject" : "");
+            _stuckLog.Record(report.X, report.Y, report.Z, detail);
+            _hotspotTracker?.RecordStuck(report.X, report.Y, report.Z, report.Reason, at: _protocol.Time.GetUtcNow());
         };
 
         var unstuck = new UnstuckLadder();
@@ -124,6 +134,7 @@ public sealed class MoveToMotor
 
             if (!await navigation.EnsureRouteAsync(snap.X, snap.Y, snap.Z, goal, ct))
             {
+                _hotspotTracker?.RecordStuck(snap.X, snap.Y, snap.Z, "no geo route", at: _protocol.Time.GetUtcNow());
                 MoveResult? alternate = await TryRunAlternateDestinationAsync(snap, destX, destY, destZ, ct, onInterrupted);
                 if (alternate is not null)
                     return alternate;
@@ -152,6 +163,7 @@ public sealed class MoveToMotor
             {
                 ClearWaypointFailure(legX, legY, legZ);
                 navigation.Follower.ResetProgressClock();
+                _hotspotTracker?.NotifyRecovered();
                 continue;
             }
 
@@ -423,6 +435,7 @@ public sealed class MoveToMotor
                 progress < MotorGeometry.GeodataCellUnits)
             {
                 _stuckLog.Record(pos.X, pos.Y, pos.Z, "stall<16u/3s");
+                _hotspotTracker?.RecordStuck(pos.X, pos.Y, pos.Z, "stall<16u/3s", at: _protocol.Time.GetUtcNow());
                 string trace = MoveDiagnostics.BuildTrace(
                     $"move {destX},{destY},{destZ}",
                     legs > 0 ? "move_state" : "none",
@@ -482,6 +495,7 @@ public sealed class MoveToMotor
             case UnstuckStepKind.UnstuckCommand:
                 await _protocol.SendUnstuckAsync(ct);
                 _stuckLog.Record(pos.X, pos.Y, pos.Z, "/unstuck");
+                _hotspotTracker?.RecordStuck(pos.X, pos.Y, pos.Z, "/unstuck", at: _protocol.Time.GetUtcNow());
                 return null;
             default:
                 return null;

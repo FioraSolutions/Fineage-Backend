@@ -37,6 +37,14 @@ public static class QaPanelUi
     #login { max-width:420px; margin:4rem auto; }
     pre { white-space:pre-wrap; font-size:.75rem; color:var(--muted); max-height:220px; overflow:auto; }
     .row-actions { display:flex; gap:.35rem; flex-wrap:wrap; }
+    .tabs { display:flex; gap:.5rem; margin-bottom:.75rem; flex-wrap:wrap; }
+    .tab { background:transparent; border:1px solid var(--border); color:var(--muted); }
+    .tab.active { color:var(--text); border-color:var(--accent); }
+    #stuckMapSvg { width:100%; max-height:420px; background:#10131a; border:1px solid var(--border); border-radius:8px; }
+    .hotspot-dot { fill:#ff6b6b; opacity:.75; cursor:pointer; }
+    .hotspot-dot:hover { opacity:1; stroke:#fff; stroke-width:1; }
+    #stuckTooltip { position:fixed; display:none; pointer-events:none; background:#000; border:1px solid var(--border); padding:.35rem .5rem; font-size:.75rem; border-radius:6px; z-index:20; max-width:280px; }
+    #stuckHotspotTable th { cursor:pointer; user-select:none; }
   </style>
 </head>
 <body>
@@ -138,6 +146,27 @@ public static class QaPanelUi
         <h2 style="margin-top:0;font-size:1rem">Life reviews</h2>
         <pre id="reviews"></pre>
       </section>
+      <section class="card" id="stuckMapSection">
+        <div style="display:flex;align-items:center;gap:.75rem;flex-wrap:wrap">
+          <h2 style="margin:0;font-size:1rem">Stuck map</h2>
+          <div class="bar" id="stuckSummaryBar"></div>
+          <button id="stuckClear" type="button" style="margin-left:auto">Clear hotspots</button>
+        </div>
+        <p style="color:var(--muted);font-size:.85rem;margin:.35rem 0 .75rem">Aggregated navigation stuck events (world X/Y). Hover dots for tile, counts, and recovery.</p>
+        <svg id="stuckMapSvg" viewBox="0 0 800 400" role="img" aria-label="Stuck hotspot map"></svg>
+        <div id="stuckTooltip"></div>
+        <table id="stuckHotspotTable" style="margin-top:1rem">
+          <thead><tr>
+            <th data-sort="tile">Tile</th>
+            <th data-sort="coords">Coords</th>
+            <th data-sort="count">Count</th>
+            <th data-sort="topReason">Top reason</th>
+            <th data-sort="recoveryRate">Recovery %</th>
+            <th data-sort="lastSeenUtc">Last seen</th>
+          </tr></thead>
+          <tbody id="stuckHotspotRows"></tbody>
+        </table>
+      </section>
     </main>
   </div>
 <script>
@@ -158,8 +187,84 @@ function authHeaders() {
 }
 const supDraft = { dirty: false };
 const dirDraft = { dirty: false };
+let stuckHotspotRows = [];
+let stuckSort = { key: 'count', asc: false };
 function markSupDirty() { supDraft.dirty = true; }
 function markDirDirty() { dirDraft.dirty = true; }
+function fmtPct(v) { return (v * 100).toFixed(0) + '%'; }
+function renderStuckMap(payload) {
+  const sum = payload.summary || {};
+  $('stuckSummaryBar').innerHTML = [
+    ['stuck events', sum.totalStuckEvents ?? 0],
+    ['recovery', fmtPct(sum.recoveryRate ?? 0)],
+    ['top tile', (sum.topTiles && sum.topTiles[0]) ? sum.topTiles[0].tile : '—']
+  ].map(([k,v]) => `<span class="pill">${k}: <strong>${v}</strong></span>`).join('');
+  stuckHotspotRows = payload.hotspots || [];
+  sortStuckRows();
+  drawStuckSvg(stuckHotspotRows);
+}
+function sortStuckRows() {
+  const key = stuckSort.key;
+  const mul = stuckSort.asc ? 1 : -1;
+  stuckHotspotRows = [...stuckHotspotRows].sort((a,b) => {
+    const av = a[key]; const bv = b[key];
+    if (key === 'coords') {
+      const as = `${a.centroidX},${a.centroidY},${a.centroidZ}`;
+      const bs = `${b.centroidX},${b.centroidY},${b.centroidZ}`;
+      return as.localeCompare(bs) * mul;
+    }
+    if (key === 'recoveryRate' || key === 'count') return ((av||0) - (bv||0)) * mul;
+    return String(av||'').localeCompare(String(bv||'')) * mul;
+  });
+  $('stuckHotspotRows').innerHTML = stuckHotspotRows.map(h => `<tr>
+    <td>${h.tile}</td>
+    <td>(${h.centroidX}, ${h.centroidY}, ${h.centroidZ})</td>
+    <td>${h.count}</td>
+    <td>${h.topReason}</td>
+    <td>${fmtPct(h.recoveryRate ?? 0)}</td>
+    <td>${h.lastSeenUtc ? new Date(h.lastSeenUtc).toLocaleString() : ''}</td>
+  </tr>`).join('');
+}
+function drawStuckSvg(rows) {
+  const svg = $('stuckMapSvg');
+  if (!rows.length) { svg.innerHTML = '<text x="24" y="40" fill="#9aa0a6" font-size="14">No stuck hotspots in window</text>'; return; }
+  const xs = rows.map(r => r.centroidX), ys = rows.map(r => r.centroidY);
+  const minX = Math.min(...xs), maxX = Math.max(...xs);
+  const minY = Math.min(...ys), maxY = Math.max(...ys);
+  const pad = 40;
+  const w = 800 - pad * 2, h = 400 - pad * 2;
+  const spanX = Math.max(1, maxX - minX), spanY = Math.max(1, maxY - minY);
+  const maxCount = Math.max(1, ...rows.map(r => r.count));
+  const dots = rows.map(r => {
+    const px = pad + ((r.centroidX - minX) / spanX) * w;
+    const py = pad + h - ((r.centroidY - minY) / spanY) * h;
+    const rad = 6 + (r.count / maxCount) * 14;
+    const tip = `tile ${r.tile}\\n(${r.centroidX}, ${r.centroidY}, ${r.centroidZ})\\ncount ${r.count}\\n${r.topReason}\\nrecovery ${fmtPct(r.recoveryRate)}`;
+    return `<circle class="hotspot-dot" cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="${rad.toFixed(1)}" data-tip="${tip.replace(/"/g,'&quot;')}"></circle>`;
+  }).join('');
+  svg.innerHTML = `${dots}<text x="${pad}" y="20" fill="#9aa0a6" font-size="12">X: ${minX}…${maxX}  Y: ${minY}…${maxY}</text>`;
+}
+document.body.addEventListener('mousemove', (ev) => {
+  const dot = ev.target.closest('.hotspot-dot');
+  const tip = $('stuckTooltip');
+  if (!dot) { tip.style.display = 'none'; return; }
+  tip.style.display = 'block';
+  tip.style.left = (ev.clientX + 12) + 'px';
+  tip.style.top = (ev.clientY + 12) + 'px';
+  tip.innerHTML = (dot.getAttribute('data-tip') || '').replace(/\\n/g, '<br>');
+});
+$('stuckHotspotTable')?.addEventListener('click', (ev) => {
+  const th = ev.target.closest('th[data-sort]');
+  if (!th) return;
+  const key = th.dataset.sort;
+  if (stuckSort.key === key) stuckSort.asc = !stuckSort.asc;
+  else { stuckSort.key = key; stuckSort.asc = key === 'tile' || key === 'coords' || key === 'topReason'; }
+  sortStuckRows();
+});
+$('stuckClear').onclick = async () => {
+  await api('/api/navigation/stuck-hotspots/clear', { method:'POST' });
+  renderStuckMap({ summary: { totalStuckEvents: 0, recoveryRate: 0, topTiles: [] }, hotspots: [] });
+};
 ['supMode','supUrl','supModel','supCalls','supTokens'].forEach(id => {
   const el = $(id); if (el) el.addEventListener('input', markSupDirty);
 });
@@ -242,6 +347,8 @@ async function tick() {
     $('decisions').textContent = (decisions.items||[]).map(d => `[${d.at}] bot ${d.botId} ${d.classification}: ${d.summary}`).join('\n');
     const reviews = await api('/api/feed/life-reviews');
     $('reviews').textContent = (reviews.items||[]).map(r => `[${r.at}] bot ${r.botId} ${r.verdict}: ${r.summary}`).join('\n');
+    const stuck = await api('/api/navigation/stuck-hotspots?sinceMinutes=1440&minCount=1&limit=200');
+    renderStuckMap(stuck);
   } catch (e) {
     console.error(e);
     if (e.message && e.message.includes('401')) showLoginError('Session expired or invalid token.');
