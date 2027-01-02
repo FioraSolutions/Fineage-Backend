@@ -77,6 +77,79 @@ public sealed partial class PostgresAccountStore
         }
     }
 
+    public bool TrySetAccountEconomyFrozen(string account, bool economyFrozen)
+    {
+        bool previous = _inner.EmitSnapshots;
+        _inner.EmitSnapshots = false;
+        try
+        {
+            if (!_inner.TrySetAccountEconomyFrozen(account, economyFrozen))
+                return false;
+        }
+        finally
+        {
+            _inner.EmitSnapshots = previous;
+        }
+
+        using (EnterPersist())
+        {
+            using var conn = OpenPgConnection();
+            using var tx = conn.BeginTransaction();
+            if (!AccountExistsInDatabase(conn, tx, account))
+            {
+                tx.Rollback();
+                return false;
+            }
+
+            if (!NormalizedStoreWriter.TrySetAccountEconomyFrozen(conn, tx, account, economyFrozen))
+            {
+                tx.Rollback();
+                return false;
+            }
+
+            tx.Commit();
+            return true;
+        }
+    }
+
+    public bool TrySetAccountReverifyRequired(string account, bool reverifyRequired)
+    {
+        bool previous = _inner.EmitSnapshots;
+        _inner.EmitSnapshots = false;
+        try
+        {
+            if (!_inner.TrySetAccountReverifyRequired(account, reverifyRequired))
+                return false;
+        }
+        finally
+        {
+            _inner.EmitSnapshots = previous;
+        }
+
+        using (EnterPersist())
+        {
+            using var conn = OpenPgConnection();
+            using var tx = conn.BeginTransaction();
+            if (!AccountExistsInDatabase(conn, tx, account))
+            {
+                tx.Rollback();
+                return false;
+            }
+
+            if (!NormalizedStoreWriter.TrySetAccountReverifyRequired(conn, tx, account, reverifyRequired))
+            {
+                tx.Rollback();
+                return false;
+            }
+
+            tx.Commit();
+            return true;
+        }
+    }
+
+    public IReadOnlyList<string> ListAccountsLinkedByVerification(string account) =>
+        _inner.ListAccountsLinkedByVerification(account);
+
     public bool TrySetTotalPlaytimeSeconds(string account, long totalPlaytimeSeconds)
     {
         if (totalPlaytimeSeconds < 0)

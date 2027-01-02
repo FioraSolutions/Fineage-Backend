@@ -10,7 +10,8 @@ static partial class NormalizedStoreReader
         long? TelegramUserId,
         byte[]? PhoneHash,
         DateTimeOffset? VerifiedAt,
-        bool ReverifyRequired);
+        bool ReverifyRequired,
+        bool EconomyFrozen);
 
     public static AccountVerificationRow? TryLoadAccountVerification(NpgsqlConnection conn, string account)
     {
@@ -21,7 +22,8 @@ static partial class NormalizedStoreReader
                    v.telegram_user_id,
                    v.phone_hash,
                    v.verified_at,
-                   COALESCE(v.reverify_required, false)
+                   COALESCE(v.reverify_required, false),
+                   COALESCE(v.economy_frozen, false)
             FROM accounts a
             LEFT JOIN account_verifications v ON lower(v.account_id) = lower(a.name)
             WHERE lower(a.name) = lower(@name)
@@ -36,7 +38,8 @@ static partial class NormalizedStoreReader
         byte[]? phoneHash = reader.IsDBNull(2) ? null : reader.GetFieldValue<byte[]>(2);
         DateTimeOffset? verifiedAt = reader.IsDBNull(3) ? null : reader.GetFieldValue<DateTimeOffset>(3);
         bool reverify = reader.GetBoolean(4);
-        return new AccountVerificationRow(playtime, telegram, phoneHash, verifiedAt, reverify);
+        bool economyFrozen = reader.GetBoolean(5);
+        return new AccountVerificationRow(playtime, telegram, phoneHash, verifiedAt, reverify, economyFrozen);
     }
 
     public static AccountVerificationState ToState(AccountVerificationRow row) =>
@@ -46,5 +49,6 @@ static partial class NormalizedStoreReader
                 row.TelegramUserId,
                 row.PhoneHash,
                 row.VerifiedAt,
-                row.ReverifyRequired));
+                row.ReverifyRequired,
+                row.EconomyFrozen));
 }

@@ -41,16 +41,65 @@ public sealed partial class MemoryAccountStore
             var row = FindAccount(loginAccount);
             if (row == null)
                 return false;
-            row.Verification = new AccountVerificationDto
-            {
-                TelegramUserId = telegramUserId,
-                PhoneHash = phoneHash?.ToArray(),
-                PhoneSalt = phoneSalt?.ToArray(),
-                VerifiedAt = verifiedAt,
-                ReverifyRequired = reverifyRequired,
-            };
+            AccountVerificationDto next = row.Verification ?? new AccountVerificationDto();
+            next.TelegramUserId = telegramUserId;
+            next.PhoneHash = phoneHash?.ToArray();
+            next.PhoneSalt = phoneSalt?.ToArray();
+            next.VerifiedAt = verifiedAt;
+            next.ReverifyRequired = reverifyRequired;
+            row.Verification = next;
             Save();
             return true;
+        }
+    }
+
+    public bool TrySetAccountEconomyFrozen(string account, bool economyFrozen)
+    {
+        string loginAccount = AccountLoginNames.Require(account);
+        using (EnterStore())
+        {
+            var row = FindAccount(loginAccount);
+            if (row == null)
+                return false;
+            AccountVerificationDto next = row.Verification ?? new AccountVerificationDto();
+            next.EconomyFrozen = economyFrozen;
+            row.Verification = next;
+            Save();
+            return true;
+        }
+    }
+
+    public bool TrySetAccountReverifyRequired(string account, bool reverifyRequired)
+    {
+        string loginAccount = AccountLoginNames.Require(account);
+        using (EnterStore())
+        {
+            var row = FindAccount(loginAccount);
+            if (row == null)
+                return false;
+            AccountVerificationDto next = row.Verification ?? new AccountVerificationDto();
+            next.ReverifyRequired = reverifyRequired;
+            row.Verification = next;
+            Save();
+            return true;
+        }
+    }
+
+    public IReadOnlyList<string> ListAccountsLinkedByVerification(string account)
+    {
+        string loginAccount = AccountLoginNames.Require(account);
+        using (EnterStore())
+        {
+            var seed = FindAccount(loginAccount);
+            if (seed == null)
+                return [];
+            var candidates = new List<(string, AccountVerificationSnapshot)>(_data.Accounts.Count);
+            foreach (AccountDto row in _data.Accounts)
+                candidates.Add((row.Name, ToSnapshot(row.Verification)));
+            return AccountVerificationLinks.FromCandidates(
+                loginAccount,
+                ToSnapshot(seed.Verification),
+                candidates);
         }
     }
 
@@ -78,6 +127,7 @@ public sealed partial class MemoryAccountStore
             dto.TelegramUserId,
             dto.PhoneHash,
             dto.VerifiedAt,
-            dto.ReverifyRequired);
+            dto.ReverifyRequired,
+            dto.EconomyFrozen);
     }
 }

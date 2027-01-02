@@ -56,6 +56,7 @@ public sealed partial class MemoryAccountStore
         public byte[]? PhoneSalt { get; set; }
         public DateTimeOffset? VerifiedAt { get; set; }
         public bool ReverifyRequired { get; set; }
+        public bool EconomyFrozen { get; set; }
     }
 
     sealed class CharacterDto

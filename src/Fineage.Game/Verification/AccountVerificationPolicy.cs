@@ -70,6 +70,9 @@ public static class AccountVerificationPolicy
         long totalPlaytimeSeconds,
         AccountVerificationSnapshot verification)
     {
+        if (verification.EconomyFrozen)
+            return EconomyFrozenNotice(action);
+
         AccountVerificationDecision decision = Evaluate(characterLevel, totalPlaytimeSeconds, verification);
         if (!EnforcementEnabled || verification.IsEffectivelyVerified)
             return null;
@@ -99,4 +102,20 @@ public static class AccountVerificationPolicy
         new("account.verification.required", "Verify your account to continue playing.");
 
     static VerificationNotice TrialRestrictedNotice(string key, string text) => new(key, text);
+
+    static VerificationNotice? EconomyFrozenNotice(AccountVerificationRestrictedAction action) =>
+        action switch
+        {
+            AccountVerificationRestrictedAction.Trade => TrialRestrictedNotice(
+                "account.antibot.economy_frozen_trade",
+                "Trade is disabled while your account economy is frozen."),
+            AccountVerificationRestrictedAction.PrivateStore => TrialRestrictedNotice(
+                "account.antibot.economy_frozen_store",
+                "Private stores are disabled while your account economy is frozen."),
+            AccountVerificationRestrictedAction.Mail => TrialRestrictedNotice(
+                "account.antibot.economy_frozen_mail",
+                "Mail is disabled while your account economy is frozen."),
+            AccountVerificationRestrictedAction.GlobalShout => null,
+            _ => null,
+        };
 }
