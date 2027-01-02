@@ -91,6 +91,69 @@
           "minionsHateAttacker": true
         }
       ]
+    },
+    {
+      "id": "PolymorphingOnAttack",
+      "pipeline": "polymorph_on_attack",
+      "status": "implemented",
+      "acisRef": "ai/group/PolymorphingOnAttack",
+      "note": "HP-threshold polymorph on attack: replace mob, optional shout, attacker hate (Splendor ids use Splendor.java).",
+      "polymorphOnAttackChatGroups": [
+        [
+          "Enough fooling around. Get ready to die!",
+          "You idiot! I've just been toying with you!",
+          "Now the fun starts!"
+        ],
+        [
+          "I must admit, no one makes my blood boil quite like you do!",
+          "Now the battle begins!",
+          "Witness my true power!"
+        ],
+        [
+          "Prepare to die!",
+          "I'll double my strength!",
+          "You have more skill than I thought"
+        ]
+      ],
+      "polymorphOnAttackRows": [
+        { "npcId": 21258, "nextNpcId": 21259, "hpThresholdPercent": 100, "chancePercent": 100, "chatLineGroupIndex": -1 },
+        { "npcId": 21261, "nextNpcId": 21262, "hpThresholdPercent": 100, "chancePercent": 20, "chatLineGroupIndex": 0 },
+        { "npcId": 21262, "nextNpcId": 21263, "hpThresholdPercent": 100, "chancePercent": 10, "chatLineGroupIndex": 1 },
+        { "npcId": 21263, "nextNpcId": 21264, "hpThresholdPercent": 100, "chancePercent": 5, "chatLineGroupIndex": 2 },
+        { "npcId": 21265, "nextNpcId": 21271, "hpThresholdPercent": 100, "chancePercent": 33, "chatLineGroupIndex": 0 },
+        { "npcId": 21266, "nextNpcId": 21269, "hpThresholdPercent": 100, "chancePercent": 100, "chatLineGroupIndex": -1 },
+        { "npcId": 21267, "nextNpcId": 21270, "hpThresholdPercent": 100, "chancePercent": 100, "chatLineGroupIndex": -1 },
+        { "npcId": 21271, "nextNpcId": 21272, "hpThresholdPercent": 66, "chancePercent": 10, "chatLineGroupIndex": 1 },
+        { "npcId": 21272, "nextNpcId": 21273, "hpThresholdPercent": 33, "chancePercent": 5, "chatLineGroupIndex": 2 }
+      ]
+    },
+    {
+      "id": "PolymorphingAngel",
+      "pipeline": "polymorphing_angel",
+      "status": "implemented",
+      "acisRef": "ai/group/PolymorphingAngel",
+      "note": "ToI guardian angels spawn true angel form on MY_DYING with attacker hate.",
+      "polymorphAngelPairs": [
+        { "npcId": 20830, "angelNpcId": 20859 },
+        { "npcId": 21067, "angelNpcId": 21068 },
+        { "npcId": 21062, "angelNpcId": 21063 },
+        { "npcId": 20831, "angelNpcId": 20860 },
+        { "npcId": 21070, "angelNpcId": 21071 }
+      ]
+    },
+    {
+      "id": "Splendor",
+      "pipeline": "splendor",
+      "status": "implemented",
+      "acisRef": "ai/group/Splendor",
+      "note": "Valley of Saints Splendor: replace (mode 1) or once-per-life clone (mode 2) on attack/skill hit.",
+      "splendorTransforms": [
+        { "npcId": 21521, "nextNpcId": 21522, "chancePercent": 5, "spawnMode": "replace" },
+        { "npcId": 21524, "nextNpcId": 21525, "chancePercent": 5, "spawnMode": "replace" },
+        { "npcId": 21527, "nextNpcId": 21528, "chancePercent": 5, "spawnMode": "replace" },
+        { "npcId": 21537, "nextNpcId": 21538, "chancePercent": 5, "spawnMode": "replace" },
+        { "npcId": 21539, "nextNpcId": 21540, "chancePercent": 100, "spawnMode": "clone" }
+      ]
     }
   ]
 }

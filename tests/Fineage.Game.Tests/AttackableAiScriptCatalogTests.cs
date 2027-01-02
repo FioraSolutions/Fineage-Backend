@@ -35,4 +35,24 @@ public sealed class AttackableAiScriptCatalogTests
         Assert.True(blade.MinionsHateAttacker);
         Assert.Contains("humiliation", catalog.OlMahumFirstAttackShout, StringComparison.OrdinalIgnoreCase);
     }
+
+    [Fact]
+    public void LoadDefault_pins_Polymorph_Splendor_and_Angel_tables()
+    {
+        var catalog = AttackableAiScriptCatalog.LoadDefault();
+        Assert.True(catalog.TryPolymorphOnAttack(21261, out var transcender));
+        Assert.Equal(21262, transcender.NextNpcId);
+        Assert.Equal(20, transcender.ChancePercent);
+        Assert.True(catalog.TryPolymorphAngel(20830, out int angel));
+        Assert.Equal(20859, angel);
+        Assert.True(catalog.TryPolymorphAngel(21070, out int angel2));
+        Assert.Equal(21071, angel2);
+        Assert.True(catalog.TrySplendorTransform(21521, out var claws));
+        Assert.Equal(21522, claws.NextNpcId);
+        Assert.Equal(SplendorSpawnMode.Replace, claws.SpawnMode);
+        Assert.True(catalog.TrySplendorTransform(21539, out var wailing));
+        Assert.Equal(SplendorSpawnMode.Clone, wailing.SpawnMode);
+        Assert.Equal(100, wailing.ChancePercent);
+        Assert.False(catalog.TryPolymorphOnAttack(21521, out _));
+    }
 }

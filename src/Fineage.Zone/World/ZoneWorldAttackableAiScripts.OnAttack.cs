@@ -5,7 +5,7 @@ using Fineage.Zone.Spawns;
 
 namespace Fineage.Zone.World;
 
-/// <summary>aCis <c>FleeingNPCs</c>, <c>OlMahumGeneral</c>, <c>SummonMinions</c> onAttack hooks (#1734 PR2).</summary>
+/// <summary>aCis group onAttack hooks: flee, Ol Mahum, minions, polymorph, Splendor (#1734).</summary>
 public sealed partial class ZoneWorld
 {
     /// <summary>
@@ -15,6 +15,11 @@ public sealed partial class ZoneWorld
     {
         if (npc.Kind != ZoneEntityKind.Npc || npc.NpcId <= 0 || npc.Dead)
             return false;
+
+        if (TryPolymorphingOnAttack(npc, attacker, credit))
+            return true;
+        if (TrySplendorTransform(npc, attacker, credit))
+            return true;
 
         TrySummonMinionsOnAttack(npc, attacker, credit, now);
         TryOlMahumGeneralOnAttack(npc, credit, now);

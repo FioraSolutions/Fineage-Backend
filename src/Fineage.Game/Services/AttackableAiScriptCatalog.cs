@@ -33,7 +33,11 @@ public sealed class AttackableAiScriptCatalog
         IReadOnlyList<string> olMahumLowHpShouts,
         double olMahumLowHpRatio,
         int olMahumLowHpShoutChancePercent,
-        FrozenDictionary<int, SummonMinionWaveDef> summonMinionWaves)
+        FrozenDictionary<int, SummonMinionWaveDef> summonMinionWaves,
+        IReadOnlyList<IReadOnlyList<string>> polymorphOnAttackChatGroups,
+        FrozenDictionary<int, PolymorphOnAttackDef> polymorphOnAttack,
+        FrozenDictionary<int, int> polymorphAngel,
+        FrozenDictionary<int, SplendorTransformDef> splendorTransforms)
     {
         SeeThroughSilentMoveNpcIds = seeThroughSilentMoveNpcIds;
         MonasteryWeaponGateNpcIds = monasteryWeaponGateNpcIds;
@@ -48,6 +52,10 @@ public sealed class AttackableAiScriptCatalog
         OlMahumLowHpRatio = olMahumLowHpRatio;
         OlMahumLowHpShoutChancePercent = olMahumLowHpShoutChancePercent;
         SummonMinionWaves = summonMinionWaves;
+        PolymorphOnAttackChatGroups = polymorphOnAttackChatGroups;
+        PolymorphOnAttack = polymorphOnAttack;
+        PolymorphAngel = polymorphAngel;
+        SplendorTransforms = splendorTransforms;
     }
 
     public FrozenSet<int> SeeThroughSilentMoveNpcIds { get; }
@@ -63,6 +71,10 @@ public sealed class AttackableAiScriptCatalog
     public double OlMahumLowHpRatio { get; }
     public int OlMahumLowHpShoutChancePercent { get; }
     public FrozenDictionary<int, SummonMinionWaveDef> SummonMinionWaves { get; }
+    public IReadOnlyList<IReadOnlyList<string>> PolymorphOnAttackChatGroups { get; }
+    public FrozenDictionary<int, PolymorphOnAttackDef> PolymorphOnAttack { get; }
+    public FrozenDictionary<int, int> PolymorphAngel { get; }
+    public FrozenDictionary<int, SplendorTransformDef> SplendorTransforms { get; }
 
     public bool SeeThroughSilentMove(int npcId) => SeeThroughSilentMoveNpcIds.Contains(npcId);
     public bool MonasteryWeaponGate(int npcId) => MonasteryWeaponGateNpcIds.Contains(npcId);
@@ -80,6 +92,24 @@ public sealed class AttackableAiScriptCatalog
 
         wave = null!;
         return false;
+    }
+
+    public bool TryPolymorphOnAttack(int npcId, out PolymorphOnAttackDef def) => PolymorphOnAttack.TryGetValue(npcId, out def!);
+
+    public bool TryPolymorphAngel(int npcId, out int angelNpcId) => PolymorphAngel.TryGetValue(npcId, out angelNpcId);
+
+    public bool TrySplendorTransform(int npcId, out SplendorTransformDef def) => SplendorTransforms.TryGetValue(npcId, out def!);
+
+    public bool TryPolymorphOnAttackChatLine(int groupIndex, Random rng, out string line)
+    {
+        line = "";
+        if (groupIndex < 0 || groupIndex >= PolymorphOnAttackChatGroups.Count)
+            return false;
+        var group = PolymorphOnAttackChatGroups[groupIndex];
+        if (group.Count == 0)
+            return false;
+        line = group[rng.Next(group.Count)];
+        return true;
     }
 
     public static AttackableAiScriptCatalog LoadDefault()
@@ -111,6 +141,10 @@ public sealed class AttackableAiScriptCatalog
         double olMahumLowRatio = 0.5;
         int olMahumLowChance = 50;
         var summonWaves = new Dictionary<int, SummonMinionWaveDef>();
+        var polymorphChatGroups = new List<IReadOnlyList<string>>();
+        var polymorphOnAttack = new Dictionary<int, PolymorphOnAttackDef>();
+        var polymorphAngel = new Dictionary<int, int>();
+        var splendorTransforms = new Dictionary<int, SplendorTransformDef>();
 
         foreach (var row in file.Scripts)
         {
@@ -194,6 +228,70 @@ public sealed class AttackableAiScriptCatalog
                         throw new InvalidDataException($"{source} script '{id}' lists leaderNpcId {waveRow.LeaderNpcId} twice.");
                 }
             }
+            else if (id.Equals("PolymorphingOnAttack", StringComparison.OrdinalIgnoreCase))
+            {
+                if (row.PolymorphOnAttackChatGroups != null)
+                {
+                    foreach (var group in row.PolymorphOnAttackChatGroups)
+                    {
+                        if (group is not { Count: > 0 })
+                            throw new InvalidDataException($"{source} script '{id}' has an empty polymorphOnAttackChatGroups entry.");
+                        var lines = new string[group.Count];
+                        for (int i = 0; i < lines.Length; i++)
+                        {
+                            if (string.IsNullOrWhiteSpace(group[i]))
+                                throw new InvalidDataException($"{source} script '{id}' has an empty polymorph chat line.");
+                            lines[i] = group[i].Trim();
+                        }
+
+                        polymorphChatGroups.Add(lines);
+                    }
+                }
+
+                if (row.PolymorphOnAttackRows == null)
+                    throw new InvalidDataException($"{source} script '{id}' needs polymorphOnAttackRows.");
+                foreach (var morph in row.PolymorphOnAttackRows)
+                {
+                    if (morph.NpcId <= 0 || morph.NextNpcId <= 0)
+                        throw new InvalidDataException($"{source} script '{id}' has a non-positive npc id in polymorphOnAttackRows.");
+                    if (morph.HpThresholdPercent is not { } hpThreshold || hpThreshold is <= 0 or > 100)
+                        throw new InvalidDataException($"{source} script '{id}' npc {morph.NpcId} needs hpThresholdPercent in 1..100.");
+                    if (morph.ChancePercent is not { } chance || chance is < 0 or > 100)
+                        throw new InvalidDataException($"{source} script '{id}' npc {morph.NpcId} needs chancePercent in 0..100.");
+                    int chatIdx = morph.ChatLineGroupIndex ?? -1;
+                    if (!polymorphOnAttack.TryAdd(morph.NpcId,
+                            new PolymorphOnAttackDef(morph.NextNpcId, hpThreshold, chance, chatIdx)))
+                        throw new InvalidDataException($"{source} script '{id}' lists npcId {morph.NpcId} twice.");
+                }
+            }
+            else if (id.Equals("PolymorphingAngel", StringComparison.OrdinalIgnoreCase))
+            {
+                if (row.PolymorphAngelPairs == null)
+                    throw new InvalidDataException($"{source} script '{id}' needs polymorphAngelPairs.");
+                foreach (var pair in row.PolymorphAngelPairs)
+                {
+                    if (pair.NpcId <= 0 || pair.AngelNpcId <= 0)
+                        throw new InvalidDataException($"{source} script '{id}' has a non-positive polymorphAngelPairs entry.");
+                    if (!polymorphAngel.TryAdd(pair.NpcId, pair.AngelNpcId))
+                        throw new InvalidDataException($"{source} script '{id}' lists npcId {pair.NpcId} twice.");
+                }
+            }
+            else if (id.Equals("Splendor", StringComparison.OrdinalIgnoreCase))
+            {
+                if (row.SplendorTransforms == null)
+                    throw new InvalidDataException($"{source} script '{id}' needs splendorTransforms.");
+                foreach (var spl in row.SplendorTransforms)
+                {
+                    if (spl.NpcId <= 0 || spl.NextNpcId <= 0)
+                        throw new InvalidDataException($"{source} script '{id}' has a non-positive splendorTransforms entry.");
+                    if (spl.ChancePercent is not { } splChance || splChance is < 0 or > 100)
+                        throw new InvalidDataException($"{source} script '{id}' npc {spl.NpcId} needs chancePercent in 0..100.");
+                    var mode = ParseSplendorSpawnMode(source, id, spl.NpcId, spl.SpawnMode);
+                    if (!splendorTransforms.TryAdd(spl.NpcId,
+                            new SplendorTransformDef(spl.NextNpcId, splChance, mode)))
+                        throw new InvalidDataException($"{source} script '{id}' lists npcId {spl.NpcId} twice.");
+                }
+            }
         }
 
         if (olMahumLow.Count == 0)
@@ -212,7 +310,22 @@ public sealed class AttackableAiScriptCatalog
             olMahumLow,
             olMahumLowRatio,
             olMahumLowChance,
-            summonWaves.ToFrozenDictionary());
+            summonWaves.ToFrozenDictionary(),
+            polymorphChatGroups,
+            polymorphOnAttack.ToFrozenDictionary(),
+            polymorphAngel.ToFrozenDictionary(),
+            splendorTransforms.ToFrozenDictionary());
+    }
+
+    static SplendorSpawnMode ParseSplendorSpawnMode(string source, string scriptId, int npcId, string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw))
+            throw new InvalidDataException($"{source} script '{scriptId}' npc {npcId} needs spawnMode.");
+        if (raw.Equals("replace", StringComparison.OrdinalIgnoreCase) || raw == "1")
+            return SplendorSpawnMode.Replace;
+        if (raw.Equals("clone", StringComparison.OrdinalIgnoreCase) || raw == "2")
+            return SplendorSpawnMode.Clone;
+        throw new InvalidDataException($"{source} script '{scriptId}' npc {npcId} has unknown spawnMode '{raw}'.");
     }
 
     static void AddNpcIds(string source, string scriptId, IReadOnlyList<int>? ids, HashSet<int> into)
@@ -241,7 +354,23 @@ public sealed class AttackableAiScriptCatalog
         ["Come on, Ill take you on!"],
         0.5,
         50,
-        FrozenDictionary<int, SummonMinionWaveDef>.Empty);
+        FrozenDictionary<int, SummonMinionWaveDef>.Empty,
+        Array.Empty<IReadOnlyList<string>>(),
+        FrozenDictionary<int, PolymorphOnAttackDef>.Empty,
+        FrozenDictionary<int, int>.Empty,
+        FrozenDictionary<int, SplendorTransformDef>.Empty);
+}
+
+/// <summary>aCis <c>PolymorphingOnAttack</c> row (#1734 PR3).</summary>
+public sealed record PolymorphOnAttackDef(int NextNpcId, int HpThresholdPercent, int ChancePercent, int ChatLineGroupIndex);
+
+/// <summary>aCis <c>Splendor</c> transform (#1734 PR3).</summary>
+public sealed record SplendorTransformDef(int NextNpcId, int ChancePercent, SplendorSpawnMode SpawnMode);
+
+public enum SplendorSpawnMode
+{
+    Replace = 1,
+    Clone = 2,
 }
 
 /// <summary>aCis <c>SummonMinions</c> leader → minion wave (#1734).</summary>
@@ -271,6 +400,10 @@ sealed class AttackableAiScriptRow
     public double? OlMahumLowHpRatio { get; set; }
     public int? OlMahumLowHpShoutChancePercent { get; set; }
     public List<SummonMinionWaveRow>? SummonMinionWaves { get; set; }
+    public List<List<string>>? PolymorphOnAttackChatGroups { get; set; }
+    public List<PolymorphOnAttackRow>? PolymorphOnAttackRows { get; set; }
+    public List<PolymorphAngelPairRow>? PolymorphAngelPairs { get; set; }
+    public List<SplendorTransformRow>? SplendorTransforms { get; set; }
 }
 
 sealed class SummonMinionWaveRow
@@ -279,4 +412,27 @@ sealed class SummonMinionWaveRow
     public List<int>? MinionNpcIds { get; set; }
     public List<string>? LeaderShoutLines { get; set; }
     public bool? MinionsHateAttacker { get; set; }
+}
+
+sealed class PolymorphOnAttackRow
+{
+    public int NpcId { get; set; }
+    public int NextNpcId { get; set; }
+    public int? HpThresholdPercent { get; set; }
+    public int? ChancePercent { get; set; }
+    public int? ChatLineGroupIndex { get; set; }
+}
+
+sealed class PolymorphAngelPairRow
+{
+    public int NpcId { get; set; }
+    public int AngelNpcId { get; set; }
+}
+
+sealed class SplendorTransformRow
+{
+    public int NpcId { get; set; }
+    public int NextNpcId { get; set; }
+    public int? ChancePercent { get; set; }
+    public string? SpawnMode { get; set; }
 }

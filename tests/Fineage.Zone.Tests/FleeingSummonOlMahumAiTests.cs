@@ -50,11 +50,22 @@ public sealed class FleeingSummonOlMahumAiTests
         Assert.True(general!.AttackableAiScriptLatched);
     }
 
+    /// <summary>aCis Splendor uses <c>roll &gt; 5</c>; keep SummonMinions test off Splendor replace path.</summary>
+    sealed class NoSplendorCombatRandom : Random
+    {
+        public override int Next(int maxValue) => maxValue <= 1 ? 0 : maxValue - 1;
+        public override int Next(int minValue, int maxValue) => maxValue - 1;
+    }
+
     [Fact]
     public async Task SummonMinions_leader_spawns_minions_once_and_minion_hates_attacker()
     {
         const int id = 9_301_020;
-        var (kit, player, leader) = await EnterAsync("sum1734", id, 21524);
+        var kit = new NetTestKit(LoadTestCombatSettings.Disabled, Map("sum1734", Mob(id, 21524)), "sum1734",
+            combatRandom: new NoSplendorCombatRandom());
+        Assert.True(kit.World.TryGetEntityById(id, out var leader));
+        var (_, player) = await kit.EnterAsync();
+        leader = kit.World.TryGetEntityById(id, out var live) ? live : leader;
         kit.World.ApplyNpcDamageOnStep(player, leader, 1);
         Assert.Equal(1, kit.World.CountNpcByTemplate(21525));
         var minion = kit.World.FindNpcByTemplate(21525);
