@@ -27,32 +27,32 @@ public sealed class WorldRouteExecutor
             switch (leg)
             {
                 case WorldWalkRouteLeg walk:
-                {
-                    var move = new MoveToMotor(_protocol, _gatekeepers);
-                    MoveResult r = await move.RunAsync(walk.X, walk.Y, walk.Z, ct, allowWorldRouting: false);
-                    if (r.Kind != MoveResultKind.Arrived)
-                        return r;
-                    break;
-                }
+                    {
+                        var move = new MoveToMotor(_protocol, _gatekeepers);
+                        MoveResult r = await move.RunAsync(walk.X, walk.Y, walk.Z, ct, allowWorldRouting: false);
+                        if (r.Kind != MoveResultKind.Arrived)
+                            return r;
+                        break;
+                    }
                 case WorldGatekeeperRouteLeg gk:
-                {
-                    if (_gatekeepers is null)
-                        return MoveResult.Blocked("gatekeeper leg without travel channel");
-                    var approach = new MoveToMotor(_protocol, _gatekeepers);
-                    var spawnZ = QaGeoEngine.SnapGroundZ(gk.Edge.SpawnX, gk.Edge.SpawnY, gk.Edge.SpawnZ);
-                    MoveResult approachResult = await approach.RunAsync(
-                        gk.Edge.SpawnX,
-                        gk.Edge.SpawnY,
-                        spawnZ,
-                        ct,
-                        allowWorldRouting: false);
-                    if (approachResult.Kind != MoveResultKind.Arrived)
-                        return approachResult;
-                    bool ok = await _gatekeepers.TryGatekeeperTravelAsync(gk.Edge, gk.QuotedAdenaFee, ct);
-                    if (!ok)
-                        return MoveResult.Blocked("gatekeeper teleport failed");
-                    break;
-                }
+                    {
+                        if (_gatekeepers is null)
+                            return MoveResult.Blocked("gatekeeper leg without travel channel");
+                        var approach = new MoveToMotor(_protocol, _gatekeepers);
+                        var spawnZ = QaGeoEngine.SnapGroundZ(gk.Edge.SpawnX, gk.Edge.SpawnY, gk.Edge.SpawnZ);
+                        MoveResult approachResult = await approach.RunAsync(
+                            gk.Edge.SpawnX,
+                            gk.Edge.SpawnY,
+                            spawnZ,
+                            ct,
+                            allowWorldRouting: false);
+                        if (approachResult.Kind != MoveResultKind.Arrived)
+                            return approachResult;
+                        bool ok = await _gatekeepers.TryGatekeeperTravelAsync(gk.Edge, gk.QuotedAdenaFee, ct);
+                        if (!ok)
+                            return MoveResult.Blocked("gatekeeper teleport failed");
+                        break;
+                    }
             }
         }
 

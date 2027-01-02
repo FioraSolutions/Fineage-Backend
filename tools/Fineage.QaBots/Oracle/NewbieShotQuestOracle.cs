@@ -107,7 +107,7 @@ public static class NewbieShotQuestOracle
 
     public static bool ShouldPursueNewbieShotQuest(QaWorldSnapshot snapshot, int minShotStack)
     {
-        if (snapshot.Level > 5)
+        if (snapshot.Level > 9)
             return false;
         if (CountShots(snapshot, snapshot.ClassId) >= minShotStack)
             return false;
@@ -119,8 +119,6 @@ public static class NewbieShotQuestOracle
     public static NewbieShotQuestStep NextStep(QaWorldSnapshot snapshot)
     {
         int classId = snapshot.ClassId;
-        if (snapshot.Level > 5)
-            return NewbieShotQuestStep.None;
         if (!TryResolveRace(classId, out int race))
             return NewbieShotQuestStep.None;
 

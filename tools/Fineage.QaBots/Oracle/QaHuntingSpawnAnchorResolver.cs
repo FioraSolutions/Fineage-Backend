@@ -114,13 +114,9 @@ public static class QaHuntingSpawnAnchorResolver
 
         var ranked = new List<(int Dist, SpawnRow Row)>();
         bool insideElvenVillage = QaElvenVillagePeace.Contains(fromX, fromY, fromZ);
-        bool insideCedricTraining = QaStarterVillageOracle.IsInTalkingIslandCedricTrainingArea(fromX, fromY, fromZ);
         foreach (SpawnRow row in EnumerateSpawnRows(ground))
         {
             if (!allowed.Contains(row.NpcId))
-                continue;
-            if (insideCedricTraining
-                && row.SourceFile.EndsWith("ti_village_road.json", StringComparison.OrdinalIgnoreCase))
                 continue;
             if (insideElvenVillage && QaElvenVillagePeace.Contains(row.X, row.Y, row.Z))
                 continue;

@@ -41,45 +41,22 @@ public static class HuntingGroundSelector
         if (!string.IsNullOrWhiteSpace(preferredGroundId))
             return Require(preferredGroundId);
 
-        return SelectForPosition(0, 0, 0, playerLevel, null);
-    }
-
-    public static HuntingGround SelectForPosition(
-        int x,
-        int y,
-        int z,
-        int playerLevel,
-        string? preferredGroundId = null)
-    {
-        string? village = QaStarterVillageOracle.ResolveStarterVillage(x, y, z);
-        int levelSlack = village is not null ? QaStarterVillageOracle.LevelBandTolerance : 0;
-
-        if (!string.IsNullOrWhiteSpace(preferredGroundId))
+        HuntingGround? best = null;
+        foreach (var ground in HuntingGroundCatalog.All)
         {
-            var preferred = Require(preferredGroundId);
-            if (village is null
-                || string.Equals(preferred.StarterVillage, village, StringComparison.OrdinalIgnoreCase))
-            {
-                if (QaStarterVillageOracle.LevelMatchesBand(preferred, playerLevel, levelSlack))
-                    return preferred;
-            }
+            if (playerLevel < ground.MinPlayerLevel || playerLevel > ground.MaxPlayerLevel)
+                continue;
+            if (best is null || ground.MaxPlayerLevel < best.Value.MaxPlayerLevel)
+                best = ground;
         }
 
-        var pool = CandidateGrounds(x, y, z, playerLevel, village, levelSlack).ToList();
-        if (pool.Count == 0)
+        if (best is null)
         {
             throw new InvalidOperationException(
-                $"no HuntingGroundCatalog band covers player level {playerLevel} near ({x},{y},{z}) region={village ?? "unknown"}");
+                $"no HuntingGroundCatalog band covers player level {playerLevel}");
         }
 
-        HuntingGround? narrowest = null;
-        foreach (var ground in pool)
-        {
-            if (narrowest is null || ground.MaxPlayerLevel < narrowest.Value.MaxPlayerLevel)
-                narrowest = ground;
-        }
-
-        return narrowest!.Value;
+        return best.Value;
     }
 
     public static HuntingGround SelectNearestForPosition(
@@ -89,13 +66,12 @@ public static class HuntingGroundSelector
         int playerLevel,
         string? preferredGroundId = null)
     {
-        string? village = QaStarterVillageOracle.ResolveStarterVillage(x, y, z);
-        int levelSlack = village is not null ? QaStarterVillageOracle.LevelBandTolerance : 0;
-
         HuntingGround? nearest = null;
         int nearestDist = int.MaxValue;
-        foreach (var ground in CandidateGrounds(x, y, z, playerLevel, village, levelSlack))
+        foreach (var ground in HuntingGroundCatalog.All)
         {
+            if (playerLevel < ground.MinPlayerLevel || playerLevel > ground.MaxPlayerLevel)
+                continue;
             int dist = MotorGeometry.Distance2d(x, y, ground.HuntAnchorX, ground.HuntAnchorY);
             if (dist < nearestDist)
             {
@@ -107,9 +83,7 @@ public static class HuntingGroundSelector
         if (!string.IsNullOrWhiteSpace(preferredGroundId))
         {
             var preferred = Require(preferredGroundId);
-            if ((village is null
-                 || string.Equals(preferred.StarterVillage, village, StringComparison.OrdinalIgnoreCase))
-                && QaStarterVillageOracle.LevelMatchesBand(preferred, playerLevel, levelSlack))
+            if (playerLevel >= preferred.MinPlayerLevel && playerLevel <= preferred.MaxPlayerLevel)
             {
                 int prefDist = MotorGeometry.Distance2d(x, y, preferred.HuntAnchorX, preferred.HuntAnchorY);
                 if (prefDist <= nearestDist + PreferredGroundMaxDetour2d)
@@ -117,29 +91,7 @@ public static class HuntingGroundSelector
             }
         }
 
-        return nearest ?? SelectForPosition(x, y, z, playerLevel, preferredGroundId);
-    }
-
-    static IEnumerable<HuntingGround> CandidateGrounds(
-        int x,
-        int y,
-        int z,
-        int playerLevel,
-        string? village,
-        int levelSlack)
-    {
-        if (village is not null)
-        {
-            foreach (var ground in QaStarterVillageOracle.GroundsInRegion(village, playerLevel, levelSlack))
-                yield return ground;
-            yield break;
-        }
-
-        foreach (var ground in HuntingGroundCatalog.All)
-        {
-            if (QaStarterVillageOracle.LevelMatchesBand(ground, playerLevel, levelSlack))
-                yield return ground;
-        }
+        return nearest ?? SelectForLevel(playerLevel, preferredGroundId);
     }
 
     /// <summary>Nearest level-appropriate hunt anchor within <see cref="LocalHuntMaxWalk2d"/> (no cross-map ocean walks).</summary>
@@ -266,7 +218,7 @@ public static class HuntingGroundSelector
                 out int az))
             return (mob, ax, ay, az);
 
-        if (QaHuntingSpawnAnchorResolver.TryGetNearestMobSpawn(ground, fromX, fromY, fromZ, playerLevel, out mob, out ax, out ay, out az))
+        if (QaHuntingSpawnAnchorResolver.TryGetNearestMobSpawn(ground, fromX, fromY, out mob, out ax, out ay, out az))
             return (mob, ax, ay, az);
 
         return (PrimaryMobId(ground), ground.HuntAnchorX, ground.HuntAnchorY, ground.HuntAnchorZ);
