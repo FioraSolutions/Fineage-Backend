@@ -157,6 +157,8 @@ app.MapDelete("/api/secrets/api-key", () =>
 app.MapGet("/api/feed/decisions", () => Results.Json(new { items = feed.RecentDecisions() }));
 app.MapGet("/api/feed/life-reviews", () => Results.Json(new { items = feed.RecentLifeReviews() }));
 
+app.MapNavigationHotspotApi(orchestrator.NavigationHotspots);
+
 app.MapPost("/api/orchestrator/start-all", () =>
 {
     orchestrator.StartAll();
@@ -254,3 +256,5 @@ sealed record QaPanelSupervisorSettingsDto(
             MaxTokensPerHour = MaxTokensPerHour >= 0 ? MaxTokensPerHour : 500_000
         };
 }
+
+public partial class Program;

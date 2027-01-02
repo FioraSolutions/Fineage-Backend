@@ -20,7 +20,9 @@ public sealed partial class QaActionChannel : IQaActionChannel
         QaUnreachableHuntTargetIgnore? unreachableHuntTargets = null,
         QaFailedMoveCoordinateIgnore? failedMoveCoordinates = null,
         QaPickupRequestPacer? pickupPacer = null,
-        TimeProvider? time = null)
+        TimeProvider? time = null,
+        NavigationHotspotStore? navigationHotspots = null,
+        string? botDisplayName = null)
     {
         _bot = bot;
         Trace = trace;
@@ -38,7 +40,12 @@ public sealed partial class QaActionChannel : IQaActionChannel
             PickupPacer,
             FailedMoveCoordinates);
         var gatekeeperTravel = new QaWorldRouteGatekeeperTravel(this, TimeSpan.FromMinutes(6));
-        Motors = new MotorArbiter(_motorProtocol, gatekeeperTravel);
+        StuckLocationTracker? hotspotTracker = navigationHotspots is null
+            ? null
+            : new StuckLocationTracker(
+                navigationHotspots,
+                string.IsNullOrWhiteSpace(botDisplayName) ? $"bot-{bot.BotId}" : botDisplayName);
+        Motors = new MotorArbiter(_motorProtocol, gatekeeperTravel, hotspotTracker);
     }
 
     public QaGroundLootIgnore GroundLootIgnore { get; }
