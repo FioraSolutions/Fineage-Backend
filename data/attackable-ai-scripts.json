@@ -392,6 +392,13 @@
           "diseaseSkillId": 4553
         }
       ]
+    },
+    {
+      "id": "FeedableBeasts",
+      "pipeline": "feedable_beasts",
+      "status": "implemented",
+      "acisRef": "ai/group/FeedableBeasts",
+      "note": "Golden/Crystal Spice skills 2188/2189 on Beast Farm growth mobs and Tamed Beasts. Canonical tables in data/feedable-beasts.json (FeedableBeastsCatalog)."
     }
   ]
 }

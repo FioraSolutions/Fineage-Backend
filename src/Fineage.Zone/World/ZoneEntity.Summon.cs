@@ -86,6 +86,9 @@ sealed partial class ZoneEntity
 
     /// <summary>Set on a player: object id of its servitor / pet in the world, 0 when none.</summary>
     public int SummonObjectId { get; set; }
+
+    /// <summary>aCis <c>FeedableBeasts</c> tamed wild beast companion (npc type TamedBeast), 0 when none.</summary>
+    public int TamedBeastObjectId { get; set; }
 }
 
 /// <summary>
