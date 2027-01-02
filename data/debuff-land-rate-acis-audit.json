@@ -216,6 +216,38 @@
       "acisUsesCalcSkillSuccessPath": true,
       "recommendation": "migrate_to_rolling_in_pr_b2"
     },
+    "4551": {
+      "acisSkillType": "DEBUFF",
+      "acisEffectType": "DEBUFF",
+      "acisLevelDepend": 0,
+      "acisEffectPowerRank1": 100,
+      "acisUsesCalcSkillSuccessPath": true,
+      "recommendation": "migrate_to_rolling_in_pr_b2"
+    },
+    "4552": {
+      "acisSkillType": "DEBUFF",
+      "acisEffectType": "DEBUFF",
+      "acisLevelDepend": 0,
+      "acisEffectPowerRank1": 100,
+      "acisUsesCalcSkillSuccessPath": true,
+      "recommendation": "migrate_to_rolling_in_pr_b2"
+    },
+    "4553": {
+      "acisSkillType": "DEBUFF",
+      "acisEffectType": "DEBUFF",
+      "acisLevelDepend": 0,
+      "acisEffectPowerRank1": 100,
+      "acisUsesCalcSkillSuccessPath": true,
+      "recommendation": "migrate_to_rolling_in_pr_b2"
+    },
+    "4554": {
+      "acisSkillType": "DEBUFF",
+      "acisEffectType": "DEBUFF",
+      "acisLevelDepend": 0,
+      "acisEffectPowerRank1": 100,
+      "acisUsesCalcSkillSuccessPath": true,
+      "recommendation": "migrate_to_rolling_in_pr_b2"
+    },
     "4694": {
       "acisSkillType": "DEBUFF",
       "acisEffectType": "DEBUFF",

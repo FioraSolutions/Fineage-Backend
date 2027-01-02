@@ -109710,11 +109710,19 @@
       "landEffectTemplates": [
         {
           "name": "Debuff",
-          "resolvedEffectType": "DEBUFF"
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
         }
       ],
       "acisSkillType": "DEBUFF",
-      "canBeReflected": false
+      "canBeReflected": true,
+      "magicType": 1,
+      "effectPower": 100,
+      "levelDepend": 0,
+      "ignoreResists": false,
+      "acisCastRange": 600
     },
     {
       "skillId": 4552,
@@ -109815,11 +109823,19 @@
       "landEffectTemplates": [
         {
           "name": "Debuff",
-          "resolvedEffectType": "DEBUFF"
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
         }
       ],
       "acisSkillType": "DEBUFF",
-      "canBeReflected": false
+      "canBeReflected": true,
+      "magicType": 1,
+      "effectPower": 100,
+      "levelDepend": 0,
+      "ignoreResists": false,
+      "acisCastRange": 600
     },
     {
       "skillId": 4553,
@@ -109920,11 +109936,19 @@
       "landEffectTemplates": [
         {
           "name": "Debuff",
-          "resolvedEffectType": "DEBUFF"
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
         }
       ],
       "acisSkillType": "DEBUFF",
-      "canBeReflected": false
+      "canBeReflected": true,
+      "magicType": 1,
+      "effectPower": 100,
+      "levelDepend": 0,
+      "ignoreResists": false,
+      "acisCastRange": 600
     },
     {
       "skillId": 4554,
@@ -110025,11 +110049,19 @@
       "landEffectTemplates": [
         {
           "name": "Debuff",
-          "resolvedEffectType": "DEBUFF"
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
         }
       ],
       "acisSkillType": "DEBUFF",
-      "canBeReflected": false
+      "canBeReflected": true,
+      "magicType": 1,
+      "effectPower": 100,
+      "levelDepend": 0,
+      "ignoreResists": false,
+      "acisCastRange": 600
     },
     {
       "skillId": 4560,
