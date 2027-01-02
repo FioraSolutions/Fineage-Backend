@@ -41,6 +41,7 @@ public sealed partial class ZoneWorld
             "echo_crystals" => EchoCrystalsBypass(session, player, npc, scriptEvent),
             "valakas_teleport" => ValakasTeleportersBypass(session, player, npc, scriptEvent),
             "pagan_teleport" => PaganTeleportersBypass(session, player, npc, scriptEvent),
+            "sailren_entry" => SailrenBypass(session, player, npc, scriptEvent),
             "baium_entry" => BaiumBypass(session, player, npc, scriptEvent),
             "frintezza_entry" => FrintezzaBypass(session, player, npc, scriptEvent),
             "stub" => FinishStubScript(session, player, npc),

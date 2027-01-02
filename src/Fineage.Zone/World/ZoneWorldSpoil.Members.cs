@@ -235,6 +235,11 @@ public sealed partial class ZoneWorld
             .Take(take)
             .ToList());
 
+    /// <summary>Test hook: first living attackable NPC with <paramref name="npcId"/>.</summary>
+    internal ZoneEntity? LivingAttackableNpc(int npcId) =>
+        RunOnWorldThread(() => _byId.Values.FirstOrDefault(e =>
+            e.Kind == ZoneEntityKind.Npc && e.Attackable && e.CurHp > 0 && e.NpcId == npcId));
+
     /// <summary>Test: kill an NPC through the normal death path (corpse, drops, spoil roll, decay timer).</summary>
     internal void KillNpcOnDeathPath(ZoneEntity npc, ZoneEntity killer) =>
         RunOnWorldThread(() =>
