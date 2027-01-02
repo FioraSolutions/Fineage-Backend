@@ -96,7 +96,9 @@ public sealed class BotIdentityTests
 
         var firstStats = new BotStats { BotId = 0 };
         await using (var first = new FineageBotClient(Scenario(login.Port, "s1154"), 0, firstStats, new BotPeerDirectory())
-            { PlaintextTransport = true })
+        {
+            PlaintextTransport = true
+        })
         {
             var ex = await Assert.ThrowsAnyAsync<Exception>(
                 () => first.ConnectAndEnterAsync(CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(10)));
@@ -110,7 +112,9 @@ public sealed class BotIdentityTests
 
         var secondStats = new BotStats { BotId = 0 };
         await using (var second = new FineageBotClient(Scenario(login.Port, "s1155"), 0, secondStats, new BotPeerDirectory())
-            { PlaintextTransport = true })
+        {
+            PlaintextTransport = true
+        })
         {
             var ex = await Assert.ThrowsAnyAsync<Exception>(
                 () => second.ConnectAndEnterAsync(CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(10)));
