@@ -16,7 +16,7 @@ sealed class FishingSession
     public int LureId { get; init; }
     public required FishRow Fish { get; init; }
     /// <summary>−1 when nothing will bite (day lure at night or night lure by day).</summary>
-    public int Group { get; init; }
+    public int Group { get; set; }
     public long GiveUpMs { get; init; }
     public long NextCheckMs { get; set; }
     public int CheckDelayMs { get; init; }
@@ -290,6 +290,12 @@ public sealed partial class ZoneWorld
 
             if (line.Group == -1)
                 continue;
+            if (IsNight != FishingRules.IsNightLure(line.LureId))
+            {
+                line.Group = -1;
+                continue;
+            }
+
             if (line.Fish.Guts > _fishingRandom.Next(100))
                 StartFight(player, line, at);
         }
