@@ -42,12 +42,13 @@ public static class SpawnTerritoryPlacement
             int pz = territory.MinZ;
             if (geo.HasGeo(px, py))
             {
-                pz = geo.ResolveSpawnZ(px, py, territory.MinZ);
+                // aCis Interlude: GeoData.getHeight(x, y, minZ + (maxZ - minZ) / 2), not L2Spawn ResolveSpawnZ(minZ).
+                pz = geo.GetHeight(px, py, territory.SampleHeightZ);
                 if (pz < territory.MinZ || pz > territory.MaxZ)
                     continue;
                 if (!geo.CellAt(GeoEngine.GeoX(px), GeoEngine.GeoY(py), pz, out _, out byte nswe))
                     continue;
-                if (nswe == 0)
+                if (nswe != GeoEngine.All)
                     continue;
             }
 
