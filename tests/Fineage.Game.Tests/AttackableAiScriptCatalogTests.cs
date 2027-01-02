@@ -18,4 +18,21 @@ public sealed class AttackableAiScriptCatalogTests
         Assert.True(catalog.MonasteryWeaponGate(22127));
         Assert.False(catalog.MonasteryWeaponGate(22128));
     }
+
+    [Fact]
+    public void LoadDefault_pins_Fleeing_OlMahum_and_SummonMinions()
+    {
+        var catalog = AttackableAiScriptCatalog.LoadDefault();
+        Assert.True(catalog.FleeingElpy(20432));
+        Assert.True(catalog.FleeingVictim(18150));
+        Assert.True(catalog.OlMahumGeneral(20438));
+        Assert.Equal(40, catalog.FleeVictimMaxOffset);
+        Assert.Equal(200, catalog.FleeElpyMaxOffset);
+        Assert.True(catalog.TrySummonMinionWave(20767, out var timak));
+        Assert.Equal([20768, 20769, 20770], timak.MinionNpcIds);
+        Assert.False(timak.MinionsHateAttacker);
+        Assert.True(catalog.TrySummonMinionWave(21524, out var blade));
+        Assert.True(blade.MinionsHateAttacker);
+        Assert.Contains("humiliation", catalog.OlMahumFirstAttackShout, StringComparison.OrdinalIgnoreCase);
+    }
 }

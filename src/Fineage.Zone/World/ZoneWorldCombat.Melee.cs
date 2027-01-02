@@ -164,8 +164,12 @@ public sealed partial class ZoneWorld
         NoteHighestAttackerLevelForDrops(target, attacker);
         TryApplyRaidCurse(target, attacker, magicSkill: false, now);
         ApplyQuestAttack(credit, target, byPet: attacker.Summon?.Pet != null);
-        AddHate(target, attacker, DamageHate(damage, target.Level));
-        NotifyFactionAssist(target, attacker, now);
+        bool skipHate = TryAttackableAiScriptOnNpcDamaged(target, attacker, credit, now);
+        if (!skipHate)
+        {
+            AddHate(target, attacker, DamageHate(damage, target.Level));
+            NotifyFactionAssist(target, attacker, now);
+        }
         if (IsGuard(target))
             CallGuardHelp(target, attacker);
         RefreshCombatStanceActor(attacker, now);
