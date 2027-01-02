@@ -12,6 +12,11 @@ must equal it:
 (`magicLevel` -1 is Fineage's "no level check" sentinel and equals CT 0 0/absent.)
 usingKinds, reuseDelayMs and the hand-added fields are not touched or checked here.
 
+Six blow/lethal skills intentionally carry aCis Interlude C6 ``lethal1``/``lethal2`` (JSON
+``halfLethal``/``fullLethal``) instead of Mobius CT 0 — see ``ACIS_C6_LETHAL_OVERRIDES``.
+Those lethal fields are checked against the pinned override map; every other guarded field
+on those rows (and all fields on other rows) still matches Mobius CT 0.
+
 The source must be the pinned CT 0 commit (tools/mobius_pin.py). Epilogue/HighFive input is
 refused: the Nov 4 import had mixed their NPC skill numbers (mp folded with the initial
 cost, Valakas/Frintezza power, Cubic Drain with 16 ranks) into this file.
@@ -43,6 +48,37 @@ GUARDED = (
 
 
 BLOW_FIELDS = ("baseCritRate", "blowChance", "blowEffect", "fullLethal", "halfLethal")
+
+# Pinned aCis Interlude C6 lethal1/lethal2 → skill-combat halfLethal/fullLethal. Mobius CT 0 differs.
+ACIS_C6_LETHAL_OVERRIDES: dict[int, dict] = {
+    30: {"halfLethal": 7},
+    263: {"halfLethal": 5},
+    321: {"fullLethal": [0, 0, 0, 0, 0, 0, 0, 0, 0, 1], "halfLethal": 4},
+    343: {"fullLethal": 2, "halfLethal": 5},
+    344: {"fullLethal": 2, "halfLethal": 5},
+    409: {"fullLethal": 2, "halfLethal": 5},
+}
+
+
+def apply_acis_c6_lethal_override(out: dict, sid: int) -> None:
+    """Set lethal keys on `out` from ``ACIS_C6_LETHAL_OVERRIDES``; absent keys drop optional lethal fields."""
+    spec = ACIS_C6_LETHAL_OVERRIDES.get(sid)
+    if spec is None:
+        return
+    for key in ("fullLethal", "halfLethal"):
+        if key not in spec:
+            out.pop(key, None)
+            continue
+        val = spec[key]
+        if isinstance(val, list):
+            if not any(val):
+                out.pop(key, None)
+            else:
+                out[key] = val
+        elif val:
+            out[key] = val
+        else:
+            out.pop(key, None)
 
 
 def parse_blow_fields(skills_dir: Path) -> dict[int, dict]:
@@ -129,6 +165,7 @@ def drift(raw_rows: list[dict], mobius: dict[int, dict], blow: dict[int, dict]) 
             bad[row["skillId"]] = ["not in CT 0 stats/skills"]
             continue
         want = ct0_row(row, ms, blow.get(row["skillId"]))
+        apply_acis_c6_lethal_override(want, row["skillId"])
         fields = [k for k in GUARDED if want.get(k) != row.get(k)]
         fields += [k for k in BLOW_FIELDS if want.get(k, 0 if k != "blowEffect" else None) != row.get(k, 0 if k != "blowEffect" else None)]
         if fields:
@@ -160,7 +197,13 @@ def main() -> int:
     if not bad:
         return 0
     rows = {r["skillId"]: r for r in doc["skills"]}
-    updated = {sid: ct0_row(rows[sid], mobius[sid], blow.get(sid)) for sid in bad if sid in mobius}
+    updated = {}
+    for sid in bad:
+        if sid not in mobius:
+            continue
+        patched = ct0_row(rows[sid], mobius[sid], blow.get(sid))
+        apply_acis_c6_lethal_override(patched, sid)
+        updated[sid] = patched
     COMBAT_JSON.write_text(sync.replace_skill_objects(raw, updated, indent=1, obj_indent=2), encoding="utf-8")
     print(f"rewrote {len(updated)} rows")
     return 0
