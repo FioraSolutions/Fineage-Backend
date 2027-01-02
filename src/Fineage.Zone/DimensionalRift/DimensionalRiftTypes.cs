@@ -10,15 +10,16 @@ public enum DimensionalRiftEffectKind : byte
 
 public sealed record DimensionalRiftEffect(DimensionalRiftEffectKind Kind, int PartyId);
 
-/// <summary>One party's run through a rift area type (Mobius <c>DimensionalRift</c>).</summary>
+/// <summary>One party's active dimensional rift session (aCis <c>DimensionalRift</c>).</summary>
 public sealed class DimensionalRiftInstance
 {
     public required int PartyId { get; init; }
     public required int LeaderObjectId { get; set; }
     public required int Type { get; init; }
     public int CurrentRoom { get; set; }
-    public int CurrentJump { get; set; } = 1;
+    public int CurrentJumps { get; set; }
     public int MaxJumps { get; init; } = 4;
+    public bool HasManualJumped { get; set; }
     public bool BossRoom { get; set; }
     public long JumpAtUnixMs { get; set; }
     public long SpawnAtUnixMs { get; set; }

@@ -142,7 +142,7 @@ public sealed partial class ZoneWorld
                         SaveInventory(member.Session, member.Inventory);
                 }
 
-                int room = PickRandomRoom(type, []);
+                int room = PickRandomRoom(type, [], excludeBossRoom: false);
                 long now = NowUnixMs();
                 var instance = _dimensionalRiftActor.StartInstance(
                     party.PartyId,
@@ -184,13 +184,19 @@ public sealed partial class ZoneWorld
 
         if (RiftBoard.OfParty(party.PartyId) is not { } instance)
             return null;
-        if (instance.CurrentJump >= instance.MaxJumps)
+        if (instance.CurrentJumps >= instance.MaxJumps)
+        {
+            SendRiftHtml(session, player, npc, "seven_signs/rift/UsedAllJumps.htm");
+            return null;
+        }
+
+        if (instance.HasManualJumped)
         {
             SendRiftHtml(session, player, npc, "seven_signs/rift/AlreadyTeleported.htm");
             return null;
         }
 
-        instance.CurrentJump++;
+        instance.HasManualJumped = true;
         ManualJumpToNextRoom(instance);
         return null;
     }
@@ -216,31 +222,40 @@ public sealed partial class ZoneWorld
 
     void AutoJumpRift(DimensionalRiftInstance instance)
     {
-        int alive = instance.MemberSnapshot.Count(id =>
+        int aliveMembers = instance.MemberSnapshot.Count(id =>
             _byId.TryGetValue(id, out var e) && e.Session != null && !instance.RevivedInWaitingRoom.Contains(id));
-        if (instance.CurrentJump >= instance.MaxJumps || alive <= instance.DeadMemberIds.Count)
+        if (aliveMembers <= instance.DeadMemberIds.Count)
         {
             EndRiftInstance(instance, questExit: true);
             return;
         }
 
-        instance.CurrentJump++;
-        JumpToNextRoom(instance);
+        if (instance.BossRoom && RiftBossStillAlive(instance))
+        {
+            EndRiftInstance(instance, questExit: true);
+            return;
+        }
+
+        if (instance.CurrentJumps >= instance.MaxJumps)
+        {
+            EndRiftInstance(instance, questExit: true);
+            return;
+        }
+
+        instance.CurrentJumps++;
+        JumpToNextRoom(instance, excludeBossRoom: false);
     }
 
     void ManualJumpToNextRoom(DimensionalRiftInstance instance)
     {
         UnspawnRiftRoom(instance);
-        JumpToNextRoom(instance);
-        _dimensionalRiftActor.ScheduleJump(instance, NowUnixMs(), manual: true);
-        instance.Spawned = false;
-        instance.SpawnAtUnixMs = NowUnixMs() + _dimensionalRiftSettings.SpawnDelayMs;
+        JumpToNextRoom(instance, excludeBossRoom: true);
     }
 
-    void JumpToNextRoom(DimensionalRiftInstance instance)
+    void JumpToNextRoom(DimensionalRiftInstance instance, bool excludeBossRoom)
     {
         UnspawnRiftRoom(instance);
-        int room = PickRandomRoom(instance.Type, instance.CompletedRooms);
+        int room = PickRandomRoom(instance.Type, instance.CompletedRooms, excludeBossRoom);
         instance.CompletedRooms.Add(instance.CurrentRoom);
         RiftBoard.Release(instance.Type, instance.CurrentRoom);
         instance.CurrentRoom = room;
@@ -257,12 +272,45 @@ public sealed partial class ZoneWorld
         _dimensionalRiftActor.ScheduleJump(instance, NowUnixMs(), manual: false);
     }
 
-    int PickRandomRoom(int type, HashSet<int> exclude)
+    int PickRandomRoom(int type, HashSet<int> exclude, bool excludeBossRoom)
     {
         var empty = RiftBoard.FreeRooms(type).Where(r => !exclude.Contains(r)).ToList();
+        if (excludeBossRoom)
+            empty.RemoveAll(r => r == DimensionalRiftSettings.BossRoomId);
+        if (empty.Count == 0)
+        {
+            empty = RiftBoard.FreeRooms(type);
+            if (excludeBossRoom)
+                empty.RemoveAll(r => r == DimensionalRiftSettings.BossRoomId);
+        }
+
         if (empty.Count == 0)
             empty = RiftBoard.FreeRooms(type);
         return empty[_riftRandom.Next(empty.Count)];
+    }
+
+    bool RiftBossStillAlive(DimensionalRiftInstance instance)
+    {
+        foreach (int objectId in instance.SpawnedNpcObjectIds)
+        {
+            if (_byId.TryGetValue(objectId, out var npc) && !npc.Dead && npc.NpcType is "RaidBoss" or "GrandBoss")
+                return true;
+        }
+
+        return false;
+    }
+
+    internal void RiftOnBossNpcDeath(ZoneEntity npc)
+    {
+        if (npc.RiftPartyId == 0)
+            return;
+        if (RiftBoard.OfParty(npc.RiftPartyId) is not { } instance || !instance.BossRoom)
+            return;
+        if (!instance.SpawnedNpcObjectIds.Contains(npc.ObjectId))
+            return;
+        if (npc.NpcId is < 25333 or > 25338)
+            return;
+        EndRiftInstance(instance, questExit: true);
     }
 
     void TeleportToRiftRoom(ZoneEntity player, int type, int room)
