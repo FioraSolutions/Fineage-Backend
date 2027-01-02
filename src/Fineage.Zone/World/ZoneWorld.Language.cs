@@ -89,4 +89,44 @@ public sealed partial class ZoneWorld
 
         session.SetLanguage(language);
     }
+
+    public Task<string?> TryLanguageVoicedAsync(ZoneSession session, string? localeArg, CancellationToken ct) =>
+        Task.FromResult(TryLanguageVoiced(session, localeArg));
+
+    /// <summary>Voiced <c>.lang en</c> / <c>.lang ru</c>: updates session and account language.</summary>
+    string? TryLanguageVoiced(ZoneSession session, string? localeArg)
+    {
+        if (!IsLive(session))
+            return "world";
+        if (string.IsNullOrWhiteSpace(localeArg))
+        {
+            SelfLocalizedLine(session, new SystemMessageMsg
+            {
+                Id = ChatProtocol.SystemPlain,
+                Key = "language.usage",
+                Text = "Usage: .lang en | .lang ru",
+                Params = []
+            });
+            return null;
+        }
+
+        string raw = localeArg.Trim();
+        if (!PlayerLocale.TryNormalize(raw, out string language))
+        {
+            language = PlayerLocale.Default;
+            ZoneLog.Warn($"[language] account={session.Account} obj={session.ObjectId} ignored invalid tag '{raw}'; using {language}");
+        }
+
+        _accounts?.TrySetLanguage(session.Account, language);
+        session.SetLanguage(language);
+        SelfLocalizedLine(session, new SystemMessageMsg
+        {
+            Id = ChatProtocol.SystemPlain,
+            Key = "language.set",
+            Text = "Player language set to {0}.",
+            Params = [language]
+        });
+        ZoneLog.Info($"[language] account={session.Account} obj={session.ObjectId} set locale={language}");
+        return null;
+    }
 }

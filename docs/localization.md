@@ -19,6 +19,8 @@ A missing tag, or a tag that is not a locale, is `en`. A locale tag is a lowerca
 
 The tag is stored on `accounts.language` (migration `020_account_language.sql`, default `en`). Login and Zone are separate processes, so the column is what the zone reads. The in-memory snapshot carries the same field for tests and backup.
 
+In zone, players can also switch language with voiced chat: `.lang en` or `.lang ru` (no wire change; updates the account and the current session).
+
 ## Lookup
 
 `LocalizationCatalog.Get(key, locale)`:
