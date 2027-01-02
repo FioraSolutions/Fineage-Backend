@@ -218,7 +218,4 @@ public sealed partial class ZoneWorld
 
     internal void RegisterFourSepulchersWaveMob(int managerNpcId, int mobObjectId) =>
         _fourSepulchers.RegisterWaveMob(managerNpcId, mobObjectId);
-
-    internal void ApplyFourSepulchersEffectsForTests(IReadOnlyList<FourSepulchersEffect> effects) =>
-        ApplyFourSepulchersEffects(effects);
 }
