@@ -18,7 +18,11 @@ public static class QaDirectorGoalApplicator
         {
             case QaDirectorGoalKind.HuntGround:
                 if (!string.IsNullOrWhiteSpace(goal.HuntingGroundId))
+                {
                     state.DirectorPreferredHuntingGroundId = goal.HuntingGroundId;
+                    state.CurrentGroundId = goal.HuntingGroundId;
+                }
+
                 break;
 
             case QaDirectorGoalKind.Merchant:
@@ -115,9 +119,6 @@ public static class QaDirectorGoalApplicator
             }
         }
 
-        if (state.DirectorSliceStallSignal && state.DirectorStallLatchConsumed)
-            ClearDirectorGoal(state);
-
         if (state.DeathsAtCurrentGround >= 3)
             ClearDirectorGoal(state);
     }
@@ -130,6 +131,12 @@ public static class QaDirectorGoalApplicator
 
     static void ClearDirectorGoalOverlay(QaAutonomousBrainPolicyState state)
     {
+        string? directorGround = state.DirectorPreferredHuntingGroundId
+            ?? state.DirectorLastGoal?.HuntingGroundId;
+        if (directorGround is not null
+            && string.Equals(state.CurrentGroundId, directorGround, StringComparison.OrdinalIgnoreCase))
+            state.CurrentGroundId = null;
+
         state.DirectorLastGoal = null;
         state.DirectorPreferredHuntingGroundId = null;
         state.DirectorMerchantNpcTemplateId = null;

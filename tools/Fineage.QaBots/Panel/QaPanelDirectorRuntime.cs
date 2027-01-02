@@ -14,13 +14,13 @@ public sealed class QaPanelDirectorRuntime : IDisposable
     string? _lastError;
     string? _lastDecision;
     int _rejectedGoalsCount;
-    string? _cachedDirectorApiKey;
-    string? _cachedDirectorApiKeyHost;
+    Dictionary<string, string> _cachedDirectorKeysByHost = new(StringComparer.OrdinalIgnoreCase);
 
     public QaPanelDirectorRuntime(QaPanelSecretsStore secrets)
     {
         _secrets = secrets;
         _budget = new QaPanelDirectorBudget(new QaPanelHourlyBudget(), new QaPanelDailyBudget());
+        RefreshDirectorKeyCacheLocked();
         RebuildDirectorLocked();
     }
 
@@ -50,11 +50,21 @@ public sealed class QaPanelDirectorRuntime : IDisposable
         lock (_settingsGate)
         {
             QaPanelDirectorSettings normalized = Normalize(settings);
-            if (normalized.PanelMode == QaPanelDirectorPanelMode.Active && HasDirectorKeyLocked())
-                _ = BuildHttpDirector(normalized);
-
+            QaPanelDirectorSettings previous = Clone(_settings);
             _settings = Clone(normalized);
-            RebuildDirectorLocked();
+            try
+            {
+                if (normalized.PanelMode == QaPanelDirectorPanelMode.Active && HasDirectorKeyLocked())
+                    _ = BuildHttpDirector(normalized);
+
+                RebuildDirectorLocked();
+            }
+            catch
+            {
+                _settings = previous;
+                RebuildDirectorLocked();
+                throw;
+            }
         }
     }
 
@@ -62,8 +72,7 @@ public sealed class QaPanelDirectorRuntime : IDisposable
     {
         lock (_settingsGate)
         {
-            _cachedDirectorApiKey = null;
-            _cachedDirectorApiKeyHost = null;
+            RefreshDirectorKeyCacheLocked();
             RebuildDirectorLocked();
         }
     }
@@ -123,30 +132,52 @@ public sealed class QaPanelDirectorRuntime : IDisposable
     {
         Uri endpoint = QaDirectorHttpUrlPolicy.ParseAndValidate(settings.ProviderBaseUrl);
         string host = QaPanelSecretsStore.NormalizeProviderHost(settings.ProviderBaseUrl);
-        if (_cachedDirectorApiKeyHost != host || string.IsNullOrWhiteSpace(_cachedDirectorApiKey))
-        {
-            _cachedDirectorApiKey = _secrets.ReadDirectorApiKey(settings.ProviderBaseUrl);
-            _cachedDirectorApiKeyHost = host;
-        }
+        if (!_cachedDirectorKeysByHost.TryGetValue(host, out string? apiKey) || string.IsNullOrWhiteSpace(apiKey))
+            throw new InvalidOperationException("director API key is not configured.");
 
-        string? apiKey = _cachedDirectorApiKey
-            ?? throw new InvalidOperationException("director API key is not configured.");
         return new OpenAiCompatibleQaLlmDirector(
             endpoint,
-            apiKey,
+            apiKey.Trim(),
             settings.Model,
             (prompt, completion) => _budget.AddTokenUsage(prompt, completion),
             requestTimeout: TimeSpan.FromSeconds(40));
     }
 
-    bool HasDirectorKeyLocked() =>
-        !string.IsNullOrWhiteSpace(_secrets.ReadDirectorApiKey(_settings.ProviderBaseUrl));
+    bool HasDirectorKeyLocked()
+    {
+        if (!TryGetProviderHostLocked(out string? host) || host is null)
+            return false;
+
+        return _cachedDirectorKeysByHost.TryGetValue(host, out string? key) && !string.IsNullOrWhiteSpace(key);
+    }
+
+    bool TryGetProviderHostLocked(out string? host)
+    {
+        host = null;
+        try
+        {
+            host = QaPanelSecretsStore.NormalizeProviderHost(_settings.ProviderBaseUrl);
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    void RefreshDirectorKeyCacheLocked()
+    {
+        _cachedDirectorKeysByHost = new Dictionary<string, string>(
+            _secrets.CopyDirectorApiKeysByHost(),
+            StringComparer.OrdinalIgnoreCase);
+    }
 
     static QaPanelDirectorSettings Normalize(QaPanelDirectorSettings s)
     {
         if (s.MaxCallsPerHour <= 0 || s.MaxCallsPerDay <= 0)
             throw new InvalidOperationException("director hourly/daily call limits must be greater than zero.");
 
+        _ = QaDirectorHttpUrlPolicy.ParseAndValidate(s.ProviderBaseUrl);
         return s;
     }
 

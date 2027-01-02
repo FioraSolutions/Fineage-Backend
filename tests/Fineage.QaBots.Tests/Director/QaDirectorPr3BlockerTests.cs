@@ -205,7 +205,7 @@ public sealed class QaDirectorPr3BlockerTests
     {
         var secretsPath = Path.GetTempFileName();
         var store = new QaPanelSecretsStore(secretsPath);
-        File.WriteAllText(secretsPath, """{"directorApiKey":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}""");
+        File.WriteAllText(secretsPath, """{"directorApiKeys":{"127.0.0.1":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}""");
         using var runtime = new QaPanelDirectorRuntime(store);
         runtime.UpdateSettings(new QaPanelDirectorSettings
         {

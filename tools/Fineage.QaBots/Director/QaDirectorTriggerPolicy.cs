@@ -167,7 +167,12 @@ public static class QaDirectorTriggerPolicy
         DateTimeOffset now)
     {
         if (trigger == QaDirectorTrigger.StuckSliceStall)
-            state.DirectorStallLatchConsumed = true;
+        {
+            if (state.DirectorLastGoal is not null)
+                QaDirectorGoalApplicator.ClearDirectorGoal(state);
+            state.DirectorSliceStallSignal = false;
+            state.DirectorStallLatchConsumed = false;
+        }
 
         if (trigger == QaDirectorTrigger.CompletedGoal)
             state.DirectorGoalCompleted = false;

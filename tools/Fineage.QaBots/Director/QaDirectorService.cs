@@ -52,6 +52,8 @@ public sealed class QaDirectorService
 
     public QaDirectorRuntimeSettings CurrentSettings() => _settings();
 
+    public DateTimeOffset GetUtcNow() => _time.GetUtcNow();
+
     public bool ShouldScheduleCall(
         QaWorldSnapshot snap,
         QaAutonomousBrainConfig config,

@@ -110,7 +110,19 @@ public sealed class QaPanelSecretsStore
             QaPanelSecretsFile file = ReadFileUnlocked();
             if (TryReadDirectorApiKeyFromFile(file, providerBaseUrl, out string? keyed))
                 return keyed;
-            return string.IsNullOrWhiteSpace(file.DirectorApiKey) ? null : file.DirectorApiKey.Trim();
+            return null;
+        }
+    }
+
+    public IReadOnlyDictionary<string, string> CopyDirectorApiKeysByHost()
+    {
+        lock (_gate)
+        {
+            QaPanelSecretsFile file = ReadFileUnlocked();
+            if (file.DirectorApiKeys is null || file.DirectorApiKeys.Count == 0)
+                return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+            return new Dictionary<string, string>(file.DirectorApiKeys, StringComparer.OrdinalIgnoreCase);
         }
     }
 
@@ -166,10 +178,7 @@ public sealed class QaPanelSecretsStore
                     file.DirectorApiKeys.Remove(host);
             }
             else
-            {
-                file.DirectorApiKey = null;
                 file.DirectorApiKeys = null;
-            }
 
             WriteFileUnlocked(file);
         }
@@ -254,7 +263,6 @@ public sealed class QaPanelSecretsStore
     sealed class QaPanelSecretsFile
     {
         public string? ApiKey { get; set; }
-        public string? DirectorApiKey { get; set; }
         public Dictionary<string, string>? DirectorApiKeys { get; set; }
         public List<QaPanelSecretsBotEntry>? Bots { get; set; }
     }

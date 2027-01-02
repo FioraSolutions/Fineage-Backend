@@ -151,6 +151,14 @@ app.MapPut("/api/director/settings", ([FromBody] QaPanelDirectorSettingsDto dto)
     {
         return Results.BadRequest(new { error = ex.Message });
     }
+    catch (ArgumentException ex)
+    {
+        return Results.BadRequest(new { error = ex.Message });
+    }
+    catch (UriFormatException ex)
+    {
+        return Results.BadRequest(new { error = ex.Message });
+    }
 
     return Results.Ok(new { applied = true, director = directorRuntime.Settings });
 });
@@ -211,6 +219,10 @@ app.MapPut("/api/secrets/director-api-key", ([FromBody] DirectorApiKeyDto body) 
         secrets.WriteDirectorApiKey(body.ProviderBaseUrl, body.ApiKey);
     }
     catch (ArgumentException ex)
+    {
+        return Results.BadRequest(new { error = ex.Message });
+    }
+    catch (UriFormatException ex)
     {
         return Results.BadRequest(new { error = ex.Message });
     }

@@ -33,6 +33,8 @@ public sealed class QaDirectorCompactJsonTests
         Assert.True(json.Length <= QaDirectorCompactJson.MaxCompactChars);
         int tokens = QaDirectorCompactJson.EstimateTokens(json);
         Assert.InRange(tokens, 150, 1200);
-        Assert.Equal(3, System.Text.Json.JsonDocument.Parse(json).RootElement.GetProperty("events").GetArrayLength());
+        using var doc = System.Text.Json.JsonDocument.Parse(json);
+        Assert.Equal(3, doc.RootElement.GetProperty("events").GetArrayLength());
+        Assert.True(doc.RootElement.TryGetProperty("npcs", out _));
     }
 }

@@ -13,6 +13,7 @@ public sealed class QaDirectorValidationContext
     public required IReadOnlySet<int> NearbyMerchantNpcIds { get; init; }
     public required IReadOnlyDictionary<int, int> MerchantBuyListByNpcId { get; init; }
     public required int ShotItemId { get; init; }
+    public required int MinShotStack { get; init; }
 }
 
 public static class QaDirectorGoalValidator
@@ -100,6 +101,12 @@ public static class QaDirectorGoalValidator
                 return true;
 
             case QaDirectorGoalKind.Merchant:
+                if (perception.Self.Shots >= context.MinShotStack)
+                {
+                    error = $"shots already sufficient ({perception.Self.Shots} >= {context.MinShotStack})";
+                    return false;
+                }
+
                 if (dto.NpcTemplateId is not int npcId || npcId <= 0
                     || !context.NearbyMerchantNpcIds.Contains(npcId))
                 {
@@ -194,6 +201,7 @@ public static class QaDirectorGoalValidator
             NearbyMerchantNpcIds = merchantBuyLists.Keys.ToHashSet(),
             MerchantBuyListByNpcId = merchantBuyLists,
             ShotItemId = shotItemId,
+            MinShotStack = config.MinShotStack,
         };
     }
 

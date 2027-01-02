@@ -10,6 +10,51 @@ public static class QaDirectorCompactJson
 
     public static string Build(BotPerceptionSnapshot perception, QaDirectorTrigger trigger, string triggerDetail)
     {
+        for (int npcTake = 4; npcTake >= 0; npcTake--)
+        {
+            for (int mobTake = 4; mobTake >= 0; mobTake--)
+            {
+                for (int questTake = 4; questTake >= 0; questTake--)
+                {
+                    for (int groundTake = 4; groundTake >= 0; groundTake--)
+                    {
+                        for (int placeTake = 4; placeTake >= 0; placeTake--)
+                        {
+                            for (int eventTake = 3; eventTake >= 0; eventTake--)
+                            {
+                                string json = Serialize(
+                                    perception,
+                                    trigger,
+                                    triggerDetail,
+                                    npcTake,
+                                    mobTake,
+                                    questTake,
+                                    groundTake,
+                                    placeTake,
+                                    eventTake);
+                                if (json.Length <= MaxCompactChars)
+                                    return json;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        return Serialize(perception, trigger, triggerDetail, 0, 0, 0, 0, 0, 0);
+    }
+
+    static string Serialize(
+        BotPerceptionSnapshot perception,
+        QaDirectorTrigger trigger,
+        string triggerDetail,
+        int npcTake,
+        int mobTake,
+        int questTake,
+        int groundTake,
+        int placeTake,
+        int eventTake)
+    {
         var dto = new
         {
             trigger = trigger.ToString(),
@@ -18,35 +63,18 @@ public static class QaDirectorCompactJson
             perception.Why,
             self = perception.Self,
             place = perception.Place,
-            npcs = perception.Npcs.Take(4),
-            mobs = perception.Mobs.Take(4),
+            npcs = perception.Npcs.Take(npcTake),
+            mobs = perception.Mobs.Take(mobTake),
             perception.Loot,
-            quests = perception.Quests.Take(4),
-            grounds = perception.Grounds.Take(4),
-            places = perception.Places.Take(4),
+            quests = perception.Quests.Take(questTake),
+            grounds = perception.Grounds.Take(groundTake),
+            places = perception.Places.Take(placeTake),
             perception.Plan,
             perception.Last10Min,
-            events = perception.Failures.TakeLast(3),
+            events = perception.Failures.TakeLast(eventTake),
         };
 
-        string json = JsonSerializer.Serialize(dto, Options);
-        if (json.Length <= MaxCompactChars)
-            return json;
-
-        return TruncateToFit(json, MaxCompactChars);
-    }
-
-    static string TruncateToFit(string json, int maxChars)
-    {
-        if (json.Length <= maxChars)
-            return json;
-
-        const string suffix = "\"}";
-        int keep = maxChars - suffix.Length;
-        if (keep < 32)
-            keep = Math.Max(0, maxChars - 1);
-
-        return json[..keep] + suffix;
+        return JsonSerializer.Serialize(dto, Options);
     }
 
     public static int EstimateTokens(string compactJson) =>

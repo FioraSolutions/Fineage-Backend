@@ -22,14 +22,18 @@ public sealed class QaDirectorDeferredHost : IQaDirectorHost
     {
         QaDirectorService? service = _serviceFactory();
         if (service is null)
+        {
+            QaDirectorGoalApplicator.ClearDirectorGoal(state);
+            state.DirectorPendingGoal = null;
             return;
+        }
 
         QaDirectorGoalApplicator.ExpireActiveGoalIfNeeded(
             state,
             snap,
             config,
             service.CurrentSettings(),
-            DateTimeOffset.UtcNow);
+            service.GetUtcNow());
     }
 
     public ValueTask<QaDirectorGoal?> TryRequestGoalAsync(
