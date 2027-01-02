@@ -32,5 +32,7 @@ and CT 0's `effectRange` 200 (missing in the file) added.
 `name, levels, power[], mpConsume[], mpInitialConsume[], hitTimeMs, coolTimeMs, castRange, effectRange, magic,
 overHit, magicLevel[], baseCritRate, blowChance, blowEffect, fullLethal, halfLethal` (blow slice, #979: each is compared
 against the CT 0 skill XML — `baseCritRate` 0 when absent, blow effect from `<effect name="FatalBlow|Backstab">`, Lethal chances from
-`<effect name="Lethal">`). `magicLevel` -1 is Fineage's "no level check" sentinel (== CT 0 0). `usingKinds`,
+`<effect name="Lethal">`). Skills **30, 263, 321, 343, 344, 409** keep aCis Interlude C6 lethal rates (`ACIS_C6_LETHAL_OVERRIDES`
+in `tools/import_skill_combat.py`); only those lethal fields differ from Mobius, and drift on them still fails if JSON drifts.
+`magicLevel` -1 is Fineage's "no level check" sentinel (== CT 0 0). `usingKinds`,
 `reuseDelayMs` and the hand-added fields (`kind`, `castCondition`) are not checked.
