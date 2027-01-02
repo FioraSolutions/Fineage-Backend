@@ -77,7 +77,7 @@ public static class BotPerceptionProjector
         string? id = ctx.AutonomousState.CurrentGroundId
             ?? ctx.CurrentStep?.HuntingGroundId
             ?? ctx.Scenario.HuntingGroundId;
-        return HuntingGroundSelector.SelectForLevel(snap.Level, id);
+        return HuntingGroundSelector.SelectNearestForPosition(snap.X, snap.Y, snap.Z, snap.Level, id);
     }
 
     static List<PerceptionNpc> ProjectNpcs(BotObservationLog.EntityTracker tracker, QaWorldSnapshot snap, int cap)
@@ -139,9 +139,12 @@ public static class BotPerceptionProjector
 
     static List<PerceptionGround> ProjectGrounds(QaWorldSnapshot snap, QaBehaviorContext ctx)
     {
+        string region = ResolveGround(snap, ctx).StarterVillage;
         var list = new List<PerceptionGround>();
         foreach (var ground in HuntingGroundCatalog.All)
         {
+            if (!string.Equals(ground.StarterVillage, region, StringComparison.OrdinalIgnoreCase))
+                continue;
             if (snap.Level < ground.MinPlayerLevel - 2 || snap.Level > ground.MaxPlayerLevel + 4)
                 continue;
             int dist = Dist(snap, ground.HuntAnchorX, ground.HuntAnchorY);

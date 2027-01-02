@@ -10,9 +10,9 @@ public sealed class MacroPathPlannerTests
     {
         var geo = new GeoEngine();
         var graph = new MacroNavigationGraph(geo);
-        var a = new MacroNode( new MacroNodeKey(0, 0, 0), 100, 100, 0);
-        var b = new MacroNode( new MacroNodeKey(1, 0, 0), 1200, 100, 0);
-        var c = new MacroNode( new MacroNodeKey(2, 0, 0), 2300, 100, 0);
+        var a = new MacroNode(new MacroNodeKey(0, 0, 0), 100, 100, 0);
+        var b = new MacroNode(new MacroNodeKey(1, 0, 0), 1200, 100, 0);
+        var c = new MacroNode(new MacroNodeKey(2, 0, 0), 2300, 100, 0);
         graph.InjectNodeForTests(a, [new MacroGraphEdge(b.Key, MacroEdgeKind.Walk, 1100, null)]);
         graph.InjectNodeForTests(b, [new MacroGraphEdge(c.Key, MacroEdgeKind.Walk, 1100, null)]);
         graph.InjectNodeForTests(c, []);

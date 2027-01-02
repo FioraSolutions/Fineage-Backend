@@ -1,3 +1,5 @@
+using Fineage.QaBots.Director;
+using Fineage.QaBots.Motors;
 using Fineage.QaBots.Oracle;
 using Fineage.QaBots.Sdk;
 
@@ -47,6 +49,35 @@ public sealed class QaAutonomousBrainPolicyState
     public int StateSwitchesWithoutProgress { get; set; }
     public DateTimeOffset ResupplyBlockedUntil { get; set; }
     public List<QaBrainImportantEvent> ImportantEvents { get; } = [];
+
+    public DateTimeOffset DirectorLastCallUtc { get; set; }
+    public DateTimeOffset DirectorLastPeriodicUtc { get; set; }
+    public QaDirectorGoal? DirectorLastGoal { get; set; }
+    public int DirectorLastLevel { get; set; }
+    public int DirectorRegionHash { get; set; }
+    public string? DirectorPreferredHuntingGroundId { get; set; }
+    public int? DirectorMerchantNpcTemplateId { get; set; }
+    public int? DirectorMerchantBuyListId { get; set; }
+    public bool DirectorGoalCompleted { get; set; }
+    public int DirectorGoalShotBaseline { get; set; }
+    public bool DirectorSliceStallSignal { get; set; }
+    public bool DirectorStallLatchConsumed { get; set; }
+    public bool DirectorBaselineRecorded { get; set; }
+    public int DirectorObservedLevel { get; set; }
+    public int DirectorObservedRegionHash { get; set; }
+    public bool DirectorObservedShotsAboveMin { get; set; }
+    public bool DirectorObservedBagFull { get; set; }
+    public bool DirectorObservedAlive { get; set; }
+    public bool DirectorOutOfShotsLatch { get; set; }
+    public bool DirectorBagFullLatch { get; set; }
+    public bool DirectorDeathLatch { get; set; }
+    public bool DirectorLevelUpLatch { get; set; }
+    public bool DirectorRegionChangeLatch { get; set; }
+    public int DirectorConsecutiveHttpFailures { get; set; }
+    public DateTimeOffset DirectorActiveGoalExpiresUtc { get; set; }
+    public DateTimeOffset DirectorBackoffUntilUtc { get; set; }
+    public DateTimeOffset DirectorSessionStartedUtc { get; set; }
+    public QaDirectorGoal? DirectorPendingGoal { get; set; }
 }
 
 public static class QaResupplyCooldown
@@ -292,7 +323,9 @@ public static class QaAutonomousBrainPolicy
                 ref terminal);
         }
 
-        if (!state.AutoSoulshotEnabled && shotStack > 0)
+        if (!state.AutoSoulshotEnabled
+            && shotStack > 0
+            && state.ResupplyBlockedUntil <= DateTimeOffset.UtcNow)
         {
             return FinalizeDecision(
                 new QaAutonomousBrainDecision(QaAutonomousBrainMode.EnsureSoulshots, "enable_auto_soulshot"),

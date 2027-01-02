@@ -10,6 +10,7 @@ using Fineage.QaBots.Sdk;
 using Fineage.QaBots.Soak;
 using Fineage.QaBots.Navigation;
 using Fineage.QaBots.Supervisor;
+using Fineage.QaBots.Director;
 using Fineage.QaBots.Supervisor.LifeReview;
 
 namespace Fineage.QaBots.Panel;
@@ -18,9 +19,11 @@ public sealed class QaBotWorker : IAsyncDisposable
 {
     readonly QaOrchestratorConfig _config;
     readonly QaPanelSupervisorRuntime _supervisorRuntime;
+    readonly QaPanelDirectorRuntime _directorRuntime;
     readonly QaPanelEventFeed _feed;
     readonly NavigationHotspotStore _navigationHotspots;
     readonly TimeProvider _time;
+    readonly Func<bool> _emergencyStopEngaged;
     readonly QaBotLiveSnapshot _snapshot;
     readonly object _controlGate = new();
     CancellationTokenSource? _runCts;
@@ -31,15 +34,19 @@ public sealed class QaBotWorker : IAsyncDisposable
         int botId,
         QaOrchestratorConfig config,
         QaPanelSupervisorRuntime supervisorRuntime,
+        QaPanelDirectorRuntime directorRuntime,
         QaPanelEventFeed feed,
         NavigationHotspotStore navigationHotspots,
+        Func<bool> emergencyStopEngaged,
         TimeProvider? time = null)
     {
         BotId = botId;
         _config = config;
         _supervisorRuntime = supervisorRuntime;
+        _directorRuntime = directorRuntime;
         _feed = feed;
         _navigationHotspots = navigationHotspots;
+        _emergencyStopEngaged = emergencyStopEngaged;
         _time = time ?? TimeProvider.System;
         _snapshot = new QaBotLiveSnapshot { BotId = botId };
     }
@@ -51,6 +58,12 @@ public sealed class QaBotWorker : IAsyncDisposable
     {
         lock (_controlGate)
         {
+            if (_emergencyStopEngaged())
+            {
+                _snapshot.Status = QaBotWorkerStatus.Stopped;
+                return;
+            }
+
             if (_loopTask is { IsCompleted: false })
                 return;
             _runCts = new CancellationTokenSource();
@@ -58,6 +71,12 @@ public sealed class QaBotWorker : IAsyncDisposable
             _snapshot.LastError = null;
             _loopTask = Task.Run(() => RunForeverAsync(_runCts.Token));
         }
+    }
+
+    public void SignalEmergencyStop()
+    {
+        lock (_controlGate)
+            _runCts?.Cancel();
     }
 
     public async Task StopAsync()
@@ -90,6 +109,12 @@ public sealed class QaBotWorker : IAsyncDisposable
     public async Task RestartAsync()
     {
         await StopAsync().ConfigureAwait(false);
+        if (_emergencyStopEngaged())
+        {
+            _snapshot.Status = QaBotWorkerStatus.Stopped;
+            return;
+        }
+
         _snapshot.RestartCount++;
         Start();
     }
@@ -177,6 +202,7 @@ public sealed class QaBotWorker : IAsyncDisposable
         {
             RunId = runId,
             RunTime = _time,
+            DirectorHost = _directorRuntime.CreateHost(),
         };
         ctx.Ledger.Note(QaInventoryChangeCause.Initial, "panel enter world");
 
@@ -272,6 +298,8 @@ public sealed class QaBotWorker : IAsyncDisposable
             if (AutonomousProgressionBehavior.IsSliceZeroProgress(result))
             {
                 string stallDetail = ((QaActionResult.Timeout)result).Detail;
+                ctx.AutonomousState.DirectorSliceStallSignal = true;
+                ctx.AutonomousState.DirectorStallLatchConsumed = false;
                 RecordAnomaly("slice_stall", stallDetail);
                 AppendLog("warn", stallDetail);
                 continue;

@@ -42,7 +42,13 @@ public sealed record QaPanelSummary(
     int OnlineBots,
     int TotalKills,
     int TotalAnomalies,
-  int TotalDeaths,
+    int TotalDeaths,
     string SupervisorMode,
     int SupervisorCallsThisHour,
-    long SupervisorTokensThisHour);
+    long SupervisorTokensThisHour,
+    string DirectorMode,
+    int DirectorCallsThisHour,
+    long DirectorTokensThisHour,
+    int DirectorCallsToday,
+    long DirectorTokensToday,
+    bool EmergencyStopEngaged);

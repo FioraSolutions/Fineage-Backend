@@ -103,6 +103,87 @@ public sealed class QaPanelSecretsStore
         }
     }
 
+    public string? ReadDirectorApiKey(string? providerBaseUrl = null)
+    {
+        lock (_gate)
+        {
+            QaPanelSecretsFile file = ReadFileUnlocked();
+            if (TryReadDirectorApiKeyFromFile(file, providerBaseUrl, out string? keyed))
+                return keyed;
+            return null;
+        }
+    }
+
+    public IReadOnlyDictionary<string, string> CopyDirectorApiKeysByHost()
+    {
+        lock (_gate)
+        {
+            QaPanelSecretsFile file = ReadFileUnlocked();
+            if (file.DirectorApiKeys is null || file.DirectorApiKeys.Count == 0)
+                return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+            return new Dictionary<string, string>(file.DirectorApiKeys, StringComparer.OrdinalIgnoreCase);
+        }
+    }
+
+    static bool TryReadDirectorApiKeyFromFile(QaPanelSecretsFile file, string? providerBaseUrl, out string? apiKey)
+    {
+        apiKey = null;
+        if (file.DirectorApiKeys is null || file.DirectorApiKeys.Count == 0)
+            return false;
+
+        if (string.IsNullOrWhiteSpace(providerBaseUrl))
+            return false;
+
+        string host = NormalizeProviderHost(providerBaseUrl);
+        if (!file.DirectorApiKeys.TryGetValue(host, out string? value) || string.IsNullOrWhiteSpace(value))
+            return false;
+
+        apiKey = value.Trim();
+        return true;
+    }
+
+    public static string NormalizeProviderHost(string providerBaseUrl)
+    {
+        var uri = new Uri(providerBaseUrl.Trim(), UriKind.Absolute);
+        return uri.Host.ToLowerInvariant();
+    }
+
+    public void WriteDirectorApiKey(string providerBaseUrl, string apiKey)
+    {
+        if (string.IsNullOrWhiteSpace(providerBaseUrl))
+            throw new ArgumentException("provider base URL is required.", nameof(providerBaseUrl));
+        if (string.IsNullOrWhiteSpace(apiKey))
+            throw new ArgumentException("api key is required.", nameof(apiKey));
+
+        string host = NormalizeProviderHost(providerBaseUrl);
+        lock (_gate)
+        {
+            QaPanelSecretsFile file = ReadFileUnlocked();
+            file.DirectorApiKeys ??= new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            file.DirectorApiKeys[host] = apiKey.Trim();
+            WriteFileUnlocked(file);
+        }
+    }
+
+    public void ClearDirectorApiKey(string? providerBaseUrl = null)
+    {
+        lock (_gate)
+        {
+            QaPanelSecretsFile file = ReadFileUnlocked();
+            if (providerBaseUrl is not null)
+            {
+                string host = NormalizeProviderHost(providerBaseUrl);
+                if (file.DirectorApiKeys is not null)
+                    file.DirectorApiKeys.Remove(host);
+            }
+            else
+                file.DirectorApiKeys = null;
+
+            WriteFileUnlocked(file);
+        }
+    }
+
     public void WriteApiKey(string apiKey)
     {
         if (string.IsNullOrWhiteSpace(apiKey))
@@ -182,6 +263,7 @@ public sealed class QaPanelSecretsStore
     sealed class QaPanelSecretsFile
     {
         public string? ApiKey { get; set; }
+        public Dictionary<string, string>? DirectorApiKeys { get; set; }
         public List<QaPanelSecretsBotEntry>? Bots { get; set; }
     }
 

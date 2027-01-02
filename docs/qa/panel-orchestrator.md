@@ -124,6 +124,15 @@ WantedBy=multi-user.target
 
 Use SSH port-forward or a reverse proxy with TLS to reach the panel; do not expose it on a public interface without additional protection.
 
+## LLM Director (goal layer)
+
+Autonomous bots keep PR2 deterministic motors for moment-to-moment play. An optional **LLM Director** only refreshes high-level goals when meaningful **transitions** fire (level-up, death/respawn, stuck/slice stall, bag full, out of shots, completed goal, zone/town change) or every **5 minutes** after session start, with a **15 s** per-bot cooldown and hourly + daily budgets.
+
+- **Disabled / offline / invalid JSON:** bots continue with `QaAutonomousBrainPolicy`; goals must be `HuntGround` or `Merchant` IDs from the current perception snapshot (same starter region).
+- **OpenRouter:** `PUT /api/director/settings` with `https://openrouter.ai/api/v1` and `deepseek/deepseek-v4.1-flash-1214`. Prefer `directorApiKey` in the secrets JSON (falls back to `apiKey` when unset).
+- **Emergency stop:** `POST /api/orchestrator/emergency-stop` stops all workers; `POST /api/orchestrator/emergency-stop/reset` with `{"confirm":true}` clears the latch so `start-all` works again.
+- **Telemetry:** director settings API includes last error, last goal kind, latency, and call timestamp fields.
+
 ## Security
 
 - All HTTP routes under `/` and `/api` require `Authorization: Bearer <FINEAGE_QA_PANEL_TOKEN>` (fail closed).

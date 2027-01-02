@@ -73,8 +73,8 @@ public sealed class MacroNavigationGraph
     void EnsureWalkNeighborhood(MacroNodeKey center)
     {
         for (int dx = -1; dx <= 1; dx++)
-        for (int dy = -1; dy <= 1; dy++)
-            TryMaterializeChunk(center.ChunkX + dx, center.ChunkY + dy, out _);
+            for (int dy = -1; dy <= 1; dy++)
+                TryMaterializeChunk(center.ChunkX + dx, center.ChunkY + dy, out _);
         EnsureGatekeeperLinks();
     }
 
@@ -133,13 +133,13 @@ public sealed class MacroNavigationGraph
         lock (_gate)
         {
             for (int dx = -1; dx <= 1; dx++)
-            for (int dy = -1; dy <= 1; dy++)
-            {
-                int cx = chunkX + dx;
-                int cy = chunkY + dy;
-                foreach (var source in _nodes.Values.Where(n => n.Key.ChunkX == cx && n.Key.ChunkY == cy))
-                    EnsureWalkEdgesFrom(source.Key);
-            }
+                for (int dy = -1; dy <= 1; dy++)
+                {
+                    int cx = chunkX + dx;
+                    int cy = chunkY + dy;
+                    foreach (var source in _nodes.Values.Where(n => n.Key.ChunkX == cx && n.Key.ChunkY == cy))
+                        EnsureWalkEdgesFrom(source.Key);
+                }
         }
     }
 
