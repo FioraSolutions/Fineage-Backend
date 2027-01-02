@@ -36,21 +36,6 @@ public sealed partial class ZoneWorld
         player.Kind == ZoneEntityKind.Player && player.RecentFakeDeathUntilMs > now;
 
     /// <summary>
-    /// aCis <c>L2Playable.isSilentMoving()</c>: skill 221 toggle (datapack often has empty <c>abnormalType</c>, so the
-    /// <c>SilentMove</c> effect name is the live signal — see pinned excerpt in
-    /// <c>ref/acis-382-stable/java/attackable-ai/</c>).
-    /// </summary>
-    bool IsSilentMoving(ZoneEntity entity)
-    {
-        if (HasAbnormalSlot(entity, "SilentMove"))
-            return true;
-        if (ActiveToggleIndex(entity, ToggleSilentMove) < 0)
-            return false;
-        return EffectsOf(ToggleSilentMove).Any(e =>
-            e.Name.Equals("SilentMove", StringComparison.OrdinalIgnoreCase));
-    }
-
-    /// <summary>
     /// aCis GM aggro skip: invisible GM or GM access level that cannot take aggro. Fineage maps the latter to
     /// explicit staff accounts while visible; invisible staff are always skipped.
     /// </summary>
@@ -87,7 +72,7 @@ public sealed partial class ZoneWorld
         if (!ZoneCombat.WithinProactiveAggroRange(
                 guard.X, guard.Y, guard.Z, target.X, target.Y, target.Z, aggroRange))
             return false;
-        if (IsSilentMoving(target))
+        if (PlayableSilentMoveBlocksAggro(guard, target))
             return false;
         var owner = CreditOf(target);
         if (owner.Kind != ZoneEntityKind.Player || owner.Session is not { InWorld: true })
