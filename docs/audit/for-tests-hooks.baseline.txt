@@ -1,4 +1,3 @@
 # Test-only hooks frozen by scripts/check-for-tests-hooks.py (issue #1225).
 # One `src/path.cs:MemberName` per line, sorted. The count may only go down: a PR that removes
 # a hook rewrites this file in the same commit; a PR that adds one fails the check.
-src/Fineage.Zone/World/ZoneWorldFourSepulchers.cs:ApplyFourSepulchersEffectsForTests
