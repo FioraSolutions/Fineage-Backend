@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Aggregate build-and-test.yml results (PR B). Does not replace branch protection yet (PR C).
+# Aggregate build-and-test.yml results for dev PR merge gate.
 set -euo pipefail
 
 failures=()
@@ -22,12 +22,11 @@ require_job() {
   failures+=("${label}: ${result}")
 }
 
-# continue-on-error jobs: surface status; do not fail the gate until PR C retargets branch protection.
 advisory_job() {
   local label="$1"
   local result="$2"
   if [[ "$result" == "failure" || "$result" == "cancelled" ]]; then
-    note "advisory ${label}: ${result} (continue-on-error until PR C)"
+    note "advisory ${label}: ${result}"
   fi
 }
 
@@ -61,10 +60,9 @@ if [[ "$BOTS_ONLY" == true ]]; then
   if [[ "$is_dev_pr" == true ]]; then
     require_job integration-handoff-postgres "${JOB_INTEGRATION_HANDOFF_POSTGRES:-skipped}" true
     require_job zone-integration-discover "${JOB_ZONE_INTEGRATION_DISCOVER:-skipped}" true
-    require_job zone-integration "${JOB_ZONE_INTEGRATION:-skipped}" true
     require_job zone-integration-trx-check "${JOB_ZONE_INTEGRATION_TRX_CHECK:-skipped}" true
+    require_job zone-integration "${JOB_ZONE_INTEGRATION:-skipped}" true
     advisory_job qa-smoke "${JOB_QA_SMOKE:-skipped}"
-    advisory_job zone-integration "${JOB_ZONE_INTEGRATION:-skipped}"
   fi
 else
   require_job fast-unit-tests "${JOB_FAST_UNIT_TESTS:?}"
@@ -76,7 +74,7 @@ else
     require_job integration-handoff-postgres "${JOB_INTEGRATION_HANDOFF_POSTGRES:?}"
     require_job zone-integration-discover "${JOB_ZONE_INTEGRATION_DISCOVER:?}"
     require_job zone-integration-trx-check "${JOB_ZONE_INTEGRATION_TRX_CHECK:?}"
-    advisory_job zone-integration "${JOB_ZONE_INTEGRATION:?}"
+    require_job zone-integration "${JOB_ZONE_INTEGRATION:?}"
     advisory_job qa-smoke "${JOB_QA_SMOKE:?}"
   fi
 fi
