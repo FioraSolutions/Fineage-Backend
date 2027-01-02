@@ -42,6 +42,61 @@ static partial class NormalizedStoreReader
         return new AccountVerificationRow(playtime, telegram, phoneHash, verifiedAt, reverify, economyFrozen);
     }
 
+    public static string? TryFindAccountByTelegramUserId(NpgsqlConnection conn, long telegramUserId)
+    {
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText =
+            """
+            SELECT account_id FROM account_verifications
+            WHERE telegram_user_id = @telegram
+            LIMIT 1
+            """;
+        cmd.Parameters.AddWithValue("telegram", telegramUserId);
+        object? scalar = cmd.ExecuteScalar();
+        return scalar is string name ? name : scalar as string;
+    }
+
+    public static string? TryFindAccountByNormalizedPhone(
+        NpgsqlConnection conn,
+        string normalizedPhone,
+        PhoneVerificationHasher hasher)
+    {
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText =
+            """
+            SELECT account_id, phone_hash, phone_salt
+            FROM account_verifications
+            WHERE phone_hash IS NOT NULL AND phone_salt IS NOT NULL
+            """;
+        using var reader = cmd.ExecuteReader();
+        while (reader.Read())
+        {
+            string name = reader.GetString(0);
+            byte[] storedHash = reader.GetFieldValue<byte[]>(1);
+            byte[] salt = reader.GetFieldValue<byte[]>(2);
+            byte[] candidate = hasher.HashNormalizedPhone(normalizedPhone, salt);
+            if (storedHash.Length == candidate.Length
+                && PhoneVerificationHasher.HashEquals(storedHash, candidate))
+                return name;
+        }
+
+        return null;
+    }
+
+    public static string? TryFindAccountByPhoneHash(NpgsqlConnection conn, byte[] phoneHash)
+    {
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText =
+            """
+            SELECT account_id FROM account_verifications
+            WHERE phone_hash = @hash
+            LIMIT 1
+            """;
+        cmd.Parameters.AddWithValue("hash", phoneHash);
+        object? scalar = cmd.ExecuteScalar();
+        return scalar is string name ? name : scalar as string;
+    }
+
     public static AccountVerificationState ToState(AccountVerificationRow row) =>
         new(
             Math.Max(0, row.TotalPlaytimeSeconds),
