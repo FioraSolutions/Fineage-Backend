@@ -189,4 +189,37 @@ public sealed class RuStarterHtmlL10nTests
             File.ReadAllText(Path.Combine(dataRoot, "quests/00999_t0_tutorial/30528-first_talk-025.htm"))),
             StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void Russian_gludin_gludio_dion_giran_hub_service_pages_resolve()
+    {
+        var (l10n, pages) = LoadRuPages();
+
+        AssertRuNpcPageMatchesShipped(l10n, pages, "Teleporter", 30320, 0, "html/teleporter/30320.htm");
+        AssertRuNpcPageMatchesShipped(l10n, pages, "Warehouse", 30316, 0, "html/warehouse/30316.htm");
+        AssertRuNpcPageMatchesShipped(l10n, pages, "Trainer", 30317, 0, "html/trainer/30317.htm");
+        Assert.Contains("Рихлин", pages.ReadNpc("ru", "Teleporter", 30320, 0), StringComparison.Ordinal);
+        Assert.Contains("Клуто", pages.ReadNpc("ru", "Trainer", 30317, 0), StringComparison.Ordinal);
+
+        AssertRuNpcPageMatchesShipped(l10n, pages, "Teleporter", 30256, 0, "html/teleporter/30256.htm");
+        AssertRuNpcPageMatchesShipped(l10n, pages, "Warehouse", 30255, 0, "html/warehouse/30255.htm");
+        AssertRuNpcPageMatchesShipped(l10n, pages, "Trainer", 30298, 0, "html/trainer/30298.htm");
+        Assert.Contains("Белла", pages.ReadNpc("ru", "Teleporter", 30256, 0), StringComparison.Ordinal);
+        Assert.Contains("Хапрок", pages.ReadNpc("ru", "Warehouse", 30255, 0), StringComparison.Ordinal);
+        Assert.Contains("Пинтер", pages.ReadNpc("ru", "Trainer", 30298, 0), StringComparison.Ordinal);
+
+        AssertRuNpcPageMatchesShipped(l10n, pages, "Teleporter", 30059, 0, "html/teleporter/30059.htm");
+        AssertRuNpcPageMatchesShipped(l10n, pages, "Warehouse", 30057, 0, "html/warehouse/30057.htm");
+        AssertRuNpcPageMatchesShipped(l10n, pages, "Trainer", 30458, 0, "html/trainer/30458.htm");
+        Assert.Contains("Триша", pages.ReadNpc("ru", "Teleporter", 30059, 0), StringComparison.Ordinal);
+        Assert.Contains("Альдо", pages.ReadNpc("ru", "Warehouse", 30057, 0), StringComparison.Ordinal);
+        Assert.Contains("Поитан", pages.ReadNpc("ru", "Trainer", 30458, 0), StringComparison.Ordinal);
+
+        AssertRuNpcPageMatchesShipped(l10n, pages, "Teleporter", 30080, 0, "html/teleporter/30080.htm");
+        AssertRuNpcPageMatchesShipped(l10n, pages, "Warehouse", 30083, 0, "html/warehouse/30083.htm");
+        AssertRuNpcPageMatchesShipped(l10n, pages, "Trainer", 30300, 0, "html/trainer/30300.htm");
+        Assert.Contains("Кларисса", pages.ReadNpc("ru", "Teleporter", 30080, 0), StringComparison.Ordinal);
+        Assert.Contains("Почи", pages.ReadNpc("ru", "Warehouse", 30083, 0), StringComparison.Ordinal);
+        Assert.Contains("Пушкин", pages.ReadNpc("ru", "Trainer", 30300, 0), StringComparison.Ordinal);
+    }
 }
