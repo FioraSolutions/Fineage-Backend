@@ -4,7 +4,7 @@ using Fineage.Accounts;
 namespace Fineage.Login;
 
 /// <summary>
-/// Play-landing account rules shared with the Worker at fineage.evpoint.by.
+/// Play-landing account rules shared with the Worker at fineage.world (legacy fineage.evpoint.by during DNS cutover).
 /// Username: a letter, then letters, digits, or underscore, 3–24 characters, stored lowercase.
 /// Email is optional on register. When present it is stored lowercase, at most 254 characters.
 /// A missing or blank address is omitted (null), not replaced with a placeholder.

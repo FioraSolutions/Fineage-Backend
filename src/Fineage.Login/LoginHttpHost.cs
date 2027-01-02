@@ -19,6 +19,7 @@ using Fineage.Login.Net;
 using Fineage.Game.Admin;
 using Fineage.Protocol.Health;
 using Fineage.Login.Verification;
+using Fineage.Game;
 namespace Fineage.Login;
 
 public sealed record AuthOkBody(
@@ -39,6 +40,17 @@ public sealed record AuthErrBody(bool Ok, string Error);
 /// <paramref name="Database"/> is the database check alone.
 /// </summary>
 public sealed record StatusBody(bool Ok, bool Login, bool Zone, int PlayersOnline, bool Database);
+
+/// <summary>Public hostname defaults for the landing Worker, launcher, and client bootstrap.</summary>
+public sealed record PublicEndpointsBody(
+    string WebsiteOrigin,
+    string ApiOrigin,
+    string DownloadBaseUrl,
+    string AccountPageUrl,
+    string LoginNetHost,
+    string GameNetHost,
+    string CookieDomain,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? CookieDomainLegacy);
 
 /// <summary>Kestrel surface for the play-landing auth contract. Same <see cref="LoginService"/> as TCP login.</summary>
 public sealed class LoginHttpHost : IAsyncDisposable
@@ -152,6 +164,21 @@ public sealed class LoginHttpHost : IAsyncDisposable
         app.Use(NormalizeLandingAuthPathMiddleware());
         app.UseRouting();
         app.Use(LandingOriginMiddleware(securityState));
+
+        app.MapGet("/api/public/endpoints", () =>
+        {
+            return Results.Json(
+                new PublicEndpointsBody(
+                    FineagePublicEndpoints.WebsiteOrigin,
+                    FineagePublicEndpoints.ApiOrigin,
+                    FineagePublicEndpoints.DownloadBaseUrl,
+                    FineagePublicEndpoints.AccountPageUrl,
+                    FineagePublicEndpoints.PrimaryLoginNetHost,
+                    FineagePublicEndpoints.ResolveGameNetAdvertiseHost(),
+                    FineagePublicEndpoints.PrimaryCookieDomain,
+                    FineagePublicEndpoints.LegacyCookieDomain),
+                StatusJson);
+        });
 
         app.MapGet("/api/status", async (HttpContext http, CancellationToken token) =>
         {

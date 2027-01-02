@@ -143,10 +143,7 @@ public sealed class LoginHttpSecuritySettings
             return FromEnvironment();
 
         if (FineageEnvironment.Resolve() == FineageDeployment.Production)
-        {
-            throw new InvalidOperationException(
-                $"{AllowedOriginsVariable} is required in production; set a comma-separated list of allowed Origin values");
-        }
+            return ProductionDefaults();
 
         return LoopbackTrustsForwardedHeaders(
         [
@@ -171,6 +168,9 @@ public sealed class LoginHttpSecuritySettings
                 $"{AllowedOriginsVariable} is required; set a comma-separated list of allowed Origin values");
         }
 
+        if (FineageEnvironment.Resolve() == FineageDeployment.Production)
+            parts = FineagePublicEndpoints.MergeConfiguredAllowedOrigins(parts);
+
         string? cert = Environment.GetEnvironmentVariable(TlsCertificatePathVariable);
         string? key = Environment.GetEnvironmentVariable(TlsCertificateKeyPathVariable);
         string? proxiesText = Environment.GetEnvironmentVariable(TrustedProxiesVariable);
@@ -194,6 +194,24 @@ public sealed class LoginHttpSecuritySettings
     /// </summary>
     internal static LoginHttpSecuritySettings DirectLoopbackHttp(IReadOnlyList<string> allowedOrigins) =>
         new(allowedOrigins, [IPNetwork.Parse("192.0.2.1/32")], null, null, ForwardedForLimitBehindProxy);
+
+    static LoginHttpSecuritySettings ProductionDefaults()
+    {
+        string[] origins = FineagePublicEndpoints.ProductionAllowedOrigins().ToArray();
+        string? proxiesText = Environment.GetEnvironmentVariable(TrustedProxiesVariable);
+        IReadOnlyList<IPNetwork> networks = ParseProxyNetworks(proxiesText);
+        if (networks.Count == 0)
+        {
+            throw new InvalidOperationException(
+                $"Login HTTP requires either TLS ({TlsCertificatePathVariable} + {TlsCertificateKeyPathVariable}) "
+                + $"or trusted reverse proxies ({TrustedProxiesVariable}) when {AllowedOriginsVariable} is unset in production");
+        }
+
+        int forwardLimit = ParseForwardedForLimit(networks.Count);
+        string? cert = Environment.GetEnvironmentVariable(TlsCertificatePathVariable);
+        string? key = Environment.GetEnvironmentVariable(TlsCertificateKeyPathVariable);
+        return new LoginHttpSecuritySettings(origins, networks, cert, key, forwardLimit);
+    }
 
     /// <summary>Treats connections from loopback as reverse proxies so X-Forwarded-For is honored in tests.</summary>
     public static LoginHttpSecuritySettings LoopbackTrustsForwardedHeaders(IReadOnlyList<string> allowedOrigins)
