@@ -1,3 +1,4 @@
+using Fineage.Game.AntiBot;
 using Fineage.Security.Behavior;
 
 namespace Fineage.Zone.World;
@@ -37,6 +38,7 @@ public sealed partial class ZoneWorld
 
     void RecordBehavioralMove(ZoneSession session, int destX, int destY, int destZ)
     {
+        RecordAntiBotMove(session, destX, destY);
         if (_behavioralPublisher is null || session.ObjectId <= 0)
             return;
 
@@ -54,6 +56,7 @@ public sealed partial class ZoneWorld
 
     void RecordBehavioralAttack(ZoneSession session, int targetObjectId)
     {
+        RecordAntiBotAction(session, BotSuspicionActionKind.Attack, targetObjectId);
         if (_behavioralPublisher is null || session.ObjectId <= 0)
             return;
         RecordBehavioral(session, BehavioralGameplayEventKind.AttackIntent, targetObjectId);

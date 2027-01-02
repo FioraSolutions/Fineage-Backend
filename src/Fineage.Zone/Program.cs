@@ -235,6 +235,7 @@ try
     world.UseStoredMonsterRace(worldState, loadedAtUnixMs);
     world.UsePcCafe(new Fineage.Zone.PcCafe.PcCafePointsManager(new StoredPcCafeStore(worldState)));
     world.UseBehavioralObservationFromEnvironment();
+    world.UseBotSuspicionTelemetryFromEnvironment();
     world.UseGameplaySecurityFromEnvironment();
     liveWorld = world;
     health.Complete("world", $"catalogs, boot validation and world state loaded (npcs={world.NpcObjectIds.Count})");

@@ -397,6 +397,7 @@ public sealed partial class ZoneWorld
         ticks.AddRegionStage(_abnormalsStage, slow);
         // #1230: stat-change broadcast flush on the world tick (100 ms coalescing window, no watcher threads).
         ticks.AddWorldStage("stat-broadcast", _ => FlushStatBroadcasts(), slow);
+        ticks.AddWorldStage("bot-suspicion-pulse", tick => PulseAntiBotSessions(tick.NowUnixMs), slow);
         ticks.AddWorldStage(BossActor.StageName, tick => SpawnBosses(_bosses.Step(tick)), slow);
         ticks.AddWorldStage(DimensionalRiftActor.StageName, TickDimensionalRift, slow);
         ticks.AddWorldStage(ClanActor.StageName, tick => DissolveClans(tick, _clan.Step(tick)), slow);
