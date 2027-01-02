@@ -164,7 +164,7 @@ public sealed partial class ZoneWorld
         TryApplyRaidCurse(target, attacker, magicSkill: false, now);
         ApplyQuestAttack(credit, target, byPet: attacker.Summon?.Pet != null);
         bool skipHate = TryAttackableAiScriptOnNpcDamaged(target, attacker, credit, now);
-        if (!skipHate)
+        if (!skipHate && _byId.ContainsKey(target.ObjectId))
         {
             AddHate(target, attacker, DamageHate(damage, target.Level));
             NotifyFactionAssist(target, attacker, now);
@@ -172,7 +172,7 @@ public sealed partial class ZoneWorld
         if (IsGuard(target))
             CallGuardHelp(target, attacker);
         RefreshCombatStanceActor(attacker, now);
-        if (target.CurHp <= 0)
+        if (_byId.ContainsKey(target.ObjectId) && target.CurHp <= 0)
         {
             if (attacker.Summon != null)
                 attacker.Summon.TargetId = 0;
@@ -195,8 +195,10 @@ public sealed partial class ZoneWorld
     {
         if (npc.Dead)
             return false;
+        TryPolymorphingAngelOnDeath(npc, killer);
         npc.Dead = true;
         npc.CurHp = 0;
+        TrySplendorOnDeath(npc);
         // Kill quest steps are not applied here. IQuestKillHook is the later combat entry.
         if (npc.SiegeNpc != null)
             OnSiegeNpcDied(npc);
