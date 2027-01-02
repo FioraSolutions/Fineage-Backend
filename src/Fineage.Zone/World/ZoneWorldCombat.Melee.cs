@@ -200,6 +200,7 @@ public sealed partial class ZoneWorld
         TryPolymorphingAngelOnDeath(npc, killer);
         npc.Dead = true;
         npc.CurHp = 0;
+        RiftOnBossNpcDeath(npc);
         TrySplendorOnDeath(npc);
         // Kill quest steps are not applied here. IQuestKillHook is the later combat entry.
         if (npc.SiegeNpc != null)

@@ -1,14 +1,15 @@
 namespace Fineage.Zone.DimensionalRift;
 
-/// <summary>Mobius GeneralConfig dimensional rift keys (defaults from CT_0 Interlude General.ini).</summary>
+/// <summary>aCis Interlude C6 <c>Config</c> dimensional rift keys (<c>events.properties</c> defaults).</summary>
 public sealed class DimensionalRiftSettings
 {
     public const int FragmentItemId = 7079;
     public const int WaitingRoomType = 0;
     public const byte WaitingRoomId = 0;
     public const byte RiftOuterRoomId = 1;
+    public const int BossRoomId = 9;
 
-    public int MinPartySize { get; init; } = 5;
+    public int MinPartySize { get; init; } = 2;
     public int MaxJumps { get; init; } = 4;
     public int SpawnDelayMs { get; init; } = 10_000;
     public int AutoJumpMinSec { get; init; } = 480;
@@ -18,8 +19,8 @@ public sealed class DimensionalRiftSettings
     public int CostSoldier { get; init; } = 21;
     public int CostOfficer { get; init; } = 24;
     public int CostCaptain { get; init; } = 27;
-    public int CostCommander { get; init; } = 30;
-    public int CostHero { get; init; } = 33;
+    public int CostCommander { get; init; } = 33;
+    public int CostHero { get; init; } = 36;
 
     public static DimensionalRiftSettings Default { get; } = new();
 
