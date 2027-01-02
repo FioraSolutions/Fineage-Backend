@@ -9,14 +9,16 @@ public sealed class MoveToMotor
     public static readonly TimeSpan FailureBackoff = TimeSpan.FromMilliseconds(750);
 
     readonly IMotorProtocol _protocol;
+    readonly IWorldRouteGatekeeperTravel? _worldGatekeepers;
     readonly StuckPositionLog _stuckLog;
     readonly HashSet<(int X, int Y, int Z)> _skippedWaypoints = [];
     readonly Dictionary<(int X, int Y, int Z), int> _waypointFailures = [];
     public const int MaxFailuresPerWaypoint = 2;
 
-    public MoveToMotor(IMotorProtocol protocol, StuckPositionLog? stuckLog = null)
+    public MoveToMotor(IMotorProtocol protocol, IWorldRouteGatekeeperTravel? worldGatekeepers = null, StuckPositionLog? stuckLog = null)
     {
         _protocol = protocol;
+        _worldGatekeepers = worldGatekeepers;
         _stuckLog = stuckLog ?? new StuckPositionLog();
     }
 
@@ -50,7 +52,8 @@ public sealed class MoveToMotor
         int destY,
         int destZ,
         CancellationToken ct,
-        Func<CancellationToken, Task<MoveResult?>>? onInterrupted = null)
+        Func<CancellationToken, Task<MoveResult?>>? onInterrupted = null,
+        bool allowWorldRouting = true)
     {
         destZ = QaGeoEngine.SnapGroundZ(destX, destY, destZ);
         var snap = _protocol.Observe();
@@ -75,6 +78,29 @@ public sealed class MoveToMotor
         GeoEngine? geo = QaGeoEngine.Instance;
         if (geo is null)
             return await RunDirectLegsAsync(destX, destY, destZ, ct, onInterrupted);
+
+        if (allowWorldRouting
+            && _worldGatekeepers is not null
+            && WorldRouteExecutor.ShouldAttemptWorldRoute(geo, snap.X, snap.Y, destX, destY))
+        {
+            var worldPlanner = new WorldRoutePlanner(geo);
+            WorldRoutePlan worldPlan = worldPlanner.Plan(
+                snap.X,
+                snap.Y,
+                snap.Z,
+                destX,
+                destY,
+                destZ,
+                snap.Inventory.Adena,
+                snap.Level);
+            if (worldPlan.Status == WorldRoutePlanStatus.Found)
+            {
+                var executor = new WorldRouteExecutor(_protocol, _worldGatekeepers);
+                MoveResult worldMove = await executor.RunPlanAsync(worldPlan, ct);
+                if (worldMove.Kind == MoveResultKind.Arrived)
+                    return worldMove;
+            }
+        }
 
         var goal = PathGoal.Point(destX, destY, destZ);
         var navigation = new QaNavigationMotor(goal);
