@@ -57,6 +57,7 @@ public sealed class PostgresSimulationThreadGuardTests
     }
 
     [Fact]
+    [Trait("Category", "Integration")]
     public async Task Hot_postgres_paths_allow_worker_thread_access()
     {
         using var db = PostgresTestSchema.Create();

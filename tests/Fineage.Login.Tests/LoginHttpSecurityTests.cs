@@ -263,7 +263,7 @@ public sealed class LoginHttpSecurityTests
         using HttpResponseMessage allowedResponse = await client.SendAsync(ok);
         Assert.Equal(HttpStatusCode.NoContent, allowedResponse.StatusCode);
         Assert.Equal(allowed, allowedResponse.Headers.GetValues("Access-Control-Allow-Origin").Single());
-        Assert.Equal("POST, OPTIONS", allowedResponse.Headers.GetValues("Access-Control-Allow-Methods").Single());
+        Assert.Equal("GET, POST, OPTIONS", allowedResponse.Headers.GetValues("Access-Control-Allow-Methods").Single());
         Assert.Equal("Content-Type", allowedResponse.Headers.GetValues("Access-Control-Allow-Headers").Single());
         Assert.Contains("Origin", allowedResponse.Headers.GetValues("Vary").Single(), StringComparison.OrdinalIgnoreCase);
 

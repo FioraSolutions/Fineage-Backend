@@ -14,6 +14,9 @@ public sealed partial class ZoneWorld
         if (def.SpawnTerritory is { } territory)
         {
             territory.ValidateOrThrow($"spawn object {def.ObjectId} npc {def.NpcId}");
+            if (SpawnTerritoryPlacement.TryAcceptAuthoredPoint(
+                    territory, def.X, def.Y, def.Z, _geo, out int ax, out int ay, out int az))
+                return (ax, ay, az);
             var rng = _spawnRandom.For(_regions.RegionOf(def.ObjectId, def.X, def.Y));
             if (SpawnTerritoryPlacement.TrySample(territory, rng, _geo, out int x, out int y, out int z))
                 return (x, y, z);
