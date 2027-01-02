@@ -15,7 +15,7 @@ public sealed class AcisMinionAssistHealHateTests
     const int MinionBId = 9_058_003;
     const int MobId = 9_058_010;
 
-    static SpawnCatalog AssistMap(bool raidMaster = false) =>
+    static SpawnCatalog AssistMap(bool raidMaster = false, int minionBX = 40) =>
         SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
         {
             ["acis_assist"] = new("acis_assist", true,
@@ -28,7 +28,7 @@ public sealed class AcisMinionAssistHealHateTests
                     NetTestKit.ElfX + 30, NetTestKit.ElfY, NetTestKit.ElfZ, 0, true, 50_000, 1f, 1f, 60, 0, "",
                     "Monster", Level: 30, Lethalable: true),
                 new SpawnNpcDefinition(MinionBId, GremlinNpcId, "MinionB",
-                    NetTestKit.ElfX + 40, NetTestKit.ElfY, NetTestKit.ElfZ, 0, true, 50_000, 1f, 1f, 60, 0, "",
+                    NetTestKit.ElfX + minionBX, NetTestKit.ElfY, NetTestKit.ElfZ, 0, true, 50_000, 1f, 1f, 60, 0, "",
                     "Monster", Level: 30, Lethalable: true),
                 new SpawnNpcDefinition(MobId, GremlinNpcId, "Fighter",
                     NetTestKit.ElfX + 80, NetTestKit.ElfY, NetTestKit.ElfZ, 0, true, 50_000, 1f, 1f, 60, 0, "",
@@ -37,9 +37,9 @@ public sealed class AcisMinionAssistHealHateTests
         });
 
     static async Task<(NetTestKit Kit, ZoneEntity Player, ZoneEntity Master, ZoneEntity MinionA, ZoneEntity MinionB, ZoneEntity Mob)>
-        EnterAssistAsync(bool raidMaster = false)
+        EnterAssistAsync(bool raidMaster = false, int minionBX = 40)
     {
-        var kit = new NetTestKit(LoadTestCombatSettings.Disabled, AssistMap(raidMaster), "acis_assist",
+        var kit = new NetTestKit(LoadTestCombatSettings.Disabled, AssistMap(raidMaster, minionBX), "acis_assist",
             regionExecutor: SequentialRegionExecutor.Instance);
         var (_, player) = await kit.EnterAsync(classId: 25, x: NetTestKit.ElfX + 100);
         Assert.True(kit.World.TryGetEntityById(MasterId, out var master));
@@ -119,10 +119,14 @@ public sealed class AcisMinionAssistHealHateTests
     [Fact]
     public async Task Minion_far_from_master_still_assists_per_acis_382_minion_list()
     {
-        var (kit, player, _, minionA, minionB, _) = await EnterAssistAsync();
-        minionB.X = NetTestKit.ElfX + 2500;
-        minionB.Y = NetTestKit.ElfY;
+        const int farOffset = 2500;
+        var (kit, player, master, minionA, minionB, _) = await EnterAssistAsync(minionBX: farOffset);
+        Assert.Equal(NetTestKit.ElfX + farOffset, minionB.X);
+        // Follow-AI can mark an out-of-offset minion in combat before the assist hit; aCis still assists idle privates.
+        minionB.AggroTargetId = 0;
+        minionB.HateList.Clear();
         kit.World.ApplyNpcDamageOnStep(player, minionA, 50);
+        Assert.True(master.HateList.ContainsKey(player.ObjectId));
         Assert.Equal(1L, minionB.HateList.GetValueOrDefault(player.ObjectId));
     }
 

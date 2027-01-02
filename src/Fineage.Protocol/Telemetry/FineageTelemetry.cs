@@ -518,7 +518,7 @@ public static class FineageTelemetry
 
     /// <summary>
     /// Durable Postgres opens while the zone simulation thread marker is active (#1589). Tag <c>operation</c> names the
-    /// store entry point. Diagnostic in #1589a; should trend to zero before #1589b strict enforcement.
+    /// store entry point. Increments when enforcement throws on the simulation thread (#1589).
     /// </summary>
     public static readonly Counter<long> SimulationThreadPostgresAccess =
         Meter.CreateCounter<long>(

@@ -19,7 +19,8 @@ CANONICAL_STAT_NAMES: frozenset[str] = frozenset(
     {
         "pAtk", "pDef", "mAtk", "mDef", "pAtkSpd", "mAtkSpd", "accCombat", "rEvas", "critRate",
         "runSpd", "regHp", "regMp", "regCp", "weightLimit", "maxLoad", "weightPenalty", "mCritRate", "mCritPower",
-        "critDmg", "critDmgAdd", "blowRate", "lethalRate", "pSkillEvas", "pvpPhysDmg", "pvpPhysSkillsDmg", "pvpPhysSkillsDef",
+        "critDmg", "critDmgAdd", "critVuln", "blowRate", "lethalRate", "pSkillEvas",
+        "pvpPhysDmg", "pvpPhysSkillsDmg", "pvpMagicalDmg", "pvpPhysSkillsDef",
         "defCritDamage", "defCritRate", "defCritRateAdd", "defCritDamageAdd", "critRatePos", "critDmgPos",
         "maxHp", "maxMp", "maxCp", "healEffect", "pReuse", "mReuse", "dReuse", "sDef", "rShld",
         "reflectDam", "reflectSkillPhysic", "reflectSkillMagic", "vengeancePdam", "vengeanceMdam", "absorbDam",

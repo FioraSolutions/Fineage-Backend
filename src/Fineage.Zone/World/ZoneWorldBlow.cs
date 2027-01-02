@@ -85,18 +85,18 @@ public sealed partial class ZoneWorld
             magicLevel = attacker.Level;
         bool raidRelated = target.Kind == ZoneEntityKind.Npc
             && (target.NpcType is "RaidBoss" or "GrandBoss" || target.RaidMinion);
+        _ = ZoneCombat.AttackTraitBonus(a.Weapon, target.DefenceTraits, a.AttackTraits);
         return new BlowSkillInput(
             blow, combat.BlowChance, attacker.Dex, a.Mods, a.Front, a.Behind,
             t.PSkillEvasion, a.PAtk, t.PDef, combat.PowerAt(level), soulshot, a.RandomPercent,
             combat.BaseCritRate, a.StrBonus, t.ShieldRate, t.ShieldDef, a.CritDamageMod,
-            ZoneCombat.AttackTraitBonus(a.Weapon, target.DefenceTraits, a.AttackTraits), a.CritDamageAdd,
+            WeaponTraitBonus: 1d, a.CritDamageAdd,
             combat.FullLethalAt(level), combat.HalfLethalAt(level), magicLevel, target.Level, attacker.Level,
             target.CurHp, raidRelated, target.NpcType == "Door", target.NpcId, pvpAtkMul)
         {
+            SsBoost = combat.SsBoost,
             TargetDefenceMods = t.Mods,
             PvpDefenceMod = pvp ? t.Mods.Apply(CombatStat.PvpPhysSkillDef, 1d) : 1d,
-            DefenceCritDamageMod = t.Mods.Apply(CombatStat.DefCritDamage, 1d),
-            DefenceCritDamageAdd = t.Mods.Apply(CombatStat.DefCritDamageAdd, 0d),
             DefenceCritRateMod = t.Mods.Apply(CombatStat.DefCritRate, 1d),
             DefenceCritRateAdd = t.Mods.Apply(CombatStat.DefCritRateAdd, 0d)
         };

@@ -59,7 +59,7 @@ public sealed class CityTeleportSpawnTests
     public void Town_and_village_maps_and_ti_road_are_enabled_in_the_datapack()
     {
         var catalog = SpawnCatalog.LoadDefault();
-        Assert.True(catalog.GetMap(SpawnCatalog.DefaultMapId).Enabled);
+        Assert.False(catalog.GetMap(SpawnCatalog.DefaultMapId).Enabled);
         Assert.True(catalog.GetMap(SpawnCatalog.TalkingIslandVillageMapId).Enabled);
         foreach (string mapId in TownMaps)
         {

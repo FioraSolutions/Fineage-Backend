@@ -35,7 +35,8 @@ public sealed partial class ZoneWorld
     }
 
     bool PersistManor() =>
-        _accounts == null || _accounts.SaveManor(_manor.Board.ExportProduction(), _manor.Board.ExportProcure());
+        _accounts == null
+        || _clanWorld.EnqueueManor(_manor.Board.ExportProduction(), _manor.Board.ExportProcure());
 
     /// <summary>Mobius <c>CastleManorManager.changeMode</c>: what a mode change does to every castle's manor.</summary>
     int ApplyManorModes(IReadOnlyList<ManorModeChange> changes)

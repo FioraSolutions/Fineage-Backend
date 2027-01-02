@@ -16,7 +16,11 @@ using Fineage.Zone.Punishment;
 using Fineage.Zone.Geo;
 using Fineage.Zone.SevenSigns;
 using Fineage.Zone.World;
+using Fineage.Accounts.Persistence;
 using Fineage.Zone.Persistence;
+using Fineage.Game.Admin;
+using Fineage.Zone.Admin;
+using Fineage.Zone.Security;
 
 if (args.Contains("--selftest"))
 {
@@ -206,8 +210,11 @@ try
     var geo = GeoEngine.LoadDefault();
     // Composition root: the only place the environment is read for these two boot-time world flags; ZoneWorld
     // receives them explicitly and never consults the environment itself.
-    // #1589a: sim-thread IAccountStore Postgres opens are counted in fineage.accounts.sim_thread_postgres_access only.
-    // Error logs and failing tests wait for #1589b after #1586–#1588 migrate hot callers off the step thread.
+    // #1589: hot PostgresAccountStore pool opens on the simulation thread throw after lease/economy migration (#1586–#1588).
+    AccountsSimulationThreadGuard.OnPostgresAccessWhileSimulationActive = static operation =>
+        Console.Error.WriteLine(
+            $"[ZONE] Postgres account store I/O on the simulation thread ({operation}); "
+            + "see fineage.accounts.sim_thread_postgres_access");
     world = ZoneAoiSettings.CreateWorld(
         LoadTestCombatSettings.FromEnvironment(),
         ZoneGearSettings.ExpertisePenalty,
@@ -231,6 +238,7 @@ try
     world.UseStoredMonsterRace(worldState, loadedAtUnixMs);
     world.UsePcCafe(new Fineage.Zone.PcCafe.PcCafePointsManager(new StoredPcCafeStore(worldState)));
     world.UseBehavioralObservationFromEnvironment();
+    world.UseBotSuspicionTelemetryFromEnvironment();
     world.UseGameplaySecurityFromEnvironment();
     liveWorld = world;
     health.Complete("world", $"catalogs, boot validation and world state loaded (npcs={world.NpcObjectIds.Count})");
@@ -248,6 +256,31 @@ catch (Exception ex) when (ex is InvalidOperationException or RequiredDataExcept
     return;
 }
 world.StartSimulation(shutdown.Token);
+
+int adminHttpPort = ZoneAdminHttpSettings.ResolvePort(
+    Environment.GetEnvironmentVariable(ZoneAdminHttpSettings.PortVariable),
+    out string? adminHttpPortError);
+if (adminHttpPortError != null)
+    Console.Error.WriteLine($"[ZONE] ignoring {ZoneAdminHttpSettings.PortVariable}: {adminHttpPortError}");
+
+var adminHttpAuth = new ZoneAdminHttpAuth(AdminHttpBearerAuth.ReadConfiguredToken(), adminPolicy, webTokens: null);
+ILoginSessionKicker loginSessionKicker = ResolveLoginSessionKicker(adminHttpAuth);
+await using ZoneAdminHttpHost? adminHttp = adminHttpPort > 0
+    ? await ZoneAdminHttpHost.TryStartAsync(
+        world,
+        adminHttpAuth,
+        loginSessionKicker,
+        IPAddress.Loopback,
+        adminHttpPort,
+        shutdown.Token)
+    : null;
+if (adminHttp != null)
+    Console.WriteLine($"[ZONE] antibot admin HTTP {adminHttp.BaseUrl}{AdminAntibotUi.PagePath}");
+else if (adminHttpPort > 0 && adminHttpAuth.Enabled)
+    Console.Error.WriteLine("[ZONE] antibot admin HTTP failed to start (see errors above)");
+else if (adminHttpPort > 0)
+    Console.WriteLine($"[ZONE] antibot admin HTTP disabled ({AdminHttpBearerAuth.AdminTokenVariable} unset)");
+
 FineageTelemetry.OnlineCount = () => world.OnlinePlayerCount;
 FineageTelemetry.CommandIngressDepth = () => world.CommandIngressQueuedDepth;
 FineageTelemetry.BeforeMetricsScrape = world.PublishLedgerInvariantsForMetrics;
@@ -346,6 +379,18 @@ finally
         Console.Error.WriteLine($"[ZONE] shutdown economy reconcile: {ex.Message}");
         Environment.ExitCode = 1;
     }
+}
+
+static ILoginSessionKicker ResolveLoginSessionKicker(ZoneAdminHttpAuth adminHttpAuth)
+{
+    if (!adminHttpAuth.Enabled)
+        return NoopLoginSessionKicker.Instance;
+    string? kickUrl = Environment.GetEnvironmentVariable(ZoneAdminHttpSettings.LoginKickUrlVariable);
+    if (string.IsNullOrWhiteSpace(kickUrl))
+        return NoopLoginSessionKicker.Instance;
+    string token = AdminHttpBearerAuth.ReadConfiguredToken()
+        ?? throw new InvalidOperationException($"{AdminHttpBearerAuth.AdminTokenVariable} required when {ZoneAdminHttpSettings.LoginKickUrlVariable} is set");
+    return new HttpLoginSessionKicker(new HttpClient(), new Uri(kickUrl.Trim()), token);
 }
 
 static string? Arg(string[] args, string name)

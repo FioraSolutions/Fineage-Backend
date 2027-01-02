@@ -259,6 +259,12 @@ sealed partial class SessionLifecyclePacketHandler
             parsed.SessionFence,
             parsed.Race,
             parsed.Sex);
+        if (conn.RemoteEndPoint is not null
+            && TcpPeerKeys.TryGetLimiterKeys(conn.RemoteEndPoint, out string ipKey, out string subnetKey))
+        {
+            zoneSession.ClientIpKey = ipKey;
+            zoneSession.ClientSubnetKey = subnetKey;
+        }
         await _world.SupersedeAccountSessionAsync(zoneSession, parsed.SessionFence, ct).ConfigureAwait(false);
         uint generation = _ids.BeginLife(parsed.CharacterId);
         var entityId = EntityId.FromObjectId(parsed.CharacterId, generation);

@@ -1,18 +1,29 @@
 using Fineage.QaBots.Motors;
+using Fineage.QaBots.Navigation;
 
 namespace Fineage.QaBots.Oracle;
 
 public readonly record struct ResolvedHuntTarget(
     HuntingGround Ground,
     int MobTemplateId,
-    int AnchorX,
-    int AnchorY,
-    int AnchorZ);
+    int DestX,
+    int DestY,
+    int DestZ,
+    int StepX,
+    int StepY,
+    int StepZ)
+{
+    public int AnchorX => DestX;
+    public int AnchorY => DestY;
+    public int AnchorZ => DestZ;
+};
 
 /// <summary>Picks a <see cref="HuntingGroundCatalog"/> band for the player's level (data-only brain).</summary>
 public static class HuntingGroundSelector
 {
     public const int PreferredGroundMaxDetour2d = 12_000;
+    public const int LocalHuntMaxWalk2d = 40_000;
+
     public static HuntingGround Require(string groundId)
     {
         foreach (var ground in HuntingGroundCatalog.All)
@@ -78,18 +89,6 @@ public static class HuntingGroundSelector
         int playerLevel,
         string? preferredGroundId = null)
     {
-        if (StarterTempleExits.IsInsideTalkingIslandMageStarter(x, y, z)
-            || QaTiMageStarterPeace.Contains(x, y, z))
-        {
-            if (playerLevel >= 1 && playerLevel <= 9)
-                return Require("ti_einhovant_outskirts");
-        }
-
-        if (ElvenVillageExits.IsInsideElvenVillagePeace(x, y, z)
-            && playerLevel >= 4
-            && playerLevel <= 12)
-            return Require("elven_starting");
-
         string? village = QaStarterVillageOracle.ResolveStarterVillage(x, y, z);
         int levelSlack = village is not null ? QaStarterVillageOracle.LevelBandTolerance : 0;
 
@@ -143,6 +142,59 @@ public static class HuntingGroundSelector
         }
     }
 
+    /// <summary>Nearest level-appropriate hunt anchor within <see cref="LocalHuntMaxWalk2d"/> (no cross-map ocean walks).</summary>
+    public static HuntingGround SelectLocalForSpawn(int x, int y, int z, int playerLevel, string? starterVillage = null)
+    {
+        HuntingGround? nearest = null;
+        int nearestDist = int.MaxValue;
+        if (!string.IsNullOrEmpty(starterVillage))
+        {
+            foreach (var ground in HuntingGroundCatalog.All)
+            {
+                if (!string.Equals(ground.StarterVillage, starterVillage, StringComparison.OrdinalIgnoreCase))
+                    continue;
+                int dist = MotorGeometry.Distance2d(x, y, ground.HuntAnchorX, ground.HuntAnchorY);
+                if (dist > LocalHuntMaxWalk2d || dist >= nearestDist)
+                    continue;
+                nearestDist = dist;
+                nearest = ground;
+            }
+
+            if (nearest is not null)
+                return nearest.Value;
+        }
+
+        foreach (var ground in HuntingGroundCatalog.All)
+        {
+            if (playerLevel < ground.MinPlayerLevel || playerLevel > ground.MaxPlayerLevel)
+                continue;
+            int dist = MotorGeometry.Distance2d(x, y, ground.HuntAnchorX, ground.HuntAnchorY);
+            if (dist > LocalHuntMaxWalk2d)
+                continue;
+            if (dist < nearestDist)
+            {
+                nearestDist = dist;
+                nearest = ground;
+            }
+        }
+
+        if (nearest is not null)
+            return nearest.Value;
+
+        foreach (var ground in HuntingGroundCatalog.All)
+        {
+            if (playerLevel < ground.MinPlayerLevel || playerLevel > ground.MaxPlayerLevel)
+                continue;
+            int dist = MotorGeometry.Distance2d(x, y, ground.HuntAnchorX, ground.HuntAnchorY);
+            if (dist > LocalHuntMaxWalk2d || dist >= nearestDist)
+                continue;
+            nearestDist = dist;
+            nearest = ground;
+        }
+
+        return nearest ?? SelectNearestForPosition(x, y, z, playerLevel);
+    }
+
     public static int PrimaryMobId(HuntingGround ground)
     {
         if (ground.MobNpcIds.Count == 0)
@@ -157,262 +209,45 @@ public static class HuntingGroundSelector
         int playerLevel,
         string? preferredGroundId = null,
         Sdk.QaFailedMoveCoordinateIgnore? failedMoveCoordinates = null,
-        TimeProvider? time = null,
-        QaPeaceZoneExitProgress? peaceExit = null)
+        TimeProvider? time = null)
     {
         HuntingGround ground = SelectNearestForPosition(x, y, z, playerLevel, preferredGroundId);
-        peaceExit?.SyncFromPosition(x, y, z);
+        (int mobId, int destX, int destY, int destZ) = ResolveOutdoorDestination(ground, x, y, z, playerLevel);
 
-        bool insideElvenTownPeace = ElvenVillageExits.IsInsideElvenVillagePeace(x, y, z);
-        bool elvenPolylineFirst = peaceExit?.RequiresElvenPolylineFirst(x, y, z) == true
-            || (peaceExit is null && insideElvenTownPeace);
-        if (insideElvenTownPeace || elvenPolylineFirst)
+        if (!TryResolveApproachStep(x, y, z, destX, destY, destZ, out int stepX, out int stepY, out int stepZ)
+            && !QaGeoNavigation.TryCapMoveStep(x, y, z, destX, destY, destZ, out stepX, out stepY, out stepZ))
         {
-            return ResolvePeaceZoneExitStep(
-                ground,
-                x,
-                y,
-                z,
-                playerLevel,
-                ElvenVillageExits.ResolveApproachWaypoints,
-                ResolveElvenOutdoorPathDestination,
-                failedMoveCoordinates,
-                time,
-                peaceExit,
-                elvenPolylineFirst: true);
+            stepX = destX;
+            stepY = destY;
+            stepZ = destZ;
         }
-
-        bool insideMageSchool = StarterTempleExits.IsInsideTalkingIslandMageStarter(x, y, z)
-            || QaTiMageStarterPeace.Contains(x, y, z);
-        if (insideMageSchool)
-        {
-            if (peaceExit?.MageSchool == QaMageSchoolExitPhase.DoorCleared)
-            {
-                if (TryResolveOutdoorMageHuntTarget(ground, x, y, z, playerLevel, out ResolvedHuntTarget outdoorExit))
-                    return outdoorExit;
-
-                StarterTempleExits.Waypoint onward = StarterTempleExits.TalkingIslandMageStarterExit[^1];
-                int onwardZ = QaGeoEngine.SnapGroundZ(onward.X, onward.Y, onward.Z);
-                return new ResolvedHuntTarget(ground, PrimaryMobId(ground), onward.X, onward.Y, onwardZ);
-            }
-
-            return ResolvePeaceZoneExitStep(
-                ground,
-                x,
-                y,
-                z,
-                playerLevel,
-                StarterTempleExits.ResolveMageStarterExitForward,
-                ResolveMageOutdoorPathDestination,
-                failedMoveCoordinates,
-                time,
-                peaceExit,
-                elvenPolylineFirst: false);
-        }
-
-        if (StarterTempleExits.IsInTalkingIslandCedricTrainingArea(x, y, z))
-        {
-            return ResolvePeaceZoneExitStep(
-                ground,
-                x,
-                y,
-                z,
-                playerLevel,
-                StarterTempleExits.ResolveHumanHallExitForward,
-                (g, fx, fy, fz, lvl) =>
-                {
-                    if (QaHuntingSpawnAnchorResolver.TryGetNearestReachableMobSpawn(
-                            g, fx, fy, fz, lvl, out int mob, out int sx, out int sy, out int sz))
-                        return (mob, sx, sy, sz);
-                    return (PrimaryMobId(g), g.HuntAnchorX, g.HuntAnchorY, g.HuntAnchorZ);
-                },
-                failedMoveCoordinates,
-                time,
-                peaceExit,
-                elvenPolylineFirst: true);
-        }
-
-        if (!ElvenVillageExits.IsInsideElvenVillagePeace(x, y, z)
-            && QaHuntingSpawnAnchorResolver.TryGetNearestOutdoorMobSpawn(ground, x, y, z, playerLevel, out int mob, out int ax, out int ay, out int az))
-            return new ResolvedHuntTarget(ground, mob, ax, ay, az);
-
-        if (QaHuntingSpawnAnchorResolver.TryGetNearestReachableMobSpawn(ground, x, y, z, playerLevel, out mob, out ax, out ay, out az))
-            return new ResolvedHuntTarget(ground, mob, ax, ay, az);
-
-        return new ResolvedHuntTarget(
-            ground,
-            PrimaryMobId(ground),
-            ground.HuntAnchorX,
-            ground.HuntAnchorY,
-            ground.HuntAnchorZ);
-    }
-
-    static bool TryResolveOutdoorMageHuntTarget(
-        HuntingGround ground,
-        int fromX,
-        int fromY,
-        int fromZ,
-        int playerLevel,
-        out ResolvedHuntTarget target)
-    {
-        target = default;
-        if (QaHuntingSpawnAnchorResolver.TryGetNearestReachableMobSpawn(
-                ground,
-                fromX,
-                fromY,
-                fromZ,
-                playerLevel,
-                out int mob,
-                out int ax,
-                out int ay,
-                out int az)
-            && !QaTiMageStarterPeace.Contains(ax, ay, az))
-        {
-            target = new ResolvedHuntTarget(ground, mob, ax, ay, az);
-            return true;
-        }
-
-        if (QaHuntingSpawnAnchorResolver.TryGetNearestMobSpawn(
-                ground,
-                fromX,
-                fromY,
-                fromZ,
-                playerLevel,
-                out mob,
-                out ax,
-                out ay,
-                out az)
-            && !QaTiMageStarterPeace.Contains(ax, ay, az))
-        {
-            target = new ResolvedHuntTarget(ground, mob, ax, ay, az);
-            return true;
-        }
-
-        return false;
-    }
-
-    delegate IReadOnlyList<StarterTempleExits.Waypoint> ResolveExitLegs(
-        int fromX,
-        int fromY,
-        int fromZ,
-        int destX,
-        int destY,
-        int destZ);
-
-    delegate (int MobTemplateId, int DestX, int DestY, int DestZ) PathDestinationResolver(
-        HuntingGround ground,
-        int fromX,
-        int fromY,
-        int fromZ,
-        int playerLevel);
-
-    static ResolvedHuntTarget ResolvePeaceZoneExitStep(
-        HuntingGround ground,
-        int x,
-        int y,
-        int z,
-        int playerLevel,
-        ResolveExitLegs resolveExitLegs,
-        PathDestinationResolver resolvePathDestination,
-        Sdk.QaFailedMoveCoordinateIgnore? failedMoveCoordinates,
-        TimeProvider? time,
-        QaPeaceZoneExitProgress? peaceExit,
-        bool elvenPolylineFirst)
-    {
-        (int mobId, int destX, int destY, int destZ) = resolvePathDestination(ground, x, y, z, playerLevel);
-        bool insideMagePeace = StarterTempleExits.IsInsideTalkingIslandMageStarter(x, y, z)
-            || QaTiMageStarterPeace.Contains(x, y, z);
-        bool mageDoorFirst = peaceExit?.RequiresMageDoorFirst(x, y, z) == true
-            || (peaceExit is null
-                && insideMagePeace
-                && !StarterTempleExits.IsNearTalkingIslandMageSchoolExit(x, y, z));
-        bool forcePolyline = mageDoorFirst || elvenPolylineFirst;
 
         TimeProvider clock = time ?? TimeProvider.System;
-        int exitDestX = destX;
-        int exitDestY = destY;
-        int exitDestZ = destZ;
-        if (mageDoorFirst)
+        if (failedMoveCoordinates?.IsIgnored(stepX, stepY, clock) == true)
         {
-            StarterTempleExits.Waypoint door = StarterTempleExits.TalkingIslandMageStarterExit[0];
-            exitDestX = door.X;
-            exitDestY = door.Y;
-            exitDestZ = QaGeoEngine.SnapGroundZ(door.X, door.Y, z);
-        }
-
-        IReadOnlyList<StarterTempleExits.Waypoint> exitLegs = resolveExitLegs(x, y, z, exitDestX, exitDestY, exitDestZ);
-        if (forcePolyline)
-        {
-            foreach (StarterTempleExits.Waypoint step in exitLegs)
+            if (failedMoveCoordinates.IsIgnored(destX, destY, clock))
             {
-                if (failedMoveCoordinates?.IsIgnored(step.X, step.Y, clock) == true)
-                    continue;
-                int stepZ = QaGeoEngine.SnapGroundZ(step.X, step.Y, step.Z);
-                return new ResolvedHuntTarget(ground, mobId, step.X, step.Y, stepZ);
+                if (TryResolveApproachStep(x, y, z, destX, destY, destZ, out stepX, out stepY, out stepZ))
+                    return new ResolvedHuntTarget(ground, mobId, destX, destY, destZ, stepX, stepY, stepZ);
             }
-
-            if (mageDoorFirst)
+            else
             {
-                StarterTempleExits.Waypoint door = StarterTempleExits.TalkingIslandMageStarterExit[0];
-                if (failedMoveCoordinates?.IsIgnored(door.X, door.Y, clock) != true)
-                {
-                    int doorZ = QaGeoEngine.SnapGroundZ(door.X, door.Y, door.Z);
-                    return new ResolvedHuntTarget(ground, mobId, door.X, door.Y, doorZ);
-                }
+                return new ResolvedHuntTarget(ground, mobId, destX, destY, destZ, destX, destY, destZ);
             }
         }
 
-        if (!forcePolyline
-            && QaGeoEngine.TryResolveForwardPathStep(
-                x,
-                y,
-                z,
-                destX,
-                destY,
-                destZ,
-                out int gx,
-                out int gy,
-                out int gz,
-                failedMoveCoordinates,
-                time)
-            && !IsMageSchoolDoorHopToSkip(x, y, z, gx, gy, mageDoorFirst))
-        {
-            return new ResolvedHuntTarget(ground, mobId, gx, gy, gz);
-        }
-
-        foreach (StarterTempleExits.Waypoint step in exitLegs)
-        {
-            if (failedMoveCoordinates?.IsIgnored(step.X, step.Y, clock) == true)
-                continue;
-            if (IsMageSchoolDoorWaypoint(step.X, step.Y) && !mageDoorFirst)
-                continue;
-            int stepZ = QaGeoEngine.SnapGroundZ(step.X, step.Y, step.Z);
-            return new ResolvedHuntTarget(ground, mobId, step.X, step.Y, stepZ);
-        }
-
-        if (failedMoveCoordinates?.IsIgnored(destX, destY, clock) != true)
-            return new ResolvedHuntTarget(ground, mobId, destX, destY, destZ);
-
-        if (QaGeoEngine.TryResolveForwardPathStep(
-                x,
-                y,
-                z,
-                destX,
-                destY,
-                destZ,
-                out int ux,
-                out int uy,
-                out int uz,
-                failedMoveCoordinates: null,
-                time))
-        {
-            return new ResolvedHuntTarget(ground, mobId, ux, uy, uz);
-        }
-
-        return new ResolvedHuntTarget(ground, mobId, destX, destY, destZ);
+        return new ResolvedHuntTarget(ground, mobId, destX, destY, destZ, stepX, stepY, stepZ);
     }
 
-    static (int MobTemplateId, int DestX, int DestY, int DestZ) ResolveElvenOutdoorPathDestination(
+    static bool TryResolveApproachStep(int x, int y, int z, int destX, int destY, int destZ, out int stepX, out int stepY, out int stepZ)
+    {
+        if (QaGeoNavigation.TryPlanNextLeg(x, y, z, PathGoal.Point(destX, destY, destZ), out stepX, out stepY, out stepZ))
+            return true;
+
+        return QaGeoNavigation.TryCapMoveStep(x, y, z, destX, destY, destZ, out stepX, out stepY, out stepZ);
+    }
+
+    static (int MobTemplateId, int DestX, int DestY, int DestZ) ResolveOutdoorDestination(
         HuntingGround ground,
         int fromX,
         int fromY,
@@ -428,34 +263,12 @@ public static class HuntingGroundSelector
                 out int mob,
                 out int ax,
                 out int ay,
-                out int az)
-            && !ElvenVillageExits.IsInsideElvenVillagePeace(ax, ay, az))
+                out int az))
+            return (mob, ax, ay, az);
+
+        if (QaHuntingSpawnAnchorResolver.TryGetNearestMobSpawn(ground, fromX, fromY, out mob, out ax, out ay, out az))
             return (mob, ax, ay, az);
 
         return (PrimaryMobId(ground), ground.HuntAnchorX, ground.HuntAnchorY, ground.HuntAnchorZ);
-    }
-
-    static bool IsMageSchoolDoorWaypoint(int x, int y) =>
-        x == StarterTempleExits.TalkingIslandMageStarterExit[0].X
-        && y == StarterTempleExits.TalkingIslandMageStarterExit[0].Y;
-
-    static bool IsMageSchoolDoorHopToSkip(int fromX, int fromY, int fromZ, int hopX, int hopY, bool mageSchoolInterior) =>
-        !mageSchoolInterior
-        && StarterTempleExits.IsInsideTalkingIslandMageStarter(fromX, fromY, fromZ)
-        && IsMageSchoolDoorWaypoint(hopX, hopY);
-
-    static (int MobTemplateId, int DestX, int DestY, int DestZ) ResolveMageOutdoorPathDestination(
-        HuntingGround ground,
-        int fromX,
-        int fromY,
-        int fromZ,
-        int playerLevel)
-    {
-        if (TryResolveOutdoorMageHuntTarget(ground, fromX, fromY, fromZ, playerLevel, out ResolvedHuntTarget outdoor))
-            return (outdoor.MobTemplateId, outdoor.AnchorX, outdoor.AnchorY, outdoor.AnchorZ);
-
-        StarterTempleExits.Waypoint onward = StarterTempleExits.TalkingIslandMageStarterExit[^1];
-        int onwardZ = QaGeoEngine.SnapGroundZ(onward.X, onward.Y, onward.Z);
-        return (PrimaryMobId(ground), onward.X, onward.Y, onwardZ);
     }
 }

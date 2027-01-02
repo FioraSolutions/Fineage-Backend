@@ -131,6 +131,13 @@ sealed partial class ZoneEntity
         init => EnsureNpcTemplate().NpcAiType = value;
     }
 
+    /// <summary>aCis scripted <c>seeThroughSilentMove</c> on <see cref="Fineage.Game.Services.AttackableAiScriptCatalog"/> spawn.</summary>
+    public bool SeeThroughSilentMove
+    {
+        get => NpcTemplate?.SeeThroughSilentMove ?? false;
+        set => EnsureNpcTemplate().SeeThroughSilentMove = value;
+    }
+
     /// <summary>Mobius NPC <c>collisionRadius</c>; 0 when unknown (range checks then use the default NPC radius).</summary>
     public int CollisionRadius
     {

@@ -101,9 +101,14 @@ public static partial class ZoneCombat
         double shieldRate = 0, int shieldDef = 0, double critDamageMod = 1d, double weaponTraitBonus = 1d,
         double critDamageAdd = 0)
     {
+        _ = effect;
+        _ = pAtk;
+        _ = front;
+        _ = behind;
+        _ = weaponTraitBonus;
         var result = RollBlowDamage(rnd, new BlowDamageInput(
-            effect, pAtk, pDef, power, soulshot, front, behind, randomPercent, critDamageMod, weaponTraitBonus,
-            critDamageAdd, shieldRate, shieldDef), baseCritRate, strBonus);
+            power, SsBoost: 0f, soulshot, critDamageMod, critDamageAdd, CombatStatMods.None, pDef, 1d, randomPercent,
+            shieldRate, shieldDef), baseCritRate, strBonus);
         return (result.Damage, result.Critical ? BlowOutcome.Critical : BlowOutcome.Hit);
     }
 

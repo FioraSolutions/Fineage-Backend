@@ -546,8 +546,7 @@ public sealed class AutonomousProgressionExecutor
             snap.Level,
             groundId,
             channel.FailedMoveCoordinates,
-            channel.Time,
-            ctx.AutonomousState.PeaceZoneExit);
+            channel.Time);
         int mobId = huntTarget.MobTemplateId;
 
         var prior = ctx.CurrentStep;

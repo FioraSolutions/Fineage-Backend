@@ -11,8 +11,7 @@ using Xunit;
 
 namespace Fineage.Zone.Tests;
 
-/// <summary>BE-8 PR B (#1426): extended polearm splash rows on Attack when <see cref="ZoneCombatSettings.EnableExtendedAttackSplash"/> is on.</summary>
-[Collection(nameof(AttackExtendedSplashCollection))]
+/// <summary>BE-8 PR B (#1426): extended polearm splash rows on Attack when extended attack splash is enabled on the world.</summary>
 public sealed class AttackExtendedSplashTests
 {
     const int Warlord = 3;
@@ -28,23 +27,11 @@ public sealed class AttackExtendedSplashTests
         public override double NextDouble() => 0d;
     }
 
-    sealed class ExtendedSplashSettingScope : IDisposable
-    {
-        public ExtendedSplashSettingScope(bool enabled) =>
-            ZoneCombatSettings.SetEnableExtendedAttackSplashForTests(enabled);
+    static AttackWireSettings ExtendedOnSettings { get; } = new() { EnableExtendedAttackSplash = true };
 
-        public void Dispose()
-        {
-            ZoneCombatSettings.ResetEnableExtendedAttackSplashForTests();
-            AttackSplashWireSnapshot.ResetTruncationWarnForTests();
-        }
-    }
+    static AttackWireSettings ExtendedOffSettings { get; } = new();
 
-    static IDisposable ExtendedOn() => new ExtendedSplashSettingScope(true);
-
-    static IDisposable ExtendedOff() => new ExtendedSplashSettingScope(false);
-
-    static NetTestKit PoleKit(Random? combatRandom = null)
+    static NetTestKit PoleKit(AttackWireSettings attackWire, Random? combatRandom = null)
     {
         int px = NetTestKit.ElfX;
         int py = NetTestKit.ElfY;
@@ -63,7 +50,8 @@ public sealed class AttackExtendedSplashTests
             SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition> { ["splash"] = new("splash", true, npcs) }),
             "splash",
             geo: Fineage.Zone.Geo.GeoEngine.Empty,
-            combatRandom: combatRandom ?? new AlwaysRoll());
+            combatRandom: combatRandom ?? new AlwaysRoll(),
+            attackWireSettings: attackWire);
     }
 
     static async Task<(NetTestKit Kit, ZoneSession Session, ZoneEntity Player, NetBridgeRecorder Rec)> EnterAsync(
@@ -86,7 +74,7 @@ public sealed class AttackExtendedSplashTests
         return (kit, session, player, rec);
     }
 
-    static byte[] EncodeSwing(AttackMsg attack) =>
+    static byte[] EncodeSwing(AttackWireSettings settings, AttackMsg attack) =>
         NetCodec.EncodeAttackState(new AttackStateMsg
         {
             AttackerValue = (ulong)(uint)attack.AttackerObjectId,
@@ -101,7 +89,7 @@ public sealed class AttackExtendedSplashTests
             TargetX = attack.TargetX,
             TargetY = attack.TargetY,
             TargetZ = attack.TargetZ,
-            ExtraHits = AttackFanoutEncoding.BuildExtraHits(attack)
+            ExtraHits = AttackFanoutEncoding.BuildExtraHits(settings, attack)
         });
 
     static async Task<AttackMsg> SwingOnceAsync(NetTestKit kit, ZoneSession session, NetBridgeRecorder rec, int targetId)
@@ -124,12 +112,11 @@ public sealed class AttackExtendedSplashTests
     [Fact]
     public async Task Setting_off_pole_swing_matches_legacy_53_byte_frame()
     {
-        using var _ = ExtendedOff();
-        var kit = PoleKit();
+        var kit = PoleKit(ExtendedOffSettings);
         var (_, session, player, rec) = await EnterAsync(kit);
         session.SelectedTargetId = MobFront;
         var swing = await SwingOnceAsync(kit, session, rec, MobFront);
-        byte[] bytes = EncodeSwing(swing);
+        byte[] bytes = EncodeSwing(kit.World.AttackWireSettings, swing);
         Assert.Equal(53, bytes.Length);
         Assert.Null(swing.SplashHits);
     }
@@ -137,8 +124,7 @@ public sealed class AttackExtendedSplashTests
     [Fact]
     public async Task Setting_on_includes_side_splash_row_with_hit_flags()
     {
-        using var _ = ExtendedOn();
-        var kit = PoleKit();
+        var kit = PoleKit(ExtendedOnSettings);
         var (_, session, player, rec) = await EnterAsync(kit);
         session.SelectedTargetId = MobFront;
         int sideHp = kit.World.TryGetEntityById(MobSide, out var side) ? side!.CurHp : 0;
@@ -151,7 +137,7 @@ public sealed class AttackExtendedSplashTests
         Assert.True(row.Damage > 0);
         Assert.True(row.Damage > 0 || (row.Flags & ZoneCombat.HitFlagMiss) != 0);
 
-        byte[] bytes = EncodeSwing(swing);
+        byte[] bytes = EncodeSwing(kit.World.AttackWireSettings, swing);
         Assert.True(bytes.Length > 53);
         var decoded = NetCodec.DecodeAttackState(bytes);
         var wire = Assert.Single(decoded.ExtraHits);
@@ -166,12 +152,12 @@ public sealed class AttackExtendedSplashTests
     [Fact]
     public void Missed_splash_rows_are_still_present_on_the_wire_snapshot()
     {
-        using var _ = ExtendedOn();
         var splash = new List<PendingMeleeHit>
         {
             new(1, MobSide, 0, 0, ZoneCombat.HitFlagMiss)
         };
-        var rows = AttackSplashWireSnapshot.FromPendingHits(splash, MobFront);
+        var snapshot = new AttackSplashWireSnapshot(ExtendedOnSettings);
+        var rows = snapshot.FromPendingHits(splash, MobFront);
         var row = Assert.Single(rows!);
         Assert.Equal(MobSide, row.TargetObjectId);
         Assert.Equal(0, row.Damage);
@@ -181,8 +167,7 @@ public sealed class AttackExtendedSplashTests
     [Fact]
     public async Task Focus_attack_with_extended_on_emits_no_extra_tail()
     {
-        using var _ = ExtendedOn();
-        var kit = PoleKit();
+        var kit = PoleKit(ExtendedOnSettings);
         var (_, session, player, rec) = await EnterAsync(kit);
         const int focusAttack = 317;
         var focus = kit.Game.Skills.Find(focusAttack)!;
@@ -191,14 +176,13 @@ public sealed class AttackExtendedSplashTests
         session.SelectedTargetId = MobFront;
         var swing = await SwingOnceAsync(kit, session, rec, MobFront);
         Assert.Null(swing.SplashHits);
-        Assert.Equal(53, EncodeSwing(swing).Length);
+        Assert.Equal(53, EncodeSwing(kit.World.AttackWireSettings, swing).Length);
     }
 
     [Fact]
     public async Task Behind_target_is_not_in_splash_tail()
     {
-        using var _ = ExtendedOn();
-        var kit = PoleKit();
+        var kit = PoleKit(ExtendedOnSettings);
         var (_, session, player, rec) = await EnterAsync(kit);
         session.SelectedTargetId = MobFront;
         int behindHp = kit.World.TryGetEntityById(MobBehind, out var behind) ? behind!.CurHp : 0;
@@ -212,8 +196,7 @@ public sealed class AttackExtendedSplashTests
     [Fact]
     public async Task Packet_damage_matches_hp_lost_for_primary_and_splash()
     {
-        using var _ = ExtendedOn();
-        var kit = PoleKit();
+        var kit = PoleKit(ExtendedOnSettings);
         var (_, session, player, rec) = await EnterAsync(kit);
         session.SelectedTargetId = MobFront;
         kit.World.TryGetEntityById(MobFront, out var front);
@@ -231,8 +214,7 @@ public sealed class AttackExtendedSplashTests
     [Fact]
     public async Task Soulshot_on_every_hitting_row_spends_one_charge()
     {
-        using var _ = ExtendedOn();
-        var kit = PoleKit();
+        var kit = PoleKit(ExtendedOnSettings);
         var (_, session, player, rec) = await EnterAsync(kit);
         player.SoulshotCharged = true;
         session.SelectedTargetId = MobFront;
@@ -245,7 +227,6 @@ public sealed class AttackExtendedSplashTests
     [Fact]
     public void Extended_tail_emits_second_hit_and_splash_rows_together()
     {
-        using var _ = ExtendedOn();
         const int primaryId = 100;
         const int splashId = 200;
         var swing = new AttackMsg
@@ -257,7 +238,7 @@ public sealed class AttackExtendedSplashTests
             SecondHit = (5, 0x20),
             SplashHits = [new AttackSplashHit(splashId, 7, ZoneCombat.HitFlagSoulshot)]
         };
-        byte[] bytes = EncodeSwing(swing);
+        byte[] bytes = EncodeSwing(ExtendedOnSettings, swing);
         Assert.Equal(-2, BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(53, 4)));
         var decoded = NetCodec.DecodeAttackState(bytes);
         Assert.Equal(2, decoded.ExtraHits.Length);
@@ -272,7 +253,6 @@ public sealed class AttackExtendedSplashTests
     [Fact]
     public void Dual_weapon_stays_on_legacy_positive_tail_when_extended_enabled()
     {
-        using var _ = ExtendedOn();
         var swing = new AttackMsg
         {
             AttackerObjectId = 1,
@@ -281,7 +261,7 @@ public sealed class AttackExtendedSplashTests
             Flags = 0,
             SecondHit = (5, 0x20)
         };
-        byte[] bytes = EncodeSwing(swing);
+        byte[] bytes = EncodeSwing(ExtendedOnSettings, swing);
         Assert.Equal(53 + 4 + 5, bytes.Length);
         Assert.Equal(1, BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(53, 4)));
         Assert.Equal(0, NetCodec.DecodeAttackState(bytes).ExtraHits[0].TargetObjectId);
@@ -308,11 +288,11 @@ public sealed class AttackExtendedSplashTests
     [InlineData(11, 8)]
     public void Wire_snapshot_respects_eight_row_cap(int splashVictimCount, int expectedWireRows)
     {
-        using var _ = ExtendedOn();
         var splash = new List<PendingMeleeHit>();
         for (int i = 0; i < splashVictimCount; i++)
             splash.Add(new PendingMeleeHit(1, 100 + i, 10, 0, 0));
-        var rows = AttackSplashWireSnapshot.FromPendingHits(splash, primaryTargetId: 9);
+        var snapshot = new AttackSplashWireSnapshot(ExtendedOnSettings);
+        var rows = snapshot.FromPendingHits(splash, primaryTargetId: 9);
         Assert.NotNull(rows);
         Assert.Equal(expectedWireRows, rows!.Length);
         Assert.All(rows, r => Assert.NotEqual(9, r.TargetObjectId));
@@ -321,8 +301,7 @@ public sealed class AttackExtendedSplashTests
     [Fact]
     public async Task Real_swing_truncates_wire_to_eight_rows_but_damages_every_splash_target()
     {
-        using var _ = ExtendedOn();
-        var kit = PoleKit();
+        var kit = PoleKit(ExtendedOnSettings);
         var (_, session, player, rec) = await EnterAsync(kit);
         player.TestCombatFuncs = [new SkillStatFunc(CombatStat.AtkCountMax, '=', [10])];
         int splashCap = kit.World.PlayerStats(player).AtkCountMax - 1;
@@ -354,7 +333,7 @@ public sealed class AttackExtendedSplashTests
 
         Assert.NotNull(swing.SplashHits);
         Assert.Equal(8, swing.SplashHits!.Length);
-        byte[] bytes = EncodeSwing(swing);
+        byte[] bytes = EncodeSwing(kit.World.AttackWireSettings, swing);
         Assert.Equal(-8, BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(53, 4)));
         Assert.Equal(8, NetCodec.DecodeAttackState(bytes).ExtraHits.Length);
 

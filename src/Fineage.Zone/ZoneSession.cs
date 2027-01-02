@@ -11,6 +11,10 @@ public sealed class ZoneSession
 
     public int ObjectId { get; private set; }
     public string Account { get; private set; } = "";
+    /// <summary>Stable limiter key from the zone TCP peer, set at auth.</summary>
+    public string ClientIpKey { get; internal set; } = "";
+    /// <summary>/24 (v4) or /64 (v6) subnet key from the zone TCP peer, set at auth.</summary>
+    public string ClientSubnetKey { get; internal set; } = "";
     public string Name { get; private set; } = "";
     public int ClassId { get; private set; }
     /// <summary>From handoff claims; used when store lag would otherwise default race to Human.</summary>
@@ -164,6 +168,8 @@ public sealed class ZoneSession
     {
         ObjectId = 0;
         Account = "";
+        ClientIpKey = "";
+        ClientSubnetKey = "";
         Name = "";
         ClassId = 0;
         Race = 0;

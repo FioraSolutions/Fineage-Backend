@@ -27,6 +27,8 @@ public sealed record SkillCombatData(
     public string[] UsingKinds { get; init; } = [];
     /// <summary>Mobius effectRange (escape range at launch); 0 = use CastRange.</summary>
     public int EffectRange { get; init; }
+    /// <summary>aCis <c>SSBoost</c> multiplier on skill power when soulshot is active (0 = none).</summary>
+    public float SsBoost { get; init; }
     /// <summary>Mobius skill XML <c>overHit</c>: excess finishing damage can grant bonus EXP on kill.</summary>
     public bool OverHit { get; init; }
     /// <summary>Mobius skill magicLevel at <paramref name="level"/>; 0 when the catalog row has no table.</summary>
@@ -101,6 +103,7 @@ public sealed class SkillCombatCatalog
                 EffectRange = r.TryGetProperty("effectRange", out var er) ? er.GetInt32() : 0,
                 UsingKinds = r.TryGetProperty("usingKinds", out var uk) ? uk.EnumerateArray().Select(v => v.GetString() ?? "").ToArray() : [],
                 MagicLevel = r.TryGetProperty("magicLevel", out var ml) ? ml.EnumerateArray().Select(v => v.GetInt32()).ToArray() : [],
+                SsBoost = r.TryGetProperty("ssBoost", out var sb) ? (float)sb.GetDouble() : 0f,
                 OverHit = r.TryGetProperty("overHit", out var oh) && oh.GetBoolean()
             };
             Validate(byId[id]);

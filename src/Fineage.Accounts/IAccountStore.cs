@@ -1,5 +1,6 @@
 using Fineage.Game.Economy;
 using Fineage.Game.Quests;
+using Fineage.Game.Verification;
 
 namespace Fineage.Accounts;
 
@@ -41,6 +42,44 @@ public interface IAccountStore
 
     /// <summary>Stores the last server-select choice. False when the account does not exist.</summary>
     bool TrySetLastServerId(string account, int serverId);
+
+    /// <summary>Accumulated account playtime across characters (seconds). Zero when the account does not exist.</summary>
+    long GetTotalPlaytimeSeconds(string account);
+
+    /// <summary>Verification row and playtime for policy checks. Unverified snapshot when the account does not exist.</summary>
+    AccountVerificationState GetAccountVerificationState(string account);
+
+    /// <summary>Stores verification material for an account. Used by verification flows and integration tests.</summary>
+    bool TrySetAccountVerification(
+        string account,
+        long? telegramUserId,
+        byte[]? phoneHash,
+        byte[]? phoneSalt,
+        DateTimeOffset? verifiedAt,
+        bool reverifyRequired);
+
+    /// <summary>Updates playtime accumulator for tests and future session accounting.</summary>
+    bool TrySetTotalPlaytimeSeconds(string account, long totalPlaytimeSeconds);
+
+    /// <summary>Sets the economy-freeze flag (antibot admin). False when the account does not exist.</summary>
+    bool TrySetAccountEconomyFrozen(string account, bool economyFrozen);
+
+    /// <summary>Sets <c>reverify_required</c> without changing other verification fields.</summary>
+    bool TrySetAccountReverifyRequired(string account, bool reverifyRequired);
+
+    /// <summary>
+    /// Every account sharing <paramref name="account"/>'s telegram id or phone hash (including the seed when it exists).
+    /// </summary>
+    IReadOnlyList<string> ListAccountsLinkedByVerification(string account);
+
+    /// <summary>Account that owns <paramref name="telegramUserId"/>, when bound.</summary>
+    bool TryGetAccountByTelegramUserId(long telegramUserId, out string account);
+
+    /// <summary>Account that owns <paramref name="phoneHash"/>, when bound.</summary>
+    bool TryGetAccountByPhoneHash(ReadOnlySpan<byte> phoneHash, out string account);
+
+    /// <summary>Account whose stored salted hash matches <paramref name="normalizedPhone"/>.</summary>
+    bool TryGetAccountByNormalizedPhone(string normalizedPhone, PhoneVerificationHasher hasher, out string account);
 
     CreateCharacterStatus TryAddCharacter(
         string account,

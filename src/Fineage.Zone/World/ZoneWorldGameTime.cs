@@ -1,5 +1,6 @@
 using Fineage.Net.Contract;
 using Fineage.Zone.Combat;
+using Fineage.Zone.DayNight;
 
 namespace Fineage.Zone.World;
 
@@ -21,6 +22,7 @@ public sealed partial class ZoneWorld
     /// </summary>
     void TickClientGameTime(long wallUnixMs)
     {
+        TickGameTimeDayNight(wallUnixMs);
         int minutes = _gameTime.ClientGameMinutes(wallUnixMs);
         bool night = _gameTime.IsNight(wallUnixMs);
         bool minuteAdvanced = minutes != _lastClientSetTimeFanoutMinutes;
@@ -57,5 +59,12 @@ public sealed partial class ZoneWorld
             return;
 
         NetBridge.FanoutClientSetTime(online, BuildClientSetTimeNet(wallUnixMs));
+    }
+
+    /// <summary>Test hook: one <c>game-time</c> simulation stage (day/night spawns, Zaken door, ClientSetTime).</summary>
+    internal void AdvanceClientGameTime(long wallUnixMs)
+    {
+        using (_affinity.Step())
+            TickClientGameTime(wallUnixMs);
     }
 }

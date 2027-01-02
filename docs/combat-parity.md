@@ -37,7 +37,7 @@ Feature-level status lives in [`mobius-parity-matrix.md`](mobius-parity-matrix.m
 - Gaps: magic crit/fail, spiritshots, skill crit; blow/energy use the physical formula; caster MP StatusUpdate V2-only.
 
 ## Slice 7 — passive masteries and per-mob attack range
-- `data/skill-passives.json` (166 Mobius operateType P skills, `scripts/gen_skill_passives.py`): stat funcs with optional `using` kinds.
+- `data/skill-passives.json` (Mobius passive inventory + aCis-synced `<for>` funcs via `scripts/sync_acis_skill_stat_funcs.py`; Mobius bootstrap uses `scripts/gen_skill_passives.py` + shared `skill_stat_func_core`): stat funcs with optional `using`, `running`, `night`, `position`, etc.
 - Known skills' passive funcs fold into the live player stat pipeline with buffs (set → mul → add).
 - `using` follows Mobius ConditionUsingItemType: weapon kinds = right-hand type; LIGHT/HEAVY/MAGIC = chest type plus matching legs unless full-body; SHIELD = left-hand shield.
 - NPC reach = max(40, template atkRange) + collision allowance (melee 80, archers 1140); chase stop and hit-timer reach use it.
@@ -219,8 +219,8 @@ so 0 is a legal speed — which is exactly what Weight Penalty level 4 produces.
 
 Fineage ports this as:
 
-- `data/skill-stat-effects.json` (`scripts/gen_skill_stat_effects.py`) and `data/skill-passives.json`
-  (`scripts/gen_skill_passives.py`, `using` kinds kept) carry the `runSpd` stat — 140 non-passive skills (Wind Walk 1204
+- `data/skill-stat-effects.json` (`scripts/sync_acis_skill_stat_funcs.py --include-stat-effects`) and `data/skill-passives.json`
+  (`scripts/sync_acis_skill_stat_funcs.py`, `using` / condition gates kept) carry the `runSpd` stat — 140 non-passive skills (Wind Walk 1204
   +20/+33, Slow 1160 ×0.7, Berserker Spirit 1062 +5/+8, Paralyze 4164 ×0.5, Herb of Speed 2285 +33, Super Haste 7029 ×5…) and
   13 passives (Quick Step 169 +7/+11, Agile Movement 319 +5/+10 LIGHT-only, Clan March 389, Elven Mithril/Blue Wolf/Doom
   Robe/Dark Crystal/Major Arcana set +7, Grade/Weight/Death Penalty ×…). Scalars are expanded per skill level so a

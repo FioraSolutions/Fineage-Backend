@@ -1,4 +1,4 @@
-using Fineage.QaBots.Motors;
+using Fineage.QaBots.Navigation;
 using Fineage.Zone.Geo;
 
 namespace Fineage.QaBots.Oracle;
@@ -9,6 +9,8 @@ public static class QaGeoEngine
     static readonly object LoadGate = new();
     static GeoEngine? _engine;
     static bool _loadAttempted;
+
+    public static bool InstanceHasGeo(GeoEngine geo, int worldX, int worldY) => geo.HasGeo(worldX, worldY);
 
     public static GeoEngine? Instance
     {
@@ -53,60 +55,10 @@ public static class QaGeoEngine
     {
         GeoEngine? geo = Instance;
         if (geo is null)
-            return true;
-        if (!geo.HasGeo(ox, oy) || !geo.HasGeo(tx, ty))
             return false;
         oz = SnapGroundZ(ox, oy, oz);
         tz = SnapGroundZ(tx, ty, tz);
-        var path = geo.FindPath(ox, oy, oz, tx, ty, tz);
-        return path is { Count: > 0 };
-    }
-
-    /// <summary>Next geo path node toward <paramref name="destX"/> that is strictly closer than the bot's current tile.</summary>
-    public static bool TryResolveForwardPathStep(
-        int fromX,
-        int fromY,
-        int fromZ,
-        int destX,
-        int destY,
-        int destZ,
-        out int stepX,
-        out int stepY,
-        out int stepZ,
-        Sdk.QaFailedMoveCoordinateIgnore? failedMoveCoordinates = null,
-        TimeProvider? time = null)
-    {
-        stepX = stepY = stepZ = 0;
-        GeoEngine? geo = Instance;
-        if (geo is null || !geo.HasGeo(fromX, fromY) || !geo.HasGeo(destX, destY))
-            return false;
-
-        TimeProvider clock = time ?? TimeProvider.System;
-        fromZ = SnapGroundZ(fromX, fromY, fromZ);
-        destZ = SnapGroundZ(destX, destY, destZ);
-        var path = geo.FindPath(fromX, fromY, fromZ, destX, destY, destZ);
-        if (path is not { Count: > 1 })
-            return false;
-
-        int fromDist = MotorGeometry.Distance2d(fromX, fromY, destX, destY);
-        foreach (var node in path.Skip(1))
-        {
-            stepZ = SnapGroundZ(node.X, node.Y, node.Z);
-            if (MotorGeometry.IsArrived(fromX, fromY, fromZ, node.X, node.Y, stepZ))
-                continue;
-            if (failedMoveCoordinates?.IsIgnored(node.X, node.Y, clock) == true)
-                continue;
-
-            int nodeDist = MotorGeometry.Distance2d(node.X, node.Y, destX, destY);
-            if (nodeDist + MotorGeometry.GeodataCellUnits >= fromDist)
-                continue;
-
-            stepX = node.X;
-            stepY = node.Y;
-            return true;
-        }
-
-        return false;
+        return QaGeoNavigation.HasRoute(ox, oy, oz, PathGoal.Point(tx, ty, tz));
     }
 
     static string? FindGeoDir()

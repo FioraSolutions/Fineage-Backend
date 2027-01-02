@@ -77,6 +77,21 @@ def parse_lethal(skill: ET.Element) -> tuple[int | list[int], int | list[int]] |
     return l1, l2
 
 
+def acis_ss_boost_by_id() -> dict[int, float]:
+    out: dict[int, float] = {}
+    for xml in sorted(ACIS_SKILLS.glob("*.xml")):
+        root = ET.parse(xml).getroot()
+        for skill in root.iter("skill"):
+            node = skill.find("set[@name='SSBoost']")
+            if node is None:
+                continue
+            val = node.get("val")
+            if val is None:
+                continue
+            out[int(skill.get("id"))] = float(val.strip())
+    return out
+
+
 def acis_lethal_by_id() -> dict[int, tuple[int | list[int], int | list[int]]]:
     out: dict[int, tuple[int | list[int], int | list[int]]] = {}
     for xml in sorted(ACIS_SKILLS.glob("*.xml")):
@@ -98,11 +113,17 @@ def json_val(v: int | list[int]) -> int | list[int]:
 def main() -> int:
     flags = {a for a in sys.argv[1:] if a.startswith("--")}
     acis = acis_lethal_by_id()
+    ss_boost = acis_ss_boost_by_id()
     raw = COMBAT_JSON.read_text(encoding="utf-8")
     doc = json.loads(raw)
     drift: list[str] = []
     for row in doc["skills"]:
         sid = row["skillId"]
+        if sid in ss_boost:
+            want_ss = ss_boost[sid]
+            cur_ss = float(row.get("ssBoost", 0) or 0)
+            if abs(want_ss - cur_ss) > 1e-6:
+                drift.append(f"{sid} {row.get('name')}: ssBoost {cur_ss}->{want_ss}")
         if sid not in acis:
             continue
         l1, l2 = acis[sid]
@@ -123,6 +144,10 @@ def main() -> int:
         return 1 if drift else 0
 
     by_id = {r["skillId"]: r for r in doc["skills"]}
+    for sid, boost in ss_boost.items():
+        if sid not in by_id:
+            continue
+        by_id[sid]["ssBoost"] = boost
     for sid, (l1, l2) in acis.items():
         if sid not in by_id:
             continue

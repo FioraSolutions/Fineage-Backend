@@ -135,7 +135,7 @@ public sealed partial class ZoneWorld
             return true;
         if (AnyLivePlayerWatching(npc.ObjectId))
             return true;
-        if (npc.AggroTargetId > 0 || npc.ReturningHome)
+        if (npc.AggroTargetId > 0 || npc.ReturningHome || npc.Chasing)
             return true;
         // Same threshold as AttackableAI thinkActive returnHome (MaxDriftRange), not 2×.
         if (MustReturnHome(npc))

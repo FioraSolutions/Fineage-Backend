@@ -1,5 +1,3 @@
-using Fineage.QaBots.Motors;
-
 namespace Fineage.QaBots.Oracle;
 
 /// <summary>Maps world coordinates to <see cref="HuntingGroundCatalog"/> <c>StarterVillage</c> so hunters never cross continents.</summary>
@@ -10,7 +8,7 @@ public static class QaStarterVillageOracle
 
     public static string? ResolveStarterVillage(int x, int y, int z)
     {
-        if (ElvenVillageExits.IsInsideElvenVillagePeace(x, y, z)
+        if (QaElvenVillagePeace.Contains(x, y, z)
             || QaPeaceZoneIndex.IsInsideZoneNamePrefix(x, y, z, "elf_"))
             return "Elven Village";
 
@@ -25,8 +23,7 @@ public static class QaStarterVillageOracle
             return "Orc Village";
 
         if (QaTiMageStarterPeace.Contains(x, y, z)
-            || StarterTempleExits.IsInsideTalkingIslandMageStarter(x, y, z)
-            || StarterTempleExits.IsInsideTalkingIslandHallInterior(x, y, z)
+            || IsTalkingIslandHallInterior(x, y, z)
             || QaPeaceZoneIndex.IsInsideZoneNamePrefix(x, y, z, "talking_island_"))
             return "Talking Island";
 
@@ -35,6 +32,11 @@ public static class QaStarterVillageOracle
 
         return null;
     }
+
+    static bool IsTalkingIslandHallInterior(int x, int y, int z) =>
+        z is >= -3116 and <= -3090
+        && x is >= -71450 and <= -71300
+        && y is >= 258220 and <= 258400;
 
     static bool IsTalkingIslandOutdoorEnvelope(int x, int y, int z)
     {

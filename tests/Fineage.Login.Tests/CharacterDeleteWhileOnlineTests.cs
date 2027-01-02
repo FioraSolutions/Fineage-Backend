@@ -75,7 +75,8 @@ public sealed class CharacterDeleteWhileOnlineTests
             store,
             new ZoneTicketStore(store, ZoneIdentity.Resolve()),
             WorldStatePunishments.Gate(store),
-            LoginServiceDependencies.Create(() => Now));
+            LoginServiceDependencies.Create(() => Now),
+            deleteAfterDays: 0);
         const string account = "online";
         Assert.True(service.Register(account, "passpass1234").Ok);
         var created = service.CreateHuman(account, "Online", HumanClasses.Fighter);

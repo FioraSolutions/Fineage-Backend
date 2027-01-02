@@ -134,6 +134,9 @@ public sealed partial class ZoneWorld
         // Boats, doors, and other non-attackable pawns are absent from aCis npc xml; they keep DEFAULT AI policy.
         if (!def.Attackable)
             return NpcAiType.Default;
+        // Hand-built spawn rows (NetTestKit, benches) set stats on the row and use npcIds with no npcs.json template.
+        if (!NpcMaterializeCatalog.ById.ContainsKey(def.NpcId))
+            return NpcAiType.Default;
         return _npcAiTypes.Require(def.NpcId);
     }
 
@@ -156,7 +159,10 @@ public sealed partial class ZoneWorld
         RefreshRunSpeed(entity);
         AssignEntityWireLife(entity);
         _byId.Add(entity.ObjectId, entity);
+        if (entity.Attackable && entity.Kind == ZoneEntityKind.Npc)
+            RecordAntiBotMobSpawned(entity.ObjectId);
         _aoi.Enter(entity.ObjectId, entity.X, entity.Y);
+        ApplyAttackableAiScriptOnRegister(entity);
         return entity;
     }
 

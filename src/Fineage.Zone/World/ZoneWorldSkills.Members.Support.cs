@@ -237,6 +237,7 @@ public sealed partial class ZoneWorld
     {
         if (target.Kind != ZoneEntityKind.Npc || effectPoint == 0)
             return;
+        TryMonasteryAggDamageSkillSee(caster, target, template.AcisSkillType ?? "", NowUnixMs());
         if (effectPoint < 0)
         {
             if (SuppressesAttackNotify(template, skillId))

@@ -214,11 +214,11 @@ public sealed class QaSupervisorHost : IAsyncDisposable
         }
         catch (OperationCanceledException) when (drain.IsCancellationRequested && !ct.IsCancellationRequested)
         {
+            List<QaSupervisorWorkItem> abandoned = _queue.AbandonAndTakePending();
             await _runLifetime.CancelAsync().ConfigureAwait(false);
             for (int i = 0; i < WorkerCount * 2; i++)
                 _dispatchWake.Release();
 
-            List<QaSupervisorWorkItem> abandoned = _queue.AbandonAndTakePending();
             foreach (QaSupervisorWorkItem work in abandoned)
                 await FinalizeAbandonedFindingAsync(work).ConfigureAwait(false);
 

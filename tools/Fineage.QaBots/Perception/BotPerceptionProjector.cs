@@ -37,9 +37,10 @@ public static class BotPerceptionProjector
         var ground = ResolveGround(snap, ctx);
         string region = ground.StarterVillage;
         string area = ground.Label;
-        string kind = StarterTempleExits.IsInsideTalkingIslandHallInterior(snap.X, snap.Y, snap.Z)
-            ? "indoor"
-            : "outdoor";
+        bool indoorHall = snap.Z is >= -3116 and <= -3090
+            && snap.X is >= -71450 and <= -71300
+            && snap.Y is >= 258220 and <= 258400;
+        string kind = indoorHall ? "indoor" : "outdoor";
         string? exit = kind == "indoor" ? "starter_temple_exit" : null;
         var tracker = ctx.Bot.ObservationLog.Tracker;
 

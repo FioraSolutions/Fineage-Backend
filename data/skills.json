@@ -79207,6 +79207,62 @@
       "staticHitTime": true
     },
     {
+      "skillId": 2188,
+      "name": "Golden Spice",
+      "levels": 1,
+      "passive": false,
+      "operateType": "A1",
+      "targetType": "ONE",
+      "castRange": 40,
+      "reuseDelayMs": 0,
+      "effectRange": 400,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1,
+          "itemConsumeId": 6643,
+          "itemConsumeCount": 1,
+          "coolTimeMs": 0,
+          "hitTimeMs": 1000
+        }
+      ],
+      "magicType": 2,
+      "acisSkillType": "BEAST_FEED",
+      "canBeReflected": true,
+      "acisCastRange": 40,
+      "staticHitTime": true
+    },
+    {
+      "skillId": 2189,
+      "name": "Crystal Spice",
+      "levels": 1,
+      "passive": false,
+      "operateType": "A1",
+      "targetType": "ONE",
+      "castRange": 40,
+      "reuseDelayMs": 0,
+      "effectRange": 400,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1,
+          "itemConsumeId": 6644,
+          "itemConsumeCount": 1,
+          "coolTimeMs": 0,
+          "hitTimeMs": 1000
+        }
+      ],
+      "magicType": 2,
+      "acisSkillType": "BEAST_FEED",
+      "canBeReflected": true,
+      "acisCastRange": 40,
+      "staticHitTime": true
+    },
+    {
       "skillId": 2190,
       "name": "Item - Green Fish",
       "levels": 9,
@@ -109554,6 +109610,426 @@
       "acisSkillType": "BUFF",
       "canBeReflected": true,
       "acisCastRange": -1
+    },
+    {
+      "skillId": 4551,
+      "name": "Hot Springs Rheumatism",
+      "levels": 10,
+      "passive": false,
+      "operateType": "A2",
+      "targetType": "ONE",
+      "castRange": 40,
+      "reuseDelayMs": 0,
+      "levelData": [
+        {
+          "level": 1,
+          "abnormalLevel": 1,
+          "magicLevel": 70,
+          "hitTimeMs": 0,
+          "coolTimeMs": 0,
+          "mpConsume": 0
+        },
+        {
+          "level": 2,
+          "abnormalLevel": 2,
+          "magicLevel": 70,
+          "hitTimeMs": 0,
+          "coolTimeMs": 0,
+          "mpConsume": 0
+        },
+        {
+          "level": 3,
+          "abnormalLevel": 3,
+          "magicLevel": 70,
+          "hitTimeMs": 0,
+          "coolTimeMs": 0,
+          "mpConsume": 0
+        },
+        {
+          "level": 4,
+          "abnormalLevel": 4,
+          "magicLevel": 70,
+          "hitTimeMs": 0,
+          "coolTimeMs": 0,
+          "mpConsume": 0
+        },
+        {
+          "level": 5,
+          "abnormalLevel": 5,
+          "magicLevel": 70,
+          "hitTimeMs": 0,
+          "coolTimeMs": 0,
+          "mpConsume": 0
+        },
+        {
+          "level": 6,
+          "abnormalLevel": 6,
+          "magicLevel": 70,
+          "hitTimeMs": 0,
+          "coolTimeMs": 0,
+          "mpConsume": 0
+        },
+        {
+          "level": 7,
+          "abnormalLevel": 7,
+          "magicLevel": 70,
+          "hitTimeMs": 0,
+          "coolTimeMs": 0,
+          "mpConsume": 0
+        },
+        {
+          "level": 8,
+          "abnormalLevel": 8,
+          "magicLevel": 70,
+          "hitTimeMs": 0,
+          "coolTimeMs": 0,
+          "mpConsume": 0
+        },
+        {
+          "level": 9,
+          "abnormalLevel": 9,
+          "magicLevel": 70,
+          "hitTimeMs": 0,
+          "coolTimeMs": 0,
+          "mpConsume": 0
+        },
+        {
+          "level": 10,
+          "abnormalLevel": 10,
+          "magicLevel": 70,
+          "hitTimeMs": 0,
+          "coolTimeMs": 0,
+          "mpConsume": 0
+        }
+      ],
+      "abnormalTimeSeconds": 600,
+      "isDebuff": true,
+      "abnormalType": "spa_disease_a",
+      "effectType": "DEBUFF",
+      "activateRate": 100,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "resolvedEffectType": "DEBUFF"
+        }
+      ],
+      "acisSkillType": "DEBUFF",
+      "canBeReflected": false
+    },
+    {
+      "skillId": 4552,
+      "name": "Hot Springs Cholera",
+      "levels": 10,
+      "passive": false,
+      "operateType": "A2",
+      "targetType": "ONE",
+      "castRange": 40,
+      "reuseDelayMs": 0,
+      "levelData": [
+        {
+          "level": 1,
+          "abnormalLevel": 1,
+          "magicLevel": 70,
+          "hitTimeMs": 0,
+          "coolTimeMs": 0,
+          "mpConsume": 0
+        },
+        {
+          "level": 2,
+          "abnormalLevel": 2,
+          "magicLevel": 70,
+          "hitTimeMs": 0,
+          "coolTimeMs": 0,
+          "mpConsume": 0
+        },
+        {
+          "level": 3,
+          "abnormalLevel": 3,
+          "magicLevel": 70,
+          "hitTimeMs": 0,
+          "coolTimeMs": 0,
+          "mpConsume": 0
+        },
+        {
+          "level": 4,
+          "abnormalLevel": 4,
+          "magicLevel": 70,
+          "hitTimeMs": 0,
+          "coolTimeMs": 0,
+          "mpConsume": 0
+        },
+        {
+          "level": 5,
+          "abnormalLevel": 5,
+          "magicLevel": 70,
+          "hitTimeMs": 0,
+          "coolTimeMs": 0,
+          "mpConsume": 0
+        },
+        {
+          "level": 6,
+          "abnormalLevel": 6,
+          "magicLevel": 70,
+          "hitTimeMs": 0,
+          "coolTimeMs": 0,
+          "mpConsume": 0
+        },
+        {
+          "level": 7,
+          "abnormalLevel": 7,
+          "magicLevel": 70,
+          "hitTimeMs": 0,
+          "coolTimeMs": 0,
+          "mpConsume": 0
+        },
+        {
+          "level": 8,
+          "abnormalLevel": 8,
+          "magicLevel": 70,
+          "hitTimeMs": 0,
+          "coolTimeMs": 0,
+          "mpConsume": 0
+        },
+        {
+          "level": 9,
+          "abnormalLevel": 9,
+          "magicLevel": 70,
+          "hitTimeMs": 0,
+          "coolTimeMs": 0,
+          "mpConsume": 0
+        },
+        {
+          "level": 10,
+          "abnormalLevel": 10,
+          "magicLevel": 70,
+          "hitTimeMs": 0,
+          "coolTimeMs": 0,
+          "mpConsume": 0
+        }
+      ],
+      "abnormalTimeSeconds": 600,
+      "isDebuff": true,
+      "abnormalType": "spa_disease_b",
+      "effectType": "DEBUFF",
+      "activateRate": 100,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "resolvedEffectType": "DEBUFF"
+        }
+      ],
+      "acisSkillType": "DEBUFF",
+      "canBeReflected": false
+    },
+    {
+      "skillId": 4553,
+      "name": "Hot Springs Flu",
+      "levels": 10,
+      "passive": false,
+      "operateType": "A2",
+      "targetType": "ONE",
+      "castRange": 40,
+      "reuseDelayMs": 0,
+      "levelData": [
+        {
+          "level": 1,
+          "abnormalLevel": 1,
+          "magicLevel": 70,
+          "hitTimeMs": 0,
+          "coolTimeMs": 0,
+          "mpConsume": 0
+        },
+        {
+          "level": 2,
+          "abnormalLevel": 2,
+          "magicLevel": 70,
+          "hitTimeMs": 0,
+          "coolTimeMs": 0,
+          "mpConsume": 0
+        },
+        {
+          "level": 3,
+          "abnormalLevel": 3,
+          "magicLevel": 70,
+          "hitTimeMs": 0,
+          "coolTimeMs": 0,
+          "mpConsume": 0
+        },
+        {
+          "level": 4,
+          "abnormalLevel": 4,
+          "magicLevel": 70,
+          "hitTimeMs": 0,
+          "coolTimeMs": 0,
+          "mpConsume": 0
+        },
+        {
+          "level": 5,
+          "abnormalLevel": 5,
+          "magicLevel": 70,
+          "hitTimeMs": 0,
+          "coolTimeMs": 0,
+          "mpConsume": 0
+        },
+        {
+          "level": 6,
+          "abnormalLevel": 6,
+          "magicLevel": 70,
+          "hitTimeMs": 0,
+          "coolTimeMs": 0,
+          "mpConsume": 0
+        },
+        {
+          "level": 7,
+          "abnormalLevel": 7,
+          "magicLevel": 70,
+          "hitTimeMs": 0,
+          "coolTimeMs": 0,
+          "mpConsume": 0
+        },
+        {
+          "level": 8,
+          "abnormalLevel": 8,
+          "magicLevel": 70,
+          "hitTimeMs": 0,
+          "coolTimeMs": 0,
+          "mpConsume": 0
+        },
+        {
+          "level": 9,
+          "abnormalLevel": 9,
+          "magicLevel": 70,
+          "hitTimeMs": 0,
+          "coolTimeMs": 0,
+          "mpConsume": 0
+        },
+        {
+          "level": 10,
+          "abnormalLevel": 10,
+          "magicLevel": 70,
+          "hitTimeMs": 0,
+          "coolTimeMs": 0,
+          "mpConsume": 0
+        }
+      ],
+      "abnormalTimeSeconds": 600,
+      "isDebuff": true,
+      "abnormalType": "spa_disease_c",
+      "effectType": "DEBUFF",
+      "activateRate": 100,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "resolvedEffectType": "DEBUFF"
+        }
+      ],
+      "acisSkillType": "DEBUFF",
+      "canBeReflected": false
+    },
+    {
+      "skillId": 4554,
+      "name": "Hot Spring Malaria",
+      "levels": 10,
+      "passive": false,
+      "operateType": "A2",
+      "targetType": "ONE",
+      "castRange": 40,
+      "reuseDelayMs": 0,
+      "levelData": [
+        {
+          "level": 1,
+          "abnormalLevel": 1,
+          "magicLevel": 70,
+          "hitTimeMs": 0,
+          "coolTimeMs": 0,
+          "mpConsume": 0
+        },
+        {
+          "level": 2,
+          "abnormalLevel": 2,
+          "magicLevel": 70,
+          "hitTimeMs": 0,
+          "coolTimeMs": 0,
+          "mpConsume": 0
+        },
+        {
+          "level": 3,
+          "abnormalLevel": 3,
+          "magicLevel": 70,
+          "hitTimeMs": 0,
+          "coolTimeMs": 0,
+          "mpConsume": 0
+        },
+        {
+          "level": 4,
+          "abnormalLevel": 4,
+          "magicLevel": 70,
+          "hitTimeMs": 0,
+          "coolTimeMs": 0,
+          "mpConsume": 0
+        },
+        {
+          "level": 5,
+          "abnormalLevel": 5,
+          "magicLevel": 70,
+          "hitTimeMs": 0,
+          "coolTimeMs": 0,
+          "mpConsume": 0
+        },
+        {
+          "level": 6,
+          "abnormalLevel": 6,
+          "magicLevel": 70,
+          "hitTimeMs": 0,
+          "coolTimeMs": 0,
+          "mpConsume": 0
+        },
+        {
+          "level": 7,
+          "abnormalLevel": 7,
+          "magicLevel": 70,
+          "hitTimeMs": 0,
+          "coolTimeMs": 0,
+          "mpConsume": 0
+        },
+        {
+          "level": 8,
+          "abnormalLevel": 8,
+          "magicLevel": 70,
+          "hitTimeMs": 0,
+          "coolTimeMs": 0,
+          "mpConsume": 0
+        },
+        {
+          "level": 9,
+          "abnormalLevel": 9,
+          "magicLevel": 70,
+          "hitTimeMs": 0,
+          "coolTimeMs": 0,
+          "mpConsume": 0
+        },
+        {
+          "level": 10,
+          "abnormalLevel": 10,
+          "magicLevel": 70,
+          "hitTimeMs": 0,
+          "coolTimeMs": 0,
+          "mpConsume": 0
+        }
+      ],
+      "abnormalTimeSeconds": 600,
+      "isDebuff": true,
+      "abnormalType": "spa_disease_d",
+      "effectType": "DEBUFF",
+      "activateRate": 100,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "resolvedEffectType": "DEBUFF"
+        }
+      ],
+      "acisSkillType": "DEBUFF",
+      "canBeReflected": false
     },
     {
       "skillId": 4560,

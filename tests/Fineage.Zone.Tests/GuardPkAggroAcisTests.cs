@@ -373,4 +373,77 @@ public sealed class GuardPkAggroAcisTests
         Assert.True(world.TryGetEntityById(9_100_560, out var siegeGuard));
         Assert.Equal(0, siegeGuard.AggroTargetId);
     }
+
+    [Fact]
+    public async Task Guard_does_not_aggro_dead_pk_player()
+    {
+        using var rig = new Rig("deadPk", "deadPk");
+        var (_, probe) = await rig.EnterAsync(Map("deadPk"));
+        var (world, player) = await rig.EnterAsync(Map("deadPk", Leon(9_100_570, probe.X + 50, probe.Y, probe.Z)));
+        player.Karma = 200;
+        player.Dead = true;
+        player.CurHp = 0;
+        PrimeGuardScan(world, 9_100_570);
+        await world.RunCombatTickAsync(CancellationToken.None);
+        Assert.True(world.TryGetEntityById(9_100_570, out var guard));
+        Assert.Equal(0, guard.AggroTargetId);
+    }
+
+    [Fact]
+    public async Task Guard_aggroes_invul_pk_without_dealing_damage()
+    {
+        using var rig = new Rig("invulPk", "invulPk");
+        var (_, probe) = await rig.EnterAsync(Map("invulPk"));
+        var (world, player) = await rig.EnterAsync(Map("invulPk", Leon(9_100_580, probe.X + 40, probe.Y, probe.Z)));
+        player.Karma = 150;
+        player.MaxHp = 600;
+        player.CurHp = 600;
+        player.Invulnerable = true;
+        PrimeGuardScan(world, 9_100_580);
+        await world.RunCombatTickAsync(CancellationToken.None);
+        Assert.True(world.TryGetEntityById(9_100_580, out var guard));
+        Assert.Equal(player.ObjectId, guard.AggroTargetId);
+        world.TeleportPlayer(player.Session!, guard.X - 35, guard.Y, guard.Z);
+        int hp0 = player.CurHp;
+        for (int i = 0; i < 160; i++)
+        {
+            await world.RunCombatTickAsync(CancellationToken.None);
+            if (player.CurHp < hp0)
+                break;
+        }
+
+        Assert.Equal(hp0, player.CurHp);
+    }
+
+    [Fact]
+    public async Task Guard_retaliates_when_innocent_player_attacks()
+    {
+        using var rig = new Rig("retaliate", "retaliate");
+        var (_, probe) = await rig.EnterAsync(Map("retaliate"));
+        var (world, player) = await rig.EnterAsync(Map("retaliate", Leon(9_100_590, probe.X + 30, probe.Y, probe.Z)));
+        player.Karma = 0;
+        PrimeGuardScan(world, 9_100_590);
+        Assert.True(world.TryGetEntityById(9_100_590, out var guard));
+        Assert.Equal(0, guard.AggroTargetId);
+        world.ApplyNpcDamageOnStep(player, guard, 50);
+        await world.RunCombatTickAsync(CancellationToken.None);
+        Assert.Equal(player.ObjectId, guard.AggroTargetId);
+    }
+
+    [Fact]
+    public async Task Killing_guard_awards_no_exp()
+    {
+        using var rig = new Rig("noExpGuard", "noExpGuard");
+        var (_, probe) = await rig.EnterAsync(Map("noExpGuard"));
+        var squishGuard = new SpawnNpcDefinition(9_100_600, 30040, "Leon", probe.X + 35, probe.Y, probe.Z, 0,
+            false, 40, 160f, 50f, 0, 0, "Guard", "Guard", Level: 80, Aggressive: false, AggroRange: 1000, Exp: 0);
+        var (world, player) = await rig.EnterAsync(Map("noExpGuard", squishGuard));
+        long exp0 = player.Exp;
+        Assert.True(world.TryGetEntityById(9_100_600, out var guard));
+        world.ApplyNpcDamageOnStep(player, guard, guard.MaxHp + 10);
+        await world.RunCombatTickAsync(CancellationToken.None);
+        Assert.True(guard.Dead || guard.CurHp <= 0);
+        Assert.Equal(exp0, player.Exp);
+        Assert.Equal(0, guard.RewardExp);
+    }
 }

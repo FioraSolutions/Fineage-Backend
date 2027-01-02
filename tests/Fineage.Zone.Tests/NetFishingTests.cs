@@ -221,6 +221,18 @@ public sealed class NetFishingTests
     }
 
     [Fact]
+    public async Task A_night_lure_at_night_hooks_a_fish()
+    {
+        var rig = Open(day: false);
+        var p = await FisherAsync(rig, lure: NightGreenLure);
+        ScriptCast(rig);
+        Assert.Null(await Cast(rig, p, FishingProtocol.FishingSkillId));
+        var start = Events(rig.Bench).Single().Msg;
+        Assert.NotEqual(-1, start.FishGroup);
+        Assert.True(start.NightLure);
+    }
+
+    [Fact]
     public async Task A_night_lure_by_day_never_bites_and_the_bait_is_lost()
     {
         var rig = Open(day: true);

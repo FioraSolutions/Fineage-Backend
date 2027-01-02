@@ -37,6 +37,16 @@ public sealed class ZoneUnlockTests
         public override double NextDouble() => 0.99d;
     }
 
+    /// <summary>aCis chest roll: always mimic (not box).</summary>
+    sealed class MimicRoll : Random
+    {
+        public override int Next(int maxValue) => maxValue > 0 ? maxValue - 1 : 0;
+        public override int Next(int minValue, int maxValue) => maxValue > minValue ? maxValue - 1 : minValue;
+        public override double NextDouble() => 0.99d;
+    }
+
+    const int DeluxeKey = 2229;
+
     static SpawnNpcDefinition Box(int objectId, int npcId, int dx, int level, string name, long exp = 0) =>
         new(objectId, npcId, name,
             NetTestKit.ElfX + dx, NetTestKit.ElfY, NetTestKit.ElfZ, 0, true, 1_000, 1f, 80f, 0, 0, "", "Chest",
@@ -74,7 +84,7 @@ public sealed class ZoneUnlockTests
     static async Task<(NetTestKit Kit, NetBridgeRecorder Rec, ZoneSession Session, ZoneEntity Player, ZoneEntity Box, ZoneEntity Mimic, ZoneEntity Mob)>
         EnterAsync(Random? combatRandom = null, int unlockLevel = 1, int keys = 10)
     {
-        var (kit, rec) = Kit(combatRandom);
+        var (kit, rec) = Kit(combatRandom ?? new AlwaysRoll());
         var (session, player) = await kit.EnterAsync(classId: 93, race: 0, level: 40);
         player.KnownSkills[Unlock] = unlockLevel;
         player.CurMp = player.MaxMp = 2_000;
@@ -136,20 +146,14 @@ public sealed class ZoneUnlockTests
     }
 
     [Fact]
-    public async Task Unlock_opens_a_box_spends_keys_and_drops_its_own_table()
+    public async Task Deluxe_key_on_revealed_box_drops_its_own_table()
     {
-        var (kit, rec, session, player, box, _, _) = await EnterAsync();
-        int keys = player.Inventory!.CountOf(ThiefKey);
-
-        Assert.Null(await kit.World.TrySkillUseAsync(session, Unlock, BoxId, CancellationToken.None));
-        Resolve(kit, player);
-
-        Assert.Equal(keys - 2, player.Inventory.CountOf(ThiefKey));
+        var (kit, _, _, player, box, _, _) = await EnterAsync();
+        kit.World.ApplyOpenChestOnStep(player, box, DeluxeKey, 2, forceSuccess: true);
+        Assert.True(box.ChestSpecialDrop);
         Assert.True(box.CurHp <= 0);
         Assert.True(kit.World.TryGetEntityById(BoxId, out _));
-        Assert.True(kit.World.GroundItemCount() >= 1, "successful Unlock should drop the chest's own table");
-        Assert.Contains(rec.Of("FanoutSocialAction"), args =>
-            args.Length >= 4 && Equals(args[1], player.ObjectId) && Equals(args[3], ZoneWorld.SocialChestOpenOk));
+        Assert.True(kit.World.GroundItemCount() >= 1, "successful deluxe key open should drop the chest's own table");
     }
 
     [Fact]
@@ -186,52 +190,38 @@ public sealed class ZoneUnlockTests
     }
 
     [Fact]
-    public async Task Failed_open_despawns_the_box_with_no_loot()
+    public async Task Failed_deluxe_key_despawns_the_box_with_no_loot()
     {
-        var (kit, rec, session, player, box, _, _) = await EnterAsync();
-        // Skill 27 is 100% in Interlude, so the fail path is forced here.
-        kit.World.ApplyOpenChestOnStep(player, box, Unlock, 1, forceSuccess: false);
-
+        var (kit, _, _, player, box, _, _) = await EnterAsync();
+        kit.World.ApplyOpenChestOnStep(player, box, DeluxeKey, 1, forceSuccess: false);
         Assert.False(kit.World.TryGetEntityById(BoxId, out _));
         Assert.Equal(0, kit.World.GroundItemCount());
-        Assert.Contains(rec.Of("FanoutSocialAction"), args =>
-            args.Length >= 4 && Equals(args[1], player.ObjectId) && Equals(args[3], ZoneWorld.SocialChestOpenFail));
     }
 
     [Fact]
-    public async Task Unlock_on_a_mimic_provokes_it_and_does_not_kill_it()
+    public async Task Unlock_on_a_mimic_roll_provokes_without_killing()
     {
-        var (kit, rec, session, player, _, mimic, _) = await EnterAsync();
-        int keys = player.Inventory!.CountOf(ThiefKey);
-
-        Assert.Null(await kit.World.TrySkillUseAsync(session, Unlock, MimicId, CancellationToken.None));
-        Resolve(kit, player);
-
-        Assert.Equal(keys - 2, player.Inventory.CountOf(ThiefKey));
-        Assert.True(mimic.CurHp > 0);
-        Assert.Equal(player.ObjectId, mimic.AggroTargetId);
+        var (kit, _, _, player, box, _, _) = await EnterAsync(combatRandom: new MimicRoll());
+        kit.World.ApplyOpenChestOnStep(player, box, Unlock, 1);
+        Assert.True(box.CurHp > 0);
+        Assert.Equal(player.ObjectId, box.AggroTargetId);
         Assert.Equal(0, kit.World.GroundItemCount());
-        Assert.Contains(rec.Of("FanoutSocialAction"), args =>
-            args.Length >= 4 && Equals(args[1], player.ObjectId) && Equals(args[3], ZoneWorld.SocialChestOpenFail));
     }
 
     [Fact]
-    public async Task Second_unlock_on_an_already_opened_mimic_is_refused()
+    public async Task Second_unlock_on_an_already_provoked_chest_is_refused()
     {
-        var (kit, _, session, player, _, mimic, _) = await EnterAsync();
-        Assert.Null(await kit.World.TrySkillUseAsync(session, Unlock, MimicId, CancellationToken.None));
-        Resolve(kit, player);
+        var (kit, _, session, player, box, _, _) = await EnterAsync(combatRandom: new MimicRoll());
+        kit.World.ApplyOpenChestOnStep(player, box, Unlock, 1);
         int keys = player.Inventory!.CountOf(ThiefKey);
         int mp = player.CurMp;
-        // Past Mobius Unlock reuse (120 s); the refusal we want is "already opened", not skill_reuse.
         kit.Now = kit.Now.AddSeconds(130);
 
-        Assert.Null(await kit.World.TrySkillUseAsync(session, Unlock, MimicId, CancellationToken.None));
-
+        Assert.Null(await kit.World.TrySkillUseAsync(session, Unlock, BoxId, CancellationToken.None));
         Assert.Equal(keys, player.Inventory.CountOf(ThiefKey));
         Assert.Equal(mp, player.CurMp);
         Assert.Null(player.PendingHit);
-        Assert.True(mimic.ChestInteracted);
+        Assert.True(box.ChestInteracted);
     }
 
     [Fact]
@@ -247,15 +237,16 @@ public sealed class ZoneUnlockTests
     }
 
     [Fact]
-    public async Task Melee_on_a_mimic_does_not_explode_it()
+    public async Task Melee_on_a_mimic_roll_fights_instead_of_self_destruct()
     {
-        var (kit, _, session, player, _, mimic, _) = await EnterAsync();
-        int hp = mimic.CurHp;
+        var (kit, _, _, player, box, _, _) = await EnterAsync(combatRandom: new MimicRoll());
+        int hp = box.CurHp;
 
-        kit.World.ApplyNpcDamageOnStep(player, mimic, 10);
+        kit.World.ApplyNpcDamageOnStep(player, box, 10);
 
-        Assert.Equal(hp - 10, mimic.CurHp);
-        Assert.False(mimic.ChestInteracted);
-        Assert.Equal(player.ObjectId, mimic.AggroTargetId);
+        Assert.Equal(hp - 10, box.CurHp);
+        Assert.True(box.ChestInteracted);
+        Assert.False(box.ChestRevealedAsBox);
+        Assert.Equal(player.ObjectId, box.AggroTargetId);
     }
 }

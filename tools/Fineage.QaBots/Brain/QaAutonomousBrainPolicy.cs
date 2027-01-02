@@ -77,7 +77,6 @@ public sealed class QaAutonomousBrainPolicyState
     public DateTimeOffset DirectorBackoffUntilUtc { get; set; }
     public DateTimeOffset DirectorSessionStartedUtc { get; set; }
     public QaDirectorGoal? DirectorPendingGoal { get; set; }
-    public QaPeaceZoneExitProgress PeaceZoneExit { get; } = new();
 }
 
 public static class QaResupplyCooldown

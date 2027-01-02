@@ -124,6 +124,8 @@ sealed class ZoneNpcTemplatePayload
     public int MaxSkillChance { get; set; } = 15;
     /// <summary>aCis <c>NpcTemplate.AIType</c> (data/npc-ai-types.json).</summary>
     public Npcs.NpcAiType NpcAiType { get; set; } = Npcs.NpcAiType.Default;
+    /// <summary>aCis <c>L2Attackable.canSeeThroughSilentMove</c> from scripted <c>SeeThroughSilentMove</c> onSpawn.</summary>
+    public bool SeeThroughSilentMove { get; set; }
 }
 
 /// <summary>Player race/clan/PvP identity fields composed off <see cref="ZoneEntity"/> (#353).</summary>
@@ -562,4 +564,6 @@ sealed class ZoneNpcAggroPayload
     public bool ChestInteracted { get; set; }
     /// <summary>Successful Unlock: drop the chest's own table, not the smashed/mimic remap.</summary>
     public bool ChestSpecialDrop { get; set; }
+    /// <summary>aCis <c>Chests</c> first-interaction roll: true = treasure box behavior, false = mimic.</summary>
+    public bool ChestRevealedAsBox { get; set; }
 }

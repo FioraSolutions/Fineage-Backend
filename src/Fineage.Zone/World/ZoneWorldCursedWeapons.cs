@@ -73,9 +73,10 @@ public sealed partial class ZoneWorld
                 continue;
             if (rng.Next(CursedWeaponRuntime.MobiusDropDenom) >= runtime.Definition.DropRate)
                 continue;
+            int durationMinutes = runtime.Definition.RollDurationMinutes(rng);
             SpawnCursedBladeDrop(runtime, npc.X, npc.Y, npc.Z, killer, watchers);
             runtime.Dropped = true;
-            runtime.EndTimeUnixMs = NowUnixMs() + runtime.Definition.DurationMinutes * 60_000L;
+            runtime.EndTimeUnixMs = NowUnixMs() + durationMinutes * 60_000L;
             PersistCursedWeapons();
             AnnounceCursedDropped(runtime, killer);
             FanoutCursedWeaponState();
@@ -166,7 +167,10 @@ public sealed partial class ZoneWorld
         runtime.PlayerReputation = player.Karma;
         runtime.PlayerPkKills = player.PkKills;
         if (runtime.EndTimeUnixMs <= NowUnixMs())
-            runtime.EndTimeUnixMs = NowUnixMs() + runtime.Definition.DurationMinutes * 60_000L;
+        {
+            var rng = _dropRandom.For(_regions.RegionOf(player.InstanceId, player.X, player.Y));
+            runtime.EndTimeUnixMs = NowUnixMs() + runtime.Definition.RollDurationMinutes(rng) * 60_000L;
+        }
 
         player.CursedWeaponItemId = runtime.Definition.ItemId;
         player.SavedKarmaBeforeCurse = runtime.PlayerReputation;
@@ -244,11 +248,16 @@ public sealed partial class ZoneWorld
         killer.PkKills = runtime.NbKills;
         runtime.EndTimeUnixMs -= runtime.Definition.DurationLostMinutes * 60_000L;
         int maxLevel = ResolveCursedSkillMaxLevel(runtime.Definition.SkillId);
-        int stage = runtime.Definition.StageKills;
-        if (stage > 0 && runtime.NbKills % stage == 0 && runtime.SkillLevel(maxLevel) <= maxLevel)
+        int priorSkill = killer.CursedSkills.GetValueOrDefault(runtime.Definition.SkillId);
+        int skillLevel = runtime.SkillLevel(maxLevel);
+        if (skillLevel > priorSkill)
             ApplyCursedSkill(killer, runtime);
+        killer.CurHp = killer.MaxHp;
+        killer.CurMp = killer.MaxMp;
+        killer.CurCp = killer.MaxCp;
         PersistKarmaPk(killer);
         SelfUserInfo(killer);
+        FanoutPlayerStats(killer);
         PersistCursedWeapons();
         FanoutCursedWeaponState();
     }

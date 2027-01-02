@@ -15,83 +15,90 @@ public sealed partial class NetLoginServer
         using var idle = new SessionIdleWatchdog(ct, _idleTimeout, _time);
         var rate = new MessageRateGate(_maxMessagesPerSecond);
 
-        await foreach (var envelope in conn.Inbox.ReadAllAsync(idle.Token).ConfigureAwait(false))
+        try
         {
-            if (!rate.TryConsume())
+            await foreach (var envelope in conn.Inbox.ReadAllAsync(idle.Token).ConfigureAwait(false))
             {
-                SecurityEventLog.Write(
-                    SecurityEvent.MessageRateLimited(SecurityEventSurfaces.LoginTcp, conn.RemoteEndPoint, account));
-                await RejectAsync(conn, "rate_limit", "Too many messages per second.", idle.Token, account)
-                    .ConfigureAwait(false);
-                break;
-            }
-
-            if (conn.TransportAuthenticated)
-                idle.Touch();
-            try
-            {
-                if (!ProtocolStateGate.TryAdmit(ProtocolEndpoint.Login, envelope.Opcode, conn, out string gateCode, out string gateMessage))
+                if (!rate.TryConsume())
                 {
-                    await RejectAsync(conn, gateCode, gateMessage, idle.Token).ConfigureAwait(false);
-                    await conn.EndSessionForProtocolViolationAfterFlushAsync(gateMessage, idle.Token).ConfigureAwait(false);
+                    SecurityEventLog.Write(
+                        SecurityEvent.MessageRateLimited(SecurityEventSurfaces.LoginTcp, conn.RemoteEndPoint, account));
+                    await RejectAsync(conn, "rate_limit", "Too many messages per second.", idle.Token, account)
+                        .ConfigureAwait(false);
                     break;
                 }
 
-                switch (envelope.Opcode)
+                if (conn.TransportAuthenticated)
+                    idle.Touch();
+                try
                 {
-                    case NetOpcode.Hello:
-                        await OnHelloAsync(conn, envelope, ct).ConfigureAwait(false);
+                    if (!ProtocolStateGate.TryAdmit(ProtocolEndpoint.Login, envelope.Opcode, conn, out string gateCode, out string gateMessage))
+                    {
+                        await RejectAsync(conn, gateCode, gateMessage, idle.Token).ConfigureAwait(false);
+                        await conn.EndSessionForProtocolViolationAfterFlushAsync(gateMessage, idle.Token).ConfigureAwait(false);
                         break;
-                    case NetOpcode.Auth:
-                        account = await OnAuthAsync(conn, envelope, ct).ConfigureAwait(false) ?? account;
-                        if (conn.TransportAuthenticated)
-                            idle.Touch();
-                        break;
-                    case NetOpcode.ListServers:
-                        await OnListServersAsync(conn, account, ct).ConfigureAwait(false);
-                        break;
-                    case NetOpcode.SelectServer:
-                        await OnSelectServerAsync(conn, account, envelope, ct).ConfigureAwait(false);
-                        break;
-                    case NetOpcode.ListCharacters:
-                        await OnListAsync(conn, account, ct).ConfigureAwait(false);
-                        break;
-                    case NetOpcode.CreateCharacter:
-                        await OnCreateAsync(conn, account, envelope, ct).ConfigureAwait(false);
-                        break;
-                    case NetOpcode.SelectCharacter:
-                        await OnSelectAsync(conn, account, envelope, ct).ConfigureAwait(false);
-                        break;
-                    case NetOpcode.DeleteCharacter:
-                        await OnDeleteAsync(conn, account, envelope, ct).ConfigureAwait(false);
-                        break;
-                    case NetOpcode.RestoreCharacter:
-                        await OnRestoreAsync(conn, account, envelope, ct).ConfigureAwait(false);
-                        break;
-                    default:
-                        await RejectAsync(
-                                conn,
-                                "unknown_opcode",
+                    }
+
+                    switch (envelope.Opcode)
+                    {
+                        case NetOpcode.Hello:
+                            await OnHelloAsync(conn, envelope, ct).ConfigureAwait(false);
+                            break;
+                        case NetOpcode.Auth:
+                            account = await OnAuthAsync(conn, envelope, ct).ConfigureAwait(false) ?? account;
+                            if (conn.TransportAuthenticated)
+                                idle.Touch();
+                            break;
+                        case NetOpcode.ListServers:
+                            await OnListServersAsync(conn, account, ct).ConfigureAwait(false);
+                            break;
+                        case NetOpcode.SelectServer:
+                            await OnSelectServerAsync(conn, account, envelope, ct).ConfigureAwait(false);
+                            break;
+                        case NetOpcode.ListCharacters:
+                            await OnListAsync(conn, account, ct).ConfigureAwait(false);
+                            break;
+                        case NetOpcode.CreateCharacter:
+                            await OnCreateAsync(conn, account, envelope, ct).ConfigureAwait(false);
+                            break;
+                        case NetOpcode.SelectCharacter:
+                            await OnSelectAsync(conn, account, envelope, ct).ConfigureAwait(false);
+                            break;
+                        case NetOpcode.DeleteCharacter:
+                            await OnDeleteAsync(conn, account, envelope, ct).ConfigureAwait(false);
+                            break;
+                        case NetOpcode.RestoreCharacter:
+                            await OnRestoreAsync(conn, account, envelope, ct).ConfigureAwait(false);
+                            break;
+                        default:
+                            await RejectAsync(
+                                    conn,
+                                    "unknown_opcode",
+                                    NetOpcodeTable.DescribeUnknown(envelope.Opcode),
+                                    ct,
+                                    account)
+                                .ConfigureAwait(false);
+                            await conn.EndSessionForProtocolViolationAfterFlushAsync(
                                 NetOpcodeTable.DescribeUnknown(envelope.Opcode),
-                                ct,
-                                account)
-                            .ConfigureAwait(false);
-                        await conn.EndSessionForProtocolViolationAfterFlushAsync(
-                            NetOpcodeTable.DescribeUnknown(envelope.Opcode),
-                            idle.Token).ConfigureAwait(false);
-                        break;
+                                idle.Token).ConfigureAwait(false);
+                            break;
+                    }
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    FineageLogging.Write(
+                        "Fineage.Login",
+                        "Information",
+                        "log",
+                        ("message", $"handler_error opcode={NetOpcodeTable.Format(envelope.Opcode)}: {ex}"));
+                    await RejectAsync(conn, "handler_error", "An internal error occurred.", ct, account)
+                        .ConfigureAwait(false);
                 }
             }
-            catch (Exception ex) when (ex is not OperationCanceledException)
-            {
-                FineageLogging.Write(
-                    "Fineage.Login",
-                    "Information",
-                    "log",
-                    ("message", $"handler_error opcode={NetOpcodeTable.Format(envelope.Opcode)}: {ex}"));
-                await RejectAsync(conn, "handler_error", "An internal error occurred.", ct, account)
-                    .ConfigureAwait(false);
-            }
+        }
+        finally
+        {
+            _accountSessions.Unregister(account, conn);
         }
     }
 
@@ -186,6 +193,7 @@ public sealed partial class NetLoginServer
             if (!ServerSelectNegotiated(conn))
                 conn.LoginSelectedServerId = _catalog.DefaultServerId;
 
+            _accountSessions.RegisterSuccessfulAuth(result.Value, conn);
             return result.Value;
         }
 

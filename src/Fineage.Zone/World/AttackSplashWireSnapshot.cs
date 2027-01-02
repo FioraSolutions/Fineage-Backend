@@ -6,16 +6,20 @@ using Fineage.Zone.Combat;
 namespace Fineage.Zone.World;
 
 /// <summary>Builds the immutable <see cref="AttackMsg.SplashHits"/> wire snapshot at swing start.</summary>
-internal static class AttackSplashWireSnapshot
+internal sealed class AttackSplashWireSnapshot
 {
-    static int _truncationWarnCount;
-    static long _lastTruncationWarnTick;
+    readonly AttackWireSettings _settings;
+    int _truncationWarnCount;
+    long _lastTruncationWarnTick;
 
     const int TruncationWarnMinIntervalMs = 60_000;
 
-    public static AttackSplashHit[]? FromPendingHits(IReadOnlyList<PendingMeleeHit> splash, int primaryTargetId)
+    internal AttackSplashWireSnapshot(AttackWireSettings settings) =>
+        _settings = settings ?? throw new ArgumentNullException(nameof(settings));
+
+    public AttackSplashHit[]? FromPendingHits(IReadOnlyList<PendingMeleeHit> splash, int primaryTargetId)
     {
-        if (!ZoneCombatSettings.EnableExtendedAttackSplash || splash.Count == 0)
+        if (!_settings.EnableExtendedAttackSplash || splash.Count == 0)
             return null;
 
         var rows = new List<AttackSplashHit>(splash.Count);
@@ -39,7 +43,7 @@ internal static class AttackSplashWireSnapshot
         return rows.ToArray();
     }
 
-    static void MaybeWarnTruncation(int fromCount, int cap)
+    void MaybeWarnTruncation(int fromCount, int cap)
     {
         long now = Environment.TickCount64;
         int seen = Interlocked.Increment(ref _truncationWarnCount);
@@ -48,11 +52,5 @@ internal static class AttackSplashWireSnapshot
         Volatile.Write(ref _lastTruncationWarnTick, now);
         ZoneLog.Warn(
             $"polearm splash wire tail truncated from {fromCount} to {cap} rows (targets still take damage)");
-    }
-
-    internal static void ResetTruncationWarnForTests()
-    {
-        Interlocked.Exchange(ref _truncationWarnCount, 0);
-        Volatile.Write(ref _lastTruncationWarnTick, 0);
     }
 }

@@ -35,11 +35,11 @@ public sealed class NetCubicTests
         return (new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, clock: () => clock.Now, geo: GeoEngine.Empty, combatRandom: alwaysLand ? new AlwaysRandom() : null), clock);
     }
 
-    static async Task<BenchPlayer> WarlockAsync(WorldBench bench, string name, int x = X, int y = Y, params StoredItem[] items)
+    static async Task<BenchPlayer> WarlockAsync(WorldBench bench, string name, int x = X, int y = Y, int z = Z, params StoredItem[] items)
     {
         var all = new List<StoredItem> { new(57, 1000, -1) };
         all.AddRange(items);
-        var p = await bench.EnterAsync(name.ToLowerInvariant(), name, [.. all], level: 60, x: x, y: y, z: Z, clearRecorder: false);
+        var p = await bench.EnterAsync(name.ToLowerInvariant(), name, [.. all], level: 60, x: x, y: y, z: z, clearRecorder: false);
         p.Player.CurMp = p.Player.MaxMp = 5000;
         p.Player.CurHp = p.Player.MaxHp = 5000;
         return p;
@@ -239,8 +239,9 @@ public sealed class NetCubicTests
     public async Task Cubic_ignores_a_white_player_and_hits_a_flagged_enemy_while_the_owner_is_flagged()
     {
         var (bench, clock) = Open();
-        var owner = await WarlockAsync(bench, "Pvper");
-        var enemy = await WarlockAsync(bench, "Enemy", x: X + 200);
+        int cx = NetTestKit.CombatX, cy = NetTestKit.CombatY, cz = NetTestKit.CombatZ;
+        var owner = await WarlockAsync(bench, "Pvper", x: cx, y: cy, z: cz);
+        var enemy = await WarlockAsync(bench, "Enemy", x: cx + 200, y: cy, z: cz);
         Assert.True(bench.World.SummonCubic(owner.Player, StormSkill, 1));
 
         owner.Session.SelectedTargetId = enemy.ObjectId;

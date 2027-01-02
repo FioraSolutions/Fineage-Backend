@@ -190,4 +190,7 @@ public static class NpcServiceIntent
 
     /// <summary>Inner gatekeeper <c>exit</c> leave (Mobius Seven Signs dungeon HTML).</summary>
     public const string DungeonExit = "dungeon-exit";
+
+    /// <summary>Four Sepulchers gatekeeper <c>open_gate</c> (aCis Interlude C6).</summary>
+    public const string FourSepulchersOpenGate = "four-sepulchers-open-gate";
 }

@@ -25,18 +25,20 @@ public sealed partial class ZoneWorld
         if (!MobWillCastASpell(npc))
             return false;
 
-        if (dist <= AcisMobCastDistShortMax)
-        {
-            if (MobTryCastAtTarget(npc, target, dist, now, longRange: false))
-                return true;
-        }
-        else if (MobTryCastAtTarget(npc, target, dist, now, longRange: true))
+        if (dist <= AcisMobCastDistShortMax && MobTryCastAtTarget(npc, target, dist, now, longRange: false))
+            return true;
+        // aCis long-range attack skills (castRange &gt; 150) still fire inside that reach when the pawn is close.
+        if (MobTryCastAtTarget(npc, target, dist, now, longRange: true))
             return true;
 
         return false;
     }
 
-    /// <summary>aCis <c>willCastASpell</c>: MAGE/HEALER always (unless muted); others 10% unless physically muted.</summary>
+    /// <summary>
+    /// aCis <c>willCastASpell</c>: MAGE/HEALER always (unless muted); others 10% unless physically muted.
+    /// Spawn/template <see cref="ZoneEntity.MinSkillChance"/> / <see cref="ZoneEntity.MaxSkillChance"/> override the
+    /// 10% gate the same way <see cref="TryNpcSkillInsteadOfMelee"/> rolls NPC aiSkillChanceMin/Max.
+    /// </summary>
     bool MobWillCastASpell(ZoneEntity npc)
     {
         switch (npc.NpcAiType)
@@ -45,7 +47,17 @@ public sealed partial class ZoneWorld
             case NpcAiType.Healer:
                 return !IsSilenced(npc);
             default:
-                return !IsPhysicallyMuted(npc) && Rng(_combatRandom, npc).Next(100) < 10;
+                if (IsPhysicallyMuted(npc))
+                    return false;
+                int min = Math.Clamp(npc.MinSkillChance, 0, 100);
+                int max = Math.Clamp(Math.Max(min, npc.MaxSkillChance), 0, 100);
+                if (min > 0 || max > 0)
+                {
+                    var rng = Rng(_combatRandom, npc);
+                    int threshold = min >= max ? min : min + rng.Next(max - min + 1);
+                    return rng.Next(100) < threshold;
+                }
+                return Rng(_combatRandom, npc).Next(100) < 10;
         }
     }
 

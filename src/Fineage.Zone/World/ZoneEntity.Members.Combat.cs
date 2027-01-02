@@ -280,6 +280,12 @@ sealed partial class ZoneEntity
         set => EnsureAggro().ChestSpecialDrop = value;
     }
 
+    public bool ChestRevealedAsBox
+    {
+        get => Aggro?.ChestRevealedAsBox ?? false;
+        set => EnsureAggro().ChestRevealedAsBox = value;
+    }
+
     ZoneNpcAggroPayload EnsureAggro() => Aggro ??= new ZoneNpcAggroPayload();
     /// <summary>NPC corpse: unix ms when DecayTaskManager removes it. 0 = alive / not scheduled.</summary>
     public long DecayAtMs

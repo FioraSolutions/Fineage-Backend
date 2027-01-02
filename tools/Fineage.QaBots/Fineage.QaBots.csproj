@@ -9,6 +9,7 @@
     <ProjectReference Include="../Fineage.LoadTest/Fineage.LoadTest.csproj" />
     <ProjectReference Include="../../src/Fineage.Accounts/Fineage.Accounts.csproj" />
     <ProjectReference Include="../../src/Fineage.Zone/Fineage.Zone.csproj" />
+    <ProjectReference Include="../../src/Fineage.Game/Fineage.Game.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="YamlDotNet" Version="18.1.2" />

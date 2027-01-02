@@ -44,7 +44,19 @@ public sealed partial class MemoryAccountStore
         public string Language { get; set; } = Fineage.Game.L10n.PlayerLocale.Default;
         /// <summary>Last game server chosen on server select (0 when never chosen).</summary>
         public int LastServerId { get; set; }
+        public long TotalPlaytimeSeconds { get; set; }
+        public AccountVerificationDto? Verification { get; set; }
         public List<CharacterDto> Characters { get; set; } = [];
+    }
+
+    sealed class AccountVerificationDto
+    {
+        public long? TelegramUserId { get; set; }
+        public byte[]? PhoneHash { get; set; }
+        public byte[]? PhoneSalt { get; set; }
+        public DateTimeOffset? VerifiedAt { get; set; }
+        public bool ReverifyRequired { get; set; }
+        public bool EconomyFrozen { get; set; }
     }
 
     sealed class CharacterDto

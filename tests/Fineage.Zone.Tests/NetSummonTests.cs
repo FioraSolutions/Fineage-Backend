@@ -22,7 +22,7 @@ public sealed class NetSummonTests
     const int CrystalD = 1458, CrystalC = 1459, Gemstone = 2131;
     const int Gremlin = 20001;
     const int MightBuff = 1068;            // ONE target, effectPoint +121, castRange 400
-    const int X = 46045, Y = 41251, Z = -3440;
+    const int X = NetTestKit.CombatX, Y = NetTestKit.CombatY, Z = NetTestKit.CombatZ;
     static readonly CancellationToken Ct = CancellationToken.None;
 
     static (WorldBench Bench, MutableClock Clock) Open()

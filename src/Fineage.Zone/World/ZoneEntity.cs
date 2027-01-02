@@ -72,6 +72,8 @@ sealed partial class ZoneEntity : IRegionMember
     public Dictionary<int, int>? SoulAbsorbers { get; set; }
     /// <summary>Mobius <c>npc.setScriptValue(1)</c> after an onAttack step spawned helpers (once per mob).</summary>
     public bool QuestAttackSpawned { get; set; }
+    /// <summary>aCis <c>SummonMinions</c> / <c>OlMahumGeneral</c> once-per-spawn script latch (#1734).</summary>
+    public bool AttackableAiScriptLatched { get; set; }
     /// <summary>Set on NPCs a quest step raised: owner, despawn timer, saga summon data.</summary>
     public QuestSpawnState? QuestSpawn { get; set; }
     /// <summary>Dimensional rift room mob: which party instance owns this spawn.</summary>

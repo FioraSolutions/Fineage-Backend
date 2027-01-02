@@ -1027,7 +1027,33 @@
       "z": -3716,
       "heading": 0,
       "respawnDelaySeconds": 60,
-      "respawnRandomSeconds": 20
+      "respawnRandomSeconds": 20,
+      "territory": {
+        "minZ": -3716,
+        "maxZ": -2916,
+        "nodes": [
+          {
+            "x": -92222,
+            "y": 99365
+          },
+          {
+            "x": -87934,
+            "y": 99872
+          },
+          {
+            "x": -87088,
+            "y": 101108
+          },
+          {
+            "x": -90154,
+            "y": 103859
+          },
+          {
+            "x": -91868,
+            "y": 103040
+          }
+        ]
+      }
     },
     {
       "objectId": 74640,
@@ -1037,7 +1063,33 @@
       "z": -3716,
       "heading": 0,
       "respawnDelaySeconds": 60,
-      "respawnRandomSeconds": 20
+      "respawnRandomSeconds": 20,
+      "territory": {
+        "minZ": -3716,
+        "maxZ": -2916,
+        "nodes": [
+          {
+            "x": -92222,
+            "y": 99365
+          },
+          {
+            "x": -87934,
+            "y": 99872
+          },
+          {
+            "x": -87088,
+            "y": 101108
+          },
+          {
+            "x": -90154,
+            "y": 103859
+          },
+          {
+            "x": -91868,
+            "y": 103040
+          }
+        ]
+      }
     },
     {
       "objectId": 74641,
@@ -1119,7 +1171,33 @@
       "z": -3716,
       "heading": 0,
       "respawnDelaySeconds": 60,
-      "respawnRandomSeconds": 20
+      "respawnRandomSeconds": 20,
+      "territory": {
+        "minZ": -3716,
+        "maxZ": -2916,
+        "nodes": [
+          {
+            "x": -92222,
+            "y": 99365
+          },
+          {
+            "x": -87934,
+            "y": 99872
+          },
+          {
+            "x": -87088,
+            "y": 101108
+          },
+          {
+            "x": -90154,
+            "y": 103859
+          },
+          {
+            "x": -91868,
+            "y": 103040
+          }
+        ]
+      }
     },
     {
       "objectId": 74644,

@@ -178,8 +178,6 @@ public sealed partial class ZoneWorld
                 return new SkillHitRoll(1, ZoneCombat.HitFlagShield, AcisShieldDefense: acisMagicShield);
             if (magicShield == ZoneCombat.ShieldResult.Block)
                 mDef += targetDefence.ShieldDef;
-            int randomPercent = ZoneCombat.MagicRandomPercent(
-                ps.Weapon != Fineage.Game.WeaponType.None, ps.RandomDamage, player.Level);
             bool pvp = PlayableVsPlayableFor(player, target);
             var pvpChannel = combat.Magic
                 ? ZoneCombat.PvpDamageChannel.MagicalSkill
@@ -188,7 +186,7 @@ public sealed partial class ZoneWorld
             var roll = new ZoneCombat.AcisMagicRollRequest(
                 mAtk, mDef, power, player.Level, target.Level, magicLevel, levelDepend, ps.MCritRate,
                 CasterIsPlayer: true, player.WeaponGradePenalty > 0,
-                randomPercent, pvpMul);
+                RandomPercent: 0, pvpMul);
             var (damage, outcome) = ZoneCombat.RollAcisMagicDamage(Rng(_combatRandom, player), roll);
             if (_game.Skills.Find(combat.SkillId) is { Element: { Length: > 0 } elementName } &&
                 ZoneCombat.TryParseAcisElement(elementName, out byte combatElement))

@@ -29,6 +29,8 @@ public sealed partial class ZoneWorld : IDisposable
     internal void StartPersistWorkers()
     {
         _snapshots.Start();
+        _clanWorldPersist.Start();
+        _sessionLeases.Start();
         _economyPersist?.Start();
         _logoutPersist.Start();
     }
@@ -39,10 +41,12 @@ public sealed partial class ZoneWorld : IDisposable
     /// the dispatcher half is <see cref="ShutdownGracefully"/>; a world that was never run through a loop (a tool, a test
     /// harness, an embedding host) is stopped by its owner through <see cref="Dispose"/>. Every step is idempotent.
     /// </summary>
-    void StopPersistWorkers()
+    internal void StopPersistWorkers()
     {
         _logoutPersist.Stop(TimeSpan.FromSeconds(30));
+        _sessionLeases.Stop();
         _snapshots.Stop();
+        _clanWorldPersist.Stop();
         _economyPersist?.Stop();
     }
 
@@ -106,6 +110,16 @@ public sealed partial class ZoneWorld : IDisposable
             // does not add parallel economy contention on shared state. They are marked dirty here and written in the
             // final quiescence flush after persist workers stop (#1477).
             _stateFlushes.FlushAll();
+            if (_clanWorldPersist.IsRunning)
+            {
+                TimeSpan clanRemaining = Stopwatch.GetElapsedTime(Stopwatch.GetTimestamp(), deadline);
+                if (clanRemaining > TimeSpan.Zero)
+                {
+                    var clanFlush = _clanWorldPersist.RequestFlush();
+                    if (!_clanWorldPersist.WaitFlush(clanFlush, clanRemaining))
+                        ZoneLog.Error("shutdown save: clan-world persist flush timed out");
+                }
+            }
         });
     }
 

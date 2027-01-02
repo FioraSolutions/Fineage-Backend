@@ -97,7 +97,11 @@ public class NetBridgeRecorder : DispatchProxy
 /// <summary>Elven Village style world with Interlude starter-kit characters entered through <see cref="ZoneWorld.TryEnterAsync"/>.</summary>
 internal sealed class NetTestKit : IDisposable
 {
+    /// <summary>Elven starter spawn (inside <c>elf_start_peace1</c>; fine for PvE vs mobs, not PvP).</summary>
     public const int ElfX = 46045, ElfY = 41251, ElfZ = -3440;
+
+    /// <summary>Gludio outskirts — outside every peace polygon (aCis PvP / duel tests).</summary>
+    public const int CombatX = 49_000, CombatY = 50_000, CombatZ = -3000;
     public MemoryAccountStore Store { get; }
     public GameData Game { get; }
     public ZoneWorld World { get; }
@@ -157,6 +161,7 @@ internal sealed class NetTestKit : IDisposable
         Fineage.Zone.Combat.SkillEffectCatalog? skillEffects = null,
         ZoneAdminPolicy? adminPolicy = null,
         ChatSettings? chatSettings = null,
+        AttackWireSettings? attackWireSettings = null,
         GameData? game = null,
         bool expertisePenalty = TestHostDefaults.ProductionExpertisePenalty,
         bool trainerSpLearn = TestHostDefaults.ProductionTrainerSpLearn,
@@ -184,7 +189,7 @@ internal sealed class NetTestKit : IDisposable
             clock: clock ?? (() => Now),
             spawnCatalog: spawns,
             activeMapId: map,
-            geo: geo,
+            geo: geo ?? Fineage.Zone.Geo.GeoEngine.Empty,
             deathRules: deathRules,
             karmaLoss: karmaLoss,
             deathDrop: deathDrop,
@@ -207,6 +212,7 @@ internal sealed class NetTestKit : IDisposable
             skillEffects: skillEffects,
             adminPolicy: adminPolicy ?? ZoneTestAdminPolicy.DefaultWorldGate,
             chatSettings: chatSettings,
+            attackWireSettings: attackWireSettings,
             playerSpawnProtectionSeconds: playerSpawnProtectionSeconds
 );
         World.StartEconomyPersist();

@@ -1,3 +1,4 @@
+using Fineage.Accounts.Persistence;
 using Fineage.Game.Economy;
 using Fineage.Game.Punishment;
 
@@ -59,14 +60,6 @@ public sealed partial class MemoryAccountStore
                 return AccountSessionLeaseAcquireStatus.HeldByOtherSession;
             }
 
-            if (fresh
-                && mode == AccountSessionLeaseCaptureMode.HandoffTicket
-                && !string.Equals(row.ZoneId, validZone, StringComparison.Ordinal))
-            {
-                fence = default;
-                return AccountSessionLeaseAcquireStatus.HeldByOtherZone;
-            }
-
             if (row.CharacterId != characterId)
                 ClearCharacterFence(loginAccount, row.CharacterId);
 
@@ -119,6 +112,7 @@ public sealed partial class MemoryAccountStore
 
     public bool TryGetActiveSessionFence(string account, int characterId, out AccountSessionFence fence)
     {
+        AccountsSimulationThreadGuard.AssertLeaseIoNotOnSimulationThread(nameof(TryGetActiveSessionFence));
         fence = default;
         string loginAccount = AccountLoginNames.Require(account);
         using (EnterStore())
@@ -133,6 +127,7 @@ public sealed partial class MemoryAccountStore
 
     public bool TryRefreshAccountSessionLease(string account, AccountSessionFence fence)
     {
+        AccountsSimulationThreadGuard.AssertLeaseIoNotOnSimulationThread(nameof(TryRefreshAccountSessionLease));
         if (!fence.IsValid)
             return false;
         string loginAccount = AccountLoginNames.Require(account);
@@ -190,6 +185,7 @@ public sealed partial class MemoryAccountStore
 
     public bool TryReleaseAccountSessionLease(string account, int characterId, AccountSessionFence fence)
     {
+        AccountsSimulationThreadGuard.AssertLeaseIoNotOnSimulationThread(nameof(TryReleaseAccountSessionLease));
         if (!fence.IsValid)
             return false;
         string loginAccount = AccountLoginNames.Require(account);

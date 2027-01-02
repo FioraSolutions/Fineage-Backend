@@ -170,12 +170,6 @@ static partial class NormalizedStoreWriter
             AccountSessionLeaseCaptureMode.HandoffTicket,
             nowUnixMs,
             out AccountSessionFence fence);
-        if (acquire == AccountSessionLeaseAcquireStatus.HeldByOtherZone)
-        {
-            tx.Rollback();
-            return ZoneTicketConsumeStatus.SessionLeaseDenied;
-        }
-
         if (acquire != AccountSessionLeaseAcquireStatus.Acquired)
         {
             tx.Rollback();

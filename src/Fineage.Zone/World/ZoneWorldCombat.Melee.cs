@@ -150,8 +150,7 @@ public sealed partial class ZoneWorld
             return;
         }
 
-        // A still-closed treasure box explodes on the first hit (Unlock skills go through OpenChest instead).
-        if (TryExplodeTreasureBox(attacker, target, now))
+        if (TryChestsAiOnAttack(attacker, target, damage, now))
             return;
 
         NotifyAcisMinionAssistOnNpcDamaged(target, attacker);
@@ -164,12 +163,16 @@ public sealed partial class ZoneWorld
         NoteHighestAttackerLevelForDrops(target, attacker);
         TryApplyRaidCurse(target, attacker, magicSkill: false, now);
         ApplyQuestAttack(credit, target, byPet: attacker.Summon?.Pet != null);
-        AddHate(target, attacker, DamageHate(damage, target.Level));
-        NotifyFactionAssist(target, attacker, now);
+        bool skipHate = TryAttackableAiScriptOnNpcDamaged(target, attacker, credit, now);
+        if (!skipHate && _byId.ContainsKey(target.ObjectId))
+        {
+            AddHate(target, attacker, DamageHate(damage, target.Level));
+            NotifyFactionAssist(target, attacker, now);
+        }
         if (IsGuard(target))
             CallGuardHelp(target, attacker);
         RefreshCombatStanceActor(attacker, now);
-        if (target.CurHp <= 0)
+        if (_byId.ContainsKey(target.ObjectId) && target.CurHp <= 0)
         {
             if (attacker.Summon != null)
                 attacker.Summon.TargetId = 0;
@@ -192,8 +195,14 @@ public sealed partial class ZoneWorld
     {
         if (npc.Dead)
             return false;
+        TrySailrenOnNpcDeath(npc, killer);
+        TryFourSepulchersOnNpcDeath(npc, killer);
+        TryFeedableBeastsOnNpcRemoved(npc);
+        TryPolymorphingAngelOnDeath(npc, killer);
         npc.Dead = true;
         npc.CurHp = 0;
+        RiftOnBossNpcDeath(npc);
+        TrySplendorOnDeath(npc);
         // Kill quest steps are not applied here. IQuestKillHook is the later combat entry.
         if (npc.SiegeNpc != null)
             OnSiegeNpcDied(npc);
@@ -297,6 +306,7 @@ public sealed partial class ZoneWorld
 
     void DespawnNpc(ZoneEntity npc)
     {
+        TryFeedableBeastsOnNpcRemoved(npc);
         int objectId = npc.ObjectId;
         uint despawnGeneration = RequireWireGeneration(npc);
         _signets.Remove(objectId);
@@ -305,6 +315,8 @@ public sealed partial class ZoneWorld
             DequeueThink(npc);
 
         _aoi.Leave(objectId);
+        if (npc.Attackable && npc.Kind == ZoneEntityKind.Npc)
+            RecordAntiBotMobDespawned(objectId);
         NoteNpcDespawned();
         npc.DropNetWatcherAudience();
         _byId.Remove(objectId);

@@ -356,6 +356,7 @@ public sealed partial class ZoneWorld
         ticks.AddWorldStage("pending-pickups", tick => TickPendingPickups(tick.NowUnixMs));
         ticks.AddWorldStage("pending-talks", tick => TickPendingTalks(tick.NowUnixMs));
         ticks.AddWorldStage("quest-timers", tick => TickQuestTimers(tick.NowUnixMs));
+        ticks.AddWorldStage("feedable-mad-cow", tick => TickFeedableMadCowTimers(tick.NowUnixMs));
         // HP writes made off the simulation thread (handler and flush threads) defer their CE45 test to here.
         ticks.AddWorldStage("quest-low-hp", _ => TickDeferredLowHpChecks());
         ticks.AddWorldStage("wedding-teleport", tick => TickPendingWeddingTeleports(tick.NowUnixMs));
@@ -378,6 +379,8 @@ public sealed partial class ZoneWorld
         ticks.AddWorldStage(PunishmentActor.StageName, tick => TickPunishments(tick.NowUnixMs));
         ticks.AddWorldStage("door-auto-close", tick => TickDoorAutoClose(tick.WallUnixMs));
         ticks.AddWorldStage("cursed-weapons", tick => TickCursedWeapons(tick.NowUnixMs));
+        ticks.AddWorldStage("sailren-nest", tick => TickSailrenEncounter(tick.NowUnixMs));
+        ticks.AddWorldStage("four-sepulchers", tick => TickFourSepulchers(tick.WallUnixMs));
 
         // Every slow period: the former 3 s loop, in its original order. Calendar schedules (clan deadlines, auctions,
         // sieges, manor, lottery, mammon) take the step's wall sample; the rest follows simulation time.
@@ -394,6 +397,7 @@ public sealed partial class ZoneWorld
         ticks.AddRegionStage(_abnormalsStage, slow);
         // #1230: stat-change broadcast flush on the world tick (100 ms coalescing window, no watcher threads).
         ticks.AddWorldStage("stat-broadcast", _ => FlushStatBroadcasts(), slow);
+        ticks.AddWorldStage("bot-suspicion-pulse", tick => PulseAntiBotSessions(tick.NowUnixMs), slow);
         ticks.AddWorldStage(BossActor.StageName, tick => SpawnBosses(_bosses.Step(tick)), slow);
         ticks.AddWorldStage(DimensionalRiftActor.StageName, TickDimensionalRift, slow);
         ticks.AddWorldStage(ClanActor.StageName, tick => DissolveClans(tick, _clan.Step(tick)), slow);

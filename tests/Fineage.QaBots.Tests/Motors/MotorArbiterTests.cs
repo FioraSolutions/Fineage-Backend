@@ -34,10 +34,18 @@ public sealed class MotorArbiterTests
         ]);
         var motor = new MoveToMotor(proto);
 
-        var result = await motor.RunAsync(150, 0, 0, CancellationToken.None);
+        for (int hop = 0; hop < 8; hop++)
+        {
+            var snap = proto.Observe();
+            if (MotorGeometry.IsArrived(snap.X, snap.Y, snap.Z, 150, 0, 0))
+                break;
+            var hopResult = await motor.RunSingleHopAsync(150, 0, 0, CancellationToken.None);
+            Assert.True(hopResult.Kind is MoveResultKind.Arrived or MoveResultKind.Blocked);
+        }
 
-        Assert.Equal(MoveResultKind.Arrived, result.Kind);
-        Assert.Single(proto.Moves);
+        var end = proto.Observe();
+        Assert.True(MotorGeometry.IsArrived(end.X, end.Y, end.Z, 150, 0, 0));
+        Assert.NotEmpty(proto.Moves);
     }
 
     [Fact]

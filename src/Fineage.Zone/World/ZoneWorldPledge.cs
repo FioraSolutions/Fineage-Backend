@@ -145,7 +145,13 @@ public sealed partial class ZoneWorld
             clan.D.Warehouse = clan.Warehouse.Items
                 .Select(s => new ClanItemSave { ObjectId = s.ObjectId, ItemId = s.ItemId, Count = s.Count, EnchantLevel = s.EnchantLevel })
                 .ToList();
-        return _accounts == null || _accounts.UpdateClan(ToRecord(clan), characters ?? []);
+        if (_accounts == null)
+            return true;
+        var record = ToRecord(clan);
+        var roster = characters ?? [];
+        return _clanWorldPersist.IsRunning
+            ? _clanWorld.EnqueueClan(record, roster)
+            : _accounts.UpdateClan(record, roster);
     }
 
     /// <summary>Details written with a roster snapshot; drops member rows that are no longer in the roster.</summary>

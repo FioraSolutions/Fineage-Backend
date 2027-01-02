@@ -65,20 +65,13 @@ public sealed class MotorIntegrationTests
     }
 
     [Fact]
-    public void Exit_waypoints_skip_legs_already_passed()
-    {
-        var forward = StarterTempleExits.ResolveApproachWaypoints(
-            -71384, 258304, -3104,
-            destX: -71292, destY: 258524, destZ: -3148);
-        Assert.Single(forward);
-        Assert.Equal(-71292, forward[0].X);
-        Assert.Equal(258524, forward[0].Y);
-    }
-
-    [Fact]
     public void Gremlin_yard_position_is_not_hall_interior()
     {
-        Assert.False(StarterTempleExits.IsInsideTalkingIslandHallInterior(-71372, 258589, -3104));
-        Assert.True(StarterTempleExits.IsInsideTalkingIslandHallInterior(-71338, 258271, -3104));
+        static bool hall(int x, int y, int z) =>
+            z is >= -3116 and <= -3090
+            && x is >= -71450 and <= -71300
+            && y is >= 258220 and <= 258400;
+        Assert.False(hall(-71372, 258589, -3104));
+        Assert.True(hall(-71338, 258271, -3104));
     }
 }

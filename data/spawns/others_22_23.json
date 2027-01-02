@@ -31,7 +31,29 @@
       "z": -3560,
       "heading": 0,
       "respawnDelaySeconds": 30,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3560,
+        "maxZ": -3160,
+        "nodes": [
+          {
+            "x": 67572,
+            "y": 166920
+          },
+          {
+            "x": 69300,
+            "y": 165652
+          },
+          {
+            "x": 70464,
+            "y": 168184
+          },
+          {
+            "x": 67880,
+            "y": 169416
+          }
+        ]
+      }
     },
     {
       "objectId": 91820,

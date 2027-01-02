@@ -153,6 +153,24 @@ public sealed class GatekeeperDirectory
     public GatekeeperSpawn Nearest(int x, int y) =>
         _spawns.MinBy(s => DistSq(s.X, s.Y, x, y));
 
+    /// <summary>Closest gatekeeper within <paramref name="maxDistance2d"/> world units, or <see cref="Nearest"/> when none qualify.</summary>
+    public GatekeeperSpawn NearestWithin(int x, int y, int maxDistance2d = 12_000)
+    {
+        long maxSq = (long)maxDistance2d * maxDistance2d;
+        GatekeeperSpawn? best = null;
+        long bestSq = long.MaxValue;
+        foreach (GatekeeperSpawn spawn in _spawns)
+        {
+            long d = DistSq(spawn.X, spawn.Y, x, y);
+            if (d > maxSq || d >= bestSq)
+                continue;
+            bestSq = d;
+            best = spawn;
+        }
+
+        return best ?? Nearest(x, y);
+    }
+
     public static bool Within(int ax, int ay, int bx, int by, int range) => DistSq(ax, ay, bx, by) <= (long)range * range;
 
     public static long DistSq(int ax, int ay, int bx, int by)

@@ -33,7 +33,7 @@ public sealed class ClientHeavyParityTests
     public void Cursed_weapons_manager_tracks_activation()
     {
         var catalog = CursedWeaponsCatalog.From([
-            new CursedWeaponDefinition(8190, "Zariche", 3603, 301, 50, 1, 300, 3, 10)
+            new CursedWeaponDefinition(8190, "Zariche", 3603, 301, 50, 1, 72, 72, 24, 10)
         ]);
         var manager = new CursedWeaponsManager(catalog, restored:
         [

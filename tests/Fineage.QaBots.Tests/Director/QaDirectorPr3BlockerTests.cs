@@ -9,7 +9,6 @@ using Fineage.QaBots.Oracle;
 using Fineage.QaBots.Panel;
 using Fineage.QaBots.Perception;
 using Fineage.QaBots.Sdk;
-using Fineage.QaBots.Tests.Geo;
 using Xunit;
 
 namespace Fineage.QaBots.Tests.Director;
@@ -318,72 +317,6 @@ public sealed class QaDirectorPr3BlockerTests
         Assert.True(orch.EmergencyStopEngaged);
         orch.ResetEmergencyStop();
         Assert.False(orch.EmergencyStopEngaged);
-    }
-
-    [Fact]
-    public void QaLocalTwo_school_spawn_monotonic_exit_without_backtrack()
-    {
-        foreach ((int x, int y, int z) in new[] { (-89_005, 249_980, -3568), (-89_272, 249_752, -3568) })
-        {
-            var peace = new QaPeaceZoneExitProgress();
-            var hunt = HuntingGroundSelector.ResolveHuntTarget(
-                x,
-                y,
-                z,
-                playerLevel: 1,
-                "ti_einhovant_outskirts",
-                peaceExit: peace);
-            Assert.False(hunt.AnchorX == -86_706 && hunt.AnchorY == 252_106);
-            Assert.True(MageExitWalkAssert.ProgressTowardOutdoorMob(x, y, z, hunt));
-        }
-    }
-
-    [Fact]
-    public void QaLocalThree_elven_exits_without_backtracking()
-    {
-        SimulateElvenSpawn(44_595, 47_538, -2992);
-        SimulateElvenSpawn(45_683, 44_742, -3450);
-    }
-
-    static void SimulateMageSpawn(int x, int y, int z)
-    {
-        var progress = new QaPeaceZoneExitProgress();
-        int prevRemaining = StarterTempleExits.RemainingMageStarterExitDistance2d(x, y, z);
-        for (int i = 0; i < 16; i++)
-        {
-            var hunt = HuntingGroundSelector.ResolveHuntTarget(x, y, z, 1, "ti_einhovant_outskirts", peaceExit: progress);
-            int remaining = StarterTempleExits.RemainingMageStarterExitDistance2d(hunt.AnchorX, hunt.AnchorY, hunt.AnchorZ);
-            Assert.True(remaining <= prevRemaining + 50);
-            if (remaining >= prevRemaining && remaining < 200)
-                break;
-            prevRemaining = remaining;
-            x = hunt.AnchorX;
-            y = hunt.AnchorY;
-            z = hunt.AnchorZ;
-            if (!StarterTempleExits.IsInsideTalkingIslandMageStarter(x, y, z) && !QaTiMageStarterPeace.Contains(x, y, z))
-                break;
-        }
-
-        Assert.False(StarterTempleExits.IsInsideTalkingIslandMageStarter(x, y, z));
-    }
-
-    static void SimulateElvenSpawn(int x, int y, int z)
-    {
-        var progress = new QaPeaceZoneExitProgress();
-        int steps = 0;
-        while (ElvenVillageExits.IsInsideElvenVillagePeace(x, y, z) && steps < 20)
-        {
-            var hunt = HuntingGroundSelector.ResolveHuntTarget(x, y, z, 6, "elven_starting", peaceExit: progress);
-            Assert.False(hunt.AnchorX == 44_600 && hunt.AnchorY == 46_800);
-            int nx = hunt.AnchorX;
-            int ny = hunt.AnchorY;
-            Assert.False(nx == x && ny == y);
-            x = nx;
-            y = ny;
-            steps++;
-        }
-
-        Assert.False(ElvenVillageExits.IsInsideElvenVillagePeace(x, y, z));
     }
 
     static async Task RunDeferredOnce(

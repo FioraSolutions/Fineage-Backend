@@ -19,11 +19,9 @@ public sealed class QaLocalHuntTargetTests
         const int x = -88576;
         const int y = 248162;
         const int z = -3568;
-        Assert.True(StarterTempleExits.IsInsideTalkingIslandMageStarter(x, y, z));
-
         var hunt = HuntingGroundSelector.ResolveHuntTarget(x, y, z, playerLevel: 1, "ti_gremlins");
 
-        Assert.False(StarterTempleExits.IsInsideTalkingIslandMageStarter(hunt.AnchorX, hunt.AnchorY, hunt.AnchorZ));
+        Assert.False(QaTiMageStarterPeace.Contains(hunt.AnchorX, hunt.AnchorY, hunt.AnchorZ));
         Assert.False(x == hunt.AnchorX && y == hunt.AnchorY);
         Assert.Contains(hunt.MobTemplateId, new[] { 20481, 20120, 20544 });
     }
@@ -31,18 +29,16 @@ public sealed class QaLocalHuntTargetTests
     [Fact]
     public void QaLocalTwo_mage_spawn_resolves_nearby_ti_monster_anchor()
     {
-        var peace = new QaPeaceZoneExitProgress();
         var hunt = HuntingGroundSelector.ResolveHuntTarget(
             -89005,
             249980,
             -3340,
             playerLevel: 1,
-            "ti_gremlins",
-            peaceExit: peace);
+            "ti_gremlins");
 
         Assert.Equal("ti_einhovant_outskirts", hunt.Ground.Id);
         Assert.Contains(hunt.MobTemplateId, new[] { 20481, 20120, 20544 });
-        Assert.True(Fineage.QaBots.Tests.Geo.MageExitWalkAssert.ProgressTowardOutdoorMob(-89005, 249980, -3340, hunt));
+        Assert.False(QaTiMageStarterPeace.Contains(hunt.AnchorX, hunt.AnchorY, hunt.AnchorZ));
         Assert.False(hunt.AnchorX == -86706 && hunt.AnchorY == 252106);
     }
 
@@ -67,40 +63,5 @@ public sealed class QaLocalHuntTargetTests
         Assert.Equal("elven_starting", hunt.Ground.Id);
         int dist = MotorGeometry.Distance2d(39955, 50369, hunt.AnchorX, hunt.AnchorY);
         Assert.InRange(dist, 0, 1500);
-    }
-
-    [Fact]
-    public void Elven_village_exit_polyline_when_hunt_anchor_is_outside_village()
-    {
-        const int x = 42952;
-        const int y = 46988;
-        const int z = -3480;
-        var hunt = HuntingGroundSelector.ResolveHuntTarget(x, y, z, playerLevel: 6, null);
-        Assert.Equal("elven_starting", hunt.Ground.Id);
-
-        int destX = hunt.Ground.HuntAnchorX;
-        int destY = hunt.Ground.HuntAnchorY;
-        int destZ = hunt.Ground.HuntAnchorZ;
-        if (QaHuntingSpawnAnchorResolver.TryGetNearestReachableMobSpawn(
-                hunt.Ground,
-                x,
-                y,
-                z,
-                playerLevel: 6,
-                out _,
-                out int ax,
-                out int ay,
-                out int az)
-            && !ElvenVillageExits.IsInsideElvenVillagePeace(ax, ay, az))
-        {
-            destX = ax;
-            destY = ay;
-            destZ = az;
-        }
-
-        var waypoints = ElvenVillageExits.ResolveApproachWaypoints(x, y, z, destX, destY, destZ);
-
-        Assert.NotEmpty(waypoints);
-        Assert.Contains(waypoints, w => w.X == 45366 && w.Y == 38626);
     }
 }

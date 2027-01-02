@@ -21,6 +21,7 @@ public enum CombatStat
     MagicCritDmg,  // mCritPower
     CritDmg,       // critDmg
     CritDmgAdd,    // critDmgAdd (flat, Vicious Stance / Critical Power / SA)
+    CritVuln,      // critVuln (aCis Stats.CRIT_VULN on incoming crit-style damage)
     CritRatePos,   // critRatePos (Focus Chance 356: multiplier on the plain-attack crit rate, by attack side)
     CritDmgPos,    // critDmgPos (Focus Power 357 / Focus Death 355: multiplier on crit damage, by attack side)
     BlowRate,      // blowRate

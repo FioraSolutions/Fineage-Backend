@@ -110,7 +110,8 @@ public sealed class ZoneNpcRegionSleepBehaviorTests
         mob.AttackTimeoutAtMs = long.MaxValue;
         world.NoteNpcThinkJob(mob);
 
-        world.TeleportPlayer(player.Session!, mob.X - 2_500, y0, z);
+        // Inactive microregion for the player, but still inside aCis pursuit leash (2000) so hate is not dropped.
+        world.TeleportPlayer(player.Session!, mob.X - 1_900, y0, z);
         int xBefore = mob.X;
         bool moved = false;
         for (int i = 0; i < 40; i++)

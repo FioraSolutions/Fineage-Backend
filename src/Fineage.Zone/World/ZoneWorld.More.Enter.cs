@@ -63,6 +63,16 @@ public sealed partial class ZoneWorld
         Action<ZoneEntity>? projectOffTick = null)
     {
         ZoneEnterFailure.Clear(session);
+        string? verificationEnterRefusal = VerificationEnterRefusal(session);
+        if (verificationEnterRefusal != null)
+        {
+            session.EnterRefusal = verificationEnterRefusal;
+            ZoneEnterFailure.SetRetryable(session, session.EnterRefusal);
+            ZoneLog.Warn(
+                $"enter refused account verification account={session.Account} char={session.ObjectId} code={verificationEnterRefusal}");
+            return null;
+        }
+
         EnterOutcome<Fineage.Zone.Net.EnterSnapshot>? entered = null;
         long deadline = Stopwatch.GetTimestamp() + (long)(EnterChainBudget.TotalSeconds * Stopwatch.Frequency);
         SemaphoreSlim? enterGate = session.ObjectId > 0
@@ -519,6 +529,7 @@ public sealed partial class ZoneWorld
             EndLogoutSave(session.ObjectId, save!);
         }
         RecordBehavioral(session, BehavioralGameplayEventKind.SessionLeave);
+        RecordAntiBotSessionLeave(session);
         ClearGameplayMovementSample(session.ObjectId);
         ZoneLog.LeaveWorld(session);
         return projection;
@@ -627,6 +638,7 @@ public sealed partial class ZoneWorld
         _aoi.Enter(entity.ObjectId, entity.X, entity.Y);
         session.InWorld = true;
         RecordBehavioral(session, BehavioralGameplayEventKind.SessionEnter);
+        RecordAntiBotSessionEnter(session);
         NoteInWorldPlayer(entity);
         _chat.Entered(entity.ObjectId, entity.Name);
         session.X = entity.X;

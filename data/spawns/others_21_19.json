@@ -1,7 +1,7 @@
 {
   "mapId": "others_21_19",
   "enabled": true,
-  "comment": "Mobius CT 0 Interlude spawns/Others/21_19.xml. Fixed rows keep Mobius x/y/z/heading. Territory rows are one spawn per count, placed inside the polygon at minZ (no geodata). Day and night rows are both present. Raid bosses are left to data/raidbosses.json. Name, title, type, attackable, hp, and speeds come from data/npcs.json.",
+  "comment": "Mobius CT 0 Interlude spawns/Others/21_19.xml. Fixed rows keep Mobius x/y/z/heading. Territory rows store the Mobius/aCis polygon; runtime spawn and leash use SpawnTerritoryPlacement. Day and night rows are both present. Raid bosses are left to data/raidbosses.json. Name, title, type, attackable, hp, and speeds come from data/npcs.json.",
   "npcs": [
     {
       "objectId": 91088,
@@ -11,7 +11,29 @@
       "z": -3624,
       "heading": 51333,
       "respawnDelaySeconds": 30,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3764,
+        "maxZ": -3544,
+        "nodes": [
+          {
+            "x": 34084,
+            "y": 35788
+          },
+          {
+            "x": 35328,
+            "y": 34940
+          },
+          {
+            "x": 35904,
+            "y": 35860
+          },
+          {
+            "x": 34640,
+            "y": 36460
+          }
+        ]
+      }
     },
     {
       "objectId": 91089,
@@ -21,7 +43,29 @@
       "z": -3632,
       "heading": 0,
       "respawnDelaySeconds": 30,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3764,
+        "maxZ": -3544,
+        "nodes": [
+          {
+            "x": 34084,
+            "y": 35788
+          },
+          {
+            "x": 35328,
+            "y": 34940
+          },
+          {
+            "x": 35904,
+            "y": 35860
+          },
+          {
+            "x": 34640,
+            "y": 36460
+          }
+        ]
+      }
     },
     {
       "objectId": 91090,
@@ -31,7 +75,29 @@
       "z": -3624,
       "heading": 0,
       "respawnDelaySeconds": 30,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3764,
+        "maxZ": -3544,
+        "nodes": [
+          {
+            "x": 34084,
+            "y": 35788
+          },
+          {
+            "x": 35328,
+            "y": 34940
+          },
+          {
+            "x": 35904,
+            "y": 35860
+          },
+          {
+            "x": 34640,
+            "y": 36460
+          }
+        ]
+      }
     },
     {
       "objectId": 91091,
@@ -41,7 +107,29 @@
       "z": -3640,
       "heading": 0,
       "respawnDelaySeconds": 30,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3764,
+        "maxZ": -3544,
+        "nodes": [
+          {
+            "x": 34084,
+            "y": 35788
+          },
+          {
+            "x": 35328,
+            "y": 34940
+          },
+          {
+            "x": 35904,
+            "y": 35860
+          },
+          {
+            "x": 34640,
+            "y": 36460
+          }
+        ]
+      }
     },
     {
       "objectId": 91092,
@@ -51,7 +139,29 @@
       "z": -3648,
       "heading": 0,
       "respawnDelaySeconds": 30,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3764,
+        "maxZ": -3544,
+        "nodes": [
+          {
+            "x": 34084,
+            "y": 35788
+          },
+          {
+            "x": 35328,
+            "y": 34940
+          },
+          {
+            "x": 35904,
+            "y": 35860
+          },
+          {
+            "x": 34640,
+            "y": 36460
+          }
+        ]
+      }
     },
     {
       "objectId": 91093,
@@ -61,7 +171,29 @@
       "z": -3664,
       "heading": 50841,
       "respawnDelaySeconds": 30,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3764,
+        "maxZ": -3544,
+        "nodes": [
+          {
+            "x": 34084,
+            "y": 35788
+          },
+          {
+            "x": 35328,
+            "y": 34940
+          },
+          {
+            "x": 35904,
+            "y": 35860
+          },
+          {
+            "x": 34640,
+            "y": 36460
+          }
+        ]
+      }
     },
     {
       "objectId": 91094,
@@ -71,7 +203,29 @@
       "z": -3624,
       "heading": 0,
       "respawnDelaySeconds": 30,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3764,
+        "maxZ": -3544,
+        "nodes": [
+          {
+            "x": 34084,
+            "y": 35788
+          },
+          {
+            "x": 35328,
+            "y": 34940
+          },
+          {
+            "x": 35904,
+            "y": 35860
+          },
+          {
+            "x": 34640,
+            "y": 36460
+          }
+        ]
+      }
     },
     {
       "objectId": 91095,
@@ -81,7 +235,29 @@
       "z": -3632,
       "heading": 0,
       "respawnDelaySeconds": 30,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3764,
+        "maxZ": -3544,
+        "nodes": [
+          {
+            "x": 34084,
+            "y": 35788
+          },
+          {
+            "x": 35328,
+            "y": 34940
+          },
+          {
+            "x": 35904,
+            "y": 35860
+          },
+          {
+            "x": 34640,
+            "y": 36460
+          }
+        ]
+      }
     },
     {
       "objectId": 91096,
@@ -91,7 +267,29 @@
       "z": -3672,
       "heading": 0,
       "respawnDelaySeconds": 30,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3764,
+        "maxZ": -3544,
+        "nodes": [
+          {
+            "x": 34084,
+            "y": 35788
+          },
+          {
+            "x": 35328,
+            "y": 34940
+          },
+          {
+            "x": 35904,
+            "y": 35860
+          },
+          {
+            "x": 34640,
+            "y": 36460
+          }
+        ]
+      }
     },
     {
       "objectId": 91097,
@@ -101,7 +299,37 @@
       "z": -3616,
       "heading": 0,
       "respawnDelaySeconds": 180,
-      "respawnRandomSeconds": 0
+      "respawnRandomSeconds": 0,
+      "territory": {
+        "minZ": -3776,
+        "maxZ": -3376,
+        "nodes": [
+          {
+            "x": 34528,
+            "y": 61768
+          },
+          {
+            "x": 37484,
+            "y": 60576
+          },
+          {
+            "x": 38256,
+            "y": 62488
+          },
+          {
+            "x": 37548,
+            "y": 64008
+          },
+          {
+            "x": 35840,
+            "y": 64156
+          },
+          {
+            "x": 34440,
+            "y": 63312
+          }
+        ]
+      }
     }
   ]
 }

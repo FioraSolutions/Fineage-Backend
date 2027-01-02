@@ -91766,8 +91766,9 @@
       "soulshots": 0,
       "spiritshots": 0,
       "sellable": false,
-      "dropable": true,
-      "destroyable": true,
+      "dropable": false,
+      "destroyable": false,
+      "depositable": false,
       "tradeable": false
     },
     {
@@ -96993,8 +96994,9 @@
       "soulshots": 0,
       "spiritshots": 0,
       "sellable": false,
-      "dropable": true,
-      "destroyable": true,
+      "dropable": false,
+      "destroyable": false,
+      "depositable": false,
       "tradeable": false
     },
     {

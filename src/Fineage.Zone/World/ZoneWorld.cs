@@ -34,6 +34,7 @@ using System.Reflection;
 using Fineage.Zone.Simulation;
 using Fineage.Zone.Security;
 using Fineage.Zone.CursedWeapons;
+using Fineage.Zone.FourSepulchers;
 using Fineage.Net.Host;
 
 namespace Fineage.Zone.World;
@@ -158,10 +159,15 @@ public sealed partial class ZoneWorld
     readonly ZoneRates _rates;
     readonly DropRates _dropRates;
     readonly LoadTestCombatSettings _loadTestCombat;
+    readonly AttackWireSettings _attackWireSettings;
+    readonly AttackSplashWireSnapshot _attackSplashWire;
     readonly WorldAffinity _affinity = new();
     readonly SimulationSyncIoGuard _syncIo;
     readonly bool _forbidSyncAccountStoreOnSimulationThread;
     readonly CharacterPersistWorker _snapshots;
+    readonly ClanWorldPersistWorker _clanWorldPersist;
+    readonly ZoneClanWorldPersist _clanWorld;
+    readonly AccountSessionLeaseService _sessionLeases;
     readonly IAppliedCommandReleaseObserver? _appliedCommandReleaseObserver;
     EconomyPersistService? _economyPersist;
     /// <summary>
@@ -308,7 +314,9 @@ public sealed partial class ZoneWorld
         int? playerSpawnProtectionSeconds = null,
         bool forbidSyncAccountStoreOnSimulationThread = false,
         int economyPersistQueueCapacity = EconomyPersistService.DefaultQueueCapacity,
-        SkillHotCatalog? skillHots = null)
+        SkillHotCatalog? skillHots = null,
+        AttackWireSettings? attackWireSettings = null,
+        FourSepulchersManager? fourSepulchers = null)
     {
         ArgumentNullException.ThrowIfNull(adminPolicy);
 
@@ -359,6 +367,9 @@ public sealed partial class ZoneWorld
             ? null
             : SimulationGuardedAccountStore.Wrap(accounts, _syncIo, _forbidSyncAccountStoreOnSimulationThread);
         _snapshots = new CharacterPersistWorker(_accounts);
+        _clanWorldPersist = new ClanWorldPersistWorker(_accounts);
+        _clanWorld = new ZoneClanWorldPersist(_clanWorldPersist);
+        _sessionLeases = new AccountSessionLeaseService(_accounts);
         _persist = new ZoneCharacterPersist(_accounts, _snapshots);
         // Boot-time config supplied explicitly by the composition root; ZoneWorld never reads the environment.
         // Not settable properties: a process-wide env var mutated mid-run must not retune a live world.
@@ -370,6 +381,8 @@ public sealed partial class ZoneWorld
         _seasonalEvents = seasonalEvents ?? Fineage.Zone.SeasonalEvents.SeasonalEventHost.LoadDefault();
         _rates = rates ?? ZoneRates.FromEnvironment();
         _loadTestCombat = loadTestCombat ?? throw new ArgumentNullException(nameof(loadTestCombat));
+        _attackWireSettings = attackWireSettings ?? AttackWireSettings.FromEnvironment();
+        _attackSplashWire = new AttackSplashWireSnapshot(_attackWireSettings);
         _dropRates = dropRates ?? _rates.AsDropRates();
         _activeMapId = string.IsNullOrWhiteSpace(activeMapId) ? SpawnCatalog.DefaultMapId : activeMapId.Trim();
         _enchantRates = enchantRates ?? EnchantRates.Default;
@@ -482,8 +495,9 @@ public sealed partial class ZoneWorld
         }
         else
         {
-            // Custom geo (tests): skip door/water collision tables; rule polygons still come from the datapack.
-            Doors = DoorTable.Empty;
+            // Custom geo (tests): skip water collision when no region geodata; still load door rows so clan-hall
+            // manager NPCs resolve HallNearNpc / PlayerInsideHallArea (metadata is unrelated to GeoEngine).
+            Doors = SharedDoors.Value;
             Water = WaterZones.Empty;
         }
 
@@ -526,6 +540,7 @@ public sealed partial class ZoneWorld
         InitRaidBossPoints(raidBossPoints);
         InitPcCafe(null, null);
         RegisterStateShutdownFlushes();
+        InitFourSepulchers(fourSepulchers);
     }
 
     /// <summary>Bypass handlers. A later <see cref="BypassRegistry.Register"/> replaces a stub.</summary>

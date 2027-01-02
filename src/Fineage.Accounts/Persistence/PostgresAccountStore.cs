@@ -51,6 +51,7 @@ public sealed partial class PostgresAccountStore : IAccountStore, IDisposable
         var dataSource = PostgresConnectionStrings.CreateDataSource(connectionString);
         try
         {
+            using var bootHotPostgres = AccountsSimulationThreadGuard.EnterBootHotPostgresScope();
             // Normalized tables are the character-domain SoT (FindById reads SQL). Reprojecting
             // from store_snapshot on every Open would let a stale Login/Zone JSON wipe live rows
             // (Claude B9).
@@ -225,10 +226,10 @@ public sealed partial class PostgresAccountStore : IAccountStore, IDisposable
     /// nothing but a place in the queue. On enter-world that queue was behind every logout write in the process:
     /// 23 handler threads sat in <c>GetLanguage</c> waiting for the gate during a reconnect storm.
     /// </summary>
-    /// <summary>Opens a pooled connection and records a sim-thread observability event when the zone step marker is active.</summary>
+    /// <summary>Opens a pooled connection; throws when the zone simulation marker is active (#1589).</summary>
     NpgsqlConnection OpenPgConnection([CallerMemberName] string operation = "")
     {
-        AccountsSimulationThreadGuard.ReportPostgresAccess(operation);
+        AccountsSimulationThreadGuard.AssertHotPostgresNotOnSimulationThread(operation);
         return _dataSource.OpenConnection();
     }
 

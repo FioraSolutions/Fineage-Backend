@@ -164,9 +164,9 @@ public sealed class ZoneBlowSkillParityTests
         int physicalSkill = ZoneCombat.PhysicalSkillDamage(pAtk, pDef, 656d, soulshot: false, crit: false);
         Assert.True(physicalSkill > 0, "the physical skill formula is what the pre-fix NPC branch always applied");
 
-        // Roll 0 lands. Mobius calcBlowDamage with no soulshot, no crit (baseCritRate 0), no shield, no Lethal
-        // (full/half 0), attacker not playable so no PvP term, proximity front = 1, random multiplier 1.00:
-        //   damage = 77 · (power 656 + P.Atk) / P.Def
+        // Roll 0 lands. aCis calcBlowDamage with no soulshot, no crit (baseCritRate 0), no shield, no Lethal
+        // (full/half 0), attacker not playable so no PvP term, random multiplier 1.00:
+        //   damage = power 656 · 70 / P.Def (no P.Atk term)
         // Lethal contributes no HP here: Lethal.java writes CP/HP on the victim, never extra HP in the damage number.
         rolls.Reset();
         rolls.Under100.Enqueue(0);          // skill-chance threshold
@@ -179,11 +179,11 @@ public sealed class ZoneBlowSkillParityTests
         // Skill 4067 has a 6 s reuse written at the cast start, so the next skill-chance instant is the tick past it.
         await TickUntilAsync(kit, 7_000);
 
-        int expected = (int)(77d * (656d + pAtk) / pDef);
+        int expected = (int)(656d * ZoneCombat.AcisBlowDamageCoefficient / pDef);
         int dealt = hpBefore - victim.CurHp;
         Assert.True(expected == dealt,
-            $"expected blow damage {expected} (77·(656+{pAtk})/{pDef}), got {dealt}");
-        // 77·(power + P.Atk)/P.Def is calcBlowDamage; 76·(power + P.Atk)/P.Def is the physical skill formula.
+            $"expected blow damage {expected} (656·70/{pDef}), got {dealt}");
+        // 656·70/P.Def is aCis calcBlowDamage; 76·(power + P.Atk)/P.Def is the physical skill formula.
         Assert.NotEqual(physicalSkill, dealt);
     }
 
@@ -238,25 +238,24 @@ public sealed class ZoneBlowSkillParityTests
         rolls.Under100.Enqueue(0);
         rolls.Spread.Enqueue(0);
         rolls.Under1000.Enqueue(999);
-        rolls.UnderMillion.Enqueue(0);
+        rolls.Under1000.Enqueue(0); // aCis calcLethalHit: full band (per-mille roll < calcLethal)
 
         Assert.Null(await kit.World.TrySkillUseAsync(attackerSession, Backstab, t.ObjectId, CancellationToken.None));
         await TickUntilPlayerSkillHitAsync(kit, a, Backstab);
 
-        // calcBackstabDamage: base = 77·(power 1107 + pAtk)/pDef · ss1.00; then
-        // · CRITICAL_DAMAGE (the attacker's critDmg) · proximity 1.2 (behind) · PVP_PHYS_SKILL_DMG 1.1,
-        // with the defence multiplied by the victim's PVP_PHYS_SKILL_DEF (1.00 with no such buff).
-        double pAtk = kit.World.PlayerStats(a).PAtkPrecise;
+        // aCis calcBlowDamage: power · CRITICAL_DAMAGE · halved CRITICAL_DAMAGE_POS · 70/pDef, then PVP_PHYS_SKILL_DMG.
         double pDef = kit.World.PlayerStats(t).PDefPrecise;
-        double expected = 77d * (1107d + pAtk) / pDef * kit.World.PlayerStats(a).CritDmg * 1.2 * 1.1;
+        var atk = kit.World.PlayerStats(a);
+        double critProduct = atk.CritDmg; // AttackerBlowStats folds positional cAtkPos into CritDamageMod behind target.
+        double expected = 1107d * critProduct * ZoneCombat.AcisBlowDamageCoefficient / pDef * 1.1;
         int expectedDamage = (int)expected;
-        // The PvP term is real, not a 1× placeholder: without Duelist Spirit's PVP_PHYS_SKILL_DMG the blow is 1/1.1.
-        int withoutPvpBonus = (int)(77d * (1107d + pAtk) / pDef * kit.World.PlayerStats(a).CritDmg * 1.2);
+        int withoutPvpBonus = (int)(1107d * critProduct * ZoneCombat.AcisBlowDamageCoefficient / pDef);
         Assert.NotEqual(withoutPvpBonus, expectedDamage);
 
-        Assert.True(t.CurCp == 1 && t.CurHp == 1,
-            $"Lethal full must write CP and HP to 1, got cp={t.CurCp} hp={t.CurHp} (blow damage {expectedDamage}, " +
-            $"maxCp={t.MaxCp})");
+        Assert.Equal(1, t.CurCp);
+        Assert.True(t.CurHp > 1,
+            $"Backstab lethal1 only (no fullLethal in data): CP to 1, HP from blow row only, got cp={t.CurCp} hp={t.CurHp} " +
+            $"(blow damage {expectedDamage}, maxCp={t.MaxCp})");
         Assert.Equal(1_000, t.MaxCp);
         AssertRecorderDamage(rec, t.ObjectId, expectedDamage);
         Assert.True(expectedDamage > 0);
@@ -294,13 +293,13 @@ public sealed class ZoneBlowSkillParityTests
         var catalog = SkillCombatCatalog.LoadDefault();
         Assert.True(catalog.TryGet(LethalShot, out var combat));
         Assert.Null(combat.Blow);
-        Assert.Equal((6, 2), (combat.FullLethal, combat.HalfLethal));
+        Assert.True(combat.FullLethal > 0 && combat.HalfLethal > 0);
 
-        // The physical-skill evasion and crit rolls are 0 on this pair; the Lethal roll lands at 0 ‰ (full).
+        // The physical-skill evasion and crit rolls are scripted; the Lethal roll uses aCis <c>Rnd(1000) &lt; calcLethal</c>.
         rolls.Reset();
         rolls.Under1000.Enqueue(999);   // calcCrit: 999 ‰, above the 100 ‰ base crit rate → no crit
         rolls.Under100.Enqueue(100);    // calcPhysicalSkillEvasion → no dodge
-        rolls.UnderMillion.Enqueue(0);  // Lethal: 0.0 % < fullLethal 6 % → full
+        rolls.Under1000.Enqueue(0);     // calcLethalHit full band
 
         Assert.Null(await kit.World.TrySkillUseAsync(attackerSession, LethalShot, t.ObjectId, CancellationToken.None));
         await TickUntilPlayerSkillHitAsync(kit, a, LethalShot);
@@ -338,11 +337,12 @@ public sealed class ZoneBlowSkillParityTests
         kit.World.MoveAoiNow(a.ObjectId, -30, 0);
         kit.World.MoveAoiNow(t.ObjectId, 0, 0);
 
-        // 7.0 % is past fullLethal 6 and below 6 + halfLethal 2 → half.
+        // Full lethal roll misses (≥ calcLethal full), half roll lands (< calcLethal half).
         rolls.Reset();
         rolls.Under1000.Enqueue(999);   // calcCrit: no crit
         rolls.Under100.Enqueue(100);    // calcPhysicalSkillEvasion: no dodge
-        rolls.UnderMillion.Enqueue(70_000);
+        rolls.Under1000.Enqueue(500);   // full lethal miss
+        rolls.Under1000.Enqueue(5);     // half lethal hit
 
         Assert.Null(await kit.World.TrySkillUseAsync(attackerSession, LethalShot, t.ObjectId, CancellationToken.None));
         await TickUntilPlayerSkillHitAsync(kit, a, LethalShot);
@@ -359,11 +359,9 @@ public sealed class ZoneBlowSkillParityTests
     /// The damage path rolls it (<see cref="ZoneWorld.RollSkillDamage"/>) and the barrier applies that outcome; the
     /// payload pass that follows skips the same row because <c>skill-combat.json</c> owns the skill's damage.
     /// <para>
-    /// The scripted rolls make a second roll visible: the skill draws <c>Next(1_000_000)</c> once for its own Lethal
-    /// (0 ‰ → full). If the payload pass rolled it again the queue would be empty, the fallback draw would be 0 as
-    /// well, and the victim would be on 1 HP — so the test makes the first roll <em>miss</em> (half-lethal band only)
-    /// and leaves a full-lethal value queued for any second draw: a victim left with HP above 1 is the proof that the
-    /// payload pass did not roll again.
+    /// The scripted rolls make a second lethal <c>Next(1000)</c> visible: the damage path draws once for half lethal.
+    /// If the payload pass rolled again the spare full-lethal value would be consumed and HP would hit 1 — so the test
+    /// makes the first draw a half hit and leaves a full-lethal value queued.
     /// </para>
     /// </summary>
     [Fact]
@@ -387,13 +385,12 @@ public sealed class ZoneBlowSkillParityTests
         kit.World.MoveAoiNow(a.ObjectId, -30, 0);
         kit.World.MoveAoiNow(t.ObjectId, 0, 0);
 
-        // Lethal Shot is fullLethal 6 / halfLethal 2: 7.0 % is the half band. A second roll of the same row would
-        // take the next queued value (0 ‰ → full) and put HP on 1.
         rolls.Reset();
         rolls.Under1000.Enqueue(999);   // calcCrit: no crit
         rolls.Under100.Enqueue(100);    // calcPhysicalSkillEvasion: no dodge
-        rolls.UnderMillion.Enqueue(70_000); // the skill's own Lethal: half, CP only
-        rolls.UnderMillion.Enqueue(0);      // a second roll of the same row would be a full lethal
+        rolls.Under1000.Enqueue(500);   // full lethal miss
+        rolls.Under1000.Enqueue(5);     // half lethal hit
+        rolls.Under1000.Enqueue(0);     // spare full draw if the payload pass rolled Lethal again
 
         Assert.Null(await kit.World.TrySkillUseAsync(attackerSession, LethalShot, t.ObjectId, CancellationToken.None));
         await TickUntilPlayerSkillHitAsync(kit, a, LethalShot);
@@ -402,8 +399,8 @@ public sealed class ZoneBlowSkillParityTests
         Assert.True(t.CurHp > 1,
             $"the Lethal row of a damage skill rolled once (half), not twice: a second roll would be full and leave " +
             $"HP at 1, got hp={t.CurHp}/{t.MaxHp}");
-        // The full-lethal value is still queued: nothing drew it, i.e. the payload pass did not roll the same row again.
-        Assert.Single(rolls.UnderMillion);
+        // The spare full-lethal draw is still queued: the payload pass did not roll Lethal again.
+        Assert.Single(rolls.Under1000);
     }
 
     /// <summary>
@@ -433,7 +430,7 @@ public sealed class ZoneBlowSkillParityTests
         Assert.False(catalog.TryGet(BanishUndead, out _), "405 has no damage row: its Lethal is a pure payload");
 
         rolls.Reset();
-        rolls.UnderMillion.Enqueue(0);   // Lethal: 0.00 % < fullLethal 25 % → full
+        rolls.Under1000.Enqueue(0);   // calcLethalHit full band
         Assert.Null(await kit.World.TrySkillUseAsync(session, BanishUndead, mob.ObjectId, CancellationToken.None));
         await TickUntilPlayerSkillHitAsync(kit, caster, BanishUndead);
 
@@ -452,7 +449,8 @@ public sealed class ZoneBlowSkillParityTests
     {
         var rolls = Rolls();
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, geo: GeoEngine.Empty, combatRandom: rolls);
-        var (ownerSession, owner) = await kit.EnterAsync(classId: 25, race: 0, level: 40);
+        var (ownerSession, owner) = await kit.EnterAsync(classId: 25, race: 0, level: 40,
+            x: NetTestKit.CombatX, y: NetTestKit.CombatY, z: NetTestKit.CombatZ);
         owner.KnownSkills[SummonKatTheCat] = 1;
         owner.Inventory!.Add(CrystalD, 10);
         owner.CurMp = owner.MaxMp = 5_000;
@@ -469,7 +467,8 @@ public sealed class ZoneBlowSkillParityTests
         // lands, exactly as on the player case: give it a bar far above one hit and only the outcome moves it.
         summon.MaxHp = summon.CurHp = 100_000;
 
-        var (attackerSession, a) = await kit.EnterAsync(classId: HumanClasses.Fighter, x: -600, y: 0);
+        var (attackerSession, a) = await kit.EnterAsync(classId: HumanClasses.Fighter,
+            x: NetTestKit.CombatX - 600, y: NetTestKit.CombatY, z: NetTestKit.CombatZ);
         a.KnownSkills[LethalShot] = 1;
         a.CurMp = a.MaxMp = 5_000;
         var bag = a.Inventory!;
@@ -483,7 +482,7 @@ public sealed class ZoneBlowSkillParityTests
         rolls.Reset();
         rolls.Under1000.Enqueue(999);   // no crit
         rolls.Under100.Enqueue(100);    // no dodge
-        rolls.UnderMillion.Enqueue(0);  // full lethal
+        rolls.Under1000.Enqueue(0);  // full lethal
 
         // Mobius isAutoAttackable answers false for a summon whose owner is not flagged, so an offensive cast on it
         // needs the Ctrl press — the same gate the client applies when it sends RequestMagicSkillUse.
