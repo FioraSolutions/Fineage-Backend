@@ -43,5 +43,12 @@ public sealed class ZoneGameTime
 
     public int GameHour(long unixMsNow) => GameMinutes(unixMsNow) / 60;
 
+    /// <summary>In-game days elapsed since <see cref="_referenceMidnightUnixMs"/>.</summary>
+    public int GameDay(long unixMsNow)
+    {
+        long elapsed = unixMsNow - _referenceMidnightUnixMs;
+        return (int)(elapsed / MillisPerIgDay);
+    }
+
     public bool IsNight(long unixMsNow) => GameHour(unixMsNow) < NightUntilHour;
 }
