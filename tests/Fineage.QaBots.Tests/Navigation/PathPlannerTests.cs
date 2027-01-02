@@ -64,6 +64,36 @@ public sealed class PathPlannerTests
     }
 
     [Fact]
+    public void VerifyMoveCheckLegs_local_astar_bridge_does_not_stack_overflow()
+    {
+        GeoEngine geo = QaGeoTestGate.RequireEngine();
+        Environment.SetEnvironmentVariable("FINEAGE_GEODATA_DIR", QaGeoPathProbe.FindGeoDir());
+        var planner = new PathPlanner(geo);
+        int gkz = QaGeoEngine.SnapGroundZ(-84108, 244604, -3728);
+        PathPlanResult plan = planner.Plan(
+            -71338,
+            258271,
+            QaGeoEngine.SnapGroundZ(-71338, 258271, -3104),
+            PathGoal.InteractionRange(-84108, 244604, gkz),
+            allowHeavySearch: true);
+        Assert.Equal(PathPlanStatus.Found, plan.Status);
+        Assert.True(plan.Waypoints.Count > 1);
+        Assert.True(LegsClear(geo, plan.Waypoints));
+
+        var polylineWithBlockedLeg = new List<(int X, int Y, int Z)>
+        {
+            (-71338, 258271, -3104),
+            (-71496, 258088, -3096),
+            (-73409, 256043, -3120),
+        };
+        IReadOnlyList<(int X, int Y, int Z)>? verified = null;
+        Exception? overflow = Record.Exception(() => verified = planner.DebugVerifyLegs(polylineWithBlockedLeg));
+        Assert.Null(overflow);
+        Assert.NotNull(verified);
+        Assert.True(verified!.Count >= 2);
+    }
+
+    [Fact]
     public void Every_smoothed_leg_passes_move_check()
     {
         GeoEngine geo = QaGeoTestGate.RequireEngine();

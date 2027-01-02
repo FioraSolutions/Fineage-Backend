@@ -320,9 +320,17 @@ public sealed class PathPlanner
                     AppendSegment(merged, bridge);
                 else
                 {
-                    PathPlanResult bridgeA = PlanLocalAStar(head.X, head.Y, head.Z, PathGoal.Point(tail[0].X, tail[0].Y, tail[0].Z), 50_000, ct);
-                    if (bridgeA is { Status: PathPlanStatus.Found, Waypoints.Count: > 1 })
-                        AppendSegment(merged, bridgeA.Waypoints.ToList());
+                    List<(int X, int Y, int Z)>? bridgeWaypoints = SearchLocalAStarWaypoints(
+                        head.X,
+                        head.Y,
+                        head.Z,
+                        PathGoal.Point(tail[0].X, tail[0].Y, tail[0].Z),
+                        50_000,
+                        ct,
+                        out _,
+                        out PathPlanStatus bridgeStatus);
+                    if (bridgeStatus == PathPlanStatus.Found && bridgeWaypoints is { Count: > 1 })
+                        AppendSegment(merged, bridgeWaypoints);
                 }
             }
 
@@ -394,13 +402,24 @@ public sealed class PathPlanner
         return true;
     }
 
-    PathPlanResult PlanLocalAStar(int ox, int oy, int oz, PathGoal goal, int maxNodes, CancellationToken ct)
+    /// <summary>Layer A* only: no <see cref="FinalizeRoute"/> / <see cref="VerifyMoveCheckLegs"/> (safe for verify bridges).</summary>
+    List<(int X, int Y, int Z)>? SearchLocalAStarWaypoints(
+        int ox,
+        int oy,
+        int oz,
+        PathGoal goal,
+        int maxNodes,
+        CancellationToken ct,
+        out int expandedNodes,
+        out PathPlanStatus status)
     {
+        expandedNodes = 0;
+        status = PathPlanStatus.Unreachable;
         int gz = SnapZ(goal.X, goal.Y, goal.Z);
         int startGx = GeoEngine.GeoX(ox), startGy = GeoEngine.GeoY(oy);
         int startLayer = _geo.ResolveLayerIndex(ox, oy, oz);
         if (!_geo.TryGetLayerAt(ox, oy, startLayer, out GeoCellLayer startCell))
-            return PathPlanResult.Unreachable();
+            return null;
         int tgx = GeoEngine.GeoX(goal.X), tgy = GeoEngine.GeoY(goal.Y);
         var open = new PriorityQueue<NodeKey, float>();
         var bestCost = new Dictionary<NodeKey, float>();
@@ -415,7 +434,12 @@ public sealed class PathPlanner
         {
             ct.ThrowIfCancellationRequested();
             if (expansions >= maxNodes)
-                return PathPlanResult.LimitReached(expansions);
+            {
+                expandedNodes = expansions;
+                status = PathPlanStatus.LimitReached;
+                return null;
+            }
+
             if (!bestCost.TryGetValue(current, out float gScore) || !closed.Add(current))
                 continue;
             if (!_geo.TryGetLayerAt(GeoEngine.WorldX(current.Gx), GeoEngine.WorldY(current.Gy), current.Layer, out GeoCellLayer cur))
@@ -431,13 +455,25 @@ public sealed class PathPlanner
             ExpandNeighbors(current, cur, gScore, goal, gz, tgx, tgy, open, bestCost, parents, closed);
         }
 
+        expandedNodes = expansions;
         if (found is null)
-            return PathPlanResult.Unreachable();
+            return null;
         var raw = ReconstructCellPath(found.Value, parents, startKey, startCell.WorldZ);
         var smoothed = SmoothPath(raw, ox, oy, oz);
         if (smoothed.Count == 0)
+            return null;
+        status = PathPlanStatus.Found;
+        return smoothed;
+    }
+
+    PathPlanResult PlanLocalAStar(int ox, int oy, int oz, PathGoal goal, int maxNodes, CancellationToken ct)
+    {
+        List<(int X, int Y, int Z)>? waypoints = SearchLocalAStarWaypoints(ox, oy, oz, goal, maxNodes, ct, out int expansions, out PathPlanStatus searchStatus);
+        if (searchStatus == PathPlanStatus.LimitReached)
+            return PathPlanResult.LimitReached(expansions);
+        if (waypoints is null || waypoints.Count == 0)
             return PathPlanResult.Unreachable();
-        PathPlanResult finalized = FinalizeRoute(smoothed, goal, ox, oy, oz);
+        PathPlanResult finalized = FinalizeRoute(waypoints, goal, ox, oy, oz);
         return finalized.Status == PathPlanStatus.Found
             ? PathPlanResult.Found(finalized.Waypoints, expansions)
             : finalized;
@@ -802,19 +838,22 @@ public sealed class PathPlanner
             if (Distance2d(from.X, from.Y, target.X, target.Y) > 8000)
                 return null;
 
-            PathPlanResult localBridge = PlanLocalAStar(
+            var bridgeGoal = PathGoal.Point(target.X, target.Y, target.Z);
+            List<(int X, int Y, int Z)>? bridgeWaypoints = SearchLocalAStarWaypoints(
                 from.X,
                 from.Y,
                 from.Z,
-                PathGoal.Point(target.X, target.Y, target.Z),
+                bridgeGoal,
                 maxNodes: 50_000,
-                CancellationToken.None);
-            if (localBridge is not { Status: PathPlanStatus.Found, Waypoints.Count: > 1 })
+                CancellationToken.None,
+                out _,
+                out PathPlanStatus bridgeStatus);
+            if (bridgeStatus != PathPlanStatus.Found || bridgeWaypoints is not { Count: > 1 })
                 return null;
 
-            for (int b = 1; b < localBridge.Waypoints.Count; b++)
+            for (int b = 1; b < bridgeWaypoints.Count; b++)
             {
-                var step = localBridge.Waypoints[b];
+                var step = bridgeWaypoints[b];
                 var fromPt = result[^1];
                 _geo.MoveCheck(fromPt.X, fromPt.Y, fromPt.Z, step.X, step.Y, step.Z, out bool stepBlocked, _doors);
                 if (stepBlocked)
