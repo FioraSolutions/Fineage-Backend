@@ -159,55 +159,6 @@ public sealed partial class ZoneWorld
         return FinishUnhandledScriptPage(session, player, npc, "ValakasTeleporters", evt, "unknown event");
     }
 
-    string? PaganTeleportersBypass(ZoneSession session, ZoneEntity player, ZoneEntity npc, string scriptEvent)
-    {
-        var rules = NpcScriptAreas.PaganTeleporters;
-        if (!rules.NpcIds.Contains(npc.NpcId))
-            return FinishUnhandledScriptPage(session, player, npc, "PaganTeleporters", scriptEvent, "wrong npc");
-
-        string evt = (scriptEvent ?? "").Trim();
-        if (evt.Length > 0)
-            return FinishUnhandledScriptPage(session, player, npc, "PaganTeleporters", evt, "unknown event");
-
-        if (rules.MirrorTeleports.TryGetValue(npc.NpcId, out var mirror))
-        {
-            Relocate(player, mirror.X, mirror.Y, mirror.Z);
-            return null;
-        }
-
-        var inventory = player.Inventory;
-        if (inventory == null)
-            return FinishUnhandledScriptPage(session, player, npc, "PaganTeleporters", evt, "no inventory");
-
-        switch (npc.NpcId)
-        {
-            case 32034:
-                if (inventory.CountOf(rules.VisitorsMarkItemId) < 1
-                    && inventory.CountOf(rules.FadedVisitorsMarkItemId) < 1
-                    && inventory.CountOf(rules.PagansMarkItemId) < 1)
-                    return SendNpcScriptFolderPage(session, player, npc, "teleporter", "noItem.htm");
-                OpenNpcScriptDoor(rules.RoseGateDoorId, rules.DoorCloseMs);
-                return SendNpcScriptFolderPage(session, player, npc, "teleporter", "FadedMark.htm");
-            case 32035:
-                OpenNpcScriptDoor(rules.RoseGateDoorId, rules.DoorCloseMs);
-                return SendNpcScriptFolderPage(session, player, npc, "teleporter", "FadedMark.htm");
-            case 32036:
-                if (inventory.CountOf(rules.PagansMarkItemId) < 1)
-                    return SendNpcScriptFolderPage(session, player, npc, "teleporter", "noMark.htm");
-                foreach (int doorId in rules.InnerGateDoorIds)
-                    OpenNpcScriptDoor(doorId, rules.DoorCloseMs);
-                return SendNpcScriptFolderPage(session, player, npc, "teleporter", "openDoor.htm");
-            case 32037:
-                foreach (int doorId in rules.InnerGateDoorIds)
-                    OpenNpcScriptDoor(doorId, rules.DoorCloseMs);
-                return SendNpcScriptFolderPage(session, player, npc, "teleporter", "FadedMark.htm");
-        }
-
-        if (rules.TalkPages.TryGetValue(npc.NpcId, out var pages))
-            return SendNpcScriptFolderPage(session, player, npc, "teleporter", pages.OkPage);
-        return FinishUnhandledScriptPage(session, player, npc, "PaganTeleporters", evt, "no talk page");
-    }
-
     string? BaiumBypass(ZoneSession session, ZoneEntity player, ZoneEntity npc, string scriptEvent)
     {
         var rules = NpcScriptAreas.BaiumEntry;
