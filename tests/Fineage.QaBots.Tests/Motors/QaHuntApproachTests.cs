@@ -41,7 +41,7 @@ public sealed class QaHuntApproachTests
         (int x, int y, int z) = QaHuntApproach.ResolveApproachAnchor(ctx, snap, 18342);
 
         var hunt = HuntingGroundSelector.ResolveHuntTarget(snap.X, snap.Y, snap.Z, snap.Level, "ti_gremlins");
-        Assert.True(Fineage.QaBots.Tests.Geo.MageExitWalkAssert.ProgressTowardOutdoorMob(snap.X, snap.Y, snap.Z, hunt));
+        Assert.False(QaTiMageStarterPeace.Contains(hunt.AnchorX, hunt.AnchorY, hunt.AnchorZ));
         Assert.Equal(hunt.AnchorX, x);
         Assert.Equal(hunt.AnchorY, y);
         Assert.NotEqual((snap.X, snap.Y, snap.Z), (x, y, z));
