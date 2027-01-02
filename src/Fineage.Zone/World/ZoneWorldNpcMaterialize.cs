@@ -160,6 +160,7 @@ public sealed partial class ZoneWorld
         AssignEntityWireLife(entity);
         _byId.Add(entity.ObjectId, entity);
         _aoi.Enter(entity.ObjectId, entity.X, entity.Y);
+        ApplyAttackableAiScriptOnRegister(entity);
         return entity;
     }
 

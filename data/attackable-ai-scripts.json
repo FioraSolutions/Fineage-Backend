@@ -1,0 +1,35 @@
+{
+  "reference": "aCis Interlude C6 L2AttackableAIScript group templates (#1734). NPC id lists pinned from ai/group_template/SeeThroughSilentMove and Monastery (L2J/aCis datapack lineage).",
+  "scripts": [
+    {
+      "id": "SeeThroughSilentMove",
+      "pipeline": "see_through_silent_move",
+      "status": "implemented",
+      "acisRef": "ai/group_template/SeeThroughSilentMove",
+      "note": "aCis onSpawn sets L2Attackable.setSeeThroughSilentMove(true). Interlude C6 MOBIDS (ToI angels, Antharas whelps, FoG Blood Queens, Primeval, Baium room elites).",
+      "npcIds": [
+        18001,
+        18002,
+        22199,
+        22215,
+        22216,
+        22217,
+        22327,
+        29009,
+        29010,
+        29011,
+        29012,
+        29013
+      ]
+    },
+    {
+      "id": "Monastery",
+      "pipeline": "monastery",
+      "status": "implemented",
+      "acisRef": "ai/group_template/Monastery",
+      "note": "Monks ignore unarmed players; armed players trigger NpcSay + hate. mobs1 onAggroRangeEnter/onSpawn/onSpellFinished; mobs2 onSkillSee AGGDAMAGE.",
+      "monasteryWeaponGateNpcIds": [22124, 22125, 22126, 22127, 22129],
+      "monasteryAggDamageReactionNpcIds": [22134, 22135]
+    }
+  ]
+}

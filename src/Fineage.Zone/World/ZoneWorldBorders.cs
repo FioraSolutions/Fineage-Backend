@@ -159,20 +159,25 @@ public sealed partial class ZoneWorld
                 }
                 else
                 {
-                    candidates.Sort(static (a, b) => a.ObjectId.CompareTo(b.ObjectId));
-                    foreach (var p in candidates)
+                    if (AttackableAiScripts.MonasteryWeaponGate(npc.NpcId))
+                        TryMonasteryWeaponGateScan(npc, now, aggroRange, owned, candidates);
+                    else
                     {
-                        if (!p.AggroTarget || p.InstanceId != npc.InstanceId)
-                            continue;
-                        if (QuestMachine.IsAlliedWith(npc.NpcId, p.Alliance))
-                            continue;
-                        if (!ZoneCombat.WithinProactiveAggroRange(npc.X, npc.Y, npc.Z, p.X, p.Y, p.Z, aggroRange))
-                            continue;
-                        if (!CanSeePoint(npc, p.X, p.Y, p.Z))
-                            continue;
-                        ZoneHotPathLogs.AggroOnPlayer(npc.ObjectId, npc.Name, p.ObjectId, aggroRange);
-                        Post(new HateMessage(npc.ObjectId, p.ObjectId, 1));
-                        break;
+                        candidates.Sort(static (a, b) => a.ObjectId.CompareTo(b.ObjectId));
+                        foreach (var p in candidates)
+                        {
+                            if (!p.AggroTarget || p.InstanceId != npc.InstanceId)
+                                continue;
+                            if (QuestMachine.IsAlliedWith(npc.NpcId, p.Alliance))
+                                continue;
+                            if (!_byId.TryGetValue(p.ObjectId, out var live))
+                                continue;
+                            if (!MonsterProactivePlayerTarget(npc, live, aggroRange))
+                                continue;
+                            ZoneHotPathLogs.AggroOnPlayer(npc.ObjectId, npc.Name, p.ObjectId, aggroRange);
+                            Post(new HateMessage(npc.ObjectId, p.ObjectId, 1));
+                            break;
+                        }
                     }
                 }
 
