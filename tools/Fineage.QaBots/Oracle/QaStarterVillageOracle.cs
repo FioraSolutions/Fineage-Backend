@@ -23,7 +23,7 @@ public static class QaStarterVillageOracle
             return "Orc Village";
 
         if (QaTiMageStarterPeace.Contains(x, y, z)
-            || IsTalkingIslandHallInterior(x, y, z)
+            || IsInsideTalkingIslandHallInterior(x, y, z)
             || QaPeaceZoneIndex.IsInsideZoneNamePrefix(x, y, z, "talking_island_"))
             return "Talking Island";
 
@@ -33,10 +33,20 @@ public static class QaStarterVillageOracle
         return null;
     }
 
-    static bool IsTalkingIslandHallInterior(int x, int y, int z) =>
+    public static bool IsInsideTalkingIslandHallInterior(int x, int y, int z) =>
         z is >= -3116 and <= -3090
         && x is >= -71450 and <= -71300
         && y is >= 258220 and <= 258400;
+
+    /// <summary>Cedric training hall interior plus gremlin yard (spawn-table scope only; navigation uses geo paths).</summary>
+    public static bool IsInTalkingIslandCedricTrainingArea(int x, int y, int z)
+    {
+        if (IsInsideTalkingIslandHallInterior(x, y, z))
+            return true;
+        if (z < -3160 || z > -3070)
+            return false;
+        return x >= -71_600 && x <= -70_900 && y >= 258_150 && y <= 258_650;
+    }
 
     static bool IsTalkingIslandOutdoorEnvelope(int x, int y, int z)
     {

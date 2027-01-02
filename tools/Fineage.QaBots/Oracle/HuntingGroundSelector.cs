@@ -266,7 +266,7 @@ public static class HuntingGroundSelector
                 out int az))
             return (mob, ax, ay, az);
 
-        if (QaHuntingSpawnAnchorResolver.TryGetNearestMobSpawn(ground, fromX, fromY, out mob, out ax, out ay, out az))
+        if (QaHuntingSpawnAnchorResolver.TryGetNearestMobSpawn(ground, fromX, fromY, fromZ, playerLevel, out mob, out ax, out ay, out az))
             return (mob, ax, ay, az);
 
         return (PrimaryMobId(ground), ground.HuntAnchorX, ground.HuntAnchorY, ground.HuntAnchorZ);
