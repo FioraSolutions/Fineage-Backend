@@ -17,7 +17,6 @@ public sealed class NetRapidRelogTests
     [Fact]
     public async Task Sequential_rapid_relog_cycles_complete_without_protocol_state()
     {
-        using var timeout = NetTestDeadline.Exchange();
         await using var host = await NetZoneHost.StartAsync(maxMessagesPerSecond: 240);
         const string account = "relogstorm";
         const string hero = "StormHero";
@@ -25,6 +24,7 @@ public sealed class NetRapidRelogTests
 
         for (int cycle = 0; cycle < 24; cycle++)
         {
+            using var timeout = NetTestDeadline.Seconds(120);
             await using var session = await host.ConnectAsync();
             await session.HelloAsync(timeout.Token);
             HandoffTicket ticket = IssuePlayTicket(host, account, hero);

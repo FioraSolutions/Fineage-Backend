@@ -493,8 +493,9 @@ public sealed partial class ZoneWorld
         }
         else
         {
-            // Custom geo (tests): skip door/water collision tables; rule polygons still come from the datapack.
-            Doors = DoorTable.Empty;
+            // Custom geo (tests): skip water collision when no region geodata; still load door rows so clan-hall
+            // manager NPCs resolve HallNearNpc / PlayerInsideHallArea (metadata is unrelated to GeoEngine).
+            Doors = SharedDoors.Value;
             Water = WaterZones.Empty;
         }
 
