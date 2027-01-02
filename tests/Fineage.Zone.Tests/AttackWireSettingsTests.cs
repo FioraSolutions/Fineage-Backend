@@ -3,7 +3,7 @@ using Xunit;
 
 namespace Fineage.Zone.Tests;
 
-public sealed class ZoneCombatSettingsTests
+public sealed class AttackWireSettingsTests
 {
     [Theory]
     [InlineData(null, false)]
@@ -15,5 +15,5 @@ public sealed class ZoneCombatSettingsTests
     [InlineData("1", true)]
     [InlineData("yes", true)]
     public void Parse_enable_flag(string? text, bool expected) =>
-        Assert.Equal(expected, ZoneCombatSettings.ParseEnableFlag(text));
+        Assert.Equal(expected, AttackWireSettings.ParseEnableFlag(text));
 }

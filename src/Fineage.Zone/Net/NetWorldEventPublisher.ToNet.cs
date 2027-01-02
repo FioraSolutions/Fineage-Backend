@@ -137,7 +137,7 @@ sealed partial class NetWorldEventPublisher
             TargetX = attack.TargetX,
             TargetY = attack.TargetY,
             TargetZ = attack.TargetZ,
-            ExtraHits = AttackFanoutEncoding.BuildExtraHits(attack)
+            ExtraHits = AttackFanoutEncoding.BuildExtraHits(_world.AttackWireSettings, attack)
         });
         _presence.TryBroadcastCombat(watcherObjectIds, NetOpcode.AttackState, payload, attack.AttackerObjectId, allRecipientsReliable: false);
     }

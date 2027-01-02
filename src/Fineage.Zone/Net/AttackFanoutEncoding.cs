@@ -6,9 +6,9 @@ namespace Fineage.Zone.Net;
 /// <summary>Maps <see cref="AttackMsg"/> to <see cref="AttackStateMsg.ExtraHits"/> for wire encode.</summary>
 internal static class AttackFanoutEncoding
 {
-    public static AttackHitNet[] BuildExtraHits(AttackMsg attack)
+    public static AttackHitNet[] BuildExtraHits(AttackWireSettings settings, AttackMsg attack)
     {
-        if (!ZoneCombatSettings.EnableExtendedAttackSplash)
+        if (!settings.EnableExtendedAttackSplash)
             return BuildLegacyDualExtraHits(attack.SecondHit);
 
         if (attack.SplashHits is { Length: > 0 } splash)

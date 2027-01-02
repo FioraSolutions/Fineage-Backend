@@ -133,6 +133,10 @@ public sealed partial class ZoneWorld
     /// <summary>The world's load-test gate, for the packet handler that refuses the teleport opcode before ingress.</summary>
     internal LoadTestCombatSettings LoadTestCombat => _loadTestCombat;
 
+    internal AttackWireSettings AttackWireSettings => _attackWireSettings;
+
+    internal AttackSplashWireSnapshot AttackSplashWire => _attackSplashWire;
+
     void GrantLoadTestRotationSkills(ZoneEntity player)
     {
         var tree = _game.SkillTrees.FindClass(player.ClassId)
