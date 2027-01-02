@@ -52,7 +52,9 @@ public sealed class SameSessionReenterBarrierTests
     [Fact]
     public async Task Driven_world_same_session_reenter_flushes_without_sim_step_store_reads()
     {
-        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
+        var bench = new WorldBench(
+            loadTestCombat: LoadTestCombatSettings.Disabled,
+            forbidSyncAccountStoreOnSimulationThread: true);
         bench.World.StartPersistWorkers();
         var player = await bench.EnterAsync(items: [new StoredItem(Adena, 10, -1)]);
         Assert.Null(await player.World.TryGiveItemAsync(player.Session, Adena, 5, CancellationToken.None));

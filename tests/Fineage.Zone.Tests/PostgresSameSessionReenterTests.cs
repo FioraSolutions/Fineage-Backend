@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Reflection;
 using System.Runtime.ExceptionServices;
 using Fineage.Accounts;
+using Fineage.Accounts.Persistence;
 using Fineage.Game;
 using Fineage.Game.Economy;
 using Fineage.Game.Services;
@@ -119,6 +120,28 @@ public sealed class PostgresSameSessionReenterTests
     }
 
     [Fact]
+    public async Task Same_session_reenter_does_not_read_postgres_on_simulation_thread()
+    {
+        await using var env = await PostgresReenterEnv.CreateAsync(forbidSyncAccountStoreOnSimulationThread: true);
+        Assert.Null(await env.World.TryGiveItemAsync(env.Session, Adena, 3, CancellationToken.None));
+        Assert.True(env.World.DrainEconomyPersist());
+
+        int postgresOnSim = 0;
+        var previous = AccountsSimulationThreadGuard.OnPostgresAccessWhileSimulationActive;
+        try
+        {
+            AccountsSimulationThreadGuard.OnPostgresAccessWhileSimulationActive = _ => postgresOnSim++;
+            Assert.True(await env.ReenterWithPumpAsync(shouldSucceed: true));
+        }
+        finally
+        {
+            AccountsSimulationThreadGuard.OnPostgresAccessWhileSimulationActive = previous;
+        }
+
+        Assert.Equal(0, postgresOnSim);
+    }
+
+    [Fact]
     public async Task Pet_with_items_out_survives_same_session_reenter()
     {
         await using var env = await PostgresReenterEnv.CreateAsync(
@@ -185,7 +208,8 @@ public sealed class PostgresSameSessionReenterTests
         public static async Task<PostgresReenterEnv> CreateAsync(
             StoredItem[]? starter = null,
             ILedgerJournal? journal = null,
-            TimeSpan? slowCommit = null)
+            TimeSpan? slowCommit = null,
+            bool forbidSyncAccountStoreOnSimulationThread = false)
         {
             var db = PostgresTestSchema.Create();
             string account = "reent" + db.Suffix;
@@ -213,7 +237,8 @@ public sealed class PostgresSameSessionReenterTests
                     trainerSpLearn: true,
                     accounts: accounts,
                     ledgerJournal: journal,
-                    adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
+                    adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate,
+                    forbidSyncAccountStoreOnSimulationThread: forbidSyncAccountStoreOnSimulationThread));
             world.StartPersistWorkers();
             var loginSvc = new LoginService(
                 inner,
