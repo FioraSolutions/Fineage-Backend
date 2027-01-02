@@ -85,6 +85,79 @@ public sealed partial class MemoryAccountStore
         }
     }
 
+    public bool TryGetAccountByTelegramUserId(long telegramUserId, out string account)
+    {
+        using (EnterStore())
+        {
+            foreach (AccountDto row in _data.Accounts)
+            {
+                if (row.Verification?.TelegramUserId == telegramUserId)
+                {
+                    account = row.Name;
+                    return true;
+                }
+            }
+        }
+
+        account = "";
+        return false;
+    }
+
+    public bool TryGetAccountByNormalizedPhone(string normalizedPhone, PhoneVerificationHasher hasher, out string account)
+    {
+        account = "";
+        if (string.IsNullOrEmpty(normalizedPhone))
+            return false;
+
+        using (EnterStore())
+        {
+            foreach (AccountDto row in _data.Accounts)
+            {
+                AccountVerificationDto? dto = row.Verification;
+                byte[]? storedHash = dto?.PhoneHash;
+                byte[]? salt = dto?.PhoneSalt;
+                if (storedHash == null || salt == null || salt.Length == 0)
+                    continue;
+                byte[] candidate = hasher.HashNormalizedPhone(normalizedPhone, salt);
+                if (storedHash.Length == candidate.Length
+                    && PhoneVerificationHasher.HashEquals(storedHash, candidate))
+                {
+                    account = row.Name;
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    public bool TryGetAccountByPhoneHash(ReadOnlySpan<byte> phoneHash, out string account)
+    {
+        if (phoneHash.Length == 0)
+        {
+            account = "";
+            return false;
+        }
+
+        using (EnterStore())
+        {
+            foreach (AccountDto row in _data.Accounts)
+            {
+                byte[]? stored = row.Verification?.PhoneHash;
+                if (stored == null || stored.Length != phoneHash.Length)
+                    continue;
+                if (PhoneVerificationHasher.HashEquals(stored, phoneHash))
+                {
+                    account = row.Name;
+                    return true;
+                }
+            }
+        }
+
+        account = "";
+        return false;
+    }
+
     public IReadOnlyList<string> ListAccountsLinkedByVerification(string account)
     {
         string loginAccount = AccountLoginNames.Require(account);

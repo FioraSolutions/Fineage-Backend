@@ -1,5 +1,6 @@
 using Fineage.Game.Economy;
 using Fineage.Game.Quests;
+using Fineage.Game.Verification;
 
 namespace Fineage.Accounts;
 
@@ -70,6 +71,15 @@ public interface IAccountStore
     /// Every account sharing <paramref name="account"/>'s telegram id or phone hash (including the seed when it exists).
     /// </summary>
     IReadOnlyList<string> ListAccountsLinkedByVerification(string account);
+
+    /// <summary>Account that owns <paramref name="telegramUserId"/>, when bound.</summary>
+    bool TryGetAccountByTelegramUserId(long telegramUserId, out string account);
+
+    /// <summary>Account that owns <paramref name="phoneHash"/>, when bound.</summary>
+    bool TryGetAccountByPhoneHash(ReadOnlySpan<byte> phoneHash, out string account);
+
+    /// <summary>Account whose stored salted hash matches <paramref name="normalizedPhone"/>.</summary>
+    bool TryGetAccountByNormalizedPhone(string normalizedPhone, PhoneVerificationHasher hasher, out string account);
 
     CreateCharacterStatus TryAddCharacter(
         string account,

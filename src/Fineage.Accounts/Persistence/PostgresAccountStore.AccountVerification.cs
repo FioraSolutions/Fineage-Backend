@@ -150,6 +150,70 @@ public sealed partial class PostgresAccountStore
     public IReadOnlyList<string> ListAccountsLinkedByVerification(string account) =>
         _inner.ListAccountsLinkedByVerification(account);
 
+    public bool TryGetAccountByTelegramUserId(long telegramUserId, out string account)
+    {
+        if (_inner.TryGetAccountByTelegramUserId(telegramUserId, out account))
+            return true;
+
+        using var conn = OpenReadConnection();
+        string? found = NormalizedStoreReader.TryFindAccountByTelegramUserId(conn, telegramUserId);
+        if (found == null)
+        {
+            account = "";
+            return false;
+        }
+
+        account = found;
+        return true;
+    }
+
+    public bool TryGetAccountByNormalizedPhone(string normalizedPhone, PhoneVerificationHasher hasher, out string account)
+    {
+        if (_inner.TryGetAccountByNormalizedPhone(normalizedPhone, hasher, out account))
+            return true;
+
+        if (string.IsNullOrEmpty(normalizedPhone))
+        {
+            account = "";
+            return false;
+        }
+
+        using var conn = OpenReadConnection();
+        string? found = NormalizedStoreReader.TryFindAccountByNormalizedPhone(conn, normalizedPhone, hasher);
+        if (found == null)
+        {
+            account = "";
+            return false;
+        }
+
+        account = found;
+        return true;
+    }
+
+    public bool TryGetAccountByPhoneHash(ReadOnlySpan<byte> phoneHash, out string account)
+    {
+        if (_inner.TryGetAccountByPhoneHash(phoneHash, out account))
+            return true;
+
+        if (phoneHash.Length == 0)
+        {
+            account = "";
+            return false;
+        }
+
+        byte[] hash = phoneHash.ToArray();
+        using var conn = OpenReadConnection();
+        string? found = NormalizedStoreReader.TryFindAccountByPhoneHash(conn, hash);
+        if (found == null)
+        {
+            account = "";
+            return false;
+        }
+
+        account = found;
+        return true;
+    }
+
     public bool TrySetTotalPlaytimeSeconds(string account, long totalPlaytimeSeconds)
     {
         if (totalPlaytimeSeconds < 0)

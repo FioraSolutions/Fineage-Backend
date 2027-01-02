@@ -18,7 +18,7 @@ using Fineage.Login.Cabinet;
 using Fineage.Login.Net;
 using Fineage.Game.Admin;
 using Fineage.Protocol.Health;
-
+using Fineage.Login.Verification;
 namespace Fineage.Login;
 
 public sealed record AuthOkBody(
@@ -72,7 +72,8 @@ public sealed class LoginHttpHost : IAsyncDisposable
         CancellationToken ct = default,
         IZoneStatusSource? zoneStatus = null,
         HealthBoard? health = null,
-        LoginAccountSessionHub? loginSessions = null)
+        LoginAccountSessionHub? loginSessions = null,
+        LoginHttpVerification? accountVerification = null)
     {
         ArgumentNullException.ThrowIfNull(security);
         ArgumentNullException.ThrowIfNull(time);
@@ -199,6 +200,10 @@ public sealed class LoginHttpHost : IAsyncDisposable
 
         MapAdminAntibotLoginKick(app, loginSessions);
 
+        LoginHttpVerification? verification = accountVerification
+            ?? LoginHttpVerification.TryFromEnvironment(service.Store, service.AccountBans, clock);
+        MapAccountVerification(app, service, verification);
+
         try
         {
             await app.StartAsync(ct).ConfigureAwait(false);
@@ -319,6 +324,106 @@ public sealed class LoginHttpHost : IAsyncDisposable
             .WithMetadata(new LandingWebAuthEndpoint());
     }
 
+    static void MapAccountVerification(WebApplication app, LoginService service, LoginHttpVerification? verification)
+    {
+        app.MapGet("/api/account/verification/status", (HttpContext http, CancellationToken token) =>
+                HandleVerificationStatus(http, token, service))
+            .WithMetadata(new LandingWebAuthEndpoint());
+
+        app.MapMethods(
+            "/api/account/verification/status",
+            [HttpMethods.Options],
+            () => Results.StatusCode(StatusCodes.Status204NoContent))
+            .WithMetadata(new LandingWebAuthEndpoint());
+
+        app.MapPost("/api/account/verification/start", (HttpContext http, CancellationToken token) =>
+                HandleVerificationStart(http, token, service, verification))
+            .WithMetadata(new LandingWebAuthEndpoint());
+
+        app.MapMethods(
+            "/api/account/verification/start",
+            [HttpMethods.Options],
+            () => Results.StatusCode(StatusCodes.Status204NoContent))
+            .WithMetadata(new LandingWebAuthEndpoint());
+
+        if (verification?.WebhookEnabled == true)
+        {
+            string configuredSecret = verification.WebhookSecret!;
+            TelegramVerificationHandler handler = verification.Webhook!;
+            app.MapPost("/api/webhooks/telegram/verify", async (HttpContext http, CancellationToken token) =>
+            {
+                if (!TelegramWebhookSecretAuth.TryValidate(
+                        http.Request.Headers["X-Telegram-Bot-Api-Secret-Token"],
+                        configuredSecret,
+                        out _))
+                    return Results.StatusCode(StatusCodes.Status401Unauthorized);
+
+                System.Text.Json.JsonDocument? doc;
+                try
+                {
+                    doc = await System.Text.Json.JsonDocument.ParseAsync(http.Request.Body, cancellationToken: token)
+                        .ConfigureAwait(false);
+                }
+                catch (System.Text.Json.JsonException)
+                {
+                    return Results.StatusCode(StatusCodes.Status400BadRequest);
+                }
+
+                using (doc)
+                {
+                    _ = await handler.HandleUpdateAsync(doc.RootElement, token).ConfigureAwait(false);
+                    return Results.Ok();
+                }
+            });
+        }
+    }
+
+    static Task<IResult> HandleVerificationStatus(HttpContext http, CancellationToken ct, LoginService service)
+    {
+        ct.ThrowIfCancellationRequested();
+        ReadCabinetHeaders(http, out string? authorization, out string? deviceId, out string? claimedAccount);
+        LoginResult<AccountVerificationPublicStatus> result = service.VerificationStatus(authorization, deviceId, claimedAccount);
+        return Task.FromResult(FromVerification(result));
+    }
+
+    static Task<IResult> HandleVerificationStart(
+        HttpContext http,
+        CancellationToken ct,
+        LoginService service,
+        LoginHttpVerification? verification)
+    {
+        ct.ThrowIfCancellationRequested();
+        if (verification == null || !verification.PlayerApiEnabled)
+        {
+            return Task.FromResult(Results.Json(
+                new AuthErrBody(false, "verification_disabled"),
+                statusCode: StatusCodes.Status503ServiceUnavailable));
+        }
+
+        ReadCabinetHeaders(http, out string? authorization, out string? deviceId, out string? claimedAccount);
+        LoginResult<AccountVerificationPublicStatus> result = service.VerificationStart(
+            authorization,
+            deviceId,
+            claimedAccount,
+            verification);
+        return Task.FromResult(FromVerification(result));
+    }
+
+    static IResult FromVerification(LoginResult<AccountVerificationPublicStatus> result)
+    {
+        if (result.Ok && result.Value != null)
+            return Results.Json(result.Value, statusCode: StatusCodes.Status200OK);
+        if (string.Equals(result.Code, "account_banned", StringComparison.Ordinal))
+            return Results.Json(new AuthErrBody(false, "account_banned"), statusCode: StatusCodes.Status403Forbidden);
+        if (string.Equals(result.Code, "verification_disabled", StringComparison.Ordinal))
+            return Results.Json(new AuthErrBody(false, "verification_disabled"), statusCode: StatusCodes.Status503ServiceUnavailable);
+        if (string.Equals(result.Code, "rate_limited", StringComparison.Ordinal))
+            return Results.Json(new AuthErrBody(false, "rate_limited"), statusCode: StatusCodes.Status429TooManyRequests);
+        return Results.Json(
+            new AuthErrBody(false, DeviceTokenValidator.UnauthorizedErrorCode),
+            statusCode: StatusCodes.Status401Unauthorized);
+    }
+
     static void MapAdminAntibotLoginKick(WebApplication app, LoginAccountSessionHub? loginSessions)
     {
         if (loginSessions == null)
@@ -368,7 +473,9 @@ public sealed class LoginHttpHost : IAsyncDisposable
         || path.Equals("/api/auth/device/revoke-all", StringComparison.Ordinal)
         || path.Equals("/api/auth/web/logout", StringComparison.Ordinal)
         || path.Equals("/api/cabinet/characters", StringComparison.Ordinal)
-        || path.StartsWith("/api/cabinet/characters/", StringComparison.Ordinal);
+        || path.StartsWith("/api/cabinet/characters/", StringComparison.Ordinal)
+        || path.Equals("/api/account/verification/start", StringComparison.Ordinal)
+        || path.Equals("/api/account/verification/status", StringComparison.Ordinal);
 
     static Func<RequestDelegate, RequestDelegate> LandingOriginMiddleware(LoginHttpSecurityState securityState) =>
         next => async http =>
@@ -414,7 +521,7 @@ public sealed class LoginHttpHost : IAsyncDisposable
     {
         if (origin != null)
             ctx.Response.Headers.AccessControlAllowOrigin = origin;
-        ctx.Response.Headers.AccessControlAllowMethods = "POST, OPTIONS";
+        ctx.Response.Headers.AccessControlAllowMethods = "GET, POST, OPTIONS";
         ctx.Response.Headers.AccessControlAllowHeaders = "Content-Type";
         ctx.Response.Headers.Vary = "Origin";
     }

@@ -73,6 +73,10 @@ public sealed partial class LoginService
 
     public DeviceTokenValidator WebTokenValidator => _webTokenValidator;
 
+    internal IAccountStore Store => _store;
+
+    internal AccountBanGate AccountBans => _accountBans;
+
     public bool AccountExists(string account) => _store.AccountExists(account);
 
     /// <summary>
