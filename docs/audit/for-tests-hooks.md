@@ -22,7 +22,7 @@ one PR per seam, not one PR per hook.
 | referenced by at least one test or tool | 0 |
 | referenced by nothing (dead) | 0 |
 | reachable from production code (`dangerous`) | 0 |
-| test seams **without** `ForTest` in the name (below) | 80 |
+| test seams **without** `ForTest` in the name (below) | 81 |
 
 The issue estimated ~106. A plain `rg ForTests src/` returns 104 **lines**, which misses every singular
 `ForTest` hook, every overload and the field/property forms — that is why the numbers differ. The
@@ -85,12 +85,12 @@ cover them.
 | `ApplyPlayerDeathOnStep` | `src/Fineage.Zone/World/ZoneWorldDeath.cs` | <summary>Test hook: full player death pipeline with a killer object id.</summary> |
 | `AdvanceDuels` | `src/Fineage.Zone/World/ZoneWorldDuels.cs` | test hooks |
 | `SkillDamagePlayer` | `src/Fineage.Zone/World/ZoneWorldDuels.cs` | <summary>Test hook: a skill hit of <paramref name="damage"/> from <paramref name="attacker"/> on a player.</summary> |
+| `AdvanceFourSepulchersPhase` | `src/Fineage.Zone/World/ZoneWorldFourSepulchers.cs` | <summary>Test hook: advance the hourly phase at the kit wall clock.</summary> |
 | `SocialListsOf` | `src/Fineage.Zone/World/ZoneWorldFriends.cs` | <summary>Test hook: the live lists of a player in the world.</summary> |
 | `AdvanceClientGameTime` | `src/Fineage.Zone/World/ZoneWorldGameTime.cs` | <summary>Test hook: one <c>game-time</c> simulation stage (day/night spawns, Zaken door, ClientSetTime).</summary> |
 | `DropDeathLoot` | `src/Fineage.Zone/World/ZoneWorldGround.cs` | <summary>Test hook: roll + drop death loot for <paramref name="npcId"/> as if <paramref name="killer"/> killed it here.</summary> |
 | `StageCharacterDeletedClosure` | `src/Fineage.Zone/World/ZoneWorldGroundBoot.cs` | Test hook: stages one event's closing moves into the journal and hands the rows to the store with the marks, the |
 | `RemoveGround` | `src/Fineage.Zone/World/ZoneWorldGroundLedger.cs` | <summary>Test seam: despawn a ground stack without posting a ledger move.</summary> |
-| `SpawnFolkNpc` | `src/Fineage.Zone/World/ZoneWorldMammon.cs` | <summary>Test hook: a talkable (non-attackable) template NPC at a point.</summary> |
 | `LeashReset` | `src/Fineage.Zone/World/ZoneWorldNpcMovement.cs` | <summary>Test seam: run the leash check with explicit ini values and no outbound buffer.</summary> |
 | `CastNpcSuicide` | `src/Fineage.Zone/World/ZoneWorldNpcSkills.Members.cs` | <summary>Test hook: force Death Bomb (AoE + self-die) ignoring HP%/chance gates.</summary> |
 | `CastNpcSupport` | `src/Fineage.Zone/World/ZoneWorldNpcSkills.Members.cs` | <summary>Test hook: force a support cast (heal/buff/debuff) ignoring AI chance gates.</summary> |
@@ -145,6 +145,7 @@ rest are the same kind of seam as a `*ForTests` setter, just without the name.
 
 | member | file | written by |
 |---|---|---|
+| `Merchant` | `src/Fineage.Zone/World/ZoneEntity.Members.Combat.cs` | `QaDirectorGoalApplicator.cs`, `QaDirectorGoalValidator.cs` |
 | `TestCombatFuncs` | `src/Fineage.Zone/World/ZoneEntity.Members.Combat.cs` | `AttackExtendedSplashTests.cs`, `IncomingDamageTests.cs` |
 | `TransferDamageToObjectId` | `src/Fineage.Zone/World/ZoneEntity.Members.Combat.cs` | `IncomingDamageTests.cs` |
 | `SessionOwner` | `src/Fineage.Zone/World/ZoneWorld.Members.Leave.cs` | `EnterBurstHpTests.cs`, `NetEnterFenceRollbackTests.cs` |
@@ -191,7 +192,7 @@ varied group for last, split per domain.
 |---|---|---|---|---|
 | 0 | delete dead hooks | 0 | none — delete | no behaviour to preserve; shrinks the baseline first |
 | 1 | production behaviour under a test name | 0 | observation to the real port (packet, log, `CombatTrace`), mutation to the real command path, static policy to an injected port | these run in production **today** |
-| 1b | name the unnamed seams | 80 | rename to `*ForTest`/`*ForTests` or close the setter; no behaviour change | a rename puts them under the same ratchet, so they cannot regrow either |
+| 1b | name the unnamed seams | 81 | rename to `*ForTest`/`*ForTests` or close the setter; no behaviour change | a rename puts them under the same ratchet, so they cannot regrow either |
 
 **Batch 2 — file-write port (#1242):** former `BeforeReplaceForTests` / `BeforeDirectorySyncForTests` statics are removed. Durable steps are `IDurableFileOps.WriteExclusiveWithFlushToDisk`, `AtomicReplace`, `SyncDirectory` with production `OsDurableFileOps`; `AtomicJsonDurableWriter` requires the port in its constructor (no nullable observer). Durability tests use delegating `IDurableFileOps` implementations in the test assembly.
 

@@ -12256,6 +12256,28 @@
      "abnormalLevel": 3,
      "slot": "AB_HAWK_EYE"
     }
+   ],
+   "debuff": [
+    {
+     "id": 4551,
+     "level": 1,
+     "reuseDelayMs": 0,
+     "mp": 55,
+     "mpInitial": 14,
+     "abnormalTimeSeconds": 3600,
+     "abnormalLevel": 1,
+     "slot": "SPA_DISEASE_A"
+    },
+    {
+     "id": 4554,
+     "level": 1,
+     "reuseDelayMs": 0,
+     "mp": 55,
+     "mpInitial": 14,
+     "abnormalTimeSeconds": 3600,
+     "abnormalLevel": 1,
+     "slot": "SPA_DISEASE_D"
+    }
    ]
   },
   {
@@ -12296,6 +12318,28 @@
      "abnormalLevel": 2,
      "slot": "BERSERKER"
     }
+   ],
+   "debuff": [
+    {
+     "id": 4552,
+     "level": 1,
+     "reuseDelayMs": 0,
+     "mp": 55,
+     "mpInitial": 14,
+     "abnormalTimeSeconds": 3600,
+     "abnormalLevel": 1,
+     "slot": "SPA_DISEASE_B"
+    },
+    {
+     "id": 4554,
+     "level": 1,
+     "reuseDelayMs": 0,
+     "mp": 55,
+     "mpInitial": 14,
+     "abnormalTimeSeconds": 3600,
+     "abnormalLevel": 1,
+     "slot": "SPA_DISEASE_D"
+    }
    ]
   },
   {
@@ -12320,6 +12364,28 @@
      "abnormalTimeSeconds": 300,
      "abnormalLevel": 3,
      "slot": "AB_HAWK_EYE"
+    }
+   ],
+   "debuff": [
+    {
+     "id": 4553,
+     "level": 1,
+     "reuseDelayMs": 0,
+     "mp": 55,
+     "mpInitial": 14,
+     "abnormalTimeSeconds": 3600,
+     "abnormalLevel": 1,
+     "slot": "SPA_DISEASE_C"
+    },
+    {
+     "id": 4554,
+     "level": 1,
+     "reuseDelayMs": 0,
+     "mp": 55,
+     "mpInitial": 14,
+     "abnormalTimeSeconds": 3600,
+     "abnormalLevel": 1,
+     "slot": "SPA_DISEASE_D"
     }
    ]
   },
@@ -12361,6 +12427,28 @@
      "abnormalLevel": 2,
      "slot": "BERSERKER"
     }
+   ],
+   "debuff": [
+    {
+     "id": 4552,
+     "level": 1,
+     "reuseDelayMs": 0,
+     "mp": 55,
+     "mpInitial": 14,
+     "abnormalTimeSeconds": 3600,
+     "abnormalLevel": 1,
+     "slot": "SPA_DISEASE_B"
+    },
+    {
+     "id": 4554,
+     "level": 1,
+     "reuseDelayMs": 0,
+     "mp": 55,
+     "mpInitial": 14,
+     "abnormalTimeSeconds": 3600,
+     "abnormalLevel": 1,
+     "slot": "SPA_DISEASE_D"
+    }
    ]
   },
   {
@@ -12401,6 +12489,28 @@
      "abnormalLevel": 3,
      "slot": "AB_HAWK_EYE"
     }
+   ],
+   "debuff": [
+    {
+     "id": 4551,
+     "level": 1,
+     "reuseDelayMs": 0,
+     "mp": 55,
+     "mpInitial": 14,
+     "abnormalTimeSeconds": 3600,
+     "abnormalLevel": 1,
+     "slot": "SPA_DISEASE_A"
+    },
+    {
+     "id": 4554,
+     "level": 1,
+     "reuseDelayMs": 0,
+     "mp": 55,
+     "mpInitial": 14,
+     "abnormalTimeSeconds": 3600,
+     "abnormalLevel": 1,
+     "slot": "SPA_DISEASE_D"
+    }
    ]
   },
   {
@@ -12425,6 +12535,28 @@
      "abnormalTimeSeconds": 1200,
      "abnormalLevel": 2,
      "slot": "BERSERKER"
+    }
+   ],
+   "debuff": [
+    {
+     "id": 4553,
+     "level": 1,
+     "reuseDelayMs": 0,
+     "mp": 55,
+     "mpInitial": 14,
+     "abnormalTimeSeconds": 3600,
+     "abnormalLevel": 1,
+     "slot": "SPA_DISEASE_C"
+    },
+    {
+     "id": 4554,
+     "level": 1,
+     "reuseDelayMs": 0,
+     "mp": 55,
+     "mpInitial": 14,
+     "abnormalTimeSeconds": 3600,
+     "abnormalLevel": 1,
+     "slot": "SPA_DISEASE_D"
     }
    ]
   },
