@@ -119,6 +119,8 @@ public sealed partial class ZoneWorld
                 return ApplyDimensionalRift(session, player, npc, reply);
             case NpcServiceIntent.Festival:
                 return ApplyFestival(session, player, npc, reply);
+            case NpcServiceIntent.FourSepulchersOpenGate:
+                return ApplyFourSepulchersOpenGate(session, player, npc);
             case NpcServiceIntent.DoormanOpen:
                 return TryDoormanDoors(session, player, npc, reply.ServiceArg, open: true);
             case NpcServiceIntent.DoormanClose:

@@ -9,6 +9,7 @@ using Fineage.Zone.Simulation;
 using Fineage.Zone.Net;
 using Fineage.Zone.Punishment;
 using Fineage.Zone.Chat;
+using Fineage.Zone.FourSepulchers;
 using Fineage.Zone.World;
 using Xunit;
 
@@ -83,7 +84,8 @@ internal sealed class WorldBench : IDisposable
         bool honorRegionWorkersEnvironment = false,
         int playerSpawnProtectionSeconds = 0,
         bool forbidSyncAccountStoreOnSimulationThread = false,
-        int economyPersistQueueCapacity = EconomyPersistService.DefaultQueueCapacity)
+        int economyPersistQueueCapacity = EconomyPersistService.DefaultQueueCapacity,
+        FourSepulchersManager? fourSepulchers = null)
     {
         appliedCommandReleaseObserver ??= AppliedCommandRelease;
         Game = game ?? TestCatalogs.Game;
@@ -151,7 +153,8 @@ internal sealed class WorldBench : IDisposable
             appliedCommandReleaseObserver: appliedCommandReleaseObserver,
             playerSpawnProtectionSeconds: playerSpawnProtectionSeconds,
             forbidSyncAccountStoreOnSimulationThread: forbidSyncAccountStoreOnSimulationThread,
-            economyPersistQueueCapacity: economyPersistQueueCapacity
+            economyPersistQueueCapacity: economyPersistQueueCapacity,
+            fourSepulchers: fourSepulchers
 );
         if (zoneId != null)
             World.SessionOwner = zoneId;
