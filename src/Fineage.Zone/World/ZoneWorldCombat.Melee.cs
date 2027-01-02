@@ -195,6 +195,7 @@ public sealed partial class ZoneWorld
     {
         if (npc.Dead)
             return false;
+        TrySailrenOnNpcDeath(npc, killer);
         TryPolymorphingAngelOnDeath(npc, killer);
         npc.Dead = true;
         npc.CurHp = 0;
