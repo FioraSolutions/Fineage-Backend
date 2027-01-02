@@ -1,3 +1,4 @@
+using Fineage.Game.AntiBot;
 using Fineage.Game.Quests;
 using Fineage.Game.Economy;
 using Fineage.Game.Services;
@@ -196,6 +197,7 @@ public sealed partial class ZoneWorld
         player.Intent.PendingPickupAtUnixMs = 0;
         player.Intent.ClearApproach();
         StopForGroundPickup(player, session, now);
+        RecordAntiBotAction(session, BotSuspicionActionKind.Loot, groundObjectId);
         // Mobius Item.pickupMe: the picker's tutorial hears "CE" + itemId before the item is handed out.
         NotifyTutorial(player, TutorialScript.PickedUp(ground.GroundItemId));
 
