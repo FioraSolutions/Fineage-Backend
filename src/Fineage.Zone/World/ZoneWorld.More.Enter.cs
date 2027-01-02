@@ -519,6 +519,7 @@ public sealed partial class ZoneWorld
             EndLogoutSave(session.ObjectId, save!);
         }
         RecordBehavioral(session, BehavioralGameplayEventKind.SessionLeave);
+        RecordAntiBotSessionLeave(session);
         ClearGameplayMovementSample(session.ObjectId);
         ZoneLog.LeaveWorld(session);
         return projection;
@@ -627,6 +628,7 @@ public sealed partial class ZoneWorld
         _aoi.Enter(entity.ObjectId, entity.X, entity.Y);
         session.InWorld = true;
         RecordBehavioral(session, BehavioralGameplayEventKind.SessionEnter);
+        RecordAntiBotSessionEnter(session);
         NoteInWorldPlayer(entity);
         _chat.Entered(entity.ObjectId, entity.Name);
         session.X = entity.X;

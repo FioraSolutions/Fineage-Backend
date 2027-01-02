@@ -1,3 +1,4 @@
+using Fineage.Game.AntiBot;
 using Fineage.Protocol;
 using Fineage.Zone.Combat;
 
@@ -40,6 +41,8 @@ public sealed partial class ZoneWorld
         if (target.ObjectId != player.ObjectId)
             player.Heading = ZoneCombat.HeadingFrom(player.X, player.Y, target.X, target.Y);
         AdvanceMove(player, now);
+        if (session != null)
+            RecordAntiBotAction(session, BotSuspicionActionKind.Skill, target.ObjectId);
         if (!player.MoveActive)
             return;
         StopTimedMove(player);

@@ -315,6 +315,8 @@ public sealed partial class ZoneWorld
             DequeueThink(npc);
 
         _aoi.Leave(objectId);
+        if (npc.Attackable && npc.Kind == ZoneEntityKind.Npc)
+            RecordAntiBotMobDespawned(objectId);
         NoteNpcDespawned();
         npc.DropNetWatcherAudience();
         _byId.Remove(objectId);

@@ -159,6 +159,8 @@ public sealed partial class ZoneWorld
         RefreshRunSpeed(entity);
         AssignEntityWireLife(entity);
         _byId.Add(entity.ObjectId, entity);
+        if (entity.Attackable && entity.Kind == ZoneEntityKind.Npc)
+            RecordAntiBotMobSpawned(entity.ObjectId);
         _aoi.Enter(entity.ObjectId, entity.X, entity.Y);
         ApplyAttackableAiScriptOnRegister(entity);
         return entity;
