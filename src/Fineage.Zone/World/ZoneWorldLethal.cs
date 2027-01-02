@@ -69,6 +69,9 @@ public sealed partial class ZoneWorld
     {
         if (fullLethal <= 0 && halfLethal <= 0)
             return ZoneCombat.LethalOutcome.None;
+        // Mobius Lethal.onStart :65-68 — no roll on non-lethalable or invulnerable victims.
+        if (!Lethalable(target) || target.Invulnerable)
+            return ZoneCombat.LethalOutcome.None;
         int mLvl = magicLevel > 0 ? magicLevel : caster.Level;
         var casterMods = PvpAttackerMods(caster);
         bool raidRelated = target.Kind == ZoneEntityKind.Npc

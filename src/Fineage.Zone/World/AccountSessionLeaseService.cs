@@ -48,7 +48,9 @@ internal sealed class AccountSessionLeaseService
         if (Interlocked.CompareExchange(ref _running, 0, 1) == 0)
             return;
         _queue.Add(LeaseWork.Stop);
-        _thread?.Join(TimeSpan.FromSeconds(2));
+        var thread = _thread;
+        if (thread is { IsAlive: true })
+            thread.Join(TimeSpan.FromSeconds(2));
         _thread = null;
         while (_queue.TryTake(out _))
         {

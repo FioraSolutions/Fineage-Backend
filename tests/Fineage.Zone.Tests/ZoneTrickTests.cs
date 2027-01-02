@@ -184,8 +184,11 @@ public sealed class ZoneTrickTests
     [Fact]
     public async Task Trick_on_a_player_clears_the_victim_target()
     {
-        var (kit, rec, session, player, _) = await EnterAsync();
-        var (victimSession, victim) = await kit.EnterAsync(classId: 0, race: 0, level: 60, x: NetTestKit.ElfX + 80);
+        const int x = 49000, y = 50000, z = -3000;
+        var (kit, rec) = Kit();
+        var (session, player) = await kit.EnterAsync(classId: 7, race: 0, level: 60, x: x, y: y, z: z);
+        GiveTrick(player);
+        var (victimSession, victim) = await kit.EnterAsync(classId: 0, race: 0, level: 60, x: x + 80, y: y, z: z);
         victimSession.SelectedTargetId = player.ObjectId;
         victim.Intent.AutoAttackTargetId = player.ObjectId;
 

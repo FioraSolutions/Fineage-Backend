@@ -30,11 +30,12 @@ public sealed partial class ZoneWorld
         if (!ZoneCombat.TakesNpcCombatDamage(caller.NpcType, caller.Attackable))
             return;
 
-        AcisMinionListOnAssist(caller, attacker, caller);
-
+        // aCis: damage on the master uses its MinionList; damage on a private uses the leader's MinionList only.
         if (caller.LeaderObjectId > 0 && _byId.TryGetValue(caller.LeaderObjectId, out var master) &&
             master.Kind == ZoneEntityKind.Npc)
             AcisMinionListOnAssist(caller, attacker, master);
+        else
+            AcisMinionListOnAssist(caller, attacker, caller);
     }
 
     /// <summary>aCis <c>MinionList.onAssist(caller, attacker)</c>.</summary>
@@ -46,7 +47,7 @@ public sealed partial class ZoneWorld
             return;
 
         if (!master.Dead && !AcisAttackableInCombat(master))
-            AddHate(master, attacker, hate: 1);
+            ApplyMinionAssistHate(master, attacker, hate: 1);
 
         bool callerIsMaster = caller.ObjectId == master.ObjectId;
         int aggro = callerIsMaster ? 10 : 1;
@@ -59,7 +60,19 @@ public sealed partial class ZoneWorld
                 continue;
             if (!callerIsMaster && AcisAttackableInCombat(minion))
                 continue;
-            AddHate(minion, attacker, hate: aggro);
+            ApplyMinionAssistHate(minion, attacker, aggro);
         }
+    }
+
+    /// <summary>
+    /// aCis <c>MinionList.onAssist</c> <c>addDamageHate</c> with no distance gate. <see cref="AddHate"/> runs
+    /// <see cref="MostHated"/> immediately and drops entries outside <see cref="ZoneCombat.AggroForgetRange"/> from
+    /// the minion's position, which would erase assist on a far private; record the hate without that purge.
+    /// </summary>
+    void ApplyMinionAssistHate(ZoneEntity npc, ZoneEntity attacker, long hate)
+    {
+        RecordHate(npc, attacker, hate);
+        if (npc.AggroTargetId == 0 && ValidHateTarget(npc, attacker.ObjectId))
+            SetAggroTarget(npc, attacker.ObjectId);
     }
 }

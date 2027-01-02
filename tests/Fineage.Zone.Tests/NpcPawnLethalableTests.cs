@@ -17,6 +17,12 @@ namespace Fineage.Zone.Tests;
 /// </summary>
 public sealed class NpcPawnLethalableTests
 {
+    /// <summary>aCis lethal still rolls <c>Rnd(1000)</c>; pin the combat stream so a lethalable pawn always lands full.</summary>
+    sealed class LethalRollRandom : Random
+    {
+        public override int Next(int maxValue) => 0;
+    }
+
     const int HallId = 28;
     const int HallDoorId = 17220001;
 
@@ -43,7 +49,7 @@ public sealed class NpcPawnLethalableTests
     [Fact]
     public async Task Lethal_rolls_on_a_quest_spawn_materialized_from_its_template()
     {
-        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, combatRandom: new LethalRollRandom());
         var (_, elf) = await kit.EnterAsync(classId: 25);
         elf.X = 10_000;
         elf.Y = 20_000;
