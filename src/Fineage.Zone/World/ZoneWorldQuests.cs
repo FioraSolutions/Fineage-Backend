@@ -10,6 +10,7 @@ using Fineage.Zone.Party;
 using Fineage.Zone.Rewards;
 using Fineage.Zone.Simulation;
 using Fineage.Zone.Spawns;
+using Fineage.Zone.FourSepulchers;
 
 namespace Fineage.Zone.World;
 
@@ -177,6 +178,10 @@ public sealed partial class ZoneWorld
         if (eventName == null)
             FaceTalkersToEachOther(player, npc, NowUnixMs());
 
+        if (eventName == null && FourSepulchersCatalog.IsManagerNpc(npc.NpcId))
+            return FourSepulchersManagerTalk(session, player, npc);
+        if (eventName == null && FourSepulchersCatalog.IsKeyBoxNpc(npc.NpcId))
+            return FourSepulchersKeyBoxTalk(session, player, npc);
         if (eventName == null && npc.NpcId == _weddingSettings.ManagerNpcId && _weddingSettings.AllowWedding)
             return WeddingNpcTalk(session, player, npc);
 

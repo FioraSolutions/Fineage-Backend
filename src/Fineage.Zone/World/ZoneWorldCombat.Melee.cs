@@ -196,6 +196,7 @@ public sealed partial class ZoneWorld
         if (npc.Dead)
             return false;
         TrySailrenOnNpcDeath(npc, killer);
+        TryFourSepulchersOnNpcDeath(npc, killer);
         TryFeedableBeastsOnNpcRemoved(npc);
         TryPolymorphingAngelOnDeath(npc, killer);
         npc.Dead = true;

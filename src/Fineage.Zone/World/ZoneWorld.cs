@@ -34,6 +34,7 @@ using System.Reflection;
 using Fineage.Zone.Simulation;
 using Fineage.Zone.Security;
 using Fineage.Zone.CursedWeapons;
+using Fineage.Zone.FourSepulchers;
 using Fineage.Net.Host;
 
 namespace Fineage.Zone.World;
@@ -314,7 +315,8 @@ public sealed partial class ZoneWorld
         bool forbidSyncAccountStoreOnSimulationThread = false,
         int economyPersistQueueCapacity = EconomyPersistService.DefaultQueueCapacity,
         SkillHotCatalog? skillHots = null,
-        AttackWireSettings? attackWireSettings = null)
+        AttackWireSettings? attackWireSettings = null,
+        FourSepulchersManager? fourSepulchers = null)
     {
         ArgumentNullException.ThrowIfNull(adminPolicy);
 
@@ -538,6 +540,7 @@ public sealed partial class ZoneWorld
         InitRaidBossPoints(raidBossPoints);
         InitPcCafe(null, null);
         RegisterStateShutdownFlushes();
+        InitFourSepulchers(fourSepulchers);
     }
 
     /// <summary>Bypass handlers. A later <see cref="BypassRegistry.Register"/> replaces a stub.</summary>
