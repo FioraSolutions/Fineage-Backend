@@ -60,14 +60,6 @@ public sealed partial class MemoryAccountStore
                 return AccountSessionLeaseAcquireStatus.HeldByOtherSession;
             }
 
-            if (fresh
-                && mode == AccountSessionLeaseCaptureMode.HandoffTicket
-                && !string.Equals(row.ZoneId, validZone, StringComparison.Ordinal))
-            {
-                fence = default;
-                return AccountSessionLeaseAcquireStatus.HeldByOtherZone;
-            }
-
             if (row.CharacterId != characterId)
                 ClearCharacterFence(loginAccount, row.CharacterId);
 

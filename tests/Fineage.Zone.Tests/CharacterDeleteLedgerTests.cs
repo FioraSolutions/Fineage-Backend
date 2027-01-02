@@ -252,13 +252,12 @@ public sealed class CharacterDeleteLedgerTests
         store.Clock = () => start.AddMilliseconds(CharacterSessionLease.LengthMs + 1_000);
         Assert.True(store.IsCharacterInSession(id));
 
-        // A different zone cannot take a fresh lease, and cannot refresh ours.
+        // A different zone supersedes a fresh lease; the old fence cannot refresh.
         Assert.Equal(
-            AccountSessionLeaseAcquireStatus.HeldByOtherZone,
-            store.TryAcquireAccountSessionLease("lease", id, "zone-2", Guid.NewGuid(), AccountSessionLeaseCaptureMode.HandoffTicket, out _));
-        Assert.False(store.TryRefreshAccountSessionLease("lease", new AccountSessionFence(Guid.NewGuid(), zone1.Generation)));
-        Assert.True(store.TryReleaseAccountSessionLease("lease", id, zone1));
-        AccountSessionLeaseTestKit.AcquireLease(store, "lease", id, "zone-2");
+            AccountSessionLeaseAcquireStatus.Acquired,
+            store.TryAcquireAccountSessionLease("lease", id, "zone-2", Guid.NewGuid(), AccountSessionLeaseCaptureMode.HandoffTicket, out AccountSessionFence zone2));
+        Assert.False(store.TryRefreshAccountSessionLease("lease", zone1));
+        Assert.True(store.TryReleaseAccountSessionLease("lease", id, zone2));
     }
 
     /// <summary>

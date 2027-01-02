@@ -1,3 +1,4 @@
+using Fineage.Game.Verification;
 using Fineage.Protocol;
 using Fineage.Zone.Chat;
 using Fineage.Zone.Punishment;
@@ -65,6 +66,13 @@ public sealed partial class ZoneWorld
             {
                 session.LastChatUnixMs = nowMs;
                 notice = SayRules.NotSupported(chatType);
+            }
+            else if (chatType == ChatProtocol.Shout
+                     && VerificationRefusalForSession(session, AccountVerificationRestrictedAction.GlobalShout) is
+                     { } shoutNotice)
+            {
+                FanoutVerificationNotice(session, shoutNotice);
+                notice = ToSystemMessage(shoutNotice);
             }
             else if (session.ChatBannedUntilUnixMs > nowMs && BanCovers(chatType))
             {

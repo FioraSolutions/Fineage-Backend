@@ -1,0 +1,112 @@
+using Fineage.Game.Verification;
+using Npgsql;
+
+namespace Fineage.Accounts;
+
+public sealed partial class PostgresAccountStore
+{
+    public long GetTotalPlaytimeSeconds(string account)
+    {
+        if (string.IsNullOrWhiteSpace(account))
+            return 0;
+
+        using var conn = OpenReadConnection();
+        var row = NormalizedStoreReader.TryLoadAccountVerification(conn, account);
+        return row?.TotalPlaytimeSeconds ?? _inner.GetTotalPlaytimeSeconds(account);
+    }
+
+    public AccountVerificationState GetAccountVerificationState(string account)
+    {
+        if (string.IsNullOrWhiteSpace(account))
+            return new AccountVerificationState(0, AccountVerificationSnapshot.Unverified);
+
+        using var conn = OpenReadConnection();
+        var row = NormalizedStoreReader.TryLoadAccountVerification(conn, account);
+        return row == null
+            ? _inner.GetAccountVerificationState(account)
+            : NormalizedStoreReader.ToState(row);
+    }
+
+    public bool TrySetAccountVerification(
+        string account,
+        long? telegramUserId,
+        byte[]? phoneHash,
+        byte[]? phoneSalt,
+        DateTimeOffset? verifiedAt,
+        bool reverifyRequired)
+    {
+        bool previous = _inner.EmitSnapshots;
+        _inner.EmitSnapshots = false;
+        try
+        {
+            if (!_inner.TrySetAccountVerification(
+                    account,
+                    telegramUserId,
+                    phoneHash,
+                    phoneSalt,
+                    verifiedAt,
+                    reverifyRequired))
+                return false;
+        }
+        finally
+        {
+            _inner.EmitSnapshots = previous;
+        }
+
+        using (EnterPersist())
+        {
+            using var conn = OpenPgConnection();
+            using var tx = conn.BeginTransaction();
+            if (!AccountExistsInDatabase(conn, tx, account))
+            {
+                tx.Rollback();
+                return false;
+            }
+
+            _ = NormalizedStoreWriter.TryUpsertAccountVerification(
+                conn,
+                tx,
+                account,
+                telegramUserId,
+                phoneHash,
+                phoneSalt,
+                verifiedAt,
+                reverifyRequired);
+            tx.Commit();
+            return true;
+        }
+    }
+
+    public bool TrySetTotalPlaytimeSeconds(string account, long totalPlaytimeSeconds)
+    {
+        if (totalPlaytimeSeconds < 0)
+            return false;
+
+        bool previous = _inner.EmitSnapshots;
+        _inner.EmitSnapshots = false;
+        try
+        {
+            if (!_inner.TrySetTotalPlaytimeSeconds(account, totalPlaytimeSeconds))
+                return false;
+        }
+        finally
+        {
+            _inner.EmitSnapshots = previous;
+        }
+
+        using (EnterPersist())
+        {
+            using var conn = OpenPgConnection();
+            return NormalizedStoreWriter.TrySetTotalPlaytimeSeconds(conn, account, totalPlaytimeSeconds);
+        }
+    }
+
+    static bool AccountExistsInDatabase(NpgsqlConnection conn, NpgsqlTransaction tx, string account)
+    {
+        using var cmd = conn.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.CommandText = "SELECT 1 FROM accounts WHERE lower(name) = lower(@name) LIMIT 1";
+        cmd.Parameters.AddWithValue("name", account.Trim());
+        return cmd.ExecuteScalar() != null;
+    }
+}

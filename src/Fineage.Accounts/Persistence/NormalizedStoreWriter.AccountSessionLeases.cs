@@ -62,14 +62,6 @@ static partial class NormalizedStoreWriter
                 return AccountSessionLeaseAcquireStatus.HeldByOtherSession;
             }
 
-            if (fresh
-                && mode == AccountSessionLeaseCaptureMode.HandoffTicket
-                && !string.Equals(heldZone, validZone, StringComparison.Ordinal))
-            {
-                fence = default;
-                return AccountSessionLeaseAcquireStatus.HeldByOtherZone;
-            }
-
             generation = heldGeneration + 1;
             using var update = conn.CreateCommand();
             update.Transaction = tx;

@@ -125,6 +125,8 @@ sealed class NetLink : IAsyncDisposable
         return envelope!;
     }
 
+    public bool TransportClosed => !_client.Connected;
+
     public async ValueTask DisposeAsync()
     {
         try { await _cts.CancelAsync(); } catch { /* ignore */ }
